@@ -645,7 +645,7 @@ usePageReload(loadData)
       v-model:open="btnDrawerOpen"
       :title="`按钮权限 - ${currentMenu?.name || ''}`"
       :size="780"
-      destroy-on-close
+      destroy-on-hidden
     >
       <div class="btn-panel">
         <div class="btn-toolbar">

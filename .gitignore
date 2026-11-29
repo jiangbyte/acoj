@@ -62,6 +62,10 @@ Thumbs.db
 !.env.template
 !web/admin/.env.development
 !web/admin/.env.production
+!web/admin/.env.example
+!web/portal/.env.development
+!web/portal/.env.production
+!web/portal/.env.example
 *.pem
 *.key
 *.cert

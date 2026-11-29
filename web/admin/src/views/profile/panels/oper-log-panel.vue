@@ -153,7 +153,7 @@ onMounted(loadData)
       v-model:open="detailOpen"
       title="操作日志详情"
       :size="640"
-      destroy-on-close
+      destroy-on-hidden
     >
       <ADescriptions v-if="detailRecord" :column="1" bordered size="small">
         <ADescriptionsItem label="模块">{{ detailRecord.module }}</ADescriptionsItem>

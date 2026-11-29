@@ -6,59 +6,67 @@ import AutoImport from 'unplugin-auto-import/vite'
 import IconsResolver from 'unplugin-icons/resolver'
 import Icons from 'unplugin-icons/vite'
 import Components from 'unplugin-vue-components/vite'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 
-export default defineConfig({
-  plugins: [
-    vue(),
-    tailwindcss(),
-    AutoImport({
-      imports: ['vue', 'vue-router', 'pinia'],
-      dts: 'src/auto-imports.d.ts',
-      vueTemplate: true,
-    }),
-    Components({
-      dts: 'src/components.d.ts',
-      resolvers: [
-        AntdvNextResolver(),
-        IconsResolver({
-          prefix: 'Icon',
-          alias: {
-            park: 'icon-park-outline',
-            parkSolid: 'icon-park-solid',
-            parkFilled: 'icon-park',
-          },
-          enabledCollections: ['icon-park-outline', 'icon-park-solid', 'icon-park'],
-        }),
-      ],
-    }),
-    Icons({
-      compiler: 'vue3',
-      autoInstall: false,
-    }),
-  ],
-  resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
+export default defineConfig(({ mode }) => {
+  // 1. 读取 .env.[mode]（仅 VITE_ 前缀）
+  const env = loadEnv(mode, process.cwd(), 'VITE_')
+  const host = env.VITE_DEV_HOST || '0.0.0.0'
+  const port = Number(env.VITE_DEV_PORT) || 8082
+  const proxyPortal = env.VITE_PROXY_PORTAL || 'http://127.0.0.1:8890'
+
+  return {
+    plugins: [
+      vue(),
+      tailwindcss(),
+      AutoImport({
+        imports: ['vue', 'vue-router', 'pinia'],
+        dts: 'src/auto-imports.d.ts',
+        vueTemplate: true,
+      }),
+      Components({
+        dts: 'src/components.d.ts',
+        resolvers: [
+          AntdvNextResolver(),
+          IconsResolver({
+            prefix: 'Icon',
+            alias: {
+              park: 'icon-park-outline',
+              parkSolid: 'icon-park-solid',
+              parkFilled: 'icon-park',
+            },
+            enabledCollections: ['icon-park-outline', 'icon-park-solid', 'icon-park'],
+          }),
+        ],
+      }),
+      Icons({
+        compiler: 'vue3',
+        autoInstall: false,
+      }),
+    ],
+    resolve: {
+      alias: {
+        '@': fileURLToPath(new URL('./src', import.meta.url)),
+      },
+      // 与 @light/shared 共用同一份，避免重复打包
+      dedupe: ['axios', 'sm-crypto'],
     },
-    // 与 @light/shared 共用同一份，避免重复打包
-    dedupe: ['axios', 'sm-crypto'],
-  },
-  optimizeDeps: {
-    exclude: ['@light/shared'],
-  },
-  server: {
-    fs: {
-      allow: ['..'],
+    optimizeDeps: {
+      exclude: ['@light/shared'],
     },
-    host: '0.0.0.0',
-    port: 8082,
-    proxy: {
-      '/api/portal': {
-        target: 'http://127.0.0.1:8890',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/portal/, '/api'),
+    server: {
+      fs: {
+        allow: ['..'],
+      },
+      host,
+      port,
+      proxy: {
+        '/api/portal': {
+          target: proxyPortal,
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/api\/portal/, '/api'),
+        },
       },
     },
-  },
+  }
 })

@@ -198,8 +198,8 @@ usePageReload(loadData)
     <ADrawer
       v-model:open="drawerOpen"
       :title="`令牌列表 · ${currentUser?.username || ''}`"
-      width="520"
-      destroy-on-close
+      :size="520"
+      destroy-on-hidden
     >
       <ASpin :spinning="drawerLoading">
         <div v-if="!tokenItems.length" class="empty-tip">暂无有效令牌</div>

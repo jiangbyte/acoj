@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 
 import { useUserStore } from '@/stores/user'
 
 import HeaderUserSpace from './header-user-space.vue'
 
-const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 
@@ -21,8 +20,9 @@ const navItems = [
 ]
 
 const activePath = computed(() => {
-  if (route.path.startsWith('/home') || route.path === '/') return '/home'
-  return route.path
+  const path = router.currentRoute.value.path
+  if (path.startsWith('/home') || path === '/') return '/home'
+  return path
 })
 
 const isLogin = computed(() => userStore.isLogin)
@@ -41,9 +41,9 @@ function goHome() {
   go('/home')
 }
 
-// 路由变化时收起移动端抽屉
+// 路由变化时收起移动端抽屉（走 currentRoute，避免 setup 早期 route 未就绪）
 watch(
-  () => route.fullPath,
+  () => router.currentRoute.value.fullPath,
   () => {
     navOpen.value = false
   },
@@ -90,7 +90,7 @@ watch(
   <ADrawer
     v-model:open="navOpen"
     placement="right"
-    :width="280"
+    :size="280"
     :title="'导航'"
     class="portal-nav-drawer"
     :styles="{ body: { padding: '8px 12px' } }"

@@ -508,7 +508,7 @@ usePageReload(loadData)
       v-model:open="itemDrawerOpen"
       :title="`字典值 - ${currentType?.label || ''}（${currentType?.dict_code || ''}）`"
       :size="880"
-      destroy-on-close
+      destroy-on-hidden
     >
       <div class="item-panel">
         <div class="item-search">

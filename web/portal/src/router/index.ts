@@ -11,4 +11,9 @@ const router = createRouter({
 
 setupRouterGuard(router)
 
+// 避免未捕获导航错误触发 VUE_ROUTER_R0010 警告
+router.onError((err) => {
+  console.error('[router]', err)
+})
+
 export default router
