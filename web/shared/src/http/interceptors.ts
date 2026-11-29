@@ -9,7 +9,25 @@ type ApiBody = {
   data?: unknown
 }
 
-export function setupInterceptors(client: AxiosInstance) {
+export type HttpInterceptorOptions = {
+  /** 返回 true 表示公开页，401 时不强制跳转登录 */
+  isPublicPath?: (pathname: string) => boolean
+}
+
+/** 默认仅登录页视为公开 */
+function defaultIsPublicPath(pathname: string) {
+  return pathname.startsWith('/login')
+}
+
+/**
+ * 挂载统一请求/响应拦截：注入 token、解包 code/data、处理 401。
+ */
+export function setupInterceptors(
+  client: AxiosInstance,
+  options: HttpInterceptorOptions = {},
+) {
+  const isPublicPath = options.isPublicPath ?? defaultIsPublicPath
+
   client.interceptors.request.use((config: InternalAxiosRequestConfig) => {
     const token = localStorage.getItem(TOKEN_KEY)
     if (token) {
@@ -31,8 +49,11 @@ export function setupInterceptors(client: AxiosInstance) {
       }
       if (body.code === 401) {
         localStorage.removeItem(TOKEN_KEY)
-        if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
-          window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`
+        if (typeof window !== 'undefined') {
+          const path = window.location.pathname
+          if (!isPublicPath(path)) {
+            window.location.href = `/login?redirect=${encodeURIComponent(path + window.location.search)}`
+          }
         }
       }
       return Promise.reject({ code: body.code, message: body.message })

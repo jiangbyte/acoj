@@ -45,8 +45,16 @@ export default defineConfig({
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
+    // 与 @light/shared 共用同一份，避免重复打包
+    dedupe: ['axios', 'sm-crypto'],
+  },
+  optimizeDeps: {
+    exclude: ['@light/shared'],
   },
   server: {
+    fs: {
+      allow: ['..'],
+    },
     port: 8081,
     proxy: {
       // /api/system/v1/... → system :8888 /api/v1/...

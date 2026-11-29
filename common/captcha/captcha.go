@@ -12,7 +12,11 @@ import (
 	"github.com/zeromicro/go-zero/core/stores/redis"
 )
 
-const keyPrefix = "captcha:"
+// Redis key 按端前缀对称：admin:captcha: / portal:captcha:
+const (
+	AdminKeyPrefix  = "admin:captcha:"
+	PortalKeyPrefix = "portal:captcha:"
+)
 
 // 字符源：去掉易混的 0/O、1/I/L，接近常见后台验证码观感。
 const charSource = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
@@ -25,19 +29,25 @@ type LengthProvider func(ctx context.Context) int
 
 // Store 基于 Redis 的一次性图形验证码（渲染用 base64Captcha）。
 type Store struct {
-	rdb      *redis.Redis
-	ttlFn    TTLProvider
-	lengthFn LengthProvider
+	rdb       *redis.Redis
+	ttlFn     TTLProvider
+	lengthFn  LengthProvider
+	keyPrefix string
 }
 
-func NewStore(rdb *redis.Redis, ttlFn TTLProvider, lengthFn LengthProvider) *Store {
+// NewStore 创建验证码存储；keyPrefix 空则用 admin:captcha:。
+func NewStore(rdb *redis.Redis, ttlFn TTLProvider, lengthFn LengthProvider, keyPrefix ...string) *Store {
 	if ttlFn == nil {
 		ttlFn = func(context.Context) time.Duration { return 120 * time.Second }
 	}
 	if lengthFn == nil {
 		lengthFn = func(context.Context) int { return 4 }
 	}
-	return &Store{rdb: rdb, ttlFn: ttlFn, lengthFn: lengthFn}
+	prefix := AdminKeyPrefix
+	if len(keyPrefix) > 0 && keyPrefix[0] != "" {
+		prefix = keyPrefix[0]
+	}
+	return &Store{rdb: rdb, ttlFn: ttlFn, lengthFn: lengthFn, keyPrefix: prefix}
 }
 
 // Issue 生成验证码，返回 id 与 PNG base64（不含 data URI 前缀）。
@@ -78,7 +88,7 @@ func (s *Store) Issue(ctx context.Context) (id, b64 string, err error) {
 	if ttl <= 0 {
 		ttl = 120 * time.Second
 	}
-	if err := s.rdb.SetexCtx(ctx, keyPrefix+id, answer, int(ttl.Seconds())); err != nil {
+	if err := s.rdb.SetexCtx(ctx, s.keyPrefix+id, answer, int(ttl.Seconds())); err != nil {
 		return "", "", err
 	}
 	return id, b64, nil
@@ -89,7 +99,7 @@ func (s *Store) Verify(ctx context.Context, id, code string) bool {
 	if id == "" || code == "" {
 		return false
 	}
-	key := keyPrefix + id
+	key := s.keyPrefix + id
 	val, err := s.rdb.GetCtx(ctx, key)
 	_, _ = s.rdb.DelCtx(ctx, key)
 	if err != nil || val == "" {

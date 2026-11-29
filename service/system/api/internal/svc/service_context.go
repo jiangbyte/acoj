@@ -31,7 +31,8 @@ type ServiceContext struct {
 	OperLog      rest.Middleware
 	RateLimit    rest.Middleware
 	IdGen        idgen.Generator
-	SessionStore *session.Store
+	SessionStore *session.Store // B 端 admin
+	PortalStore  *session.Store // C 端 biz（会话管理只读/踢人）
 	CaptchaStore *captcha.Store
 	AppConfig    *appcfg.Service
 	PwdCipher    *pwdcipher.Cipher
@@ -66,10 +67,12 @@ func NewServiceContext(c config.Config) *ServiceContext {
 
 	// 4. 动态配置
 	appCfg := appcfg.New(rdb, repo.Config, 60*time.Second)
-	store := session.NewStore(rdb, func(ctx context.Context) time.Duration {
+	ttlFn := func(ctx context.Context) time.Duration {
 		sec := appCfg.GetInt(ctx, appcfg.KeyTokenTTLSeconds, appcfg.DefaultTokenTTLSeconds)
 		return time.Duration(sec) * time.Second
-	})
+	}
+	store := session.NewStore(rdb, ttlFn, session.AdminKeyPrefix, session.RealmAdmin)
+	portalStore := session.NewStore(rdb, ttlFn, session.PortalKeyPrefix, session.RealmBiz)
 	capStore := captcha.NewStore(rdb,
 		func(ctx context.Context) time.Duration {
 			sec := appCfg.GetInt(ctx, appcfg.KeyCaptchaTTLSeconds, appcfg.DefaultCaptchaTTLSeconds)
@@ -78,6 +81,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		func(ctx context.Context) int {
 			return appCfg.GetInt(ctx, appcfg.KeyCaptchaLength, appcfg.DefaultCaptchaLength)
 		},
+		captcha.AdminKeyPrefix,
 	)
 	guard := rbac.NewGuard(rdb, func(ctx context.Context, userId string) ([]string, error) {
 		return repo.Resource.ListPermCodesByUser(ctx, userId)
@@ -125,9 +129,9 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		pkQ = 60
 	}
 	rateMw := middleware.NewRateLimitMiddleware(
-		limit.NewPeriodLimit(period, loginQ, rdb, "rl:login:"),
-		limit.NewPeriodLimit(period, captchaQ, rdb, "rl:captcha:"),
-		limit.NewPeriodLimit(period, pkQ, rdb, "rl:pubkey:"),
+		limit.NewPeriodLimit(period, loginQ, rdb, "admin:rl:login:"),
+		limit.NewPeriodLimit(period, captchaQ, rdb, "admin:rl:captcha:"),
+		limit.NewPeriodLimit(period, pkQ, rdb, "admin:rl:pubkey:"),
 	)
 
 	// 5. 对象存储（local / s3），供后续 file 模块注入
@@ -151,6 +155,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		RateLimit:    rateMw.Handle,
 		IdGen:        gen,
 		SessionStore: store,
+		PortalStore:  portalStore,
 		CaptchaStore: capStore,
 		AppConfig:    appCfg,
 		PwdCipher:    pwdc,

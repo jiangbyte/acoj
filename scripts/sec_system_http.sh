@@ -43,7 +43,7 @@ IDS="$(python3 -c "print(','.join(['\"x%d\"'%i for i in range(101)]))")"
 expect_code too_many_ids 400 "$(curl -sS -X POST "${AUTH[@]}" "$BASE/org/delete" -d "{\"ids\":[$IDS]}")"
 
 echo "== dict by_code requires auth =="
-expect_code dict_by_code_unauth 401 "$(curl -sS "$BASE/dict/by_code?dict_code=sys_user_status")"
+expect_code dict_by_code_unauth 401 "$(curl -sS "$BASE/dict/by_code?dict_code=any_code")"
 
 echo "== rate limit login (best-effort) =="
 # 使用错误验证码快速打满配额，避免真实锁定账号

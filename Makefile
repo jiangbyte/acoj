@@ -5,15 +5,17 @@ export GOPROXY
 
 SYSTEM_DIR := $(ROOT)/service/system/api
 DEMO_DIR   := $(ROOT)/service/demoservice/api
+PORTAL_DIR := $(ROOT)/service/portal/api
 GOCTL      ?= $(shell go env GOPATH)/bin/goctl
 
 WEB_DIR := $(ROOT)/web/admin
+PORTAL_WEB_DIR := $(ROOT)/web/portal
 
 .PHONY: help tidy build test test-storage \
-	run-system run-demo run-demo-local \
+	run-system run-demo run-demo-local run-portal \
 	smoke-system smoke-system-sec smoke-demo smoke-demo-s3 \
-	init-sql init-submodule gen-system-api gen-demo-api \
-	web-install web-dev web-build
+	init-sql init-submodule gen-system-api gen-demo-api gen-portal-api \
+	web-install web-dev web-build portal-web-install portal-web-dev
 
 help: ## 显示可用目标
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\nTargets:\n"} \
@@ -22,8 +24,8 @@ help: ## 显示可用目标
 tidy: ## go mod tidy
 	cd $(ROOT) && go mod tidy
 
-build: ## 编译 system / demoservice / common
-	cd $(ROOT) && go build ./common/... ./service/system/... ./service/demoservice/...
+build: ## 编译 system / demoservice / portal / common
+	cd $(ROOT) && go build ./common/... ./service/system/... ./service/demoservice/... ./service/portal/...
 
 test: ## 跑全仓 go test
 	cd $(ROOT) && go test ./...
@@ -39,6 +41,9 @@ run-demo: ## 启动 demoservice（当前 etc/demoservice.yaml，默认 s3）
 
 run-demo-local: ## 启动 demoservice（local 存储）
 	cd $(DEMO_DIR) && go run . -f etc/demoservice-local.yaml
+
+run-portal: ## 启动 portal（:8890）
+	cd $(PORTAL_DIR) && go run . -f etc/portal.yaml
 
 smoke-system: ## system HTTP 冒烟（需已启动 system + MySQL/Redis）
 	bash $(ROOT)/scripts/smoke_system_http.sh
@@ -64,6 +69,9 @@ gen-system-api: ## goctl 重新生成 system API（需本机 goctl）
 gen-demo-api: ## goctl 重新生成 demoservice API
 	cd $(DEMO_DIR) && $(GOCTL) api go -api demoservice.api -dir . --style go_zero
 
+gen-portal-api: ## goctl 重新生成 portal API
+	cd $(PORTAL_DIR) && $(GOCTL) api go -api portal.api -dir . --style go_zero
+
 web-install: ## 安装 web/admin 依赖（pnpm）
 	cd $(WEB_DIR) && pnpm install
 
@@ -72,3 +80,9 @@ web-dev: ## 启动管理端前端（:8081；/api/system→:8888，/api/demo→:8
 
 web-build: ## 构建管理端前端
 	cd $(WEB_DIR) && pnpm run build
+
+portal-web-install: ## 安装 web/portal 依赖（pnpm）
+	cd $(PORTAL_WEB_DIR) && pnpm install
+
+portal-web-dev: ## 启动门户前端（:8082；/api/portal→:8890）
+	cd $(PORTAL_WEB_DIR) && pnpm run dev

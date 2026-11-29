@@ -8,7 +8,7 @@ const appConfig = useAppConfigStore()
 const userStore = useUserStore()
 
 const content = computed(
-  () => userStore.userInfo?.username || userStore.userInfo?.nickname || 'light-gozero',
+  () => userStore.userInfo?.username || userStore.userInfo?.nickname || 'LIGHT',
 )
 </script>
 

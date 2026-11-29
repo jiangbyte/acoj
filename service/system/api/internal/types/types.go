@@ -74,6 +74,55 @@ type AuditOperPageResp struct {
 	Total    string          `json:"total"`
 }
 
+type BizUserCreateReq struct {
+	Username string `json:"username"`
+	Password string `json:"password"`
+	Nickname string `json:"nickname,optional"`
+	Status   string `json:"status,optional"`
+}
+
+type BizUserDetailReq struct {
+	Id string `form:"id"`
+}
+
+type BizUserItem struct {
+	Id          string `json:"id"`
+	Username    string `json:"username"`
+	Nickname    string `json:"nickname"`
+	Status      string `json:"status"`
+	FailCount   string `json:"fail_count"`
+	LockedUntil string `json:"locked_until"`
+	CreatedBy   string `json:"created_by"`
+	UpdatedBy   string `json:"updated_by"`
+	CreatedAt   string `json:"created_at"`
+	UpdatedAt   string `json:"updated_at"`
+}
+
+type BizUserPageReq struct {
+	Page     string `form:"page"`
+	PageSize string `form:"page_size"`
+	Username string `form:"username,optional"`
+	Status   string `form:"status,optional"`
+}
+
+type BizUserPageResp struct {
+	Items    []BizUserItem `json:"items"`
+	Page     string        `json:"page"`
+	PageSize string        `json:"page_size"`
+	Total    string        `json:"total"`
+}
+
+type BizUserUnlockReq struct {
+	Id string `json:"id"`
+}
+
+type BizUserUpdateReq struct {
+	Id       string `json:"id"`
+	Nickname string `json:"nickname,optional"`
+	Password string `json:"password,optional"`
+	Status   string `json:"status,optional"`
+}
+
 type CaptchaResp struct {
 	CaptchaId    string `json:"captcha_id"`
 	CaptchaImage string `json:"captcha_image"`
@@ -612,6 +661,64 @@ type SecurityConfigPageReq struct {
 	PageSize  string `form:"page_size"`
 	ConfigKey string `form:"config_key,optional"`
 	Status    string `form:"status,optional"`
+}
+
+type SessionItem struct {
+	UserId     string `json:"user_id"`
+	Username   string `json:"username"`
+	Nickname   string `json:"nickname"`
+	Ip         string `json:"ip"`
+	Location   string `json:"location"`
+	LoginAt    string `json:"login_at"`
+	TokenCount string `json:"token_count"`
+	Realm      string `json:"realm"`
+}
+
+type SessionKickReq struct {
+	Realm  string `json:"realm"`
+	UserId string `json:"user_id"`
+	Token  string `json:"token,optional"` // 空则踢该用户全部
+}
+
+type SessionPageReq struct {
+	Page     string `form:"page"`
+	PageSize string `form:"page_size"`
+	Realm    string `form:"realm"` // admin | biz
+	Username string `form:"username,optional"`
+}
+
+type SessionPageResp struct {
+	Items    []SessionItem `json:"items"`
+	Page     string        `json:"page"`
+	PageSize string        `json:"page_size"`
+	Total    string        `json:"total"`
+}
+
+type SessionStatsResp struct {
+	OnlineTotal   string `json:"online_total"`
+	IssuedTotal   string `json:"issued_total"`
+	Issued1h      string `json:"issued_1h"`
+	AdminOnline   string `json:"admin_online"`
+	BizOnline     string `json:"biz_online"`
+	AdminRatioPct string `json:"admin_ratio_pct"`
+	BizRatioPct   string `json:"biz_ratio_pct"`
+}
+
+type SessionTokenItem struct {
+	Token     string `json:"token"`
+	Masked    string `json:"masked"`
+	Ip        string `json:"ip"`
+	UserAgent string `json:"user_agent"`
+	LoginAt   string `json:"login_at"`
+}
+
+type SessionTokensReq struct {
+	Realm  string `form:"realm"`
+	UserId string `form:"user_id"`
+}
+
+type SessionTokensResp struct {
+	Items []SessionTokenItem `json:"items"`
 }
 
 type ShortcutCreateReq struct {

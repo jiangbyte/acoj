@@ -33,7 +33,7 @@ function onClick() {
       class="truncate text-base font-semibold"
       :class="dark ? 'text-white' : 'text-[#001529]'"
     >
-      light-gozero
+      LIGHT
     </span>
   </div>
 </template>

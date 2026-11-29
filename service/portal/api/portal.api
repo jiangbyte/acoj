@@ -1,0 +1,16 @@
+syntax = "v1"
+
+info (
+	title:   "portal"
+	desc:    "biz portal service"
+	author:  "charlie"
+	version: "v1"
+)
+
+import (
+	"desc/common.api"
+	"desc/auth/auth.api"
+	"desc/profile/profile.api"
+	"desc/config/config.api"
+)
+

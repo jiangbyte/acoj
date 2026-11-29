@@ -4,6 +4,6 @@ const year = new Date().getFullYear()
 
 <template>
   <div class="py-2 text-center text-[13px] text-[#8c8c8c]">
-    Copyright © {{ year }} light-gozero
+    Copyright © {{ year }} LIGHT
   </div>
 </template>

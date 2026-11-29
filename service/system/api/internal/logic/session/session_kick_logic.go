@@ -1,0 +1,52 @@
+package session
+
+import (
+	"context"
+
+	"github.com/zeromicro/go-zero/core/logx"
+
+	"github.com/jiangbyte/light-gozero/common/authctx"
+	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/operlog"
+	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
+)
+
+type SessionKickLogic struct {
+	logx.Logger
+	ctx    context.Context
+	svcCtx *svc.ServiceContext
+}
+
+func NewSessionKickLogic(ctx context.Context, svcCtx *svc.ServiceContext) *SessionKickLogic {
+	return &SessionKickLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
+}
+
+// SessionKick 强退单 token 或该用户全部会话。
+func (l *SessionKickLogic) SessionKick(req *types.SessionKickReq) error {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemSessionKick); err != nil {
+		return err
+	}
+	if req.UserId == "" {
+		return errorx.New(400, "user_id 不能为空")
+	}
+	store, realm, err := pickStore(l.svcCtx, req.Realm)
+	if err != nil {
+		return err
+	}
+
+	// 1. 有 token 则踢单条；否则吊销该用户全部
+	if req.Token != "" {
+		if err := store.Delete(l.ctx, req.Token, req.UserId); err != nil {
+			return err
+		}
+		operlog.SetSummary(l.ctx, "强退会话令牌 "+realm+"/"+req.UserId)
+		return nil
+	}
+	if err := store.DeleteAllByUser(l.ctx, req.UserId); err != nil {
+		return err
+	}
+	operlog.SetSummary(l.ctx, "强退用户全部会话 "+realm+"/"+req.UserId)
+	return nil
+}

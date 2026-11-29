@@ -19,5 +19,7 @@ import (
 	"desc/dict/dict.api"
 	"desc/notice/notice.api"
 	"desc/shortcut/shortcut.api"
+	"desc/biz/user/user.api"
+	"desc/session/session.api"
 )
 

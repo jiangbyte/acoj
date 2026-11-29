@@ -1,0 +1,75 @@
+syntax = "v1"
+
+type BizUserCreateReq {
+	Username string `json:"username"`
+	Password string `json:"password"`
+	Nickname string `json:"nickname,optional"`
+	Status   string `json:"status,optional"`
+}
+
+type BizUserUpdateReq {
+	Id       string `json:"id"`
+	Nickname string `json:"nickname,optional"`
+	Password string `json:"password,optional"`
+	Status   string `json:"status,optional"`
+}
+
+type BizUserDetailReq {
+	Id string `form:"id"`
+}
+
+type BizUserUnlockReq {
+	Id string `json:"id"`
+}
+
+type BizUserItem {
+	Id          string `json:"id"`
+	Username    string `json:"username"`
+	Nickname    string `json:"nickname"`
+	Status      string `json:"status"`
+	FailCount   string `json:"fail_count"`
+	LockedUntil string `json:"locked_until"`
+	CreatedBy   string `json:"created_by"`
+	UpdatedBy   string `json:"updated_by"`
+	CreatedAt   string `json:"created_at"`
+	UpdatedAt   string `json:"updated_at"`
+}
+
+type BizUserPageReq {
+	Page     string `form:"page"`
+	PageSize string `form:"page_size"`
+	Username string `form:"username,optional"`
+	Status   string `form:"status,optional"`
+}
+
+type BizUserPageResp {
+	Items    []BizUserItem `json:"items"`
+	Page     string        `json:"page"`
+	PageSize string        `json:"page_size"`
+	Total    string        `json:"total"`
+}
+
+@server (
+	prefix:     /api/v1
+	group:      biz/user
+	middleware: Auth,OperLog
+)
+service system {
+	@handler BizUserCreate
+	post /biz/user/create (BizUserCreateReq) returns (IdResp)
+
+	@handler BizUserUpdate
+	post /biz/user/update (BizUserUpdateReq)
+
+	@handler BizUserUnlock
+	post /biz/user/unlock (BizUserUnlockReq)
+
+	@handler BizUserDelete
+	post /biz/user/delete (IdsReq)
+
+	@handler BizUserDetail
+	get /biz/user/detail (BizUserDetailReq) returns (BizUserItem)
+
+	@handler BizUserPage
+	get /biz/user/page (BizUserPageReq) returns (BizUserPageResp)
+}

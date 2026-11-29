@@ -6,6 +6,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/audit"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/biz_user"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/config"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/dict"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/notice"
@@ -21,6 +22,7 @@ type Repo struct {
 	db       *gorm.DB
 	Org      *org.Repo
 	User     *user.Repo
+	BizUser  *biz_user.Repo
 	Role     *role.Repo
 	Resource *resource.Repo
 	Audit    *audit.Repo
@@ -35,6 +37,7 @@ func NewRepo(db *gorm.DB) *Repo {
 		db:       db,
 		Org:      org.NewRepo(db),
 		User:     user.NewRepo(db),
+		BizUser:  biz_user.NewRepo(db),
 		Role:     role.NewRepo(db),
 		Resource: resource.NewRepo(db),
 		Audit:    audit.NewRepo(db),

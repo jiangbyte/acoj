@@ -5,6 +5,7 @@ USE light_gozero;
 DROP TABLE IF EXISTS sys_oper_log;
 DROP TABLE IF EXISTS sys_login_log;
 DROP TABLE IF EXISTS sys_password_history;
+DROP TABLE IF EXISTS biz_password_history;
 DROP TABLE IF EXISTS sys_user_shortcut;
 DROP TABLE IF EXISTS sys_notice;
 DROP TABLE IF EXISTS sys_dict;
@@ -15,6 +16,7 @@ DROP TABLE IF EXISTS rel_user_role;
 DROP TABLE IF EXISTS sys_resources;
 DROP TABLE IF EXISTS sys_role;
 DROP TABLE IF EXISTS sys_user;
+DROP TABLE IF EXISTS biz_user;
 DROP TABLE IF EXISTS sys_org;
 
 CREATE TABLE sys_org (
@@ -192,3 +194,30 @@ CREATE TABLE sys_user_shortcut (
     UNIQUE KEY uk_user_shortcut_resource (user_id, resource_id),
     KEY idx_user_shortcut_user_sort (user_id, sort)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户工作台快捷入口';
+
+CREATE TABLE biz_user (
+    id                    BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    username              VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '登录用户名',
+    password_hash         VARCHAR(100) NOT NULL DEFAULT '' COMMENT '密码哈希',
+    nickname              VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '昵称',
+    status                TINYINT      NOT NULL DEFAULT 1 COMMENT '状态：1启用 0停用',
+    fail_count            INT          NOT NULL DEFAULT 0 COMMENT '连续登录失败次数',
+    locked_until          DATETIME(3)  NULL DEFAULT NULL COMMENT '锁定截止时间',
+    password_changed_at   DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '最近改密时间',
+    must_change_password  TINYINT      NOT NULL DEFAULT 0 COMMENT '是否强制改密：1是 0否',
+    created_by            BIGINT       NOT NULL DEFAULT 0 COMMENT '创建人ID',
+    updated_by            BIGINT       NOT NULL DEFAULT 0 COMMENT '更新人ID',
+    created_at            DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+    updated_at            DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_biz_user_username (username)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='业务门户用户表';
+
+CREATE TABLE biz_password_history (
+    id            BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    user_id       BIGINT       NOT NULL DEFAULT 0 COMMENT '门户用户ID',
+    password_hash VARCHAR(100) NOT NULL COMMENT '历史密码哈希',
+    created_at    DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+    PRIMARY KEY (id),
+    KEY idx_biz_pwd_hist_user (user_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='业务门户用户密码历史表';

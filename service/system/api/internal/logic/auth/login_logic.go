@@ -91,7 +91,8 @@ func (l *LoginLogic) Login(req *types.LoginReq) (resp *types.LoginResp, err erro
 	_ = l.svcCtx.Repo.User.Save(l.ctx, user)
 
 	token, err := l.svcCtx.SessionStore.Create(l.ctx, session.Info{
-		UserId: user.Id, Username: user.Username, OrgId: user.OrgId,
+		UserId: user.Id, Username: user.Username, Nickname: user.Nickname, OrgId: user.OrgId,
+		Realm: session.RealmAdmin, Ip: ip, UserAgent: ua,
 		MustChangePassword: mustChange,
 	})
 	if err != nil {

@@ -124,8 +124,8 @@ usePageReload(loadData)
               <ATabPane key="login" tab="登录配置" force-render>
                 <div class="panel">
                   <div class="section-title">登录配置</div>
-                  <ARow :gutter="[24, 8]">
-                    <ACol :xs="24" :md="12">
+                  <ARow :gutter="[16, 4]">
+                    <ACol :span="24">
                       <AFormItem
                         label="最大连续登录失败次数"
                         name="maxFail"
@@ -143,7 +143,7 @@ usePageReload(loadData)
                         <div class="hint">连续登录失败超过该次数后锁定账号；默认 5 次</div>
                       </AFormItem>
                     </ACol>
-                    <ACol :xs="24" :md="12">
+                    <ACol :span="24">
                       <AFormItem
                         label="连续登录失败锁定分钟"
                         name="lockMinutes"
@@ -161,7 +161,7 @@ usePageReload(loadData)
                         <div class="hint">连续登录失败锁定时长；默认 30 分钟</div>
                       </AFormItem>
                     </ACol>
-                    <ACol :xs="24" :md="12">
+                    <ACol :span="24">
                       <AFormItem
                         label="会话 Token 有效期"
                         name="tokenMinutes"
@@ -189,8 +189,8 @@ usePageReload(loadData)
               <ATabPane key="password" tab="密码配置" force-render>
                 <div class="panel">
                   <div class="section-title">密码配置</div>
-                  <ARow :gutter="[24, 8]">
-                    <ACol :xs="24" :md="12">
+                  <ARow :gutter="[16, 4]">
+                    <ACol :span="24">
                       <AFormItem label="开启密码复杂度" name="passwordComplexity">
                         <ASwitch
                           v-model:checked="formState.passwordComplexity"
@@ -200,7 +200,7 @@ usePageReload(loadData)
                         <div class="hint">开启后密码需同时包含大小写字母、数字和特殊字符</div>
                       </AFormItem>
                     </ACol>
-                    <ACol :xs="24" :md="12">
+                    <ACol :span="24">
                       <AFormItem
                         label="密码最小长度"
                         name="passwordMinLen"
@@ -218,7 +218,7 @@ usePageReload(loadData)
                         <div class="hint">新建/修改密码时的最小长度；默认 8 位</div>
                       </AFormItem>
                     </ACol>
-                    <ACol :xs="24" :md="12">
+                    <ACol :span="24">
                       <AFormItem
                         label="密码过期天数"
                         name="passwordExpireDays"
@@ -236,7 +236,7 @@ usePageReload(loadData)
                         <div class="hint">超过该天数需强制修改；0 表示不过期；默认 90 天</div>
                       </AFormItem>
                     </ACol>
-                    <ACol :xs="24" :md="12">
+                    <ACol :span="24">
                       <AFormItem
                         label="禁止复用历史密码条数"
                         name="passwordHistory"
@@ -261,8 +261,8 @@ usePageReload(loadData)
               <ATabPane key="captcha" tab="验证码配置" force-render>
                 <div class="panel">
                   <div class="section-title">验证码配置</div>
-                  <ARow :gutter="[24, 8]">
-                    <ACol :xs="24" :md="12">
+                  <ARow :gutter="[16, 4]">
+                    <ACol :span="24">
                       <AFormItem
                         label="验证码有效期"
                         name="captchaTtl"
@@ -280,7 +280,7 @@ usePageReload(loadData)
                         <div class="hint">图形验证码有效时间；默认 120 秒</div>
                       </AFormItem>
                     </ACol>
-                    <ACol :xs="24" :md="12">
+                    <ACol :span="24">
                       <AFormItem
                         label="验证码位数"
                         name="captchaLen"
@@ -380,15 +380,26 @@ usePageReload(loadData)
   padding: 0 16px;
 }
 
+/* Tab 栏吸顶，z-index 高于内容避免被表单元素压盖 */
 .top-tabs :deep(.ant-tabs-nav) {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 5;
   margin-bottom: 0;
   background: var(--ant-color-bg-container, #fff);
 }
 
+/* force-render 下非活动面板彻底隐藏，防止其内容穿透到 Tab 栏/当前面板 */
+.top-tabs :deep(.ant-tabs-tabpane-hidden) {
+  display: none;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* 单列整页排布 */
 .panel {
+  width: 100%;
   padding-top: 20px;
   padding-bottom: 8px;
 }
@@ -396,7 +407,7 @@ usePageReload(loadData)
 .section-title {
   display: flex;
   align-items: center;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
   color: var(--ant-color-text);
   font-size: 16px;
   font-weight: 600;
@@ -414,7 +425,7 @@ usePageReload(loadData)
 }
 
 .sec-form :deep(.ant-form-item) {
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 
 .field-control {

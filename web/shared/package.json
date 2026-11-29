@@ -1,0 +1,24 @@
+{
+  "name": "@light/shared",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./auth-token": "./src/auth-token.ts",
+    "./crypto/sm2": "./src/crypto/sm2.ts",
+    "./http": "./src/http/index.ts",
+    "./format": "./src/format.ts",
+    "./color": "./src/color.ts",
+    "./table": "./src/table.ts",
+    "./tree": "./src/tree.ts",
+    "./constants/status": "./src/constants/status.ts"
+  },
+  "dependencies": {
+    "axios": "^1.21.1",
+    "sm-crypto": "^0.5.9"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3"
+  }
+}

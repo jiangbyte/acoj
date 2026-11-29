@@ -61,6 +61,17 @@ const (
 	SystemNoticeDelete = "system:notice:delete"
 	SystemNoticeDetail = "system:notice:detail"
 	SystemNoticePage   = "system:notice:page"
+
+	BizUserCreate = "biz:user:create"
+	BizUserUpdate = "biz:user:update"
+	BizUserDelete = "biz:user:delete"
+	BizUserDetail = "biz:user:detail"
+	BizUserPage   = "biz:user:page"
+
+	SystemSessionPage   = "system:session:page"
+	SystemSessionStats  = "system:session:stats"
+	SystemSessionTokens = "system:session:tokens"
+	SystemSessionKick   = "system:session:kick"
 )
 
 // Valid 校验权限码格式。

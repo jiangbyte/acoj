@@ -4,6 +4,7 @@ USE light_gozero;
 DROP TABLE IF EXISTS sys_oper_log;
 DROP TABLE IF EXISTS sys_login_log;
 DROP TABLE IF EXISTS sys_password_history;
+DROP TABLE IF EXISTS biz_password_history;
 DROP TABLE IF EXISTS sys_user_shortcut;
 DROP TABLE IF EXISTS sys_notice;
 DROP TABLE IF EXISTS sys_dict;
@@ -14,6 +15,7 @@ DROP TABLE IF EXISTS rel_user_role;
 DROP TABLE IF EXISTS sys_resources;
 DROP TABLE IF EXISTS sys_role;
 DROP TABLE IF EXISTS sys_user;
+DROP TABLE IF EXISTS biz_user;
 DROP TABLE IF EXISTS sys_org;
 
 CREATE TABLE sys_org (
@@ -204,6 +206,33 @@ CREATE TABLE sys_password_history (
     KEY idx_pwd_hist_user (user_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='密码历史表';
 
+CREATE TABLE biz_user (
+    id                    VARCHAR(36)  NOT NULL COMMENT '主键ID',
+    username              VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '登录用户名',
+    password_hash         VARCHAR(100) NOT NULL DEFAULT '' COMMENT '密码哈希',
+    nickname              VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '昵称',
+    status                TINYINT      NOT NULL DEFAULT 1 COMMENT '状态：1启用 0停用',
+    fail_count            INT          NOT NULL DEFAULT 0 COMMENT '连续登录失败次数',
+    locked_until          DATETIME(3)  NULL DEFAULT NULL COMMENT '锁定截止时间',
+    password_changed_at   DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '最近改密时间',
+    must_change_password  TINYINT      NOT NULL DEFAULT 0 COMMENT '是否强制改密：1是 0否',
+    created_by            VARCHAR(36)  NOT NULL DEFAULT '' COMMENT '创建人ID',
+    updated_by            VARCHAR(36)  NOT NULL DEFAULT '' COMMENT '更新人ID',
+    created_at            DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+    updated_at            DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_biz_user_username (username)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='业务门户用户表';
+
+CREATE TABLE biz_password_history (
+    id            VARCHAR(36)  NOT NULL COMMENT '主键ID',
+    user_id       VARCHAR(36)  NOT NULL COMMENT '门户用户ID',
+    password_hash VARCHAR(100) NOT NULL COMMENT '历史密码哈希',
+    created_at    DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+    PRIMARY KEY (id),
+    KEY idx_biz_pwd_hist_user (user_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='业务门户用户密码历史表';
+
 CREATE TABLE sys_login_log (
     id         VARCHAR(36)  NOT NULL COMMENT '主键ID',
     user_id    VARCHAR(36)  NOT NULL DEFAULT '' COMMENT '用户ID，失败时可能为空',
@@ -249,8 +278,14 @@ SET @btn_security_config_p = '01a20d49-091d-7001-8000-00000000002e';
 SET @btn_security_config_u = '01a20d49-091d-7001-8000-00000000002f';
 SET @menu_org   = '01a20d49-091b-7f3a-9157-8a8c86989648';
 SET @menu_user  = '01a20d49-091c-7002-9aa7-9ed1f5242eef';
+SET @menu_biz_user = '01a20d49-091d-7001-8000-000000000050';
 SET @menu_role  = '01a20d49-091c-7009-9d34-5addbf69039b';
 SET @menu_res   = '01a20d49-091c-700f-9b5c-d7f7358dfff2';
+SET @btn_biz_user_c  = '01a20d49-091d-7001-8000-000000000051';
+SET @btn_biz_user_u  = '01a20d49-091d-7001-8000-000000000052';
+SET @btn_biz_user_d  = '01a20d49-091d-7001-8000-000000000053';
+SET @btn_biz_user_dt = '01a20d49-091d-7001-8000-000000000054';
+SET @btn_biz_user_p  = '01a20d49-091d-7001-8000-000000000055';
 
 SET @btn_org_c  = '01a20d49-091c-7015-9a59-162ae3267008';
 SET @btn_org_u  = '01a20d49-091c-701b-824a-9b1ad60fa564';
@@ -287,6 +322,11 @@ SET @menu_audit_login = '01a20d49-091d-7001-8000-00000000000c';
 SET @btn_audit_login = '01a20d49-091d-7001-8000-00000000000d';
 SET @btn_audit_oper = '01a20d49-091d-7001-8000-00000000000e';
 SET @menu_audit_oper = '01a20d49-091d-7001-8000-000000000029';
+SET @menu_session = '01a20d49-091d-7001-8000-000000000060';
+SET @btn_session_page = '01a20d49-091d-7001-8000-000000000061';
+SET @btn_session_stats = '01a20d49-091d-7001-8000-000000000062';
+SET @btn_session_tokens = '01a20d49-091d-7001-8000-000000000063';
+SET @btn_session_kick = '01a20d49-091d-7001-8000-000000000064';
 SET @menu_config = '01a20d49-091d-7001-8000-00000000000f';
 SET @btn_config_p = '01a20d49-091d-7001-8000-000000000010';
 SET @btn_config_dt = '01a20d49-091d-7001-8000-000000000011';
@@ -305,9 +345,6 @@ SET @btn_notice_dt = '01a20d49-091d-7001-8000-000000000044';
 SET @btn_notice_p = '01a20d49-091d-7001-8000-000000000045';
 SET @notice_welcome = '01a20d49-091d-7001-8000-000000000046';
 SET @notice_maintain = '01a20d49-091d-7001-8000-000000000047';
-SET @dict_type_user_status = '01a20d49-091d-7001-8000-000000000019';
-SET @dict_item_user_status_0 = '01a20d49-091d-7001-8000-00000000001a';
-SET @dict_item_user_status_1 = '01a20d49-091d-7001-8000-00000000001b';
 SET @cfg_token_ttl = '01a20d49-091d-7001-8000-000000000020';
 SET @cfg_max_fail = '01a20d49-091d-7001-8000-000000000021';
 SET @cfg_lock_min = '01a20d49-091d-7001-8000-000000000022';
@@ -335,16 +372,22 @@ VALUES
 (@dir_security, '', '网络安全', 'directory', NULL, '/security', '', '/security/config', 'Security', 'protect', 0, 0, 0, 2, 1, @sys, @sys),
 (@menu_org, @dir_system, '组织管理', 'menu', NULL, 'org', 'org/index', '', 'SystemOrg', 'building-one', 0, 1, 0, 1, 1, @sys, @sys),
 (@menu_user, @dir_system, '用户管理', 'menu', NULL, 'user', 'user/index', '', 'SystemUser', 'user', 0, 1, 0, 2, 1, @sys, @sys),
-(@menu_role, @dir_system, '角色管理', 'menu', NULL, 'role', 'role/index', '', 'SystemRole', 'peoples', 0, 1, 0, 3, 1, @sys, @sys),
-(@menu_res, @dir_system, '资源管理', 'menu', NULL, 'resource', 'resource/index', '', 'SystemResource', 'building-one', 0, 1, 0, 4, 1, @sys, @sys),
-(@menu_config, @dir_system, '系统配置', 'menu', NULL, 'config', 'config/index', '', 'SystemConfig', 'tool', 0, 1, 0, 5, 1, @sys, @sys),
-(@menu_dict, @dir_system, '字典管理', 'menu', NULL, 'dict', 'dict/index', '', 'SystemDict', 'book-open', 0, 1, 0, 6, 1, @sys, @sys),
-(@menu_notice, @dir_system, '通知公告', 'menu', NULL, 'notice', 'notice/index', '', 'SystemNotice', 'volume-notice', 0, 1, 0, 7, 1, @sys, @sys),
+(@menu_biz_user, @dir_system, '门户用户', 'menu', NULL, 'biz/user', 'biz/user/index', '', 'BizUser', 'peoples', 0, 1, 0, 3, 1, @sys, @sys),
+(@menu_role, @dir_system, '角色管理', 'menu', NULL, 'role', 'role/index', '', 'SystemRole', 'peoples', 0, 1, 0, 4, 1, @sys, @sys),
+(@menu_res, @dir_system, '资源管理', 'menu', NULL, 'resource', 'resource/index', '', 'SystemResource', 'building-one', 0, 1, 0, 5, 1, @sys, @sys),
+(@menu_config, @dir_system, '系统配置', 'menu', NULL, 'config', 'config/index', '', 'SystemConfig', 'tool', 0, 1, 0, 6, 1, @sys, @sys),
+(@menu_dict, @dir_system, '字典管理', 'menu', NULL, 'dict', 'dict/index', '', 'SystemDict', 'book-open', 0, 1, 0, 7, 1, @sys, @sys),
+(@menu_notice, @dir_system, '通知公告', 'menu', NULL, 'notice', 'notice/index', '', 'SystemNotice', 'volume-notice', 0, 1, 0, 8, 1, @sys, @sys),
 (@menu_security_config, @dir_security, '安全配置', 'menu', NULL, 'config', 'security/config/index', '', 'SecurityConfig', 'protect', 0, 1, 0, 1, 1, @sys, @sys),
-(@menu_audit_login, @dir_security, '登录日志', 'menu', NULL, 'login-log', 'audit/login/index', '', 'SecurityLoginLog', 'file-search', 0, 1, 0, 2, 1, @sys, @sys),
-(@menu_audit_oper, @dir_security, '操作日志', 'menu', NULL, 'oper-log', 'audit/oper/index', '', 'SecurityOperLog', 'file-search', 0, 1, 0, 3, 1, @sys, @sys),
+(@menu_session, @dir_security, '会话管理', 'menu', NULL, 'session', 'security/session/index', '', 'SecuritySession', 'connection', 0, 1, 0, 2, 1, @sys, @sys),
+(@menu_audit_login, @dir_security, '登录日志', 'menu', NULL, 'login-log', 'audit/login/index', '', 'SecurityLoginLog', 'file-search', 0, 1, 0, 3, 1, @sys, @sys),
+(@menu_audit_oper, @dir_security, '操作日志', 'menu', NULL, 'oper-log', 'audit/oper/index', '', 'SecurityOperLog', 'file-search', 0, 1, 0, 4, 1, @sys, @sys),
 (@btn_security_config_p, @menu_security_config, '安全配置分页', 'button', 'system:security_config:page', '', '', '', '', '', 1, 0, 0, 1, 1, @sys, @sys),
 (@btn_security_config_u, @menu_security_config, '安全配置更新', 'button', 'system:security_config:update', '', '', '', '', '', 1, 0, 0, 2, 1, @sys, @sys),
+(@btn_session_page, @menu_session, '会话分页', 'button', 'system:session:page', '', '', '', '', '', 1, 0, 0, 1, 1, @sys, @sys),
+(@btn_session_stats, @menu_session, '会话统计', 'button', 'system:session:stats', '', '', '', '', '', 1, 0, 0, 2, 1, @sys, @sys),
+(@btn_session_tokens, @menu_session, '会话令牌', 'button', 'system:session:tokens', '', '', '', '', '', 1, 0, 0, 3, 1, @sys, @sys),
+(@btn_session_kick, @menu_session, '会话强退', 'button', 'system:session:kick', '', '', '', '', '', 1, 0, 0, 4, 1, @sys, @sys),
 (@btn_org_c,  @menu_org, '组织创建', 'button', 'system:org:create', '', '', '', '', '', 1, 0, 0, 1, 1, @sys, @sys),
 (@btn_org_u,  @menu_org, '组织更新', 'button', 'system:org:update', '', '', '', '', '', 1, 0, 0, 2, 1, @sys, @sys),
 (@btn_org_d,  @menu_org, '组织删除', 'button', 'system:org:delete', '', '', '', '', '', 1, 0, 0, 3, 1, @sys, @sys),
@@ -359,6 +402,11 @@ VALUES
 (@btn_user_br, @menu_user, '用户绑角色', 'button', 'system:user:bind_roles', '', '', '', '', '', 1, 0, 0, 6, 1, @sys, @sys),
 (@btn_user_ur, @menu_user, '用户解绑角色', 'button', 'system:user:unbind_roles', '', '', '', '', '', 1, 0, 0, 7, 1, @sys, @sys),
 (@btn_user_rs, @menu_user, '用户资源', 'button', 'system:user:resources', '', '', '', '', '', 1, 0, 0, 8, 1, @sys, @sys),
+(@btn_biz_user_c,  @menu_biz_user, '门户用户创建', 'button', 'biz:user:create', '', '', '', '', '', 1, 0, 0, 1, 1, @sys, @sys),
+(@btn_biz_user_u,  @menu_biz_user, '门户用户更新', 'button', 'biz:user:update', '', '', '', '', '', 1, 0, 0, 2, 1, @sys, @sys),
+(@btn_biz_user_d,  @menu_biz_user, '门户用户删除', 'button', 'biz:user:delete', '', '', '', '', '', 1, 0, 0, 3, 1, @sys, @sys),
+(@btn_biz_user_dt, @menu_biz_user, '门户用户详情', 'button', 'biz:user:detail', '', '', '', '', '', 1, 0, 0, 4, 1, @sys, @sys),
+(@btn_biz_user_p,  @menu_biz_user, '门户用户分页', 'button', 'biz:user:page', '', '', '', '', '', 1, 0, 0, 5, 1, @sys, @sys),
 (@btn_role_c,  @menu_role, '角色创建', 'button', 'system:role:create', '', '', '', '', '', 1, 0, 0, 1, 1, @sys, @sys),
 (@btn_role_u,  @menu_role, '角色更新', 'button', 'system:role:update', '', '', '', '', '', 1, 0, 0, 2, 1, @sys, @sys),
 (@btn_role_d,  @menu_role, '角色删除', 'button', 'system:role:delete', '', '', '', '', '', 1, 0, 0, 3, 1, @sys, @sys),
@@ -388,11 +436,6 @@ VALUES
 (@btn_notice_d,  @menu_notice, '公告删除', 'button', 'system:notice:delete', '', '', '', '', '', 1, 0, 0, 3, 1, @sys, @sys),
 (@btn_notice_dt, @menu_notice, '公告详情', 'button', 'system:notice:detail', '', '', '', '', '', 1, 0, 0, 4, 1, @sys, @sys),
 (@btn_notice_p,  @menu_notice, '公告分页', 'button', 'system:notice:page', '', '', '', '', '', 1, 0, 0, 5, 1, @sys, @sys);
-
-INSERT INTO sys_dict (id, parent_id, dict_code, label, value, sort, status, remark, created_by, updated_by) VALUES
-(@dict_type_user_status, '', 'sys_user_status', '用户状态', '', 0, 1, '用户启用/停用', @sys, @sys),
-(@dict_item_user_status_0, @dict_type_user_status, 'sys_user_status', '停用', '0', 1, 1, '', @sys, @sys),
-(@dict_item_user_status_1, @dict_type_user_status, 'sys_user_status', '启用', '1', 2, 1, '', @sys, @sys);
 
 INSERT INTO sys_notice (id, title, content, type, status, sort, publish_at, remark, created_by, updated_by) VALUES
 (@notice_welcome, '欢迎使用 light-gozero', '本系统已内置组织、用户、角色、资源、字典、配置与通知公告等基础能力，可按业务继续扩展。', 2, 1, 1, NOW(3), '', @sys, @sys),

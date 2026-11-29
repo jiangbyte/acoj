@@ -1,0 +1,18 @@
+syntax = "v1"
+
+type MeResp {
+	Id       string `json:"id"`
+	Username string `json:"username"`
+	Nickname string `json:"nickname"`
+	Status   string `json:"status"`
+}
+
+@server (
+	prefix:     /api/v1
+	group:      profile
+	middleware: Auth
+)
+service portal {
+	@handler Me
+	get /profile/me returns (MeResp)
+}

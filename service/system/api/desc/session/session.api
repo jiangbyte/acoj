@@ -1,0 +1,78 @@
+syntax = "v1"
+
+type SessionStatsResp {
+	OnlineTotal   string `json:"online_total"`
+	IssuedTotal   string `json:"issued_total"`
+	Issued1h      string `json:"issued_1h"`
+	AdminOnline   string `json:"admin_online"`
+	BizOnline     string `json:"biz_online"`
+	AdminRatioPct string `json:"admin_ratio_pct"`
+	BizRatioPct   string `json:"biz_ratio_pct"`
+}
+
+type SessionPageReq {
+	Page     string `form:"page"`
+	PageSize string `form:"page_size"`
+	Realm    string `form:"realm"` // admin | biz
+	Username string `form:"username,optional"`
+}
+
+type SessionItem {
+	UserId     string `json:"user_id"`
+	Username   string `json:"username"`
+	Nickname   string `json:"nickname"`
+	Ip         string `json:"ip"`
+	Location   string `json:"location"`
+	LoginAt    string `json:"login_at"`
+	TokenCount string `json:"token_count"`
+	Realm      string `json:"realm"`
+}
+
+type SessionPageResp {
+	Items    []SessionItem `json:"items"`
+	Page     string        `json:"page"`
+	PageSize string        `json:"page_size"`
+	Total    string        `json:"total"`
+}
+
+type SessionTokensReq {
+	Realm  string `form:"realm"`
+	UserId string `form:"user_id"`
+}
+
+type SessionTokenItem {
+	Token     string `json:"token"`
+	Masked    string `json:"masked"`
+	Ip        string `json:"ip"`
+	UserAgent string `json:"user_agent"`
+	LoginAt   string `json:"login_at"`
+}
+
+type SessionTokensResp {
+	Items []SessionTokenItem `json:"items"`
+}
+
+type SessionKickReq {
+	Realm  string `json:"realm"`
+	UserId string `json:"user_id"`
+	Token  string `json:"token,optional"` // 空则踢该用户全部
+}
+
+@server (
+	prefix:     /api/v1
+	group:      session
+	middleware: Auth,OperLog
+)
+service system {
+	@handler SessionStats
+	get /session/stats returns (SessionStatsResp)
+
+	@handler SessionPage
+	get /session/page (SessionPageReq) returns (SessionPageResp)
+
+	@handler SessionTokens
+	get /session/tokens (SessionTokensReq) returns (SessionTokensResp)
+
+	@handler SessionKick
+	post /session/kick (SessionKickReq)
+}

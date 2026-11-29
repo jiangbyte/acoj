@@ -21,6 +21,7 @@ import PageSearch from '@/components/page-search/index.vue'
 import PageTable from '@/components/page-table/index.vue'
 import RoleAssignSelector from '@/components/role-assign-selector/index.vue'
 import { usePageReload } from '@/composables/use-page-reload'
+import { statusLabel, statusOptions, statusTagColor } from '@/lib/constants/status'
 import { encryptPassword } from '@/lib/crypto/sm2'
 import { toTreeSelectData } from '@/lib/format'
 import { refreshMenus } from '@/lib/refresh-menus'
@@ -53,7 +54,7 @@ const selectedKeys = ref<string[]>([])
 
 const columns = withEllipsisColumns([
   { title: '账号', dataIndex: 'username', width: 140 },
-  { title: '姓名', dataIndex: 'nickname', width: 120 },
+  { title: '昵称', dataIndex: 'nickname', width: 120 },
   { title: '所属组织', dataIndex: 'org_id', width: 160 },
   { title: '状态', dataIndex: 'status', width: 90 },
   { title: '锁定', dataIndex: 'locked_until', width: 180 },
@@ -350,10 +351,7 @@ usePageReload(bootstrap)
             placeholder="请选择状态"
             allow-clear
             style="width: 140px"
-            :options="[
-              { label: '启用', value: '1' },
-              { label: '禁用', value: '0' },
-            ]"
+            :options="[...statusOptions]"
           />
         </AFormItem>
       </PageSearch>
@@ -401,8 +399,8 @@ usePageReload(bootstrap)
             <EllipsisText :text="orgNameMap[record.org_id] || record.org_id" />
           </template>
           <template v-else-if="column.dataIndex === 'status'">
-            <ATag :color="record.status === '1' ? 'green' : 'red'">
-              {{ record.status === '1' ? '启用' : '禁用' }}
+            <ATag :color="statusTagColor(record.status)">
+              {{ statusLabel(record.status) }}
             </ATag>
           </template>
           <template v-else-if="column.dataIndex === 'locked_until'">
@@ -473,7 +471,7 @@ usePageReload(bootstrap)
         >
           <AInput v-model:value="formState.username" :disabled="!!editingId" />
         </AFormItem>
-        <AFormItem label="姓名" name="nickname">
+        <AFormItem label="昵称" name="nickname">
           <AInput v-model:value="formState.nickname" />
         </AFormItem>
         <AFormItem
@@ -487,13 +485,7 @@ usePageReload(bootstrap)
           />
         </AFormItem>
         <AFormItem label="状态" name="status">
-          <ASelect
-            v-model:value="formState.status"
-            :options="[
-              { label: '启用', value: '1' },
-              { label: '禁用', value: '0' },
-            ]"
-          />
+          <ASelect v-model:value="formState.status" :options="[...statusOptions]" />
         </AFormItem>
       </AForm>
     </AModal>

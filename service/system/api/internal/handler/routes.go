@@ -8,12 +8,14 @@ import (
 
 	audit "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/audit"
 	auth "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/auth"
+	bizuser "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/biz/user"
 	config "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/config"
 	dict "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/dict"
 	notice "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/notice"
 	org "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/org"
 	resource "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/resource"
 	role "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/role"
+	session "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/session"
 	shortcut "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/shortcut"
 	user "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/user"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
@@ -94,6 +96,45 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodPost,
 					Path:    "/auth/logout",
 					Handler: auth.LogoutHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
+			[]rest.Route{
+				{
+					Method:  http.MethodPost,
+					Path:    "/biz/user/create",
+					Handler: bizuser.BizUserCreateHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/biz/user/delete",
+					Handler: bizuser.BizUserDeleteHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/biz/user/detail",
+					Handler: bizuser.BizUserDetailHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/biz/user/page",
+					Handler: bizuser.BizUserPageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/biz/user/unlock",
+					Handler: bizuser.BizUserUnlockHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/biz/user/update",
+					Handler: bizuser.BizUserUpdateHandler(serverCtx),
 				},
 			}...,
 		),
@@ -374,6 +415,35 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodPost,
 					Path:    "/role/update",
 					Handler: role.RoleUpdateHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
+			[]rest.Route{
+				{
+					Method:  http.MethodPost,
+					Path:    "/session/kick",
+					Handler: session.SessionKickHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/session/page",
+					Handler: session.SessionPageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/session/stats",
+					Handler: session.SessionStatsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/session/tokens",
+					Handler: session.SessionTokensHandler(serverCtx),
 				},
 			}...,
 		),
