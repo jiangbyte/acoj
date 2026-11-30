@@ -61,7 +61,7 @@ func (r *Repo) PageOperLogs(ctx context.Context, username, module, result string
 }
 
 // PageLoginLogsByUserId 按用户 ID 精确查登录日志；个人中心专用，ID 不可变、不受改名影响。
-func (r *Repo) PageLoginLogsByUserId(ctx context.Context, userId int64, result string, offset, limit int) ([]LoginLog, int64, error) {
+func (r *Repo) PageLoginLogsByUserId(ctx context.Context, userId uint64, result string, offset, limit int) ([]LoginLog, int64, error) {
 	q := r.withCtx(ctx).Model(&LoginLog{}).Where("user_id = ?", userId)
 	if result != "" {
 		q = q.Where("result = ?", result)
@@ -76,7 +76,7 @@ func (r *Repo) PageLoginLogsByUserId(ctx context.Context, userId int64, result s
 }
 
 // PageOperLogsByUserId 按用户 ID 精确查操作日志；个人中心专用，ID 不可变、不受改名影响。
-func (r *Repo) PageOperLogsByUserId(ctx context.Context, userId int64, module, result string, offset, limit int) ([]OperLog, int64, error) {
+func (r *Repo) PageOperLogsByUserId(ctx context.Context, userId uint64, module, result string, offset, limit int) ([]OperLog, int64, error) {
 	q := r.withCtx(ctx).Model(&OperLog{}).Where("user_id = ?", userId)
 	if module != "" {
 		q = q.Where("module = ?", module)

@@ -30,7 +30,7 @@ func newScopeLoader(repo *model.Repo) rbac.ScopeLoader {
 		}
 
 		// 2. 批量取指定部门；用户 org 只查一次
-		customRoleIds := make([]int64, 0)
+		customRoleIds := make([]uint64, 0)
 		needDept, needBelow, needSelf := false, false, false
 		for _, role := range roles {
 			switch role.DataScope {
@@ -61,7 +61,7 @@ func newScopeLoader(repo *model.Repo) rbac.ScopeLoader {
 			add(idconvert.FormatIDs(ids)...)
 		}
 
-		var userOrgId int64
+		var userOrgId uint64
 		if needDept || needBelow || needSelf {
 			u, err := repo.User.FindById(ctx, uid)
 			if err != nil {
@@ -74,7 +74,7 @@ func newScopeLoader(repo *model.Repo) rbac.ScopeLoader {
 		}
 		if needBelow {
 			add(idconvert.FormatID(userOrgId))
-			desc, err := repo.Org.ListDescendantIds(ctx, []int64{userOrgId})
+			desc, err := repo.Org.ListDescendantIds(ctx, []uint64{userOrgId})
 			if err != nil {
 				return nil, err
 			}

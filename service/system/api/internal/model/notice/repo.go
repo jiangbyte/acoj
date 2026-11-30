@@ -17,7 +17,7 @@ func NewRepo(db *gorm.DB) *Repo { return &Repo{db: db} }
 
 func (r *Repo) withCtx(ctx context.Context) *gorm.DB { return r.db.WithContext(ctx) }
 
-func (r *Repo) FindById(ctx context.Context, id int64) (*SysNotice, error) {
+func (r *Repo) FindById(ctx context.Context, id uint64) (*SysNotice, error) {
 	var row SysNotice
 	err := r.withCtx(ctx).
 		Select("id", "title", "content", "type", "status", "sort", "publish_at", "remark", "created_by", "updated_by", "created_at", "updated_at").
@@ -29,8 +29,8 @@ func (r *Repo) FindById(ctx context.Context, id int64) (*SysNotice, error) {
 }
 
 // ListByIds 按 ID 批量加载。
-func (r *Repo) ListByIds(ctx context.Context, ids []int64) ([]SysNotice, error) {
-	ids = batchutil.UniqueInt64s(ids)
+func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]SysNotice, error) {
+	ids = batchutil.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil, nil
 	}
@@ -98,8 +98,8 @@ func (r *Repo) Save(ctx context.Context, row *SysNotice) error {
 	return r.withCtx(ctx).Where("id = ?", row.Id).Save(row).Error
 }
 
-func (r *Repo) Delete(ctx context.Context, ids []int64) error {
-	ids = batchutil.UniqueInt64s(ids)
+func (r *Repo) Delete(ctx context.Context, ids []uint64) error {
+	ids = batchutil.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil
 	}

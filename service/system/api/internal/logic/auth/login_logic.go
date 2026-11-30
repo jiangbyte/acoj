@@ -144,7 +144,7 @@ func (l *LoginLogic) passwordExpired(user *usermodel.SysUser, now time.Time) boo
 	return now.After(user.PasswordChangedAt.AddDate(0, 0, days))
 }
 
-func (l *LoginLogic) writeLoginLog(userId int64, username, result, message, ip, ua string) {
+func (l *LoginLogic) writeLoginLog(userId uint64, username, result, message, ip, ua string) {
 	row := &audit.LoginLog{
 		UserId: userId, Username: username, Ip: ip, UserAgent: ua,
 		Result: result, Message: message,

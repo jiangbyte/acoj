@@ -46,7 +46,7 @@ func (l *RoleUnbindResourcesLogic) RoleUnbindResources(req *types.RoleBindResour
 		return err
 	}
 	// 3. 刷受影响用户缓存
-	users, err := l.svcCtx.Repo.User.ListUserIdsByRoles(l.ctx, []int64{roleId})
+	users, err := l.svcCtx.Repo.User.ListUserIdsByRoles(l.ctx, []uint64{roleId})
 	if err != nil {
 		return err
 	}

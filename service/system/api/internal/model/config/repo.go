@@ -41,7 +41,7 @@ func (r *Repo) ListEnabled(ctx context.Context) ([]appcfg.Item, error) {
 	return out, nil
 }
 
-func (r *Repo) FindById(ctx context.Context, id int64) (*SysConfig, error) {
+func (r *Repo) FindById(ctx context.Context, id uint64) (*SysConfig, error) {
 	var row SysConfig
 	err := r.withCtx(ctx).Where("id = ?", id).First(&row).Error
 	if err != nil {

@@ -45,7 +45,7 @@ func (l *RolePageLogic) RolePage(req *types.RolePageReq) (resp *types.RolePageRe
 		return nil, err
 	}
 	// 批量加载指定部门，禁止按行查询
-	roleIds := make([]int64, 0, len(list))
+	roleIds := make([]uint64, 0, len(list))
 	for i := range list {
 		roleIds = append(roleIds, list[i].Id)
 	}

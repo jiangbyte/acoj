@@ -4,7 +4,7 @@ import "time"
 
 // BizUser 业务门户用户。
 type BizUser struct {
-	Id                 int64      `gorm:"column:id;primaryKey;autoIncrement" json:"id"`
+	Id                 uint64     `gorm:"column:id;primaryKey;autoIncrement" json:"id"`
 	Username           string     `gorm:"column:username;size:64;not null;uniqueIndex:uk_biz_user_username" json:"username"`
 	PasswordHash       string     `gorm:"column:password_hash;size:100;not null" json:"-"`
 	Nickname           string     `gorm:"column:nickname;size:64;not null;default:''" json:"nickname"`
@@ -13,8 +13,8 @@ type BizUser struct {
 	LockedUntil        *time.Time `gorm:"column:locked_until" json:"locked_until"`
 	PasswordChangedAt  time.Time  `gorm:"column:password_changed_at" json:"password_changed_at"`
 	MustChangePassword int64      `gorm:"column:must_change_password;not null;default:0" json:"must_change_password"`
-	CreatedBy          int64      `gorm:"column:created_by;not null;default:0" json:"created_by"`
-	UpdatedBy          int64      `gorm:"column:updated_by;not null;default:0" json:"updated_by"`
+	CreatedBy          uint64     `gorm:"column:created_by;not null;default:0" json:"created_by"`
+	UpdatedBy          uint64     `gorm:"column:updated_by;not null;default:0" json:"updated_by"`
 	CreatedAt          time.Time  `gorm:"column:created_at" json:"created_at"`
 	UpdatedAt          time.Time  `gorm:"column:updated_at" json:"updated_at"`
 }

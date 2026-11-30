@@ -4,8 +4,8 @@ import "time"
 
 // SysResource 系统资源（目录/菜单/按钮）。
 type SysResource struct {
-	Id            int64     `gorm:"column:id;primaryKey;autoIncrement" json:"id"`
-	ParentId      int64     `gorm:"column:parent_id;not null;default:0" json:"parent_id"`
+	Id            uint64    `gorm:"column:id;primaryKey;autoIncrement" json:"id"`
+	ParentId      uint64    `gorm:"column:parent_id;not null;default:0" json:"parent_id"`
 	Name          string    `gorm:"column:name;size:64;not null" json:"name"`
 	Type          string    `gorm:"column:type;size:16;not null" json:"type"`
 	PermCode      *string   `gorm:"column:perm_code;size:128;uniqueIndex:uk_sys_resources_perm_code" json:"perm_code"`
@@ -19,8 +19,8 @@ type SysResource struct {
 	Affix         int64     `gorm:"column:affix;not null;default:0" json:"affix"`
 	Sort          int64     `gorm:"column:sort;not null;default:0" json:"sort"`
 	Status        int64     `gorm:"column:status;not null;default:1" json:"status"`
-	CreatedBy     int64     `gorm:"column:created_by;not null;default:0" json:"created_by"`
-	UpdatedBy     int64     `gorm:"column:updated_by;not null;default:0" json:"updated_by"`
+	CreatedBy     uint64    `gorm:"column:created_by;not null;default:0" json:"created_by"`
+	UpdatedBy     uint64    `gorm:"column:updated_by;not null;default:0" json:"updated_by"`
 	CreatedAt     time.Time `gorm:"column:created_at" json:"created_at"`
 	UpdatedAt     time.Time `gorm:"column:updated_at" json:"updated_at"`
 }

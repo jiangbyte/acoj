@@ -18,7 +18,7 @@ func NewRepo(db *gorm.DB) *Repo { return &Repo{db: db} }
 
 func (r *Repo) withCtx(ctx context.Context) *gorm.DB { return r.db.WithContext(ctx) }
 
-func (r *Repo) FindById(ctx context.Context, id int64) (*SysRole, error) {
+func (r *Repo) FindById(ctx context.Context, id uint64) (*SysRole, error) {
 	var role SysRole
 	err := r.withCtx(ctx).Where("id = ?", id).First(&role).Error
 	if err != nil {
@@ -27,8 +27,8 @@ func (r *Repo) FindById(ctx context.Context, id int64) (*SysRole, error) {
 	return &role, nil
 }
 
-func (r *Repo) ListByIds(ctx context.Context, ids []int64) ([]SysRole, error) {
-	ids = batchutil.UniqueInt64s(ids)
+func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]SysRole, error) {
+	ids = batchutil.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil, nil
 	}
@@ -71,8 +71,8 @@ func (r *Repo) Save(ctx context.Context, role *SysRole) error {
 	return r.withCtx(ctx).Where("id = ?", role.Id).Save(role).Error
 }
 
-func (r *Repo) Delete(ctx context.Context, ids []int64) error {
-	ids = batchutil.UniqueInt64s(ids)
+func (r *Repo) Delete(ctx context.Context, ids []uint64) error {
+	ids = batchutil.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil
 	}
@@ -91,8 +91,8 @@ func (r *Repo) BindResources(ctx context.Context, rows []RelRoleResource) error 
 	return r.withCtx(ctx).Clauses(clause.OnConflict{DoNothing: true}).CreateInBatches(rows, batchutil.WriteSize).Error
 }
 
-func (r *Repo) UnbindResources(ctx context.Context, roleId int64, resourceIds []int64) error {
-	resourceIds = batchutil.UniqueInt64s(resourceIds)
+func (r *Repo) UnbindResources(ctx context.Context, roleId uint64, resourceIds []uint64) error {
+	resourceIds = batchutil.UniqueUint64s(resourceIds)
 	if roleId == 0 || len(resourceIds) == 0 {
 		return nil
 	}
@@ -105,8 +105,8 @@ func (r *Repo) UnbindResources(ctx context.Context, roleId int64, resourceIds []
 }
 
 // DeleteRelationsByRoleIds 删除角色的资源关联。
-func (r *Repo) DeleteRelationsByRoleIds(ctx context.Context, roleIds []int64) error {
-	roleIds = batchutil.UniqueInt64s(roleIds)
+func (r *Repo) DeleteRelationsByRoleIds(ctx context.Context, roleIds []uint64) error {
+	roleIds = batchutil.UniqueUint64s(roleIds)
 	if len(roleIds) == 0 {
 		return nil
 	}
@@ -119,8 +119,8 @@ func (r *Repo) DeleteRelationsByRoleIds(ctx context.Context, roleIds []int64) er
 }
 
 // DeleteRelationsByResourceIds 删除资源侧的角色关联。
-func (r *Repo) DeleteRelationsByResourceIds(ctx context.Context, resourceIds []int64) error {
-	resourceIds = batchutil.UniqueInt64s(resourceIds)
+func (r *Repo) DeleteRelationsByResourceIds(ctx context.Context, resourceIds []uint64) error {
+	resourceIds = batchutil.UniqueUint64s(resourceIds)
 	if len(resourceIds) == 0 {
 		return nil
 	}
@@ -133,7 +133,7 @@ func (r *Repo) DeleteRelationsByResourceIds(ctx context.Context, resourceIds []i
 }
 
 // ReplaceOrgs 全量替换角色指定部门（先删后插）。
-func (r *Repo) ReplaceOrgs(ctx context.Context, roleId int64, rows []RelRoleOrg) error {
+func (r *Repo) ReplaceOrgs(ctx context.Context, roleId uint64, rows []RelRoleOrg) error {
 	if roleId == 0 {
 		return nil
 	}
@@ -147,8 +147,8 @@ func (r *Repo) ReplaceOrgs(ctx context.Context, roleId int64, rows []RelRoleOrg)
 }
 
 // DeleteOrgsByRoleIds 删除角色的指定部门关联。
-func (r *Repo) DeleteOrgsByRoleIds(ctx context.Context, roleIds []int64) error {
-	roleIds = batchutil.UniqueInt64s(roleIds)
+func (r *Repo) DeleteOrgsByRoleIds(ctx context.Context, roleIds []uint64) error {
+	roleIds = batchutil.UniqueUint64s(roleIds)
 	if len(roleIds) == 0 {
 		return nil
 	}
@@ -161,29 +161,29 @@ func (r *Repo) DeleteOrgsByRoleIds(ctx context.Context, roleIds []int64) error {
 }
 
 // ListOrgIdsByRoleId 列出角色指定部门。
-func (r *Repo) ListOrgIdsByRoleId(ctx context.Context, roleId int64) ([]int64, error) {
+func (r *Repo) ListOrgIdsByRoleId(ctx context.Context, roleId uint64) ([]uint64, error) {
 	if roleId == 0 {
 		return nil, nil
 	}
-	var ids []int64
+	var ids []uint64
 	err := r.withCtx(ctx).Model(&RelRoleOrg{}).Where("role_id = ?", roleId).Pluck("org_id", &ids).Error
 	return ids, err
 }
 
 // ListResourceIdsByRoleId 列出角色已绑定资源 ID（详情回显勾选）。
-func (r *Repo) ListResourceIdsByRoleId(ctx context.Context, roleId int64) ([]int64, error) {
+func (r *Repo) ListResourceIdsByRoleId(ctx context.Context, roleId uint64) ([]uint64, error) {
 	if roleId == 0 {
 		return nil, nil
 	}
-	var ids []int64
+	var ids []uint64
 	err := r.withCtx(ctx).Model(&RelRoleResource{}).Where("role_id = ?", roleId).Pluck("resource_id", &ids).Error
 	return ids, err
 }
 
 // ListOrgIdsByRoleIds 批量列出角色指定部门，返回 roleId -> orgIds。
-func (r *Repo) ListOrgIdsByRoleIds(ctx context.Context, roleIds []int64) (map[int64][]int64, error) {
-	roleIds = batchutil.UniqueInt64s(roleIds)
-	out := make(map[int64][]int64)
+func (r *Repo) ListOrgIdsByRoleIds(ctx context.Context, roleIds []uint64) (map[uint64][]uint64, error) {
+	roleIds = batchutil.UniqueUint64s(roleIds)
+	out := make(map[uint64][]uint64)
 	if len(roleIds) == 0 {
 		return out, nil
 	}
@@ -200,7 +200,7 @@ func (r *Repo) ListOrgIdsByRoleIds(ctx context.Context, roleIds []int64) (map[in
 }
 
 // ListEnabledByUserId 查出用户已启用角色（含 data_scope），禁止 N+1。
-func (r *Repo) ListEnabledByUserId(ctx context.Context, userId int64) ([]SysRole, error) {
+func (r *Repo) ListEnabledByUserId(ctx context.Context, userId uint64) ([]SysRole, error) {
 	if userId == 0 {
 		return nil, nil
 	}

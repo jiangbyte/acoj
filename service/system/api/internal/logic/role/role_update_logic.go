@@ -98,7 +98,7 @@ func (l *RoleUpdateLogic) RoleUpdate(req *types.RoleUpdateReq) error {
 	}
 
 	// 2. 短事务落库；范围变更后刷对应用户缓存
-	users, err := l.svcCtx.Repo.User.ListUserIdsByRoles(l.ctx, []int64{role.Id})
+	users, err := l.svcCtx.Repo.User.ListUserIdsByRoles(l.ctx, []uint64{role.Id})
 	if err != nil {
 		return err
 	}

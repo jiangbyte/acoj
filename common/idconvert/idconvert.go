@@ -5,29 +5,29 @@ import (
 	"strings"
 )
 
-// ParseID 将字符串解析为 int64 ID；空串返回 0 不报错。
-func ParseID(s string) (int64, error) {
+// ParseID 将字符串解析为 uint64 ID；空串返回 0 不报错。
+func ParseID(s string) (uint64, error) {
 	s = strings.TrimSpace(s)
 	if s == "" {
 		return 0, nil
 	}
-	return strconv.ParseInt(s, 10, 64)
+	return strconv.ParseUint(s, 10, 64)
 }
 
-// FormatID 将 int64 ID 格式化为字符串。
-func FormatID(id int64) string {
-	return strconv.FormatInt(id, 10)
+// FormatID 将 uint64 ID 格式化为字符串。
+func FormatID(id uint64) string {
+	return strconv.FormatUint(id, 10)
 }
 
-// ParseIDs 将字符串切片解析为 int64 切片；跳过空字符串，显式 "0" 保留为 0。
-func ParseIDs(ss []string) ([]int64, error) {
-	out := make([]int64, 0, len(ss))
+// ParseIDs 将字符串切片解析为 uint64 切片；跳过空字符串，显式 "0" 保留为 0。
+func ParseIDs(ss []string) ([]uint64, error) {
+	out := make([]uint64, 0, len(ss))
 	for _, s := range ss {
 		s = strings.TrimSpace(s)
 		if s == "" {
 			continue
 		}
-		id, err := strconv.ParseInt(s, 10, 64)
+		id, err := strconv.ParseUint(s, 10, 64)
 		if err != nil {
 			return nil, err
 		}
@@ -36,11 +36,11 @@ func ParseIDs(ss []string) ([]int64, error) {
 	return out, nil
 }
 
-// FormatIDs 将 int64 切片格式化为字符串切片。
-func FormatIDs(ids []int64) []string {
+// FormatIDs 将 uint64 切片格式化为字符串切片。
+func FormatIDs(ids []uint64) []string {
 	out := make([]string, len(ids))
 	for i, id := range ids {
-		out[i] = strconv.FormatInt(id, 10)
+		out[i] = strconv.FormatUint(id, 10)
 	}
 	return out
 }

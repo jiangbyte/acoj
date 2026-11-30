@@ -59,13 +59,13 @@ func UniqueStrings(ids []string) []string {
 	return out
 }
 
-// UniqueInt64s 去重并保持首次出现顺序；0 作为合法值保留，空输入返回 nil。
-func UniqueInt64s(ids []int64) []int64 {
+// UniqueUint64s 去重并保持首次出现顺序；0 作为合法值保留，空输入返回 nil。
+func UniqueUint64s(ids []uint64) []uint64 {
 	if len(ids) == 0 {
 		return nil
 	}
-	seen := make(map[int64]struct{}, len(ids))
-	out := make([]int64, 0, len(ids))
+	seen := make(map[uint64]struct{}, len(ids))
+	out := make([]uint64, 0, len(ids))
 	for _, id := range ids {
 		if _, ok := seen[id]; ok {
 			continue

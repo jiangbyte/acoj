@@ -53,7 +53,7 @@ func (l *UserDetailLogic) UserDetail(req *types.UserDetailReq) (resp *types.User
 	return toUserItem(user, roleIds), nil
 }
 
-func toUserItem(u *usermodel.SysUser, roleIds []int64) *types.UserItem {
+func toUserItem(u *usermodel.SysUser, roleIds []uint64) *types.UserItem {
 	lockedUntil := ""
 	if u.LockedUntil != nil {
 		lockedUntil = convert.TimeToString(*u.LockedUntil)

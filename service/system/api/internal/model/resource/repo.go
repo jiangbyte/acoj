@@ -17,7 +17,7 @@ func NewRepo(db *gorm.DB) *Repo { return &Repo{db: db} }
 
 func (r *Repo) withCtx(ctx context.Context) *gorm.DB { return r.db.WithContext(ctx) }
 
-func (r *Repo) FindById(ctx context.Context, id int64) (*SysResource, error) {
+func (r *Repo) FindById(ctx context.Context, id uint64) (*SysResource, error) {
 	var res SysResource
 	err := r.withCtx(ctx).Where("id = ?", id).First(&res).Error
 	if err != nil {
@@ -26,8 +26,8 @@ func (r *Repo) FindById(ctx context.Context, id int64) (*SysResource, error) {
 	return &res, nil
 }
 
-func (r *Repo) CountChildren(ctx context.Context, parentIds []int64) (int64, error) {
-	parentIds = batchutil.UniqueInt64s(parentIds)
+func (r *Repo) CountChildren(ctx context.Context, parentIds []uint64) (int64, error) {
+	parentIds = batchutil.UniqueUint64s(parentIds)
 	if len(parentIds) == 0 {
 		return 0, nil
 	}
@@ -42,7 +42,7 @@ func (r *Repo) CountChildren(ctx context.Context, parentIds []int64) (int64, err
 	return total, nil
 }
 
-func (r *Repo) Page(ctx context.Context, name, typ string, parentId int64, status int64, hasStatus bool, offset, limit int) ([]SysResource, int64, error) {
+func (r *Repo) Page(ctx context.Context, name, typ string, parentId uint64, status int64, hasStatus bool, offset, limit int) ([]SysResource, int64, error) {
 	q := r.withCtx(ctx).Model(&SysResource{})
 	if name != "" {
 		q = q.Where("name LIKE ?", "%"+name+"%")
@@ -66,7 +66,7 @@ func (r *Repo) Page(ctx context.Context, name, typ string, parentId int64, statu
 }
 
 // ListByParent 按父节点一次性列出子资源（如菜单下按钮），无分页。
-func (r *Repo) ListByParent(ctx context.Context, parentId int64, name, typ string, status int64, hasStatus bool) ([]SysResource, error) {
+func (r *Repo) ListByParent(ctx context.Context, parentId uint64, name, typ string, status int64, hasStatus bool) ([]SysResource, error) {
 	q := r.withCtx(ctx).Model(&SysResource{}).Where("parent_id = ?", parentId)
 	if name != "" {
 		q = q.Where("name LIKE ?", "%"+name+"%")
@@ -105,8 +105,8 @@ func (r *Repo) ListForTree(ctx context.Context, name, typ string, status int64, 
 	return list, err
 }
 
-func (r *Repo) ListByIds(ctx context.Context, ids []int64) ([]SysResource, error) {
-	ids = batchutil.UniqueInt64s(ids)
+func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]SysResource, error) {
+	ids = batchutil.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil, nil
 	}
@@ -121,7 +121,7 @@ func (r *Repo) ListByIds(ctx context.Context, ids []int64) ([]SysResource, error
 	return list, nil
 }
 
-func (r *Repo) ListPermCodesByUser(ctx context.Context, userId int64) ([]string, error) {
+func (r *Repo) ListPermCodesByUser(ctx context.Context, userId uint64) ([]string, error) {
 	var codes []string
 	// 多表权限展开，GORM 关联不便表达且需 DISTINCT
 	err := r.withCtx(ctx).Raw(`
@@ -137,7 +137,7 @@ where ur.user_id = ?
 	return codes, err
 }
 
-func (r *Repo) ListByUser(ctx context.Context, userId int64) ([]SysResource, error) {
+func (r *Repo) ListByUser(ctx context.Context, userId uint64) ([]SysResource, error) {
 	var list []SysResource
 	// 多表 JOIN + DISTINCT 资源树，显式列避免 SELECT *
 	err := r.withCtx(ctx).Raw(`
@@ -162,8 +162,8 @@ func (r *Repo) Save(ctx context.Context, res *SysResource) error {
 	return r.withCtx(ctx).Where("id = ?", res.Id).Save(res).Error
 }
 
-func (r *Repo) Delete(ctx context.Context, ids []int64) error {
-	ids = batchutil.UniqueInt64s(ids)
+func (r *Repo) Delete(ctx context.Context, ids []uint64) error {
+	ids = batchutil.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil
 	}

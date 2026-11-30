@@ -17,7 +17,7 @@ func NewRepo(db *gorm.DB) *Repo { return &Repo{db: db} }
 
 func (r *Repo) withCtx(ctx context.Context) *gorm.DB { return r.db.WithContext(ctx) }
 
-func (r *Repo) FindById(ctx context.Context, id int64) (*SysDict, error) {
+func (r *Repo) FindById(ctx context.Context, id uint64) (*SysDict, error) {
 	var row SysDict
 	err := r.withCtx(ctx).Where("id = ?", id).First(&row).Error
 	if err != nil {
@@ -27,8 +27,8 @@ func (r *Repo) FindById(ctx context.Context, id int64) (*SysDict, error) {
 }
 
 // ListByIds 按 ID 批量加载字典行。
-func (r *Repo) ListByIds(ctx context.Context, ids []int64) ([]SysDict, error) {
-	ids = batchutil.UniqueInt64s(ids)
+func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]SysDict, error) {
+	ids = batchutil.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil, nil
 	}
@@ -53,8 +53,8 @@ func (r *Repo) FindTypeByCode(ctx context.Context, dictCode string) (*SysDict, e
 	return &row, nil
 }
 
-func (r *Repo) CountChildren(ctx context.Context, parentIds []int64) (int64, error) {
-	parentIds = batchutil.UniqueInt64s(parentIds)
+func (r *Repo) CountChildren(ctx context.Context, parentIds []uint64) (int64, error) {
+	parentIds = batchutil.UniqueUint64s(parentIds)
 	if len(parentIds) == 0 {
 		return 0, nil
 	}
@@ -91,7 +91,7 @@ func (r *Repo) PageTypes(ctx context.Context, dictCode, label string, status int
 }
 
 // PageItems 分页查询某类型下的字典项（固定 parent_id）。
-func (r *Repo) PageItems(ctx context.Context, parentId int64, label, value string, status int64, hasStatus bool, offset, limit int) ([]SysDict, int64, error) {
+func (r *Repo) PageItems(ctx context.Context, parentId uint64, label, value string, status int64, hasStatus bool, offset, limit int) ([]SysDict, int64, error) {
 	q := r.withCtx(ctx).Model(&SysDict{}).Where("parent_id = ?", parentId)
 	if label != "" {
 		q = q.Where("label LIKE ?", "%"+label+"%")
@@ -129,8 +129,8 @@ func (r *Repo) Save(ctx context.Context, row *SysDict) error {
 	return r.withCtx(ctx).Where("id = ?", row.Id).Save(row).Error
 }
 
-func (r *Repo) Delete(ctx context.Context, ids []int64) error {
-	ids = batchutil.UniqueInt64s(ids)
+func (r *Repo) Delete(ctx context.Context, ids []uint64) error {
+	ids = batchutil.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil
 	}

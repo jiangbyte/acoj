@@ -26,9 +26,9 @@ func parseDataScope(raw string, def int64) (int64, error) {
 	}
 }
 
-func toRoleItem(role *rolemodel.SysRole, orgIds, resourceIds []int64) *types.RoleItem {
+func toRoleItem(role *rolemodel.SysRole, orgIds, resourceIds []uint64) *types.RoleItem {
 	if orgIds == nil {
-		orgIds = []int64{}
+		orgIds = []uint64{}
 	}
 	return &types.RoleItem{
 		Id: idconvert.FormatID(role.Id), Name: role.Name, Code: role.Code,
@@ -39,12 +39,12 @@ func toRoleItem(role *rolemodel.SysRole, orgIds, resourceIds []int64) *types.Rol
 	}
 }
 
-func buildRoleOrgRows(roleId, op int64, orgIds []string) ([]rolemodel.RelRoleOrg, error) {
+func buildRoleOrgRows(roleId, op uint64, orgIds []string) ([]rolemodel.RelRoleOrg, error) {
 	orgIdInts, err := idconvert.ParseIDs(orgIds)
 	if err != nil {
 		return nil, errorx.New(400, "组织 id 格式错误")
 	}
-	orgIdInts = batchutil.UniqueInt64s(orgIdInts)
+	orgIdInts = batchutil.UniqueUint64s(orgIdInts)
 	rows := make([]rolemodel.RelRoleOrg, 0, len(orgIdInts))
 	for _, oid := range orgIdInts {
 		rows = append(rows, rolemodel.RelRoleOrg{RoleId: roleId, OrgId: oid, CreatedBy: op})

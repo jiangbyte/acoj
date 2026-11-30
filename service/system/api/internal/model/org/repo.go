@@ -17,7 +17,7 @@ func NewRepo(db *gorm.DB) *Repo { return &Repo{db: db} }
 
 func (r *Repo) withCtx(ctx context.Context) *gorm.DB { return r.db.WithContext(ctx) }
 
-func (r *Repo) FindById(ctx context.Context, id int64) (*SysOrg, error) {
+func (r *Repo) FindById(ctx context.Context, id uint64) (*SysOrg, error) {
 	var o SysOrg
 	err := r.withCtx(ctx).Where("id = ?", id).First(&o).Error
 	if err != nil {
@@ -26,8 +26,8 @@ func (r *Repo) FindById(ctx context.Context, id int64) (*SysOrg, error) {
 	return &o, nil
 }
 
-func (r *Repo) ListByIds(ctx context.Context, ids []int64) ([]SysOrg, error) {
-	ids = batchutil.UniqueInt64s(ids)
+func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]SysOrg, error) {
+	ids = batchutil.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil, nil
 	}
@@ -42,8 +42,8 @@ func (r *Repo) ListByIds(ctx context.Context, ids []int64) ([]SysOrg, error) {
 	return out, nil
 }
 
-func (r *Repo) CountChildren(ctx context.Context, parentIds []int64) (int64, error) {
-	parentIds = batchutil.UniqueInt64s(parentIds)
+func (r *Repo) CountChildren(ctx context.Context, parentIds []uint64) (int64, error) {
+	parentIds = batchutil.UniqueUint64s(parentIds)
 	if len(parentIds) == 0 {
 		return 0, nil
 	}
@@ -59,17 +59,17 @@ func (r *Repo) CountChildren(ctx context.Context, parentIds []int64) (int64, err
 }
 
 // ListDescendantIds 按层 BFS 取子孙组织 ID（不含根自身），IN 分批。
-func (r *Repo) ListDescendantIds(ctx context.Context, rootIds []int64) ([]int64, error) {
-	frontier := batchutil.UniqueInt64s(rootIds)
+func (r *Repo) ListDescendantIds(ctx context.Context, rootIds []uint64) ([]uint64, error) {
+	frontier := batchutil.UniqueUint64s(rootIds)
 	if len(frontier) == 0 {
 		return nil, nil
 	}
-	seen := make(map[int64]struct{})
-	var out []int64
+	seen := make(map[uint64]struct{})
+	var out []uint64
 	for len(frontier) > 0 {
-		var next []int64
+		var next []uint64
 		for _, part := range batchutil.Chunk(frontier, batchutil.InSize) {
-			var children []int64
+			var children []uint64
 			if err := r.withCtx(ctx).Model(&SysOrg{}).Where("parent_id IN ?", part).Pluck("id", &children).Error; err != nil {
 				return nil, err
 			}
@@ -91,8 +91,8 @@ func (r *Repo) ListDescendantIds(ctx context.Context, rootIds []int64) ([]int64,
 }
 
 // applyIDInFilter 对列施加多分批 IN（OR 连接），避免单 IN 超 500。
-func applyIDInFilter(q *gorm.DB, column string, ids []int64) *gorm.DB {
-	ids = batchutil.UniqueInt64s(ids)
+func applyIDInFilter(q *gorm.DB, column string, ids []uint64) *gorm.DB {
+	ids = batchutil.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return q.Where("1 = 0")
 	}
@@ -112,7 +112,7 @@ func applyIDInFilter(q *gorm.DB, column string, ids []int64) *gorm.DB {
 	})
 }
 
-func (r *Repo) Page(ctx context.Context, name, code string, status int64, hasStatus bool, scopeOrgIds []int64, selfOrgId int64, offset, limit int) ([]SysOrg, int64, error) {
+func (r *Repo) Page(ctx context.Context, name, code string, status int64, hasStatus bool, scopeOrgIds []uint64, selfOrgId uint64, offset, limit int) ([]SysOrg, int64, error) {
 	q := r.withCtx(ctx).Model(&SysOrg{})
 	if name != "" {
 		q = q.Where("name LIKE ?", "%"+name+"%")
@@ -139,7 +139,7 @@ func (r *Repo) Page(ctx context.Context, name, code string, status int64, hasSta
 }
 
 // ListForTree 按条件全量列出组织（含数据范围），供后端组树；无分页。
-func (r *Repo) ListForTree(ctx context.Context, name, code string, status int64, hasStatus bool, scopeOrgIds []int64, selfOrgId int64) ([]SysOrg, error) {
+func (r *Repo) ListForTree(ctx context.Context, name, code string, status int64, hasStatus bool, scopeOrgIds []uint64, selfOrgId uint64) ([]SysOrg, error) {
 	q := r.withCtx(ctx).Model(&SysOrg{})
 	if name != "" {
 		q = q.Where("name LIKE ?", "%"+name+"%")
@@ -169,8 +169,8 @@ func (r *Repo) Save(ctx context.Context, o *SysOrg) error {
 	return r.withCtx(ctx).Where("id = ?", o.Id).Save(o).Error
 }
 
-func (r *Repo) Delete(ctx context.Context, ids []int64) error {
-	ids = batchutil.UniqueInt64s(ids)
+func (r *Repo) Delete(ctx context.Context, ids []uint64) error {
+	ids = batchutil.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil
 	}

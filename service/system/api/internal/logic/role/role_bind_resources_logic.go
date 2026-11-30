@@ -59,7 +59,7 @@ func (l *RoleBindResourcesLogic) RoleBindResources(req *types.RoleBindResourcesR
 		return errorx.New(400, "资源不存在")
 	}
 	// 3. 批量写入关联（冲突忽略，幂等）；resource_type 从资源表带出，禁止调用方手填
-	typeById := make(map[int64]string, len(resList))
+	typeById := make(map[uint64]string, len(resList))
 	for i := range resList {
 		typeById[resList[i].Id] = resList[i].Type
 	}
@@ -74,7 +74,7 @@ func (l *RoleBindResourcesLogic) RoleBindResources(req *types.RoleBindResourcesR
 		return err
 	}
 	// 4. 事务外按角色用户刷缓存
-	users, err := l.svcCtx.Repo.User.ListUserIdsByRoles(l.ctx, []int64{roleId})
+	users, err := l.svcCtx.Repo.User.ListUserIdsByRoles(l.ctx, []uint64{roleId})
 	if err != nil {
 		return err
 	}
