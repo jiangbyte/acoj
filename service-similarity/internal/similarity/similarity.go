@@ -29,22 +29,27 @@ func GreedyStringTiling(token1, token2 []int, minMatchLength int) int {
 	return total
 }
 
-// GreedyStringTilingTiles 返回匹配 token 数和匹配块
+// GreedyStringTilingTiles 返回匹配 token 数和匹配块。
+// minMatchLength 为最小保留长度：保留 length >= minMatchLength 的 tile（与“最小匹配长度”语义一致）。
 func GreedyStringTilingTiles(token1, token2 []int, minMatchLength int) (int, []MatchTile) {
 	if len(token1) == 0 || len(token2) == 0 {
 		return 0, nil
 	}
+	if minMatchLength < 1 {
+		minMatchLength = 1
+	}
 	matched1 := make([]bool, len(token1))
 	matched2 := make([]bool, len(token2))
 	var tiles []MatchTile
-	maxMatch := minMatchLength
 	for {
-		maxMatch = minMatchLength
+		// 1. 本轮从 minMatchLength-1 起搜，使恰好等于阈值的公共串也能入选
+		maxMatch := minMatchLength - 1
 		var maxTiles []MatchTile
 		findMaxMatches(token1, token2, matched1, matched2, minMatchLength, &maxMatch, &maxTiles)
-		if maxMatch <= minMatchLength {
+		if maxMatch < minMatchLength {
 			break
 		}
+		// 2. 标记本轮最长 tiles，避免后续轮次重叠使用
 		for _, tile := range maxTiles {
 			for k := 0; k < tile.Length; k++ {
 				matched1[tile.Start1+k] = true
@@ -72,7 +77,7 @@ func findMaxMatches(token1, token2 []int, matched1, matched2 []bool,
 		if matched1[i] {
 			continue
 		}
-		if n1-i < *maxMatch {
+		if n1-i <= *maxMatch {
 			continue
 		}
 
@@ -80,7 +85,7 @@ func findMaxMatches(token1, token2 []int, matched1, matched2 []bool,
 			if matched2[j] {
 				continue
 			}
-			if n2-j < *maxMatch {
+			if n2-j <= *maxMatch {
 				continue
 			}
 			if !quickCheck(token1, token2, i, j, *maxMatch) {
@@ -93,7 +98,7 @@ func findMaxMatches(token1, token2 []int, matched1, matched2 []bool,
 				*maxMatch = k
 				*maxTiles = (*maxTiles)[:0]
 				*maxTiles = append(*maxTiles, MatchTile{i, j, k})
-			} else if k == *maxMatch && k > minMatchLength {
+			} else if k == *maxMatch && k >= minMatchLength {
 				*maxTiles = append(*maxTiles, MatchTile{i, j, k})
 			}
 		}

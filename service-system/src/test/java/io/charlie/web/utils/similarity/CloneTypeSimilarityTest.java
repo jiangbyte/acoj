@@ -8,18 +8,16 @@ import io.charlie.web.utils.similarity.strategy.JavaLanguageStrategy;
 import io.charlie.web.utils.similarity.strategy.PythonLanguageStrategy;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
- * Type-1（注释、空白）和 Type-2（再改名、改同类型字面量）的骨架必须完全一致，相似度 100%。
+ * Type-1（注释、空白）和 Type-2（再改名、改同类型字面量）的 token 类型序列必须完全一致。
+ * GST 打分以 service-similarity/internal/similarity/similarity.go 为准，此处不维护 Java 镜像。
  */
 class CloneTypeSimilarityTest {
-
-    private static final int MIN_MATCH = 8;
 
     @Test
     void pythonType1AndType2ScoreOne() {
@@ -240,73 +238,13 @@ class CloneTypeSimilarityTest {
     }
 
     private void assertClone(LanguageStrategy strategy, String label, String left, String right) {
+        // 1. 只校验分词骨架；GST 由 Go 包负责，避免 Java 副本漂移
         List<Integer> leftTokens = strategy.getTokenInfo(left);
         List<Integer> rightTokens = strategy.getTokenInfo(right);
         List<String> leftNames = strategy.getTokenNames(leftTokens);
         List<String> rightNames = strategy.getTokenNames(rightTokens);
-        double score = similarity(leftTokens, rightTokens, MIN_MATCH);
-        assertEquals(rightTokens, leftTokens, () -> label + " tokens differ, score=" + score
+        assertFalse(leftTokens.isEmpty(), label + " produced no tokens");
+        assertEquals(rightTokens, leftTokens, () -> label + " tokens differ"
                 + "\nleft=" + leftNames + "\nright=" + rightNames);
-        assertEquals(1.0, score, 0.0001, label + " similarity");
-        assertTrue(leftTokens.size() > 0, label + " produced no tokens");
-    }
-
-    /**
-     * 与 service-similarity 的 GST 计分一致：2 * 匹配数 / 两侧长度。
-     */
-    static double similarity(List<Integer> token1, List<Integer> token2, int minMatchLength) {
-        int matches = greedyStringTiling(token1, token2, minMatchLength);
-        int total = token1.size() + token2.size();
-        if (matches == 0 || total == 0) {
-            return 0.0;
-        }
-        return Math.round((matches * 2.0 / total) * 10000.0) / 10000.0;
-    }
-
-    private static int greedyStringTiling(List<Integer> token1, List<Integer> token2, int minMatchLength) {
-        if (token1.isEmpty() || token2.isEmpty()) {
-            return 0;
-        }
-        boolean[] matched1 = new boolean[token1.size()];
-        boolean[] matched2 = new boolean[token2.size()];
-        int total = 0;
-        while (true) {
-            int maxMatch = minMatchLength;
-            List<int[]> maxTiles = new ArrayList<>();
-            for (int i = 0; i < token1.size(); i++) {
-                if (matched1[i] || token1.size() - i < maxMatch) {
-                    continue;
-                }
-                for (int j = 0; j < token2.size(); j++) {
-                    if (matched2[j] || token2.size() - j < maxMatch) {
-                        continue;
-                    }
-                    int k = 0;
-                    while (i + k < token1.size() && j + k < token2.size()
-                            && !matched1[i + k] && !matched2[j + k]
-                            && token1.get(i + k).equals(token2.get(j + k))) {
-                        k++;
-                    }
-                    if (k > maxMatch) {
-                        maxMatch = k;
-                        maxTiles.clear();
-                        maxTiles.add(new int[]{i, j, k});
-                    } else if (k == maxMatch && k > minMatchLength) {
-                        maxTiles.add(new int[]{i, j, k});
-                    }
-                }
-            }
-            if (maxMatch <= minMatchLength) {
-                break;
-            }
-            for (int[] tile : maxTiles) {
-                for (int k = 0; k < tile[2]; k++) {
-                    matched1[tile[0] + k] = true;
-                    matched2[tile[1] + k] = true;
-                }
-                total += tile[2];
-            }
-        }
-        return total;
     }
 }
