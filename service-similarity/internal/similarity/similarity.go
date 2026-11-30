@@ -1,10 +1,26 @@
 package similarity
 
+import "math"
+
 // MatchTile 表示匹配的区块
 type MatchTile struct {
 	Start1 int `json:"start1"`
 	Start2 int `json:"start2"`
 	Length int `json:"length"`
+}
+
+// SimilarityScorePrecise 与线上 workspace.calculateSimilarityScorePrecise 同一公式：
+// round(2 * matches / (len1 + len2), 4)；matches 为 0 时返回 0。
+func SimilarityScorePrecise(matches int, token1, token2 []int) float64 {
+	if matches == 0 {
+		return 0.0
+	}
+	totalSize := float64(len(token1) + len(token2))
+	if totalSize == 0 {
+		return 0.0
+	}
+	similarity := (float64(matches) * 2) / totalSize
+	return math.Round(similarity*10000) / 10000
 }
 
 // GreedyStringTiling 贪婪字符串匹配算法，返回匹配 token 数

@@ -3,16 +3,16 @@ package core
 import (
 	"context"
 	"encoding/json"
+	"sync"
+	"time"
+
 	"github.com/zeromicro/go-zero/core/logx"
-	"math"
 	"service-similarity/internal/config"
 	"service-similarity/internal/database/model"
 	"service-similarity/internal/mq"
 	"service-similarity/internal/similarity"
 	"service-similarity/internal/svc"
 	"service-similarity/internal/utils"
-	"sync"
-	"time"
 )
 
 type Workspace struct {
@@ -53,23 +53,9 @@ func (w *Workspace) buildResponse(isOk bool) *mq.SimilarityResultMessage {
 	}
 }
 
-// calculateSimilarityScorePrecise 优化计算逻辑，避免不必要的类型转换
+// calculateSimilarityScorePrecise 委托 similarity 包，保证与离线对照命令同一实现。
 func calculateSimilarityScorePrecise(matches int, submitTokens, libraryTokens []int) float64 {
-	if matches == 0 {
-		return 0.0
-	}
-
-	// 直接使用 float64 计算，避免多次类型转换
-	submitSize := float64(len(submitTokens))
-	librarySize := float64(len(libraryTokens))
-	totalSize := submitSize + librarySize
-
-	if totalSize == 0 {
-		return 0.0
-	}
-
-	similarity := (float64(matches) * 2) / totalSize
-	return math.Round(similarity*10000) / 10000
+	return similarity.SimilarityScorePrecise(matches, submitTokens, libraryTokens)
 }
 
 // parseCodeTokens 解析 CodeToken JSON，添加错误处理
