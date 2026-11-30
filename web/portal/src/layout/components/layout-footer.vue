@@ -26,7 +26,13 @@ function go(path: string) {
           <div class="footer-col-title">支持</div>
           <button type="button" class="footer-link" @click="go('/docs')">文档</button>
           <button type="button" class="footer-link" @click="go('/about')">关于我们</button>
-          <a class="footer-link" href="https://github.com/jiangfolio/light-gozero" target="_blank" rel="noopener">GitHub</a>
+          <a
+            class="footer-link"
+            href="https://github.com/jiangfolio/light-gozero"
+            target="_blank"
+            rel="noopener"
+            >GitHub</a
+          >
         </div>
         <div class="footer-col">
           <div class="footer-col-title">联系</div>

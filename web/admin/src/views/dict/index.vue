@@ -487,7 +487,12 @@ usePageReload(loadData)
       destroy-on-close
       @ok="submitType"
     >
-      <AForm ref="typeFormRef" :model="typeForm" :label-col="{ span: 6 }" :wrapper-col="{ span: 16 }">
+      <AForm
+        ref="typeFormRef"
+        :model="typeForm"
+        :label-col="{ span: 6 }"
+        :wrapper-col="{ span: 16 }"
+      >
         <AFormItem
           label="字典编码"
           name="dict_code"
@@ -495,7 +500,11 @@ usePageReload(loadData)
         >
           <AInput v-model:value="typeForm.dict_code" :disabled="!!editingTypeId" />
         </AFormItem>
-        <AFormItem label="字典名称" name="label" :rules="[{ required: true, message: '请输入字典名称' }]">
+        <AFormItem
+          label="字典名称"
+          name="label"
+          :rules="[{ required: true, message: '请输入字典名称' }]"
+        >
           <AInput v-model:value="typeForm.label" />
         </AFormItem>
         <AFormItem label="备注" name="remark">
@@ -607,7 +616,12 @@ usePageReload(loadData)
       destroy-on-close
       @ok="submitItem"
     >
-      <AForm ref="itemFormRef" :model="itemForm" :label-col="{ span: 6 }" :wrapper-col="{ span: 16 }">
+      <AForm
+        ref="itemFormRef"
+        :model="itemForm"
+        :label-col="{ span: 6 }"
+        :wrapper-col="{ span: 16 }"
+      >
         <AFormItem label="值" name="value" :rules="[{ required: true, message: '请输入值' }]">
           <AInput v-model:value="itemForm.value" />
         </AFormItem>

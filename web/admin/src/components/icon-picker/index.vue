@@ -53,18 +53,10 @@ function clearIcon(e: Event) {
 </script>
 
 <template>
-  <APopover
-    v-model:open="open"
-    placement="bottomLeft"
-    :trigger="disabled ? [] : ['click']"
-  >
+  <APopover v-model:open="open" placement="bottomLeft" :trigger="disabled ? [] : ['click']">
     <template #content>
       <div class="icon-picker-panel">
-        <AInput
-          v-model:value="keyword"
-          allow-clear
-          placeholder="搜索图标名称，如 user、setting"
-        />
+        <AInput v-model:value="keyword" allow-clear placeholder="搜索图标名称，如 user、setting" />
         <div class="icon-picker-hint">
           {{
             keyword.trim()
@@ -129,7 +121,9 @@ function clearIcon(e: Event) {
   border-radius: var(--app-border-radius, 6px);
   background: var(--ant-color-bg-container, #fff);
   cursor: pointer;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 
 .icon-picker-trigger:hover,
@@ -238,7 +232,10 @@ function clearIcon(e: Event) {
   background: var(--ant-color-fill-alter, #fafafa);
   color: var(--ant-color-text, rgba(0, 0, 0, 0.88));
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s, color 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    color 0.15s;
 }
 
 .icon-picker-item:hover {

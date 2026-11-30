@@ -95,11 +95,7 @@ function onClick(info: { key: string | number }) {
 
 <template>
   <div class="flex h-full flex-col overflow-hidden">
-    <AppLogo
-      class="shadow-[0_1px_4px_rgba(0,21,41,0.08)]"
-      :collapsed="collapsed"
-      :dark="isDark"
-    />
+    <AppLogo class="shadow-[0_1px_4px_rgba(0,21,41,0.08)]" :collapsed="collapsed" :dark="isDark" />
     <div class="min-h-0 flex-1 overflow-auto [&::-webkit-scrollbar]:w-1">
       <AMenu
         class="!h-full !border-e-0"

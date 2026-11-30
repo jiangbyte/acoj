@@ -26,8 +26,8 @@ function loadConfig(): AppConfigState {
         antd: PAGE_TAG_STYLE.ANTDV,
       }
       saved.pageTagStyle =
-        legacy[saved.pageTagStyle]
-        ?? (Object.values(PAGE_TAG_STYLE).includes(saved.pageTagStyle)
+        legacy[saved.pageTagStyle] ??
+        (Object.values(PAGE_TAG_STYLE).includes(saved.pageTagStyle)
           ? saved.pageTagStyle
           : DEFAULT_APP_CONFIG.pageTagStyle)
     }

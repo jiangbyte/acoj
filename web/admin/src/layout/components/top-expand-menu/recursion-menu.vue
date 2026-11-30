@@ -20,8 +20,8 @@ const appConfig = useAppConfigStore()
 const topMenu = selectedTopMenu
 const openKeys = ref<string[]>([])
 
-const showSecond = computed(
-  () => Boolean(topMenu.value?.children?.some((c: any) => c.type === 'menu' || c.type === 'directory')),
+const showSecond = computed(() =>
+  Boolean(topMenu.value?.children?.some((c: any) => c.type === 'menu' || c.type === 'directory')),
 )
 
 watch(

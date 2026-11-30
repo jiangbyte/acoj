@@ -5,12 +5,7 @@
 import { message, Modal } from 'antdv-next'
 import { computed, reactive, ref } from 'vue'
 
-import {
-  createNotice,
-  deleteNotice,
-  pageNotice,
-  updateNotice,
-} from '@/api/system/notice'
+import { createNotice, deleteNotice, pageNotice, updateNotice } from '@/api/system/notice'
 import EllipsisText from '@/components/ellipsis-text/index.vue'
 import PageSearch from '@/components/page-search/index.vue'
 import PageTable from '@/components/page-table/index.vue'
@@ -311,11 +306,7 @@ usePageReload(loadData)
       @ok="submitForm"
     >
       <AForm ref="formRef" :model="formState" layout="vertical">
-        <AFormItem
-          label="标题"
-          name="title"
-          :rules="[{ required: true, message: '请输入标题' }]"
-        >
+        <AFormItem label="标题" name="title" :rules="[{ required: true, message: '请输入标题' }]">
           <AInput
             v-model:value="formState.title"
             placeholder="请输入标题"
@@ -324,11 +315,7 @@ usePageReload(loadData)
             allow-clear
           />
         </AFormItem>
-        <AFormItem
-          label="正文"
-          name="content"
-          :rules="[{ required: true, message: '请输入正文' }]"
-        >
+        <AFormItem label="正文" name="content" :rules="[{ required: true, message: '请输入正文' }]">
           <ATextarea
             v-model:value="formState.content"
             :rows="6"
@@ -338,11 +325,7 @@ usePageReload(loadData)
             allow-clear
           />
         </AFormItem>
-        <AFormItem
-          label="类型"
-          name="type"
-          :rules="[{ required: true, message: '请选择类型' }]"
-        >
+        <AFormItem label="类型" name="type" :rules="[{ required: true, message: '请选择类型' }]">
           <ASelect v-model:value="formState.type" :options="typeOptions" />
         </AFormItem>
         <AFormItem label="状态" name="status">

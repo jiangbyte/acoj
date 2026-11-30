@@ -4,8 +4,7 @@
   /* 与 antdv Card(borderless) 的 boxShadowTertiary 完全一致；
      项目未开 cssVar，手写卡片统一引用该变量，避免有的有投影有的没有 */
   --app-card-shadow:
-    0 1px 2px 0 rgba(0, 0, 0, 0.05),
-    0 1px 6px -1px rgba(0, 0, 0, 0.03),
+    0 1px 2px 0 rgba(0, 0, 0, 0.05), 0 1px 6px -1px rgba(0, 0, 0, 0.03),
     0 2px 4px 0 rgba(0, 0, 0, 0.03);
 }
 

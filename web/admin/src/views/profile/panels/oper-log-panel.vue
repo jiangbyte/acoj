@@ -149,12 +149,7 @@ onMounted(loadData)
       </template>
     </PageTable>
 
-    <ADrawer
-      v-model:open="detailOpen"
-      title="操作日志详情"
-      :size="640"
-      destroy-on-hidden
-    >
+    <ADrawer v-model:open="detailOpen" title="操作日志详情" :size="640" destroy-on-hidden>
       <ADescriptions v-if="detailRecord" :column="1" bordered size="small">
         <ADescriptionsItem label="模块">{{ detailRecord.module }}</ADescriptionsItem>
         <ADescriptionsItem label="动作">{{ detailRecord.action }}</ADescriptionsItem>

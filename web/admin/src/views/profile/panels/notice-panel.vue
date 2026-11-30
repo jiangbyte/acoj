@@ -5,10 +5,7 @@
 import { message } from 'antdv-next'
 import { reactive, ref } from 'vue'
 
-import {
-  getPublishedNoticeDetail,
-  pagePublishedNotice,
-} from '@/api/system/notice'
+import { getPublishedNoticeDetail, pagePublishedNotice } from '@/api/system/notice'
 import EllipsisText from '@/components/ellipsis-text/index.vue'
 import PageSearch from '@/components/page-search/index.vue'
 import PageTable from '@/components/page-table/index.vue'

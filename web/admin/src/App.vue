@@ -42,4 +42,3 @@ watchEffect(() => {
     <router-view />
   </AConfigProvider>
 </template>
-

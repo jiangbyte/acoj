@@ -49,9 +49,8 @@ function go(path: string) {
           <h3 class="feature-title">为什么做 LIGHT</h3>
           <div class="accent" />
           <p class="feature-desc">
-            后台系统开发中存在大量重复工作：登录、权限、配置、审计……
-            LIGHT 把这些通用能力沉淀为统一底座，让团队专注业务创新，
-            而不是重复造轮子。
+            后台系统开发中存在大量重复工作：登录、权限、配置、审计…… LIGHT
+            把这些通用能力沉淀为统一底座，让团队专注业务创新， 而不是重复造轮子。
           </p>
         </div>
       </div>

@@ -83,10 +83,7 @@ const siderWidth = computed(() => {
         <PageTag v-if="tagInCenter" />
       </ALayoutHeader>
 
-      <ALayoutContent
-        class="top-expand-content"
-        :style="{ height: `calc(100% - ${dueHeight}px)` }"
-      >
+      <ALayoutContent class="top-expand-content" :style="{ height: `calc(100% - ${dueHeight}px)` }">
         <Watermark>
           <PageContent />
         </Watermark>

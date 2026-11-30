@@ -184,7 +184,9 @@ usePageReload(loadData)
       </template>
       <template #bodyCell="{ column, record }">
         <template v-if="column.dataIndex === 'avatar'">
-          <AAvatar :size="28">{{ (record.nickname || record.username || '?').slice(0, 1) }}</AAvatar>
+          <AAvatar :size="28">{{
+            (record.nickname || record.username || '?').slice(0, 1)
+          }}</AAvatar>
         </template>
         <template v-else-if="column.dataIndex === 'action'">
           <ASpace>

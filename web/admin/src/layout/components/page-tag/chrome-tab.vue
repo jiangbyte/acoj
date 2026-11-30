@@ -7,16 +7,8 @@ import MenuIcon from '@/layout/components/menu-icon.vue'
 
 import { usePageTag } from './use-page-tag'
 
-const {
-  pageTagFlag,
-  tabsStore,
-  activeKey,
-  primary,
-  primaryBg,
-  selectTab,
-  closeTab,
-  operateMenu,
-} = usePageTag()
+const { pageTagFlag, tabsStore, activeKey, primary, primaryBg, selectTab, closeTab, operateMenu } =
+  usePageTag()
 
 const borderRadius = '8px'
 

@@ -1,6 +1,5 @@
 import { ref } from 'vue'
 
-
 /** 顶部展开：当前选中的一级菜单。 */
 export const selectedTopMenu = ref<any | null>(null)
 

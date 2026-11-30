@@ -4,10 +4,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { fetchCaptcha } from '@/api/auth'
-import {
-  getRememberUsername,
-  setRememberUsername,
-} from '@/lib/auth-token'
+import { getRememberUsername, setRememberUsername } from '@/lib/auth-token'
 import { useUserStore } from '@/stores/user'
 
 const router = useRouter()

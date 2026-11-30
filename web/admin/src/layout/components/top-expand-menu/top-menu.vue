@@ -80,11 +80,7 @@ const menuInfo = computed(() => {
   <div class="top-menu" :style="{ width: menuInfo.width, right: menuInfo.right }">
     <div class="top-menu-container">
       <AMenu :selected-keys="selectedKeys" mode="horizontal" theme="dark">
-        <AMenuItem
-          v-for="item in menuTree"
-          :key="item.id"
-          @click="onSelectMenu(item)"
-        >
+        <AMenuItem v-for="item in menuTree" :key="item.id" @click="onSelectMenu(item)">
           <template #icon>
             <MenuIcon :name="item.icon" />
           </template>

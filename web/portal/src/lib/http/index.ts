@@ -5,10 +5,7 @@ export const http = createHttpClient(
   {},
   {
     isPublicPath: (path) =>
-      path === '/' ||
-      path === '/home' ||
-      path.startsWith('/login') ||
-      path.startsWith('/register'),
+      path === '/' || path === '/home' || path.startsWith('/login') || path.startsWith('/register'),
   },
 )
 

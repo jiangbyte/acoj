@@ -332,7 +332,10 @@ function removeAll() {
   cursor: pointer;
   padding: 0;
   color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.45));
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
+  transition:
+    color 0.15s,
+    border-color 0.15s,
+    background 0.15s;
 }
 
 .op-btn.op-add:hover {

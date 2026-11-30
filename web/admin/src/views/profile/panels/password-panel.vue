@@ -32,9 +32,7 @@ const policy = reactive({ minLen: 8, complexity: true })
 
 const policyHint = computed(() => {
   const base = `密码长度至少 ${policy.minLen} 位`
-  return policy.complexity
-    ? `${base}，需同时包含大小写字母、数字和特殊字符`
-    : base
+  return policy.complexity ? `${base}，需同时包含大小写字母、数字和特殊字符` : base
 })
 
 async function loadPolicy() {

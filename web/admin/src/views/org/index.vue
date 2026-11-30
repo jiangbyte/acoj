@@ -2,12 +2,7 @@
 import { message, Modal } from 'antdv-next'
 import { computed, reactive, ref } from 'vue'
 
-import {
-  createOrg,
-  deleteOrg,
-  treeOrg,
-  updateOrg,
-} from '@/api/system/org'
+import { createOrg, deleteOrg, treeOrg, updateOrg } from '@/api/system/org'
 import PageSearch from '@/components/page-search/index.vue'
 import PageTable from '@/components/page-table/index.vue'
 import { usePageReload } from '@/composables/use-page-reload'
@@ -309,11 +304,23 @@ usePageReload(loadData)
             :field-names="{ label: 'title', value: 'value', children: 'children' }"
           />
         </AFormItem>
-        <AFormItem label="组织名称" name="name" :rules="[{ required: true, message: '请输入组织名称' }]">
+        <AFormItem
+          label="组织名称"
+          name="name"
+          :rules="[{ required: true, message: '请输入组织名称' }]"
+        >
           <AInput v-model:value="formState.name" placeholder="请输入组织名称" />
         </AFormItem>
-        <AFormItem label="组织编码" name="code" :rules="[{ required: true, message: '请输入组织编码' }]">
-          <AInput v-model:value="formState.code" placeholder="请输入组织编码" :disabled="!!editingId" />
+        <AFormItem
+          label="组织编码"
+          name="code"
+          :rules="[{ required: true, message: '请输入组织编码' }]"
+        >
+          <AInput
+            v-model:value="formState.code"
+            placeholder="请输入组织编码"
+            :disabled="!!editingId"
+          />
         </AFormItem>
         <AFormItem label="排序" name="sort">
           <AInput v-model:value="formState.sort" placeholder="数字越小越靠前" />

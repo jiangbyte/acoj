@@ -153,7 +153,7 @@ async function submitForm() {
         remark: formState.remark || undefined,
         status: formState.status,
         data_scope: detail.data_scope || '5',
-        org_ids: detail.data_scope === '4' ? detail.org_ids ?? [] : [],
+        org_ids: detail.data_scope === '4' ? (detail.org_ids ?? []) : [],
       })
       message.success('更新成功')
     } else {
@@ -660,10 +660,18 @@ usePageReload(bootstrap)
       @ok="submitForm"
     >
       <AForm ref="formRef" :model="formState" :label-col="{ span: 6 }" :wrapper-col="{ span: 16 }">
-        <AFormItem label="角色名称" name="name" :rules="[{ required: true, message: '请输入角色名称' }]">
+        <AFormItem
+          label="角色名称"
+          name="name"
+          :rules="[{ required: true, message: '请输入角色名称' }]"
+        >
           <AInput v-model:value="formState.name" />
         </AFormItem>
-        <AFormItem label="角色编码" name="code" :rules="[{ required: true, message: '请输入角色编码' }]">
+        <AFormItem
+          label="角色编码"
+          name="code"
+          :rules="[{ required: true, message: '请输入角色编码' }]"
+        >
           <AInput v-model:value="formState.code" :disabled="!!editingId" />
         </AFormItem>
         <AFormItem label="备注" name="remark">
@@ -726,7 +734,9 @@ usePageReload(bootstrap)
                   v-for="btn in record.buttons"
                   :key="btn.id"
                   :checked="isChecked(btn.id)"
-                  @change="(v: any) => onButtonCheck(btn.id, record.menuId, record.dirId, toChecked(v))"
+                  @change="
+                    (v: any) => onButtonCheck(btn.id, record.menuId, record.dirId, toChecked(v))
+                  "
                 >
                   {{ btn.name }}
                 </ACheckbox>

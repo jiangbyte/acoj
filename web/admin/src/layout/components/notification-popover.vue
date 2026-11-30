@@ -7,10 +7,7 @@ import { Empty, message } from 'antdv-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
-import {
-  getPublishedNoticeDetail,
-  pagePublishedNotice,
-} from '@/api/system/notice'
+import { getPublishedNoticeDetail, pagePublishedNotice } from '@/api/system/notice'
 import { useNoticeReadStore } from '@/stores/notice-read'
 
 const props = defineProps<{ tone?: 'light' | 'dark' }>()
@@ -228,9 +225,7 @@ const iconStyle = computed(() =>
           <AEmpty
             v-else
             :image="Empty.PRESENTED_IMAGE_SIMPLE"
-            :description="
-              activeKey === 'notice' ? `暂无${activeLabel}` : `${activeLabel}暂未接入`
-            "
+            :description="activeKey === 'notice' ? `暂无${activeLabel}` : `${activeLabel}暂未接入`"
             class="notify-empty"
           />
         </div>

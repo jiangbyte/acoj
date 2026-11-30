@@ -150,9 +150,7 @@ async function submitForm() {
   modalSubmitting.value = true
   try {
     if (editingId.value) {
-      const password = formState.password
-        ? await encryptIfNeeded(formState.password)
-        : undefined
+      const password = formState.password ? await encryptIfNeeded(formState.password) : undefined
       await updateBizUser({
         id: editingId.value,
         nickname: formState.nickname,
@@ -295,7 +293,12 @@ usePageReload(loadData)
           <span v-else class="muted">-</span>
         </template>
         <template v-else-if="column.dataIndex === 'action'">
-          <AButton v-privilege="'biz:user:update'" type="link" size="small" @click="openEdit(record)">
+          <AButton
+            v-privilege="'biz:user:update'"
+            type="link"
+            size="small"
+            @click="openEdit(record)"
+          >
             编辑
           </AButton>
           <AButton

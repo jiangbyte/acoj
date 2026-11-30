@@ -38,7 +38,10 @@ function onSelectMenu(item: any) {
   selectedKeys.value = [item.id]
   selectedTopMenu.value = item
   const full = resolveMenuFullPath(item, '')
-  if (item.type === 'menu' && !(item.children || []).some((c: any) => c.type === 'menu' || c.type === 'directory')) {
+  if (
+    item.type === 'menu' &&
+    !(item.children || []).some((c: any) => c.type === 'menu' || c.type === 'directory')
+  ) {
     router.push(full)
     return
   }
@@ -73,11 +76,7 @@ watch(menuTree, syncFromRoute)
   <div class="top-menu-container">
     <AppLogo :dark="theme === 'dark'" class="side-expand-logo" />
     <AMenu :selected-keys="selectedKeys" mode="inline" :theme="theme">
-      <AMenuItem
-        v-for="item in menuTree"
-        :key="item.id"
-        @click="onSelectMenu(item)"
-      >
+      <AMenuItem v-for="item in menuTree" :key="item.id" @click="onSelectMenu(item)">
         <template #icon>
           <MenuIcon :name="item.icon" />
         </template>

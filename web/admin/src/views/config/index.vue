@@ -201,7 +201,12 @@ usePageReload(loadData)
       destroy-on-close
       @ok="submitEdit"
     >
-      <AForm ref="editFormRef" :model="editForm" :label-col="{ span: 6 }" :wrapper-col="{ span: 16 }">
+      <AForm
+        ref="editFormRef"
+        :model="editForm"
+        :label-col="{ span: 6 }"
+        :wrapper-col="{ span: 16 }"
+      >
         <AFormItem label="配置键">
           <AInput v-model:value="editForm.config_key" disabled />
         </AFormItem>

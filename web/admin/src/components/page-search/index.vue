@@ -38,11 +38,7 @@ onBeforeUnmount(() => observer?.disconnect())
 <template>
   <ACard size="small" :bordered="false" class="page-search">
     <div class="page-search-main">
-      <div
-        ref="bodyRef"
-        class="page-search-body"
-        :class="{ collapsed: collapsible && !expanded }"
-      >
+      <div ref="bodyRef" class="page-search-body" :class="{ collapsed: collapsible && !expanded }">
         <AForm layout="inline">
           <slot />
         </AForm>

@@ -434,13 +434,19 @@ usePageReload(loadData)
       v-model:expanded-row-keys="expandedKeys"
     >
       <template #toolbar>
-        <AButton v-privilege="'system:resource:create'" type="primary" @click="openCreate('', 'directory')">
+        <AButton
+          v-privilege="'system:resource:create'"
+          type="primary"
+          @click="openCreate('', 'directory')"
+        >
           <template #icon>
             <IconParkPlus />
           </template>
           新建目录
         </AButton>
-        <AButton v-privilege="'system:resource:create'" @click="openCreate('', 'menu')">新建菜单</AButton>
+        <AButton v-privilege="'system:resource:create'" @click="openCreate('', 'menu')"
+          >新建菜单</AButton
+        >
         <AButton
           v-privilege="'system:resource:delete'"
           danger
@@ -582,7 +588,10 @@ usePageReload(loadData)
           </ACol>
           <ACol :xs="24" :md="12">
             <AFormItem label="路由名" name="route_name">
-              <AInput v-model:value="formState.route_name" placeholder="可选，建议与页面 name 一致" />
+              <AInput
+                v-model:value="formState.route_name"
+                placeholder="可选，建议与页面 name 一致"
+              />
             </AFormItem>
           </ACol>
 
@@ -608,7 +617,6 @@ usePageReload(loadData)
               />
             </AFormItem>
           </ACol>
-
         </ARow>
 
         <!-- 可见 / 缓存 / 状态：固定三列同行，不受断点换行 -->

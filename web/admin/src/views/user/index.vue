@@ -206,9 +206,7 @@ async function submitForm() {
   modalSubmitting.value = true
   try {
     if (editingId.value) {
-      const password = formState.password
-        ? await encryptIfNeeded(formState.password)
-        : undefined
+      const password = formState.password ? await encryptIfNeeded(formState.password) : undefined
       await updateUser({
         id: editingId.value,
         org_id: formState.org_id,
@@ -412,7 +410,12 @@ usePageReload(bootstrap)
             <span v-else>-</span>
           </template>
           <template v-else-if="column.dataIndex === 'action'">
-            <AButton v-privilege="'system:user:update'" type="link" size="small" @click="openEdit(record)">
+            <AButton
+              v-privilege="'system:user:update'"
+              type="link"
+              size="small"
+              @click="openEdit(record)"
+            >
               编辑
             </AButton>
             <AButton
@@ -454,7 +457,11 @@ usePageReload(bootstrap)
       @ok="submitForm"
     >
       <AForm ref="formRef" :model="formState" :label-col="{ span: 6 }" :wrapper-col="{ span: 16 }">
-        <AFormItem label="所属组织" name="org_id" :rules="[{ required: true, message: '请选择组织' }]">
+        <AFormItem
+          label="所属组织"
+          name="org_id"
+          :rules="[{ required: true, message: '请选择组织' }]"
+        >
           <ATreeSelect
             v-model:value="formState.org_id"
             :tree-data="orgTreeSelectData"

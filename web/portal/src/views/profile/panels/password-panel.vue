@@ -28,9 +28,7 @@ const policy = reactive({ minLen: 8, complexity: true })
 
 const policyHint = computed(() => {
   const base = `密码长度至少 ${policy.minLen} 位`
-  return policy.complexity
-    ? `${base}，需同时包含大小写字母、数字和特殊字符`
-    : base
+  return policy.complexity ? `${base}，需同时包含大小写字母、数字和特殊字符` : base
 })
 
 async function loadPolicy() {
@@ -119,27 +117,16 @@ onMounted(loadPolicy)
         @finish="onSubmit"
       >
         <AFormItem label="原密码" name="old_password">
-          <AInputPassword
-            v-model:value="formState.old_password"
-            autocomplete="current-password"
-          />
+          <AInputPassword v-model:value="formState.old_password" autocomplete="current-password" />
         </AFormItem>
         <AFormItem label="新密码" name="new_password">
-          <AInputPassword
-            v-model:value="formState.new_password"
-            autocomplete="new-password"
-          />
+          <AInputPassword v-model:value="formState.new_password" autocomplete="new-password" />
           <div class="hint">{{ policyHint }}</div>
         </AFormItem>
         <AFormItem label="确认新密码" name="confirm_password">
-          <AInputPassword
-            v-model:value="formState.confirm_password"
-            autocomplete="new-password"
-          />
+          <AInputPassword v-model:value="formState.confirm_password" autocomplete="new-password" />
         </AFormItem>
-        <AButton type="primary" html-type="submit" block :loading="submitting">
-          保存
-        </AButton>
+        <AButton type="primary" html-type="submit" block :loading="submitting"> 保存 </AButton>
       </AForm>
     </div>
   </ACard>

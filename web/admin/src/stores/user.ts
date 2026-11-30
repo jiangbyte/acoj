@@ -2,13 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 import * as authApi from '@/api/system/auth'
-import {
-  clearToken,
-  getToken,
-  getUserInfo,
-  setToken,
-  setUserInfo,
-} from '@/lib/auth-token'
+import { clearToken, getToken, getUserInfo, setToken, setUserInfo } from '@/lib/auth-token'
 import { encryptPassword } from '@/lib/crypto/sm2'
 
 import { usePermissionStore } from './permission'

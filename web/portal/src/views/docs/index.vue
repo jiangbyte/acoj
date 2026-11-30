@@ -35,7 +35,10 @@ const groups = [
 ]
 
 const faqs = [
-  { q: '如何新增一个业务模块？', a: '在 service 下新建 API/RPC 服务，定义 .api 文件，使用 goctl 生成代码。' },
+  {
+    q: '如何新增一个业务模块？',
+    a: '在 service 下新建 API/RPC 服务，定义 .api 文件，使用 goctl 生成代码。',
+  },
   { q: '前后端如何联调？', a: '前端通过 vite proxy 转发到后端服务，统一使用 /api/xxx 前缀。' },
   { q: '权限如何控制？', a: '基于 RBAC 模型，在管理端配置角色与资源，前端按钮级控制。' },
   { q: '如何接入第三方登录？', a: '在 auth 模块扩展 OAuth2 协议，支持 GitHub、微信等。' },
@@ -121,7 +124,12 @@ function go(path: string) {
       <div class="cta">
         <h2 class="cta-title">还有疑问？</h2>
         <p class="cta-desc">查阅源码或提交 Issue，社区会尽快回复。</p>
-        <AButton type="primary" size="large" href="https://github.com/jiangfolio/light-gozero" target="_blank">
+        <AButton
+          type="primary"
+          size="large"
+          href="https://github.com/jiangfolio/light-gozero"
+          target="_blank"
+        >
           前往 GitHub
         </AButton>
       </div>

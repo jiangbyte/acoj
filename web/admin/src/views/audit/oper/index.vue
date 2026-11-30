@@ -158,12 +158,7 @@ usePageReload(loadData)
       </template>
     </PageTable>
 
-    <ADrawer
-      v-model:open="detailOpen"
-      title="操作日志详情"
-      :size="640"
-      destroy-on-hidden
-    >
+    <ADrawer v-model:open="detailOpen" title="操作日志详情" :size="640" destroy-on-hidden>
       <ADescriptions v-if="detailRecord" :column="1" bordered size="small">
         <ADescriptionsItem label="用户名">{{ detailRecord.username }}</ADescriptionsItem>
         <ADescriptionsItem label="模块">{{ detailRecord.module }}</ADescriptionsItem>

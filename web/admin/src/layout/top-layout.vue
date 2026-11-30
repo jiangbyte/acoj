@@ -45,10 +45,7 @@ const dueHeight = computed(() => {
       <MenuLocationBreadcrumb />
     </div>
 
-    <ALayoutContent
-      class="top-layout-content"
-      :style="{ height: `calc(100vh - ${dueHeight}px)` }"
-    >
+    <ALayoutContent class="top-layout-content" :style="{ height: `calc(100vh - ${dueHeight}px)` }">
       <Watermark>
         <PageContent />
       </Watermark>

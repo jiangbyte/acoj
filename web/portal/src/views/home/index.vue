@@ -287,7 +287,6 @@ function go(path: string) {
     align-items: center;
     text-align: center;
   }
-
 }
 
 @media (max-width: 640px) {

@@ -5,11 +5,7 @@
 import { message, Modal } from 'antdv-next'
 import dayjs from 'dayjs'
 import { LineChart } from 'echarts/charts'
-import {
-  GridComponent,
-  LegendComponent,
-  TooltipComponent,
-} from 'echarts/components'
+import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
 import { use } from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
 import { computed, onBeforeUnmount, reactive, ref } from 'vue'
@@ -20,12 +16,7 @@ import { pageAuditLogin, pageAuditOper } from '@/api/system/audit'
 import { treeOrg } from '@/api/system/org'
 import { pageRole } from '@/api/system/role'
 import { treeResource } from '@/api/system/resource'
-import {
-  createShortcut,
-  deleteShortcut,
-  listShortcut,
-  updateShortcut,
-} from '@/api/system/shortcut'
+import { createShortcut, deleteShortcut, listShortcut, updateShortcut } from '@/api/system/shortcut'
 import { pageUser } from '@/api/system/user'
 import { usePageReload } from '@/composables/use-page-reload'
 import MenuIcon from '@/layout/components/menu-icon.vue'
@@ -33,12 +24,7 @@ import { usePermissionStore } from '@/stores/permission'
 import { useUserStore } from '@/stores/user'
 
 import { buildLoginTrendOption } from './charts'
-import {
-  emptyLoginTrend,
-  type FeedItem,
-  type KpiItem,
-  type LoginTrend,
-} from './mock'
+import { emptyLoginTrend, type FeedItem, type KpiItem, type LoginTrend } from './mock'
 
 defineOptions({ name: 'Home' })
 
@@ -198,8 +184,10 @@ async function loadOverview() {
       pageAuditOper({ page: '1', page_size: '5' }),
     ])
 
-    const val = <T>(i: number): T | null =>
-      settled[i]?.status === 'fulfilled' ? ((settled[i] as PromiseFulfilledResult<T>).value as T) : null
+    const val = <T,>(i: number): T | null =>
+      settled[i]?.status === 'fulfilled'
+        ? ((settled[i] as PromiseFulfilledResult<T>).value as T)
+        : null
 
     const userPage = val<any>(0)
     const enabledPage = val<any>(1)
@@ -415,7 +403,10 @@ onBeforeUnmount(() => {
               </template>
             </AButton>
           </ATooltip>
-          <ATooltip :title="shortcutFull ? `已达上限（${SHORTCUT_MAX}个）` : '添加'" :mouse-enter-delay="0.3">
+          <ATooltip
+            :title="shortcutFull ? `已达上限（${SHORTCUT_MAX}个）` : '添加'"
+            :mouse-enter-delay="0.3"
+          >
             <AButton type="text" size="small" :disabled="shortcutFull" @click="openCreate">
               <template #icon>
                 <IconParkPlus />
@@ -426,12 +417,7 @@ onBeforeUnmount(() => {
 
         <ASpin :spinning="shortcutLoading">
           <div v-if="shortcuts.length" class="shortcut-grid">
-            <div
-              v-for="item in shortcuts"
-              :key="item.id"
-              class="shortcut"
-              @click="go(item.path)"
-            >
+            <div v-for="item in shortcuts" :key="item.id" class="shortcut" @click="go(item.path)">
               <MenuIcon :name="item.icon || 'application-one'" :size="22" class="shortcut-icon" />
               <span class="shortcut-title">{{ item.title || '资源已删除' }}</span>
               <div class="shortcut-ops" @click.stop>
@@ -476,7 +462,12 @@ onBeforeUnmount(() => {
 
     <!-- CSS Grid：minmax(0,fr) 避免撑出横向滚动；三模块一行、等高 -->
     <section class="main-grid">
-      <ACard variant="borderless" class="panel panel-fill" :bordered="false" title="近 7 日登录趋势">
+      <ACard
+        variant="borderless"
+        class="panel panel-fill"
+        :bordered="false"
+        title="近 7 日登录趋势"
+      >
         <VChart class="chart" :option="loginTrendOption" autoresize />
       </ACard>
       <ACard variant="borderless" class="panel panel-fill" :bordered="false">
