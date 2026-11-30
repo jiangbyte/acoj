@@ -106,6 +106,8 @@ make portal-web-dev    # 门户前端 :8082
 
 仓库内密钥仅供本地演示。更多命令见 `make help`。
 
+CI：推送 / PR 自动扫描与测试，见 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)。
+
 新增接口：改 `.api` → goctl 生成 → 在 logic 写业务。约定见 [`.cursorrules`](.cursorrules/)。主配置：[`service/system/api/etc/system.yaml`](service/system/api/etc/system.yaml)。
 
 ## License

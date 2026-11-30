@@ -8,6 +8,25 @@ PRIV="${PWD_PRIV:-c351ebb6ad36d77acffaa929e770d040033d67d454b3aacc543fc957524e59
 USER="${SMOKE_USER:-superadmin}"
 PASS="${SMOKE_PASS:-Admin@123456}"
 ORG_ID="${SMOKE_ORG_ID:-1}"
+REDIS_PASS="${REDIS_PASS:-infra123!}"
+MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD:-infra123!}"
+
+# 未设 REDIS_HOST/MYSQL_HOST 时走本地 docker 容器名 redis/mysql；CI 设 Host 直连服务
+redis_cli() {
+  if [[ -n "${REDIS_HOST:-}" ]]; then
+    redis-cli -h "$REDIS_HOST" -p "${REDIS_PORT:-6379}" -a "$REDIS_PASS" --no-auth-warning "$@"
+  else
+    docker exec redis redis-cli -a "$REDIS_PASS" --no-auth-warning "$@"
+  fi
+}
+
+mysql_cli() {
+  if [[ -n "${MYSQL_HOST:-}" ]]; then
+    mysql -h"$MYSQL_HOST" -P"${MYSQL_PORT:-3306}" -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 "$@"
+  else
+    docker exec mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 "$@"
+  fi
+}
 
 enc() { go run "$ROOT/scripts/pwdenc/main.go" "$PRIV" "$1"; }
 
@@ -28,8 +47,8 @@ echo "== captcha / public_key / config.public =="
 CAP="$(curl -sS "$BASE/auth/captcha")"
 assert_ok captcha "$CAP"
 CID="$(printf '%s' "$CAP" | json_get "['data']['captcha_id']")"
-# 验证码明文在 redis，冒烟登录用管理库改/或从 redis 取；此处用 redis-cli
-CCODE="$(docker exec redis redis-cli -a 'infra123!' --no-auth-warning GET "admin:captcha:$CID" 2>/dev/null | tr -d '\r')"
+# 验证码明文在 redis，冒烟登录从此读取
+CCODE="$(redis_cli GET "admin:captcha:$CID" 2>/dev/null | tr -d '\r')"
 if [[ -z "$CCODE" ]]; then
   echo "FAIL captcha code missing in redis for $CID" >&2
   exit 1
@@ -127,7 +146,7 @@ OLD_ENC="$(enc "$PASS")"
 NEW_ENC="$(enc 'Admin@123456x')"
 assert_ok change_password "$(curl -sS -X POST "${AUTH[@]}" "$BASE/auth/change_password" -d "{\"old_password\":\"$OLD_ENC\",\"new_password\":\"$NEW_ENC\"}")"
 # 改密会踢会话；用 SQL 恢复种子密码，避免污染本机环境
-docker exec mysql mysql -uroot -p'infra123!' -e \
+mysql_cli -e \
   "USE light_gozero; UPDATE sys_user SET must_change_password=0, password_hash='\$2a\$10\$h82iSyCZiOwJV9EbIq5awOd3zdB6WGMR8MHfgtzQoBTIpxymvz6zK' WHERE username='${USER}'; DELETE FROM sys_password_history WHERE user_id IN (SELECT id FROM (SELECT id FROM sys_user WHERE username='${USER}') t);" \
   >/dev/null 2>&1 || true
 echo "ALL SMOKE PASSED"

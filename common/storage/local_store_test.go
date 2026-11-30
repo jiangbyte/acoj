@@ -72,7 +72,7 @@ func TestLocalUploadHappyPathAndPublicURL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer rc.Close()
+	defer func() { _ = rc.Close() }()
 	all, _ := io.ReadAll(rc)
 	if !bytes.Equal(all, append(p1, p2...)) {
 		t.Fatal("content mismatch")

@@ -1,0 +1,172 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test ./...
+
+      - name: Build
+        run: go build ./common/... ./service/system/... ./service/demoservice/... ./service/portal/...
+
+      - name: govulncheck
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          govulncheck ./...
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v7
+        with:
+          # goinstall：与 setup-go 同工具链编译，兼容 Go 1.27
+          version: v2.15.0
+          install-mode: goinstall
+          args: --timeout=5m
+
+
+
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: |
+          pnpm --filter admin lint
+          pnpm --filter portal lint
+
+      - name: Build
+        run: |
+          pnpm --filter admin build
+          pnpm --filter portal build
+
+  smoke:
+    needs: go
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8
+        env:
+          MYSQL_ROOT_PASSWORD: infra123!
+          MYSQL_DATABASE: light_gozero
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -uroot -pinfra123! --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install clients
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mysql-client redis-tools
+
+      # 官方 redis 镜像需 command 设 requirepass；用 docker run 与本地密码一致
+      - name: Start Redis
+        run: |
+          docker run -d --name redis -p 6379:6379 redis:7 redis-server --requirepass 'infra123!'
+          for i in $(seq 1 30); do
+            if redis-cli -h127.0.0.1 -a 'infra123!' --no-auth-warning ping | grep -q PONG; then
+              echo "redis ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "redis not ready" >&2
+          exit 1
+
+      - name: Wait for MySQL
+        run: |
+          for i in $(seq 1 30); do
+            if mysqladmin ping -h127.0.0.1 -uroot -p'infra123!' --silent 2>/dev/null; then
+              echo "mysql ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "mysql not ready" >&2
+          exit 1
+
+      - name: Init SQL
+        run: |
+          mysql -h127.0.0.1 -uroot -p'infra123!' --default-character-set=utf8mb4 < deploy/sql/light_gozero_init_auto_increment.sql
+
+      - name: Build system API
+        run: go build -o /tmp/light-system ./service/system/api
+
+      - name: Start system API
+        env:
+          SYSTEM_MYSQL_DATASOURCE: root:infra123!@tcp(127.0.0.1:3306)/light_gozero?charset=utf8mb4&parseTime=true&loc=Local
+        run: |
+          /tmp/light-system -f service/system/api/etc/system.yaml > /tmp/system.log 2>&1 &
+          echo $! > /tmp/system.pid
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8888/api/v1/auth/captcha >/dev/null 2>&1; then
+              echo "system ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "system failed to start" >&2
+          cat /tmp/system.log >&2
+          exit 1
+
+      - name: Smoke system HTTP
+        env:
+          REDIS_HOST: 127.0.0.1
+          MYSQL_HOST: 127.0.0.1
+          MYSQL_ROOT_PASSWORD: infra123!
+          REDIS_PASS: infra123!
+        run: bash scripts/smoke_system_http.sh
+
+      - name: Dump system log on failure
+        if: failure()
+        run: |
+          test -f /tmp/system.log && cat /tmp/system.log || true

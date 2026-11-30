@@ -24,7 +24,7 @@ func FileDownloadHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			httpx.ErrorCtx(r.Context(), w, filelogic.MapStorageErr(err))
 			return
 		}
-		defer rc.Close()
+		defer func() { _ = rc.Close() }()
 
 		w.Header().Set("Content-Type", "application/octet-stream")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
