@@ -113,7 +113,7 @@ jobs:
         run: |
           docker run -d --name redis -p 6379:6379 redis:7 redis-server --requirepass 'infra123!'
           for i in $(seq 1 30); do
-            if redis-cli -h127.0.0.1 -a 'infra123!' --no-auth-warning ping | grep -q PONG; then
+            if redis-cli -h 127.0.0.1 -a 'infra123!' --no-auth-warning ping | grep -q PONG; then
               echo "redis ready"
               exit 0
             fi
@@ -125,7 +125,7 @@ jobs:
       - name: Wait for MySQL
         run: |
           for i in $(seq 1 30); do
-            if mysqladmin ping -h127.0.0.1 -uroot -p'infra123!' --silent 2>/dev/null; then
+            if mysqladmin ping -h 127.0.0.1 -uroot -p'infra123!' --silent 2>/dev/null; then
               echo "mysql ready"
               exit 0
             fi
@@ -136,7 +136,7 @@ jobs:
 
       - name: Init SQL
         run: |
-          mysql -h127.0.0.1 -uroot -p'infra123!' --default-character-set=utf8mb4 < deploy/sql/light_gozero_init_auto_increment.sql
+          mysql -h 127.0.0.1 -uroot -p'infra123!' --default-character-set=utf8mb4 < deploy/sql/light_gozero_init_auto_increment.sql
 
       - name: Build system API
         run: go build -o /tmp/light-system ./service/system/api
