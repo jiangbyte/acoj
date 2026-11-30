@@ -101,3 +101,16 @@ depoloy/
 
 **/logs/
 **/doc/
+
+# Large upstream datasets / binary tools (keep derived catalogs trackable)
+/datasets/raw/Project_CodeNet.tar.gz
+/datasets/raw/Project_CodeNet/
+/datasets/raw/*-extract-list.txt
+/datasets/tools/jplag-*-jar-with-dependencies.jar
+/datasets/tools/offline/out/
+/datasets/tools/offline/bin/
+/datasets/tools/offline/classpath.txt
+/datasets/similarity/runs/**/_tmp/
+/datasets/similarity/_tmp/
+/datasets/**/__pycache__/
+/datasets/scripts/__pycache__/
