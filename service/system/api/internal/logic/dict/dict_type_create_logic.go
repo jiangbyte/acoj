@@ -9,6 +9,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	dictmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/dict"
@@ -48,18 +49,15 @@ func (l *DictTypeCreateLogic) DictTypeCreate(req *types.DictTypeCreateReq) (resp
 	if err != nil {
 		return nil, err
 	}
-	id, err := l.svcCtx.IdGen.Next()
-	if err != nil {
-		return nil, err
-	}
-	op := authctx.UserId(l.ctx)
-	// 3. 写入类型行：parent_id/value 强制为空
-	if err := l.svcCtx.Repo.Dict.Create(l.ctx, &dictmodel.SysDict{
-		Id: id, ParentId: "", DictCode: req.DictCode, Label: req.Label, Value: "",
+	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	// 3. 写入类型行：parent_id/value 强制为空；主键由数据库自增填充
+	row := &dictmodel.SysDict{
+		ParentId: 0, DictCode: req.DictCode, Label: req.Label, Value: "",
 		Sort: sort, Status: status, Remark: req.Remark, CreatedBy: op, UpdatedBy: op,
-	}); err != nil {
+	}
+	if err := l.svcCtx.Repo.Dict.Create(l.ctx, row); err != nil {
 		return nil, err
 	}
 	operlog.SetSummary(l.ctx, "创建字典类型「"+req.Label+"」")
-	return &types.IdResp{Id: id}, nil
+	return &types.IdResp{Id: idconvert.FormatID(row.Id)}, nil
 }

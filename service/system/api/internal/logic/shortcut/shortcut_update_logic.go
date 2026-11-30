@@ -13,6 +13,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
@@ -35,25 +36,33 @@ func NewShortcutUpdateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Sh
 // ShortcutUpdate 更新本人快捷入口的资源或排序。
 func (l *ShortcutUpdateLogic) ShortcutUpdate(req *types.ShortcutUpdateReq) error {
 	// 1. 登录与归属
-	uid := authctx.UserId(l.ctx)
-	if uid == "" {
+	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	if uid == 0 {
 		return errorx.New(401, "未登录或登录已失效")
 	}
 	if req.Id == "" {
 		return errorx.New(400, "缺少 id")
 	}
-	row, err := l.svcCtx.Repo.Shortcut.FindById(l.ctx, req.Id)
+	id, _ := idconvert.ParseID(req.Id)
+	if id == 0 {
+		return errorx.New(400, "缺少 id")
+	}
+	row, err := l.svcCtx.Repo.Shortcut.FindById(l.ctx, id)
 	if err != nil {
 		return errorx.New(404, "快捷入口不存在")
 	}
 	if row.UserId != uid {
 		return errorx.New(403, "无权修改他人快捷入口")
 	}
+	op := uid
 
 	// 2. 可选更换资源
 	title := ""
 	if req.ResourceId != "" {
-		resourceId := strings.TrimSpace(req.ResourceId)
+		resourceId, _ := idconvert.ParseID(strings.TrimSpace(req.ResourceId))
+		if resourceId == 0 {
+			return errorx.New(400, "资源不存在")
+		}
 		res, err := l.svcCtx.Repo.Resource.FindById(l.ctx, resourceId)
 		if err != nil {
 			return errorx.New(400, "资源不存在")
@@ -81,7 +90,7 @@ func (l *ShortcutUpdateLogic) ShortcutUpdate(req *types.ShortcutUpdateReq) error
 		}
 		row.Sort = v
 	}
-	row.UpdatedBy = uid
+	row.UpdatedBy = op
 
 	// 3. 落库
 	if err := l.svcCtx.Repo.Shortcut.Update(l.ctx, row); err != nil {

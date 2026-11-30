@@ -27,7 +27,7 @@ func (r *Repo) FindByUsername(ctx context.Context, username string) (*SysUser, e
 	return &u, nil
 }
 
-func (r *Repo) FindById(ctx context.Context, id string) (*SysUser, error) {
+func (r *Repo) FindById(ctx context.Context, id int64) (*SysUser, error) {
 	var u SysUser
 	err := r.withCtx(ctx).Where("id = ?", id).First(&u).Error
 	if err != nil {
@@ -36,8 +36,8 @@ func (r *Repo) FindById(ctx context.Context, id string) (*SysUser, error) {
 	return &u, nil
 }
 
-func (r *Repo) ListByIds(ctx context.Context, ids []string) ([]SysUser, error) {
-	ids = batchutil.UniqueStrings(ids)
+func (r *Repo) ListByIds(ctx context.Context, ids []int64) ([]SysUser, error) {
+	ids = batchutil.UniqueInt64s(ids)
 	if len(ids) == 0 {
 		return nil, nil
 	}
@@ -52,8 +52,8 @@ func (r *Repo) ListByIds(ctx context.Context, ids []string) ([]SysUser, error) {
 	return out, nil
 }
 
-func (r *Repo) CountByOrgIds(ctx context.Context, orgIds []string) (int64, error) {
-	orgIds = batchutil.UniqueStrings(orgIds)
+func (r *Repo) CountByOrgIds(ctx context.Context, orgIds []int64) (int64, error) {
+	orgIds = batchutil.UniqueInt64s(orgIds)
 	if len(orgIds) == 0 {
 		return 0, nil
 	}
@@ -68,19 +68,19 @@ func (r *Repo) CountByOrgIds(ctx context.Context, orgIds []string) (int64, error
 	return total, nil
 }
 
-func (r *Repo) Page(ctx context.Context, username, orgId string, status int64, hasStatus bool, scopeOrgIds []string, selfUserId string, offset, limit int) ([]SysUser, int64, error) {
+func (r *Repo) Page(ctx context.Context, username string, orgId int64, status int64, hasStatus bool, scopeOrgIds []int64, selfUserId int64, offset, limit int) ([]SysUser, int64, error) {
 	q := r.withCtx(ctx).Model(&SysUser{})
 	if username != "" {
 		q = q.Where("username LIKE ?", "%"+username+"%")
 	}
-	if orgId != "" {
+	if orgId != 0 {
 		q = q.Where("org_id = ?", orgId)
 	}
 	if hasStatus {
 		q = q.Where("status = ?", status)
 	}
 	// 数据范围：本人 / 组织 IN / 全局
-	if selfUserId != "" {
+	if selfUserId != 0 {
 		q = q.Where("id = ?", selfUserId)
 	} else if scopeOrgIds != nil {
 		q = applyUserOrgInFilter(q, scopeOrgIds)
@@ -94,8 +94,8 @@ func (r *Repo) Page(ctx context.Context, username, orgId string, status int64, h
 	return list, total, err
 }
 
-func applyUserOrgInFilter(q *gorm.DB, ids []string) *gorm.DB {
-	ids = batchutil.UniqueStrings(ids)
+func applyUserOrgInFilter(q *gorm.DB, ids []int64) *gorm.DB {
+	ids = batchutil.UniqueInt64s(ids)
 	if len(ids) == 0 {
 		return q.Where("1 = 0")
 	}
@@ -123,8 +123,8 @@ func (r *Repo) Save(ctx context.Context, u *SysUser) error {
 	return r.withCtx(ctx).Where("id = ?", u.Id).Save(u).Error
 }
 
-func (r *Repo) Delete(ctx context.Context, ids []string) error {
-	ids = batchutil.UniqueStrings(ids)
+func (r *Repo) Delete(ctx context.Context, ids []int64) error {
+	ids = batchutil.UniqueInt64s(ids)
 	if len(ids) == 0 {
 		return nil
 	}
@@ -136,32 +136,32 @@ func (r *Repo) Delete(ctx context.Context, ids []string) error {
 	return nil
 }
 
-func (r *Repo) ListUserIdsByRoles(ctx context.Context, roleIds []string) ([]string, error) {
-	roleIds = batchutil.UniqueStrings(roleIds)
+func (r *Repo) ListUserIdsByRoles(ctx context.Context, roleIds []int64) ([]int64, error) {
+	roleIds = batchutil.UniqueInt64s(roleIds)
 	if len(roleIds) == 0 {
 		return nil, nil
 	}
-	var ids []string
+	var ids []int64
 	for _, part := range batchutil.Chunk(roleIds, batchutil.InSize) {
-		var chunk []string
+		var chunk []int64
 		err := r.withCtx(ctx).Model(&RelUserRole{}).Where("role_id IN ?", part).Distinct("user_id").Pluck("user_id", &chunk).Error
 		if err != nil {
 			return nil, err
 		}
 		ids = append(ids, chunk...)
 	}
-	return batchutil.UniqueStrings(ids), nil
+	return batchutil.UniqueInt64s(ids), nil
 }
 
 // ListUserIdsByResources 查出绑定过指定资源的用户（删资源后刷缓存用）。
-func (r *Repo) ListUserIdsByResources(ctx context.Context, resourceIds []string) ([]string, error) {
-	resourceIds = batchutil.UniqueStrings(resourceIds)
+func (r *Repo) ListUserIdsByResources(ctx context.Context, resourceIds []int64) ([]int64, error) {
+	resourceIds = batchutil.UniqueInt64s(resourceIds)
 	if len(resourceIds) == 0 {
 		return nil, nil
 	}
-	var ids []string
+	var ids []int64
 	for _, part := range batchutil.Chunk(resourceIds, batchutil.InSize) {
-		var chunk []string
+		var chunk []int64
 		// 跨表 JOIN：按资源反查用户，ORM 单表 API 表达不清
 		err := r.withCtx(ctx).Raw(`
 select distinct ur.user_id
@@ -173,15 +173,15 @@ where rr.resource_id in ?`, part).Scan(&chunk).Error
 		}
 		ids = append(ids, chunk...)
 	}
-	return batchutil.UniqueStrings(ids), nil
+	return batchutil.UniqueInt64s(ids), nil
 }
 
 // ListRoleIdsByUserId 列出用户已绑定角色 ID（详情回显勾选）。
-func (r *Repo) ListRoleIdsByUserId(ctx context.Context, userId string) ([]string, error) {
-	if userId == "" {
+func (r *Repo) ListRoleIdsByUserId(ctx context.Context, userId int64) ([]int64, error) {
+	if userId == 0 {
 		return nil, nil
 	}
-	var ids []string
+	var ids []int64
 	err := r.withCtx(ctx).Model(&RelUserRole{}).Where("user_id = ?", userId).Pluck("role_id", &ids).Error
 	return ids, err
 }
@@ -193,9 +193,9 @@ func (r *Repo) BindRoles(ctx context.Context, rows []RelUserRole) error {
 	return r.withCtx(ctx).Clauses(clause.OnConflict{DoNothing: true}).CreateInBatches(rows, batchutil.WriteSize).Error
 }
 
-func (r *Repo) UnbindRoles(ctx context.Context, userId string, roleIds []string) error {
-	roleIds = batchutil.UniqueStrings(roleIds)
-	if userId == "" || len(roleIds) == 0 {
+func (r *Repo) UnbindRoles(ctx context.Context, userId int64, roleIds []int64) error {
+	roleIds = batchutil.UniqueInt64s(roleIds)
+	if userId == 0 || len(roleIds) == 0 {
 		return nil
 	}
 	for _, part := range batchutil.Chunk(roleIds, batchutil.InSize) {
@@ -207,8 +207,8 @@ func (r *Repo) UnbindRoles(ctx context.Context, userId string, roleIds []string)
 }
 
 // DeleteRelationsByUserIds 删除用户的角色关联。
-func (r *Repo) DeleteRelationsByUserIds(ctx context.Context, userIds []string) error {
-	userIds = batchutil.UniqueStrings(userIds)
+func (r *Repo) DeleteRelationsByUserIds(ctx context.Context, userIds []int64) error {
+	userIds = batchutil.UniqueInt64s(userIds)
 	if len(userIds) == 0 {
 		return nil
 	}
@@ -221,8 +221,8 @@ func (r *Repo) DeleteRelationsByUserIds(ctx context.Context, userIds []string) e
 }
 
 // DeleteRelationsByRoleIds 删除角色侧的用户关联。
-func (r *Repo) DeleteRelationsByRoleIds(ctx context.Context, roleIds []string) error {
-	roleIds = batchutil.UniqueStrings(roleIds)
+func (r *Repo) DeleteRelationsByRoleIds(ctx context.Context, roleIds []int64) error {
+	roleIds = batchutil.UniqueInt64s(roleIds)
 	if len(roleIds) == 0 {
 		return nil
 	}
@@ -240,8 +240,8 @@ func (r *Repo) AddPasswordHistory(ctx context.Context, row *PasswordHistory) err
 }
 
 // ListRecentPasswordHashes 最近 N 条历史哈希（含当前可另传）。
-func (r *Repo) ListRecentPasswordHashes(ctx context.Context, userId string, limit int) ([]string, error) {
-	if userId == "" || limit <= 0 {
+func (r *Repo) ListRecentPasswordHashes(ctx context.Context, userId int64, limit int) ([]string, error) {
+	if userId == 0 || limit <= 0 {
 		return nil, nil
 	}
 	var hashes []string
@@ -254,12 +254,12 @@ func (r *Repo) ListRecentPasswordHashes(ctx context.Context, userId string, limi
 }
 
 // TrimPasswordHistory 仅保留最近 keep 条。
-func (r *Repo) TrimPasswordHistory(ctx context.Context, userId string, keep int) error {
-	if userId == "" || keep < 0 {
+func (r *Repo) TrimPasswordHistory(ctx context.Context, userId int64, keep int) error {
+	if userId == 0 || keep < 0 {
 		return nil
 	}
 	// 1. 取出应保留的最近 keep 条 id
-	var keepIds []string
+	var keepIds []int64
 	err := r.withCtx(ctx).Model(&PasswordHistory{}).
 		Where("user_id = ?", userId).
 		Order("created_at desc").
@@ -277,8 +277,8 @@ func (r *Repo) TrimPasswordHistory(ctx context.Context, userId string, keep int)
 }
 
 // DeletePasswordHistoryByUserIds 删用户时清历史。
-func (r *Repo) DeletePasswordHistoryByUserIds(ctx context.Context, userIds []string) error {
-	userIds = batchutil.UniqueStrings(userIds)
+func (r *Repo) DeletePasswordHistoryByUserIds(ctx context.Context, userIds []int64) error {
+	userIds = batchutil.UniqueInt64s(userIds)
 	if len(userIds) == 0 {
 		return nil
 	}

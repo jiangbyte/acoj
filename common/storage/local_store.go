@@ -26,26 +26,26 @@ const (
 )
 
 type localStore struct {
-	cfg        Config
-	root       string
-	chunkSize  int64
-	maxObject  int64
-	maxParts   int
-	expire     time.Duration
-	fullHash   bool
-	mu         sync.Mutex
-	uploadMu   map[string]*sync.Mutex
+	cfg       Config
+	root      string
+	chunkSize int64
+	maxObject int64
+	maxParts  int
+	expire    time.Duration
+	fullHash  bool
+	mu        sync.Mutex
+	uploadMu  map[string]*sync.Mutex
 }
 
 type uploadMeta struct {
-	UploadID   string                `json:"upload_id"`
-	Key        string                `json:"key"`
-	Status     string                `json:"status"`
-	ChunkSize  int64                 `json:"chunk_size"`
-	CreatedAt  time.Time             `json:"created_at"`
-	ExpireAt   time.Time             `json:"expire_at"`
-	Parts      map[string]PartResult `json:"parts"` // partNumber string -> result
-	ContentType string               `json:"content_type,omitempty"`
+	UploadID    string                `json:"upload_id"`
+	Key         string                `json:"key"`
+	Status      string                `json:"status"`
+	ChunkSize   int64                 `json:"chunk_size"`
+	CreatedAt   time.Time             `json:"created_at"`
+	ExpireAt    time.Time             `json:"expire_at"`
+	Parts       map[string]PartResult `json:"parts"` // partNumber string -> result
+	ContentType string                `json:"content_type,omitempty"`
 }
 
 type objectSidecar struct {
@@ -94,11 +94,11 @@ func assertSafeRoot(root string) error {
 	return nil
 }
 
-func (s *localStore) Provider() string   { return ProviderLocal }
-func (s *localStore) AccessMode() string { return s.cfg.AccessMode }
-func (s *localStore) ChunkSize() int64   { return s.chunkSize }
+func (s *localStore) Provider() string      { return ProviderLocal }
+func (s *localStore) AccessMode() string    { return s.cfg.AccessMode }
+func (s *localStore) ChunkSize() int64      { return s.chunkSize }
 func (s *localStore) MaxObjectBytes() int64 { return s.maxObject }
-func (s *localStore) MaxParts() int      { return s.maxParts }
+func (s *localStore) MaxParts() int         { return s.maxParts }
 
 func (s *localStore) Capabilities() Caps {
 	return Caps{

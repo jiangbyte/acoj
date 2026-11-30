@@ -10,6 +10,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	noticemodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/notice"
@@ -52,13 +53,9 @@ func (l *NoticeCreateLogic) NoticeCreate(req *types.NoticeCreateReq) (resp *type
 	if err != nil {
 		return nil, err
 	}
-	id, err := l.svcCtx.IdGen.Next()
-	if err != nil {
-		return nil, err
-	}
-	op := authctx.UserId(l.ctx)
+	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
 	row := &noticemodel.SysNotice{
-		Id: id, Title: title, Content: content, Type: typ, Status: status,
+		Title: title, Content: content, Type: typ, Status: status,
 		Sort: sort, Remark: remark, CreatedBy: op, UpdatedBy: op,
 	}
 	// 3. 已发布则补发布时间
@@ -67,5 +64,5 @@ func (l *NoticeCreateLogic) NoticeCreate(req *types.NoticeCreateReq) (resp *type
 		return nil, err
 	}
 	operlog.SetSummary(l.ctx, "创建通知公告「"+summaryTitle(title)+"」")
-	return &types.IdResp{Id: id}, nil
+	return &types.IdResp{Id: idconvert.FormatID(row.Id)}, nil
 }

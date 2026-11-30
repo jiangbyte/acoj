@@ -57,8 +57,8 @@ smoke-demo: ## demoservice 文件上传统一冒烟（随 yaml Provider）
 smoke-demo-s3: ## 同 smoke-demo（兼容入口）
 	bash $(ROOT)/scripts/smoke_demoservice_file_s3.sh
 
-init-sql: ## 导入 UUIDv7 初始化 SQL（默认 docker mysql 容器名 mysql；务必 utf8mb4）
-	docker exec -i mysql mysql -uroot -p'infra123!' --default-character-set=utf8mb4 < $(ROOT)/deploy/sql/light_gozero_init_uuidv7.sql
+init-sql: ## 导入自增主键初始化 SQL（默认 docker mysql 容器名 mysql；务必 utf8mb4）
+	docker exec -i mysql mysql -uroot -p'infra123!' --default-character-set=utf8mb4 < $(ROOT)/deploy/sql/light_gozero_init_auto_increment.sql
 
 init-submodule: ## 初始化 .cursorrules submodule
 	cd $(ROOT) && git submodule update --init --recursive

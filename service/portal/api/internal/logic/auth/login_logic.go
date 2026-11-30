@@ -9,6 +9,7 @@ import (
 
 	"github.com/jiangbyte/light-gozero/common/appcfg"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/passwd"
 	"github.com/jiangbyte/light-gozero/common/reqmeta"
 	"github.com/jiangbyte/light-gozero/common/session"
@@ -35,14 +36,14 @@ func (l *LoginLogic) Login(req *types.LoginReq) (resp *types.LoginResp, err erro
 
 	// 1. 校验图形验证码（一次性）
 	if !l.svcCtx.CaptchaStore.Verify(l.ctx, req.CaptchaId, req.CaptchaCode) {
-		l.writeLoginLog("", req.Username, "fail", "验证码错误", ip, ua)
+		l.writeLoginLog(0, req.Username, "fail", "验证码错误", ip, ua)
 		return nil, errorx.New(400, "验证码错误")
 	}
 
 	// 2. 解密密码密文
 	plainPwd, err := l.svcCtx.PwdCipher.Decrypt(req.Password)
 	if err != nil {
-		l.writeLoginLog("", req.Username, "fail", "密码密文无效", ip, ua)
+		l.writeLoginLog(0, req.Username, "fail", "密码密文无效", ip, ua)
 		return nil, errorx.New(400, "密码密文无效")
 	}
 
@@ -50,7 +51,7 @@ func (l *LoginLogic) Login(req *types.LoginReq) (resp *types.LoginResp, err erro
 	user, err := l.svcCtx.BizUser.FindByUsername(l.ctx, req.Username)
 	if err != nil {
 		if err == gorm.ErrRecordNotFound {
-			l.writeLoginLog("", req.Username, "fail", "用户名或密码错误", ip, ua)
+			l.writeLoginLog(0, req.Username, "fail", "用户名或密码错误", ip, ua)
 			return nil, errorx.New(401, "用户名或密码错误")
 		}
 		return nil, err
@@ -91,7 +92,7 @@ func (l *LoginLogic) Login(req *types.LoginReq) (resp *types.LoginResp, err erro
 	_ = l.svcCtx.BizUser.Save(l.ctx, user)
 
 	token, err := l.svcCtx.SessionStore.Create(l.ctx, session.Info{
-		UserId: user.Id, Username: user.Username, Nickname: user.Nickname,
+		UserId: idconvert.FormatID(user.Id), Username: user.Username, Nickname: user.Nickname,
 		Realm: session.RealmBiz, Ip: ip, UserAgent: ua,
 		MustChangePassword: mustChange,
 	})
@@ -108,7 +109,7 @@ func (l *LoginLogic) Login(req *types.LoginReq) (resp *types.LoginResp, err erro
 		Token:              token,
 		MustChangePassword: flag,
 		User: types.LoginUser{
-			Id: user.Id, Username: user.Username, Nickname: user.Nickname,
+			Id: idconvert.FormatID(user.Id), Username: user.Username, Nickname: user.Nickname,
 		},
 	}, nil
 }
@@ -142,13 +143,9 @@ func (l *LoginLogic) passwordExpired(user *bizuser.BizUser, now time.Time) bool 
 	return now.After(user.PasswordChangedAt.AddDate(0, 0, days))
 }
 
-func (l *LoginLogic) writeLoginLog(userId, username, result, message, ip, ua string) {
-	id, err := l.svcCtx.IdGen.Next()
-	if err != nil {
-		return
-	}
+func (l *LoginLogic) writeLoginLog(userId int64, username, result, message, ip, ua string) {
 	row := &audit.LoginLog{
-		Id: id, UserId: userId, Username: username, Ip: ip, UserAgent: ua,
+		UserId: userId, Username: username, Ip: ip, UserAgent: ua,
 		Result: result, Message: message,
 	}
 	if err := l.svcCtx.Audit.CreateLoginLog(l.ctx, row); err != nil {

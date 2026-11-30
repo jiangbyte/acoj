@@ -16,13 +16,13 @@ const (
 	AccessPrivate = "private"
 	AccessPublic  = "public"
 
-	DefaultChunkSizeBytes     = 8 << 20 // 8MiB
-	DefaultMaxObjectBytes     = 32 << 30 // 32GiB
-	DefaultUploadExpireSec    = 86400
-	DefaultPresignExpireSec   = 900
-	DefaultMaxPartsCap        = 10000
-	MinS3ChunkSizeBytes       = 5 << 20 // S3 非最后分片下限
-	LocalPublicAPIPathPrefix  = "/api/v1/file/public"
+	DefaultChunkSizeBytes    = 8 << 20  // 8MiB
+	DefaultMaxObjectBytes    = 32 << 30 // 32GiB
+	DefaultUploadExpireSec   = 86400
+	DefaultPresignExpireSec  = 900
+	DefaultMaxPartsCap       = 10000
+	MinS3ChunkSizeBytes      = 5 << 20 // S3 非最后分片下限
+	LocalPublicAPIPathPrefix = "/api/v1/file/public"
 )
 
 // Caps 描述驱动能力，供上层按能力组响应字段。
@@ -54,10 +54,10 @@ type PartPrep struct {
 
 // PartResult 已确认分片。
 type PartResult struct {
-	PartNumber  int
-	Size        int64
-	SHA256      string
-	ETag        string
+	PartNumber int
+	Size       int64
+	SHA256     string
+	ETag       string
 }
 
 // ObjectInfo 已完成对象元信息。
@@ -92,14 +92,14 @@ type Store interface {
 
 // Config yaml 可映射的存储配置。
 type Config struct {
-	Provider              string
-	AccessMode            string `json:",default=private"`
-	PublicBaseURL         string `json:",optional"`
-	AllowInsecurePublicURL bool  `json:",optional"`
-	ChunkSizeBytes        int64  `json:",default=8388608"`
-	MaxObjectBytes        int64  `json:",default=34359738368"`
-	UploadExpireSeconds   int64  `json:",default=86400"`
-	Integrity             struct {
+	Provider               string
+	AccessMode             string `json:",default=private"`
+	PublicBaseURL          string `json:",optional"`
+	AllowInsecurePublicURL bool   `json:",optional"`
+	ChunkSizeBytes         int64  `json:",default=8388608"`
+	MaxObjectBytes         int64  `json:",default=34359738368"`
+	UploadExpireSeconds    int64  `json:",default=86400"`
+	Integrity              struct {
 		FullContentHash bool `json:",optional"`
 	} `json:",optional"`
 	Local LocalConfig `json:",optional"`

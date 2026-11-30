@@ -45,7 +45,7 @@ func (l *RolePageLogic) RolePage(req *types.RolePageReq) (resp *types.RolePageRe
 		return nil, err
 	}
 	// 批量加载指定部门，禁止按行查询
-	roleIds := make([]string, 0, len(list))
+	roleIds := make([]int64, 0, len(list))
 	for i := range list {
 		roleIds = append(roleIds, list[i].Id)
 	}
@@ -55,7 +55,7 @@ func (l *RolePageLogic) RolePage(req *types.RolePageReq) (resp *types.RolePageRe
 	}
 	items := make([]types.RoleItem, 0, len(list))
 	for i := range list {
-		items = append(items, *toRoleItem(&list[i], orgMap[list[i].Id]))
+		items = append(items, *toRoleItem(&list[i], orgMap[list[i].Id], nil))
 	}
 	return &types.RolePageResp{
 		Items: items, Page: convert.Int64ToString(int64(page)), PageSize: convert.Int64ToString(int64(pageSize)), Total: convert.Int64ToString(total),

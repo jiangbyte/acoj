@@ -26,7 +26,7 @@ func (r *Repo) FindByUsername(ctx context.Context, username string) (*BizUser, e
 	return &u, nil
 }
 
-func (r *Repo) FindById(ctx context.Context, id string) (*BizUser, error) {
+func (r *Repo) FindById(ctx context.Context, id int64) (*BizUser, error) {
 	var u BizUser
 	err := r.withCtx(ctx).Where("id = ?", id).First(&u).Error
 	if err != nil {
@@ -35,8 +35,8 @@ func (r *Repo) FindById(ctx context.Context, id string) (*BizUser, error) {
 	return &u, nil
 }
 
-func (r *Repo) ListByIds(ctx context.Context, ids []string) ([]BizUser, error) {
-	ids = batchutil.UniqueStrings(ids)
+func (r *Repo) ListByIds(ctx context.Context, ids []int64) ([]BizUser, error) {
+	ids = batchutil.UniqueInt64s(ids)
 	if len(ids) == 0 {
 		return nil, nil
 	}
@@ -77,8 +77,8 @@ func (r *Repo) Save(ctx context.Context, u *BizUser) error {
 	return r.withCtx(ctx).Where("id = ?", u.Id).Save(u).Error
 }
 
-func (r *Repo) Delete(ctx context.Context, ids []string) error {
-	ids = batchutil.UniqueStrings(ids)
+func (r *Repo) Delete(ctx context.Context, ids []int64) error {
+	ids = batchutil.UniqueInt64s(ids)
 	if len(ids) == 0 {
 		return nil
 	}
@@ -94,8 +94,8 @@ func (r *Repo) AddPasswordHistory(ctx context.Context, row *PasswordHistory) err
 	return r.withCtx(ctx).Create(row).Error
 }
 
-func (r *Repo) ListRecentPasswordHashes(ctx context.Context, userId string, limit int) ([]string, error) {
-	if userId == "" || limit <= 0 {
+func (r *Repo) ListRecentPasswordHashes(ctx context.Context, userId int64, limit int) ([]string, error) {
+	if userId == 0 || limit <= 0 {
 		return nil, nil
 	}
 	var hashes []string
@@ -108,12 +108,12 @@ func (r *Repo) ListRecentPasswordHashes(ctx context.Context, userId string, limi
 }
 
 // TrimPasswordHistory 仅保留最近 keep 条密码历史。
-func (r *Repo) TrimPasswordHistory(ctx context.Context, userId string, keep int) error {
-	if userId == "" || keep < 0 {
+func (r *Repo) TrimPasswordHistory(ctx context.Context, userId int64, keep int) error {
+	if userId == 0 || keep < 0 {
 		return nil
 	}
 	// 1. 取出应保留的最近 keep 条 id
-	var keepIds []string
+	var keepIds []int64
 	err := r.withCtx(ctx).Model(&PasswordHistory{}).
 		Where("user_id = ?", userId).
 		Order("created_at desc").
@@ -130,8 +130,8 @@ func (r *Repo) TrimPasswordHistory(ctx context.Context, userId string, keep int)
 	return q.Delete(&PasswordHistory{}).Error
 }
 
-func (r *Repo) DeletePasswordHistoryByUserIds(ctx context.Context, userIds []string) error {
-	userIds = batchutil.UniqueStrings(userIds)
+func (r *Repo) DeletePasswordHistoryByUserIds(ctx context.Context, userIds []int64) error {
+	userIds = batchutil.UniqueInt64s(userIds)
 	if len(userIds) == 0 {
 		return nil
 	}

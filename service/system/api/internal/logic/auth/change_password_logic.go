@@ -9,6 +9,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/appcfg"
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/passwd"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model"
@@ -30,10 +31,11 @@ func NewChangePasswordLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Ch
 // ChangePassword 自助改密：登录即可，校验旧密、策略与历史，成功后吊销全部会话。
 func (l *ChangePasswordLogic) ChangePassword(req *types.ChangePasswordReq) error {
 	// 1. 仅要求登录态（账号共有能力，不走角色授权）
-	uid := authctx.UserId(l.ctx)
-	if uid == "" {
+	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	if uid == 0 {
 		return errorx.New(401, "未登录或登录已失效")
 	}
+	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
 	if req.OldPassword == "" || req.NewPassword == "" {
 		return errorx.New(400, "旧密码和新密码不能为空")
 	}
@@ -84,10 +86,6 @@ func (l *ChangePasswordLogic) ChangePassword(req *types.ChangePasswordReq) error
 	if err != nil {
 		return err
 	}
-	histId, err := l.svcCtx.IdGen.Next()
-	if err != nil {
-		return err
-	}
 	oldHash := user.PasswordHash
 	now := time.Now()
 	user.PasswordHash = newHash
@@ -95,12 +93,12 @@ func (l *ChangePasswordLogic) ChangePassword(req *types.ChangePasswordReq) error
 	user.MustChangePassword = 0
 	user.FailCount = 0
 	user.LockedUntil = nil
-	user.UpdatedBy = uid
+	user.UpdatedBy = op
 
 	// 5. 短事务：历史 + 更新用户
 	if err := l.svcCtx.Repo.Transaction(l.ctx, func(tx *model.Repo) error {
 		if err := tx.User.AddPasswordHistory(l.ctx, &usermodel.PasswordHistory{
-			Id: histId, UserId: uid, PasswordHash: oldHash,
+			UserId: uid, PasswordHash: oldHash,
 		}); err != nil {
 			return err
 		}
@@ -113,7 +111,7 @@ func (l *ChangePasswordLogic) ChangePassword(req *types.ChangePasswordReq) error
 	}
 
 	// 6. 事务外吊销全部会话
-	_ = l.svcCtx.SessionStore.DeleteAllByUser(l.ctx, uid)
+	_ = l.svcCtx.SessionStore.DeleteAllByUser(l.ctx, idconvert.FormatID(uid))
 	operlog.SetSummary(l.ctx, "修改登录密码")
 	return nil
 }

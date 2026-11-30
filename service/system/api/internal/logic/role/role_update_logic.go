@@ -9,6 +9,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/batchutil"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model"
@@ -35,10 +36,15 @@ func (l *RoleUpdateLogic) RoleUpdate(req *types.RoleUpdateReq) error {
 	if req.Id == "" {
 		return errorx.New(400, "缺少 id")
 	}
-	role, err := l.svcCtx.Repo.Role.FindById(l.ctx, req.Id)
+	id, _ := idconvert.ParseID(req.Id)
+	if id == 0 {
+		return errorx.New(400, "缺少 id")
+	}
+	role, err := l.svcCtx.Repo.Role.FindById(l.ctx, id)
 	if err != nil {
 		return errorx.New(404, "角色不存在")
 	}
+	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
 	if req.Name != "" {
 		role.Name = req.Name
 	}
@@ -77,7 +83,6 @@ func (l *RoleUpdateLogic) RoleUpdate(req *types.RoleUpdateReq) error {
 	if role.DataScope == rolemodel.DataScopeCustom && replaceOrgs && len(cappedOrgIds) == 0 && req.OrgIds != nil {
 		return errorx.New(400, "指定部门范围须选择组织")
 	}
-	op := authctx.UserId(l.ctx)
 	role.UpdatedBy = op
 
 	var orgRows []rolemodel.RelRoleOrg
@@ -86,14 +91,14 @@ func (l *RoleUpdateLogic) RoleUpdate(req *types.RoleUpdateReq) error {
 		if role.DataScope != rolemodel.DataScopeCustom {
 			ids = nil
 		}
-		orgRows, err = buildRoleOrgRows(role.Id, op, ids, l.svcCtx.IdGen.Next)
+		orgRows, err = buildRoleOrgRows(role.Id, op, ids)
 		if err != nil {
 			return err
 		}
 	}
 
 	// 2. 短事务落库；范围变更后刷对应用户缓存
-	users, err := l.svcCtx.Repo.User.ListUserIdsByRoles(l.ctx, []string{role.Id})
+	users, err := l.svcCtx.Repo.User.ListUserIdsByRoles(l.ctx, []int64{role.Id})
 	if err != nil {
 		return err
 	}
@@ -109,7 +114,7 @@ func (l *RoleUpdateLogic) RoleUpdate(req *types.RoleUpdateReq) error {
 		return err
 	}
 	if scopeChanged || replaceOrgs {
-		l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, users)
+		l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(users))
 	}
 	operlog.SetSummary(l.ctx, "更新角色「"+role.Name+"」")
 	return nil

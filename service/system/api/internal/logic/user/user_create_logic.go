@@ -10,6 +10,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/passwd"
 	"github.com/jiangbyte/light-gozero/common/perm"
@@ -55,7 +56,11 @@ func (l *UserCreateLogic) UserCreate(req *types.UserCreateReq) (resp *types.IdRe
 	if err := passwd.ValidateComplexity(plainPwd, minLen, complexityOn); err != nil {
 		return nil, err
 	}
-	if _, err := l.svcCtx.Repo.Org.FindById(l.ctx, req.OrgId); err != nil {
+	orgId, _ := idconvert.ParseID(req.OrgId)
+	if orgId == 0 {
+		return nil, errorx.New(400, "组织不存在")
+	}
+	if _, err := l.svcCtx.Repo.Org.FindById(l.ctx, orgId); err != nil {
 		return nil, errorx.New(400, "组织不存在")
 	}
 	status, err := convert.ParseStatus(req.Status, 1)
@@ -66,20 +71,16 @@ func (l *UserCreateLogic) UserCreate(req *types.UserCreateReq) (resp *types.IdRe
 	if err != nil {
 		return nil, err
 	}
-	id, err := l.svcCtx.IdGen.Next()
-	if err != nil {
-		return nil, err
-	}
-	op := authctx.UserId(l.ctx)
+	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
 	now := time.Now()
-	err = l.svcCtx.Repo.User.Create(l.ctx, &usermodel.SysUser{
-		Id: id, OrgId: req.OrgId, Username: req.Username, PasswordHash: hash,
+	u := &usermodel.SysUser{
+		OrgId: orgId, Username: req.Username, PasswordHash: hash,
 		Nickname: req.Nickname, Status: status, PasswordChangedAt: now, MustChangePassword: 1,
 		CreatedBy: op, UpdatedBy: op,
-	})
-	if err != nil {
+	}
+	if err := l.svcCtx.Repo.User.Create(l.ctx, u); err != nil {
 		return nil, err
 	}
 	operlog.SetSummary(l.ctx, "创建用户「"+req.Username+"」")
-	return &types.IdResp{Id: id}, nil
+	return &types.IdResp{Id: idconvert.FormatID(u.Id)}, nil
 }

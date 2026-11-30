@@ -8,6 +8,7 @@ import (
 
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	resmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/resource"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
@@ -59,7 +60,8 @@ func buildAdminResourceTree(list []resmodel.SysResource) []types.ResourceTreeNod
 	for i := range list {
 		r := &list[i]
 		item := toResourceItem(r)
-		nodes[r.Id] = &adminResNode{item: types.ResourceTreeNode{
+		nodeId := idconvert.FormatID(r.Id)
+		nodes[nodeId] = &adminResNode{item: types.ResourceTreeNode{
 			Id: item.Id, ParentId: item.ParentId, Name: item.Name, Type: item.Type,
 			PermCode: item.PermCode, Path: item.Path, ComponentPath: item.ComponentPath,
 			Redirect: item.Redirect, RouteName: item.RouteName, Icon: item.Icon,
@@ -67,12 +69,12 @@ func buildAdminResourceTree(list []resmodel.SysResource) []types.ResourceTreeNod
 			Sort: item.Sort, Status: item.Status, CreatedBy: item.CreatedBy, UpdatedBy: item.UpdatedBy,
 			CreatedAt: item.CreatedAt, UpdatedAt: item.UpdatedAt,
 		}}
-		order = append(order, r.Id)
+		order = append(order, nodeId)
 	}
 	roots := make([]*adminResNode, 0)
 	for _, id := range order {
 		n := nodes[id]
-		if n.item.ParentId != "" {
+		if n.item.ParentId != "" && n.item.ParentId != "0" {
 			if p, ok := nodes[n.item.ParentId]; ok {
 				p.children = append(p.children, n)
 				continue

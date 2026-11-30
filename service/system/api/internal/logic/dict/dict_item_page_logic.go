@@ -8,6 +8,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/pageutil"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
@@ -32,15 +33,19 @@ func (l *DictItemPageLogic) DictItemPage(req *types.DictItemPageReq) (resp *type
 	if req.ParentId == "" {
 		return nil, errorx.New(400, "缺少 parent_id")
 	}
+	parentId, _ := idconvert.ParseID(req.ParentId)
+	if parentId == 0 {
+		return nil, errorx.New(400, "上级字典不存在")
+	}
 	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, err
 	}
-	parent, err := l.svcCtx.Repo.Dict.FindById(l.ctx, req.ParentId)
+	parent, err := l.svcCtx.Repo.Dict.FindById(l.ctx, parentId)
 	if err != nil {
 		return nil, errorx.New(400, "上级字典不存在")
 	}
-	if parent.ParentId != "" {
+	if parent.ParentId != 0 {
 		return nil, errorx.New(400, "parent_id 必须是字典类型")
 	}
 	var status int64
@@ -53,7 +58,7 @@ func (l *DictItemPageLogic) DictItemPage(req *types.DictItemPageReq) (resp *type
 		hasStatus = true
 	}
 	// 2. 按类型 id 分页查项
-	list, total, err := l.svcCtx.Repo.Dict.PageItems(l.ctx, req.ParentId, req.Label, req.Value, status, hasStatus, pageutil.Offset(page, pageSize), pageSize)
+	list, total, err := l.svcCtx.Repo.Dict.PageItems(l.ctx, parentId, req.Label, req.Value, status, hasStatus, pageutil.Offset(page, pageSize), pageSize)
 	if err != nil {
 		return nil, err
 	}

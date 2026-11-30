@@ -11,6 +11,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/batchutil"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
@@ -33,8 +34,8 @@ func NewShortcutDeleteLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Sh
 // ShortcutDelete 删除本人快捷入口（按 ids，且强制 user_id 条件）。
 func (l *ShortcutDeleteLogic) ShortcutDelete(req *types.IdsReq) error {
 	// 1. 登录与入参
-	uid := authctx.UserId(l.ctx)
-	if uid == "" {
+	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	if uid == 0 {
 		return errorx.New(401, "未登录或登录已失效")
 	}
 	ids := batchutil.UniqueStrings(req.Ids)
@@ -44,8 +45,12 @@ func (l *ShortcutDeleteLogic) ShortcutDelete(req *types.IdsReq) error {
 	if len(ids) > shortcutDeleteBatchMax {
 		return errorx.New(400, "单次删除数量超出上限")
 	}
+	idInts, err := idconvert.ParseIDs(ids)
+	if err != nil {
+		return errorx.New(400, "id 格式错误")
+	}
 	// 2. 仅删本人数据
-	if err := l.svcCtx.Repo.Shortcut.DeleteByUserAndIds(l.ctx, uid, ids); err != nil {
+	if err := l.svcCtx.Repo.Shortcut.DeleteByUserAndIds(l.ctx, uid, idInts); err != nil {
 		return err
 	}
 	operlog.SetSummary(l.ctx, "删除快捷入口")

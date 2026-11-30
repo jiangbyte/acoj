@@ -7,6 +7,7 @@ import (
 
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	noticemodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/notice"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -23,7 +24,7 @@ func toNoticeInfo(row *noticemodel.SysNotice) types.NoticeInfo {
 		publishAt = convert.TimeToString(*row.PublishAt)
 	}
 	return types.NoticeInfo{
-		Id:        row.Id,
+		Id:        idconvert.FormatID(row.Id),
 		Title:     row.Title,
 		Content:   row.Content,
 		Type:      convert.Int64ToString(row.Type),
@@ -31,8 +32,8 @@ func toNoticeInfo(row *noticemodel.SysNotice) types.NoticeInfo {
 		Sort:      convert.Int64ToString(row.Sort),
 		PublishAt: publishAt,
 		Remark:    row.Remark,
-		CreatedBy: row.CreatedBy,
-		UpdatedBy: row.UpdatedBy,
+		CreatedBy: idconvert.FormatID(row.CreatedBy),
+		UpdatedBy: idconvert.FormatID(row.UpdatedBy),
 		CreatedAt: convert.TimeToString(row.CreatedAt),
 		UpdatedAt: convert.TimeToString(row.UpdatedAt),
 	}

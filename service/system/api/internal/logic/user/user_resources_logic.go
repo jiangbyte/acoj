@@ -9,6 +9,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	resmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/resource"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
@@ -31,14 +32,15 @@ func (l *UserResourcesLogic) UserResources(req *types.UserResourcesReq) (resp *t
 		return nil, err
 	}
 	// 2. 仅允许查自己的资源树
-	userId := req.UserId
 	cur := authctx.UserId(l.ctx)
+	userId := req.UserId
 	if userId == "" {
 		userId = cur
 	}
 	if userId != cur {
 		return nil, errorx.New(403, "只能查询本人资源")
 	}
+	uid, _ := idconvert.ParseID(userId)
 
 	var cached types.UserResourcesResp
 	ok, _ := l.svcCtx.RbacGuard.GetCachedResources(l.ctx, userId, &cached)
@@ -46,7 +48,7 @@ func (l *UserResourcesLogic) UserResources(req *types.UserResourcesReq) (resp *t
 		return &cached, nil
 	}
 
-	list, err := l.svcCtx.Repo.Resource.ListByUser(l.ctx, userId)
+	list, err := l.svcCtx.Repo.Resource.ListByUser(l.ctx, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -72,19 +74,20 @@ func buildResourceTree(list []*resmodel.SysResource) []types.ResourceNode {
 	nodes := make(map[string]*resNode, len(list))
 	order := make([]string, 0, len(list))
 	for _, r := range list {
-		nodes[r.Id] = &resNode{item: types.ResourceNode{
-			Id: r.Id, ParentId: r.ParentId, Name: r.Name, Type: r.Type,
+		nodeId := idconvert.FormatID(r.Id)
+		nodes[nodeId] = &resNode{item: types.ResourceNode{
+			Id: nodeId, ParentId: idconvert.FormatID(r.ParentId), Name: r.Name, Type: r.Type,
 			PermCode: convert.DerefString(r.PermCode), Path: r.Path, ComponentPath: r.ComponentPath,
 			Redirect: r.Redirect, RouteName: r.RouteName, Icon: r.Icon,
 			Hidden: convert.Int64ToString(r.Hidden), KeepAlive: convert.Int64ToString(r.KeepAlive), Affix: convert.Int64ToString(r.Affix),
 			Sort: convert.Int64ToString(r.Sort), Status: convert.Int64ToString(r.Status),
 		}}
-		order = append(order, r.Id)
+		order = append(order, nodeId)
 	}
 	roots := make([]*resNode, 0)
 	for _, id := range order {
 		n := nodes[id]
-		if n.item.ParentId != "" {
+		if n.item.ParentId != "" && n.item.ParentId != "0" {
 			if p, ok := nodes[n.item.ParentId]; ok {
 				p.children = append(p.children, n)
 				continue

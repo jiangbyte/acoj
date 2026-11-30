@@ -8,6 +8,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/datascope"
@@ -33,7 +34,12 @@ func (l *OrgUpdateLogic) OrgUpdate(req *types.OrgUpdateReq) error {
 	if req.Id == "" {
 		return errorx.New(400, "缺少 id")
 	}
-	org, err := l.svcCtx.Repo.Org.FindById(l.ctx, req.Id)
+	id, _ := idconvert.ParseID(req.Id)
+	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	if id == 0 {
+		return errorx.New(400, "缺少 id")
+	}
+	org, err := l.svcCtx.Repo.Org.FindById(l.ctx, id)
 	if err != nil {
 		return errorx.New(404, "组织不存在")
 	}
@@ -42,20 +48,26 @@ func (l *OrgUpdateLogic) OrgUpdate(req *types.OrgUpdateReq) error {
 		return err
 	}
 	sess, _ := authctx.SessionFrom(l.ctx)
-	if err := datascope.AllowOrg(scope, sess.OrgId, org.Id); err != nil {
+	if err := datascope.AllowOrg(scope, sess.OrgId, idconvert.FormatID(org.Id)); err != nil {
 		return err
 	}
 	if req.ParentId != "" {
 		if req.ParentId == req.Id {
 			return errorx.New(400, "上级不能是自身")
 		}
-		if _, err := l.svcCtx.Repo.Org.FindById(l.ctx, req.ParentId); err != nil {
-			return errorx.New(400, "上级组织不存在")
+		parentId, err := idconvert.ParseID(req.ParentId)
+		if err != nil {
+			return errorx.New(400, "上级组织ID无效")
 		}
-		if err := datascope.AllowOrg(scope, sess.OrgId, req.ParentId); err != nil {
-			return err
+		if parentId != 0 {
+			if _, err := l.svcCtx.Repo.Org.FindById(l.ctx, parentId); err != nil {
+				return errorx.New(400, "上级组织不存在")
+			}
+			if err := datascope.AllowOrg(scope, sess.OrgId, req.ParentId); err != nil {
+				return err
+			}
 		}
-		org.ParentId = req.ParentId
+		org.ParentId = parentId
 	}
 	if req.Name != "" {
 		org.Name = req.Name
@@ -77,7 +89,7 @@ func (l *OrgUpdateLogic) OrgUpdate(req *types.OrgUpdateReq) error {
 		}
 		org.Status = v
 	}
-	org.UpdatedBy = uid
+	org.UpdatedBy = op
 	if err := l.svcCtx.Repo.Org.Save(l.ctx, org); err != nil {
 		return err
 	}

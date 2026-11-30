@@ -9,6 +9,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/batchutil"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
@@ -34,20 +35,24 @@ func (l *NoticeDeleteLogic) NoticeDelete(req *types.IdsReq) error {
 	if err != nil {
 		return err
 	}
-	if len(ids) == 0 {
+	idInts, err := idconvert.ParseIDs(ids)
+	if err != nil {
+		return errorx.New(400, "id 格式错误")
+	}
+	if len(idInts) == 0 {
 		return errorx.New(400, "缺少 ids")
 	}
 	// 2. 确认全部存在后硬删
-	rows, err := l.svcCtx.Repo.Notice.ListByIds(l.ctx, ids)
+	rows, err := l.svcCtx.Repo.Notice.ListByIds(l.ctx, idInts)
 	if err != nil {
 		return err
 	}
-	if len(rows) != len(ids) {
+	if len(rows) != len(idInts) {
 		return errorx.New(404, "通知公告不存在")
 	}
-	if err := l.svcCtx.Repo.Notice.Delete(l.ctx, ids); err != nil {
+	if err := l.svcCtx.Repo.Notice.Delete(l.ctx, idInts); err != nil {
 		return err
 	}
-	operlog.SetSummary(l.ctx, "删除通知公告 "+convert.Int64ToString(int64(len(ids)))+" 条")
+	operlog.SetSummary(l.ctx, "删除通知公告 "+convert.Int64ToString(int64(len(idInts)))+" 条")
 	return nil
 }

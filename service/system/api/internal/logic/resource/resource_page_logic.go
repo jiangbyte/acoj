@@ -7,6 +7,7 @@ import (
 
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/pageutil"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
@@ -41,8 +42,9 @@ func (l *ResourcePageLogic) ResourcePage(req *types.ResourcePageReq) (resp *type
 		}
 		hasStatus = true
 	}
+	parentId, _ := idconvert.ParseID(req.ParentId)
 	list, total, err := l.svcCtx.Repo.Resource.Page(
-		l.ctx, req.Name, req.Type, req.ParentId, status, hasStatus,
+		l.ctx, req.Name, req.Type, parentId, status, hasStatus,
 		pageutil.Offset(page, pageSize), pageSize,
 	)
 	if err != nil {

@@ -8,6 +8,7 @@ import (
 
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/datascope"
 	orgmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/org"
@@ -47,10 +48,12 @@ func (l *OrgTreeLogic) OrgTree(req *types.OrgTreeReq) (resp *types.OrgTreeResp, 
 		return nil, err
 	}
 	sess, _ := authctx.SessionFrom(l.ctx)
-	scopeOrgIds, selfOrgId, empty := datascope.ForOrgPage(scope, sess.OrgId)
+	scopeOrgIdStrs, selfOrgIdStr, empty := datascope.ForOrgPage(scope, sess.OrgId)
 	if empty {
 		return &types.OrgTreeResp{Items: []types.OrgNode{}}, nil
 	}
+	scopeOrgIds, _ := idconvert.ParseIDs(scopeOrgIdStrs)
+	selfOrgId, _ := idconvert.ParseID(selfOrgIdStr)
 	list, err := l.svcCtx.Repo.Org.ListForTree(l.ctx, req.Name, req.Code, status, hasStatus, scopeOrgIds, selfOrgId)
 	if err != nil {
 		return nil, err
@@ -70,17 +73,18 @@ func buildOrgTree(list []orgmodel.SysOrg) []types.OrgNode {
 	for i := range list {
 		o := &list[i]
 		item := toOrgItem(o)
-		nodes[o.Id] = &orgTreeNode{item: types.OrgNode{
+		nodeId := idconvert.FormatID(o.Id)
+		nodes[nodeId] = &orgTreeNode{item: types.OrgNode{
 			Id: item.Id, ParentId: item.ParentId, Name: item.Name, Code: item.Code,
 			Sort: item.Sort, Status: item.Status, CreatedBy: item.CreatedBy, UpdatedBy: item.UpdatedBy,
 			CreatedAt: item.CreatedAt, UpdatedAt: item.UpdatedAt,
 		}}
-		order = append(order, o.Id)
+		order = append(order, nodeId)
 	}
 	roots := make([]*orgTreeNode, 0)
 	for _, id := range order {
 		n := nodes[id]
-		if n.item.ParentId != "" {
+		if n.item.ParentId != "" && n.item.ParentId != "0" {
 			if p, ok := nodes[n.item.ParentId]; ok {
 				p.children = append(p.children, n)
 				continue

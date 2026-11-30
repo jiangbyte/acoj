@@ -9,6 +9,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
@@ -33,7 +34,12 @@ func (l *NoticeUpdateLogic) NoticeUpdate(req *types.NoticeUpdateReq) error {
 	if req.Id == "" {
 		return errorx.New(400, "缺少 id")
 	}
-	row, err := l.svcCtx.Repo.Notice.FindById(l.ctx, req.Id)
+	id, _ := idconvert.ParseID(req.Id)
+	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	if id == 0 {
+		return errorx.New(400, "缺少 id")
+	}
+	row, err := l.svcCtx.Repo.Notice.FindById(l.ctx, id)
 	if err != nil {
 		return errorx.New(404, "通知公告不存在")
 	}
@@ -87,7 +93,7 @@ func (l *NoticeUpdateLogic) NoticeUpdate(req *types.NoticeUpdateReq) error {
 		row.Remark = remark
 	}
 	applyPublishAt(row, time.Now())
-	row.UpdatedBy = authctx.UserId(l.ctx)
+	row.UpdatedBy = op
 	if err := l.svcCtx.Repo.Notice.Save(l.ctx, row); err != nil {
 		return err
 	}

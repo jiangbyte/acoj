@@ -8,6 +8,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/datascope"
@@ -34,17 +35,17 @@ func (l *OrgCreateLogic) OrgCreate(req *types.OrgCreateReq) (resp *types.IdResp,
 	if req.Name == "" || req.Code == "" {
 		return nil, errorx.New(400, "名称和编码不能为空")
 	}
-	parentId := req.ParentId
+	parentId, _ := idconvert.ParseID(req.ParentId)
 	scope, err := l.svcCtx.RbacGuard.ResolveDataScope(l.ctx, uid)
 	if err != nil {
 		return nil, err
 	}
 	sess, _ := authctx.SessionFrom(l.ctx)
-	if parentId != "" {
+	if parentId != 0 {
 		if _, err := l.svcCtx.Repo.Org.FindById(l.ctx, parentId); err != nil {
 			return nil, errorx.New(400, "上级组织不存在")
 		}
-		if err := datascope.AllowOrg(scope, sess.OrgId, parentId); err != nil {
+		if err := datascope.AllowOrg(scope, sess.OrgId, req.ParentId); err != nil {
 			return nil, err
 		}
 	} else if !scope.All {
@@ -59,17 +60,14 @@ func (l *OrgCreateLogic) OrgCreate(req *types.OrgCreateReq) (resp *types.IdResp,
 	if err != nil {
 		return nil, err
 	}
-	id, err := l.svcCtx.IdGen.Next()
-	if err != nil {
-		return nil, err
+	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	o := &orgmodel.SysOrg{
+		ParentId: parentId, Name: req.Name, Code: req.Code, Sort: sort, Status: status,
+		CreatedBy: op, UpdatedBy: op,
 	}
-	err = l.svcCtx.Repo.Org.Create(l.ctx, &orgmodel.SysOrg{
-		Id: id, ParentId: parentId, Name: req.Name, Code: req.Code, Sort: sort, Status: status,
-		CreatedBy: uid, UpdatedBy: uid,
-	})
-	if err != nil {
+	if err := l.svcCtx.Repo.Org.Create(l.ctx, o); err != nil {
 		return nil, err
 	}
 	operlog.SetSummary(l.ctx, "创建组织「"+req.Name+"」")
-	return &types.IdResp{Id: id}, nil
+	return &types.IdResp{Id: idconvert.FormatID(o.Id)}, nil
 }

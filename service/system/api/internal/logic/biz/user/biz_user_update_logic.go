@@ -10,6 +10,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/passwd"
 	"github.com/jiangbyte/light-gozero/common/perm"
@@ -38,13 +39,18 @@ func (l *BizUserUpdateLogic) BizUserUpdate(req *types.BizUserUpdateReq) error {
 	if req.Id == "" {
 		return errorx.New(400, "缺少 id")
 	}
-	user, err := l.svcCtx.Repo.BizUser.FindById(l.ctx, req.Id)
+	id, _ := idconvert.ParseID(req.Id)
+	if id == 0 {
+		return errorx.New(400, "缺少 id")
+	}
+	user, err := l.svcCtx.Repo.BizUser.FindById(l.ctx, id)
 	if err != nil {
 		return errorx.New(404, "门户用户不存在")
 	}
+	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
 
 	passwordChanged := false
-	var oldHash, newHash, histId string
+	var oldHash, newHash string
 
 	if req.Nickname != "" {
 		user.Nickname = req.Nickname
@@ -75,10 +81,6 @@ func (l *BizUserUpdateLogic) BizUserUpdate(req *types.BizUserUpdateReq) error {
 		if err != nil {
 			return err
 		}
-		histId, err = l.svcCtx.IdGen.Next()
-		if err != nil {
-			return err
-		}
 		oldHash = user.PasswordHash
 		user.PasswordHash = newHash
 		user.PasswordChangedAt = time.Now()
@@ -98,7 +100,7 @@ func (l *BizUserUpdateLogic) BizUserUpdate(req *types.BizUserUpdateReq) error {
 		}
 		user.Status = v
 	}
-	user.UpdatedBy = authctx.UserId(l.ctx)
+	user.UpdatedBy = op
 
 	// 3. 落库（改密时写历史并裁剪）
 	if passwordChanged {
@@ -108,7 +110,7 @@ func (l *BizUserUpdateLogic) BizUserUpdate(req *types.BizUserUpdateReq) error {
 		}
 		if err := l.svcCtx.Repo.Transaction(l.ctx, func(tx *model.Repo) error {
 			if err := tx.BizUser.AddPasswordHistory(l.ctx, &bizusermodel.PasswordHistory{
-				Id: histId, UserId: user.Id, PasswordHash: oldHash,
+				UserId: user.Id, PasswordHash: oldHash,
 			}); err != nil {
 				return err
 			}

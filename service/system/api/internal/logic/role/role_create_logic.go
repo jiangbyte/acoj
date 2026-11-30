@@ -9,6 +9,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/batchutil"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model"
@@ -50,34 +51,31 @@ func (l *RoleCreateLogic) RoleCreate(req *types.RoleCreateReq) (resp *types.IdRe
 	if dataScope == rolemodel.DataScopeCustom && len(orgIds) == 0 {
 		return nil, errorx.New(400, "指定部门范围须选择组织")
 	}
-	id, err := l.svcCtx.IdGen.Next()
-	if err != nil {
-		return nil, err
-	}
-	op := authctx.UserId(l.ctx)
-	orgRows, err := buildRoleOrgRows(id, op, orgIds, l.svcCtx.IdGen.Next)
-	if err != nil {
-		return nil, err
-	}
-	if dataScope != rolemodel.DataScopeCustom {
-		orgRows = nil
-	}
+	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
 
-	// 2. 短事务：角色 + 指定部门
+	// 2. 短事务：角色 + 指定部门；主键由数据库自增填充
+	role := &rolemodel.SysRole{
+		Name: req.Name, Code: req.Code, DataScope: dataScope, Remark: req.Remark, Status: status,
+		CreatedBy: op, UpdatedBy: op,
+	}
 	if err := l.svcCtx.Repo.Transaction(l.ctx, func(tx *model.Repo) error {
-		if err := tx.Role.Create(l.ctx, &rolemodel.SysRole{
-			Id: id, Name: req.Name, Code: req.Code, DataScope: dataScope, Remark: req.Remark, Status: status,
-			CreatedBy: op, UpdatedBy: op,
-		}); err != nil {
+		if err := tx.Role.Create(l.ctx, role); err != nil {
 			return err
 		}
-		if len(orgRows) > 0 {
-			return tx.Role.ReplaceOrgs(l.ctx, id, orgRows)
+		if dataScope != rolemodel.DataScopeCustom {
+			return nil
 		}
-		return nil
+		orgRows, err := buildRoleOrgRows(role.Id, op, orgIds)
+		if err != nil {
+			return err
+		}
+		if len(orgRows) == 0 {
+			return nil
+		}
+		return tx.Role.ReplaceOrgs(l.ctx, role.Id, orgRows)
 	}); err != nil {
 		return nil, err
 	}
 	operlog.SetSummary(l.ctx, "创建角色「"+req.Name+"」")
-	return &types.IdResp{Id: id}, nil
+	return &types.IdResp{Id: idconvert.FormatID(role.Id)}, nil
 }

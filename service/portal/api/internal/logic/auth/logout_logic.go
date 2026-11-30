@@ -7,6 +7,7 @@ import (
 
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/reqmeta"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/model/audit"
@@ -40,12 +41,9 @@ func (l *LogoutLogic) Logout() error {
 }
 
 func (l *LogoutLogic) writeLogoutLog(userId, username string) {
-	id, err := l.svcCtx.IdGen.Next()
-	if err != nil {
-		return
-	}
+	uid, _ := idconvert.ParseID(userId)
 	row := &audit.LoginLog{
-		Id: id, UserId: userId, Username: username,
+		UserId: uid, Username: username,
 		Ip: reqmeta.ClientIP(l.ctx), UserAgent: reqmeta.UserAgent(l.ctx),
 		Result: "logout", Message: "退出登录",
 	}

@@ -6,6 +6,7 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	noticemodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/notice"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
@@ -26,7 +27,11 @@ func (l *NoticePublishedDetailLogic) NoticePublishedDetail(req *types.NoticePubl
 	if req.Id == "" {
 		return nil, errorx.New(400, "缺少 id")
 	}
-	row, err := l.svcCtx.Repo.Notice.FindById(l.ctx, req.Id)
+	id, _ := idconvert.ParseID(req.Id)
+	if id == 0 {
+		return nil, errorx.New(400, "缺少 id")
+	}
+	row, err := l.svcCtx.Repo.Notice.FindById(l.ctx, id)
 	if err != nil || row.Status != noticemodel.StatusPublished {
 		return nil, errorx.New(404, "通知公告不存在")
 	}

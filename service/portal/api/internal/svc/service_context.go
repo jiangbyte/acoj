@@ -2,12 +2,11 @@ package svc
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"github.com/jiangbyte/light-gozero/common/appcfg"
 	"github.com/jiangbyte/light-gozero/common/captcha"
-	"github.com/jiangbyte/light-gozero/common/idgen"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/pwdcipher"
 	"github.com/jiangbyte/light-gozero/common/session"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/config"
@@ -29,7 +28,6 @@ type ServiceContext struct {
 	Auth         rest.Middleware
 	OperLog      rest.Middleware
 	RateLimit    rest.Middleware
-	IdGen        idgen.Generator
 	SessionStore *session.Store
 	CaptchaStore *captcha.Store
 	AppConfig    *appcfg.Service
@@ -40,20 +38,13 @@ type ServiceContext struct {
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
-	// 1. ID 策略
-	gen, err := idgen.New(c.IdGen.Mode)
-	if err != nil {
-		panic(err)
-	}
-	fmt.Printf("IdGen.Mode=%s\n", gen.Kind())
-
-	// 2. 密码传输密钥（与 system 同算法；可用 PORTAL_PWD_PRIVATE_KEY 覆盖）
+	// 1. 密码传输密钥（与 system 同算法；可用 PORTAL_PWD_PRIVATE_KEY 覆盖）
 	pwdc, err := pwdcipher.NewFromPrivateKeyHex(c.PwdCipher.PrivateKey)
 	if err != nil {
 		panic(err)
 	}
 
-	// 3. GORM + Redis
+	// 2. GORM + Redis
 	db, err := gorm.Open(mysql.Open(c.Mysql.DataSource), &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Warn),
 	})
@@ -65,7 +56,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	cfgRepo := sysconfig.NewRepo(db)
 	auditRepo := audit.NewRepo(db)
 
-	// 4. 动态配置（共用 sys_config）+ portal:* Redis 命名空间
+	// 3. 动态配置（共用 sys_config）+ portal:* Redis 命名空间
 	appCfg := appcfg.New(rdb, cfgRepo, 60*time.Second)
 	ttlFn := func(ctx context.Context) time.Duration {
 		sec := appCfg.GetInt(ctx, appcfg.KeyTokenTTLSeconds, appcfg.DefaultTokenTTLSeconds)
@@ -84,7 +75,8 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	)
 
 	authMw := middleware.NewAuthMiddleware(store, func(userId string) (int64, error) {
-		u, err := bizRepo.FindById(context.Background(), userId)
+		uid, _ := idconvert.ParseID(userId)
+		u, err := bizRepo.FindById(context.Background(), uid)
 		if err != nil {
 			return 0, err
 		}
@@ -95,17 +87,10 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		if row == nil {
 			return
 		}
-		if row.Id == "" {
-			id, err := gen.Next()
-			if err != nil {
-				return
-			}
-			row.Id = id
-		}
 		if err := auditRepo.CreateOperLog(context.Background(), row); err != nil {
 			logx.Errorf("write oper log: %v", err)
 		}
-	}, gen.Next)
+	})
 
 	period := c.RateLimit.PeriodSeconds
 	if period <= 0 {
@@ -134,7 +119,6 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		Auth:         authMw.Handle,
 		OperLog:      operMw.Handle,
 		RateLimit:    rateMw.Handle,
-		IdGen:        gen,
 		SessionStore: store,
 		CaptchaStore: capStore,
 		AppConfig:    appCfg,

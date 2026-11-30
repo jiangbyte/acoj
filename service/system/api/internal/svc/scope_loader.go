@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/jiangbyte/light-gozero/common/batchutil"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/rbac"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model"
 	rolemodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/role"
@@ -12,8 +13,10 @@ import (
 // newScopeLoader 多角色数据范围并集解析。
 func newScopeLoader(repo *model.Repo) rbac.ScopeLoader {
 	return func(ctx context.Context, userId string) (*rbac.DataScopeResult, error) {
+		uid, _ := idconvert.ParseID(userId)
+
 		// 1. 一次查出启用角色
-		roles, err := repo.Role.ListEnabledByUserId(ctx, userId)
+		roles, err := repo.Role.ListEnabledByUserId(ctx, uid)
 		if err != nil {
 			return nil, err
 		}
@@ -27,7 +30,7 @@ func newScopeLoader(repo *model.Repo) rbac.ScopeLoader {
 		}
 
 		// 2. 批量取指定部门；用户 org 只查一次
-		customRoleIds := make([]string, 0)
+		customRoleIds := make([]int64, 0)
 		needDept, needBelow, needSelf := false, false, false
 		for _, role := range roles {
 			switch role.DataScope {
@@ -55,27 +58,27 @@ func newScopeLoader(repo *model.Repo) rbac.ScopeLoader {
 			}
 		}
 		for _, ids := range customMap {
-			add(ids...)
+			add(idconvert.FormatIDs(ids)...)
 		}
 
-		var userOrgId string
+		var userOrgId int64
 		if needDept || needBelow || needSelf {
-			u, err := repo.User.FindById(ctx, userId)
+			u, err := repo.User.FindById(ctx, uid)
 			if err != nil {
 				return nil, err
 			}
 			userOrgId = u.OrgId
 		}
 		if needDept {
-			add(userOrgId)
+			add(idconvert.FormatID(userOrgId))
 		}
 		if needBelow {
-			add(userOrgId)
-			desc, err := repo.Org.ListDescendantIds(ctx, []string{userOrgId})
+			add(idconvert.FormatID(userOrgId))
+			desc, err := repo.Org.ListDescendantIds(ctx, []int64{userOrgId})
 			if err != nil {
 				return nil, err
 			}
-			add(desc...)
+			add(idconvert.FormatIDs(desc)...)
 		}
 
 		orgIds := make([]string, 0, len(orgSet))

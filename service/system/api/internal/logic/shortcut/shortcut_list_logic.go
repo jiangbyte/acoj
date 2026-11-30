@@ -11,6 +11,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/batchutil"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	resmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/resource"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
@@ -34,8 +35,8 @@ func NewShortcutListLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Shor
 // ShortcutList 返回当前用户快捷入口；标题/路径/图标一律从资源现算。
 func (l *ShortcutListLogic) ShortcutList() (resp *types.ShortcutListResp, err error) {
 	// 1. 仅要求登录
-	uid := authctx.UserId(l.ctx)
-	if uid == "" {
+	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	if uid == 0 {
 		return nil, errorx.New(401, "未登录或登录已失效")
 	}
 	// 2. 拉本人快捷入口
@@ -49,7 +50,7 @@ func (l *ShortcutListLogic) ShortcutList() (resp *types.ShortcutListResp, err er
 	// 3. 批量加载资源及祖先，拼完整路由，禁止 N+1
 	seedIds := make([]string, 0, len(list))
 	for i := range list {
-		seedIds = append(seedIds, list[i].ResourceId)
+		seedIds = append(seedIds, idconvert.FormatID(list[i].ResourceId))
 	}
 	resMap, err := l.loadResourceClosure(seedIds)
 	if err != nil {
@@ -57,10 +58,11 @@ func (l *ShortcutListLogic) ShortcutList() (resp *types.ShortcutListResp, err er
 	}
 	items := make([]types.ShortcutItem, 0, len(list))
 	for i := range list {
-		res := resMap[list[i].ResourceId]
+		resKey := idconvert.FormatID(list[i].ResourceId)
+		res := resMap[resKey]
 		fullPath := ""
 		if res != nil {
-			fullPath = resolveFullPath(resMap, res.Id)
+			fullPath = resolveFullPath(resMap, idconvert.FormatID(res.Id))
 		}
 		items = append(items, toShortcutItem(&list[i], res, fullPath))
 	}
@@ -72,7 +74,11 @@ func (l *ShortcutListLogic) loadResourceClosure(seedIds []string) (map[string]*r
 	resMap := make(map[string]*resmodel.SysResource)
 	pending := batchutil.UniqueStrings(seedIds)
 	for len(pending) > 0 {
-		rows, err := l.svcCtx.Repo.Resource.ListByIds(l.ctx, pending)
+		ids, err := idconvert.ParseIDs(pending)
+		if err != nil {
+			return nil, errorx.New(400, "资源 id 格式错误")
+		}
+		rows, err := l.svcCtx.Repo.Resource.ListByIds(l.ctx, ids)
 		if err != nil {
 			return nil, err
 		}
@@ -80,10 +86,12 @@ func (l *ShortcutListLogic) loadResourceClosure(seedIds []string) (map[string]*r
 		for i := range rows {
 			// 必须拷贝，避免循环变量地址复用
 			cp := rows[i]
-			resMap[cp.Id] = &cp
-			if cp.ParentId != "" && cp.ParentId != "0" {
-				if _, ok := resMap[cp.ParentId]; !ok {
-					next = append(next, cp.ParentId)
+			nodeId := idconvert.FormatID(cp.Id)
+			resMap[nodeId] = &cp
+			if cp.ParentId != 0 {
+				parentId := idconvert.FormatID(cp.ParentId)
+				if _, ok := resMap[parentId]; !ok {
+					next = append(next, parentId)
 				}
 			}
 		}

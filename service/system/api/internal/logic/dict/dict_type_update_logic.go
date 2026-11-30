@@ -8,6 +8,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
@@ -32,11 +33,16 @@ func (l *DictTypeUpdateLogic) DictTypeUpdate(req *types.DictTypeUpdateReq) error
 	if req.Id == "" {
 		return errorx.New(400, "缺少 id")
 	}
-	row, err := l.svcCtx.Repo.Dict.FindById(l.ctx, req.Id)
+	id, _ := idconvert.ParseID(req.Id)
+	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	if id == 0 {
+		return errorx.New(400, "缺少 id")
+	}
+	row, err := l.svcCtx.Repo.Dict.FindById(l.ctx, id)
 	if err != nil {
 		return errorx.New(404, "字典类型不存在")
 	}
-	if row.ParentId != "" {
+	if row.ParentId != 0 {
 		return errorx.New(400, "目标不是字典类型")
 	}
 	// 2. 仅允许改展示字段；dict_code / value 不可变
@@ -60,7 +66,7 @@ func (l *DictTypeUpdateLogic) DictTypeUpdate(req *types.DictTypeUpdateReq) error
 	if req.Remark != "" {
 		row.Remark = req.Remark
 	}
-	row.UpdatedBy = authctx.UserId(l.ctx)
+	row.UpdatedBy = op
 	if err := l.svcCtx.Repo.Dict.Save(l.ctx, row); err != nil {
 		return err
 	}

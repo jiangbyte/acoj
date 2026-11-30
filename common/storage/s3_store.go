@@ -16,13 +16,13 @@ import (
 )
 
 type s3Store struct {
-	cfg       Config
-	client    *s3.Client
-	presign   *s3.PresignClient
-	bucket    string
-	chunkSize int64
-	maxObject int64
-	maxParts  int
+	cfg        Config
+	client     *s3.Client
+	presign    *s3.PresignClient
+	bucket     string
+	chunkSize  int64
+	maxObject  int64
+	maxParts   int
 	presignTTL time.Duration
 }
 
@@ -156,8 +156,8 @@ func (s *s3Store) ListParts(ctx context.Context, key, uploadID string) ([]PartRe
 		return nil, err
 	}
 	var (
-		out     []PartResult
-		token   *string
+		out   []PartResult
+		token *string
 	)
 	for {
 		resp, err := s.client.ListParts(ctx, &s3.ListPartsInput{
@@ -351,7 +351,7 @@ func (s *s3Store) Delete(ctx context.Context, key string) error {
 func (s *s3Store) GCExpired(ctx context.Context, now time.Time) (int, error) {
 	// 列出未完成 multipart 并按发起时间清理；失败不致命
 	var (
-		removed int
+		removed                 int
 		keyMarker, uploadMarker *string
 	)
 	expireBefore := now.UTC().Add(-time.Duration(s.cfg.UploadExpireSeconds) * time.Second)

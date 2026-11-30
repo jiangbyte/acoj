@@ -7,6 +7,7 @@ import (
 
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/pageutil"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/datascope"
@@ -48,17 +49,19 @@ func (l *UserPageLogic) UserPage(req *types.UserPageReq) (resp *types.UserPageRe
 	if err != nil {
 		return nil, err
 	}
-	scopeOrgIds, selfUserId, empty := datascope.ForUserPage(scope, uid, req.OrgId)
+	scopeOrgIdStrs, selfUserIdStr, empty := datascope.ForUserPage(scope, uid, req.OrgId)
 	if empty {
 		return &types.UserPageResp{
 			Items: []types.UserItem{}, Page: convert.Int64ToString(int64(page)),
 			PageSize: convert.Int64ToString(int64(pageSize)), Total: "0",
 		}, nil
 	}
-	filterOrgId := req.OrgId
+	scopeOrgIds, _ := idconvert.ParseIDs(scopeOrgIdStrs)
+	selfUserId, _ := idconvert.ParseID(selfUserIdStr)
+	filterOrgId, _ := idconvert.ParseID(req.OrgId)
 	if scope != nil && !scope.All && !scope.SelfOnly {
 		// 已在 scopeOrgIds 中求交，避免重复 org_id= 与 IN 冲突放大
-		filterOrgId = ""
+		filterOrgId = 0
 	}
 
 	list, total, err := l.svcCtx.Repo.User.Page(l.ctx, req.Username, filterOrgId, status, hasStatus, scopeOrgIds, selfUserId, pageutil.Offset(page, pageSize), pageSize)
@@ -67,7 +70,7 @@ func (l *UserPageLogic) UserPage(req *types.UserPageReq) (resp *types.UserPageRe
 	}
 	items := make([]types.UserItem, 0, len(list))
 	for i := range list {
-		items = append(items, *toUserItem(&list[i]))
+		items = append(items, *toUserItem(&list[i], nil))
 	}
 	return &types.UserPageResp{
 		Items: items, Page: convert.Int64ToString(int64(page)), PageSize: convert.Int64ToString(int64(pageSize)), Total: convert.Int64ToString(total),

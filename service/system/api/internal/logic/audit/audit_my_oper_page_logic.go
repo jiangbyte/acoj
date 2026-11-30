@@ -12,6 +12,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/pageutil"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
@@ -34,8 +35,8 @@ func NewAuditMyOperPageLogic(ctx context.Context, svcCtx *svc.ServiceContext) *A
 // AuditMyOperPage 我的操作日志：登录即可，按会话用户 ID 精确过滤，用户名可改、ID 不可变。
 func (l *AuditMyOperPageLogic) AuditMyOperPage(req *types.AuditOperMyPageReq) (resp *types.AuditOperPageResp, err error) {
 	// 1. 仅要求登录态；用户 ID 来自会话，不接收前端传参
-	uid := authctx.UserId(l.ctx)
-	if uid == "" {
+	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	if uid == 0 {
 		return nil, errorx.New(401, "未登录或登录已失效")
 	}
 	// 2. 分页参数与查询（按 user_id 精确匹配）
@@ -51,11 +52,11 @@ func (l *AuditMyOperPageLogic) AuditMyOperPage(req *types.AuditOperMyPageReq) (r
 	items := make([]types.AuditOperItem, 0, len(list))
 	for _, row := range list {
 		items = append(items, types.AuditOperItem{
-			Id: row.Id, UserId: row.UserId, Username: row.Username,
+			Id: idconvert.FormatID(row.Id), UserId: idconvert.FormatID(row.UserId), Username: row.Username,
 			Module: row.Module, Action: row.Action,
 			Method: row.Method, Path: row.Path, ReqBody: row.ReqBody, Ip: row.Ip,
 			LatencyMs: convert.Int64ToString(row.LatencyMs),
-			Result: row.Result, ResultName: auditlabel.ResultName(row.Result), Message: row.Message,
+			Result:    row.Result, ResultName: auditlabel.ResultName(row.Result), Message: row.Message,
 			CreatedAt: convert.TimeToString(row.CreatedAt),
 		})
 	}

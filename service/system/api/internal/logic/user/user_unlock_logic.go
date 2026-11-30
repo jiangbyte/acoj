@@ -7,6 +7,7 @@ import (
 
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/datascope"
@@ -34,8 +35,13 @@ func (l *UserUnlockLogic) UserUnlock(req *types.UserUnlockReq) error {
 	if req.Id == "" {
 		return errorx.New(400, "缺少 id")
 	}
+	id, _ := idconvert.ParseID(req.Id)
+	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	if id == 0 {
+		return errorx.New(400, "缺少 id")
+	}
 	// 2. 加载用户并校验数据范围
-	user, err := l.svcCtx.Repo.User.FindById(l.ctx, req.Id)
+	user, err := l.svcCtx.Repo.User.FindById(l.ctx, id)
 	if err != nil {
 		return errorx.New(404, "用户不存在")
 	}
@@ -43,13 +49,13 @@ func (l *UserUnlockLogic) UserUnlock(req *types.UserUnlockReq) error {
 	if err != nil {
 		return err
 	}
-	if err := datascope.AllowUser(scope, uid, user.Id, user.OrgId); err != nil {
+	if err := datascope.AllowUser(scope, uid, idconvert.FormatID(user.Id), idconvert.FormatID(user.OrgId)); err != nil {
 		return err
 	}
 	// 3. 清锁定状态
 	user.FailCount = 0
 	user.LockedUntil = nil
-	user.UpdatedBy = uid
+	user.UpdatedBy = op
 	if err := l.svcCtx.Repo.User.Save(l.ctx, user); err != nil {
 		return err
 	}

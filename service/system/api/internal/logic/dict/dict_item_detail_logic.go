@@ -7,6 +7,7 @@ import (
 
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
@@ -26,11 +27,15 @@ func (l *DictItemDetailLogic) DictItemDetail(req *types.DictItemDetailReq) (resp
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemDictDetail); err != nil {
 		return nil, err
 	}
-	row, err := l.svcCtx.Repo.Dict.FindById(l.ctx, req.Id)
+	id, _ := idconvert.ParseID(req.Id)
+	if id == 0 {
+		return nil, errorx.New(400, "缺少 id")
+	}
+	row, err := l.svcCtx.Repo.Dict.FindById(l.ctx, id)
 	if err != nil {
 		return nil, errorx.New(404, "字典项不存在")
 	}
-	if row.ParentId == "" {
+	if row.ParentId == 0 {
 		return nil, errorx.New(400, "目标不是字典项")
 	}
 	return toDictInfo(row), nil

@@ -8,6 +8,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	resmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/resource"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
@@ -29,7 +30,11 @@ func (l *ResourceDetailLogic) ResourceDetail(req *types.ResourceDetailReq) (resp
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemResourceDetail); err != nil {
 		return nil, err
 	}
-	res, err := l.svcCtx.Repo.Resource.FindById(l.ctx, req.Id)
+	id, _ := idconvert.ParseID(req.Id)
+	if id == 0 {
+		return nil, errorx.New(400, "缺少 id")
+	}
+	res, err := l.svcCtx.Repo.Resource.FindById(l.ctx, id)
 	if err != nil {
 		return nil, errorx.New(404, "资源不存在")
 	}
@@ -38,12 +43,12 @@ func (l *ResourceDetailLogic) ResourceDetail(req *types.ResourceDetailReq) (resp
 
 func toResourceItem(res *resmodel.SysResource) *types.ResourceItem {
 	return &types.ResourceItem{
-		Id: res.Id, ParentId: res.ParentId, Name: res.Name, Type: res.Type,
+		Id: idconvert.FormatID(res.Id), ParentId: idconvert.FormatID(res.ParentId), Name: res.Name, Type: res.Type,
 		PermCode: convert.DerefString(res.PermCode), Path: res.Path, ComponentPath: res.ComponentPath,
 		Redirect: res.Redirect, RouteName: res.RouteName, Icon: res.Icon,
 		Hidden: convert.Int64ToString(res.Hidden), KeepAlive: convert.Int64ToString(res.KeepAlive), Affix: convert.Int64ToString(res.Affix),
 		Sort: convert.Int64ToString(res.Sort), Status: convert.Int64ToString(res.Status),
-		CreatedBy: res.CreatedBy, UpdatedBy: res.UpdatedBy,
+		CreatedBy: idconvert.FormatID(res.CreatedBy), UpdatedBy: idconvert.FormatID(res.UpdatedBy),
 		CreatedAt: convert.TimeToString(res.CreatedAt), UpdatedAt: convert.TimeToString(res.UpdatedAt),
 	}
 }

@@ -7,6 +7,7 @@ import (
 
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
@@ -26,7 +27,11 @@ func (l *RoleDetailLogic) RoleDetail(req *types.RoleDetailReq) (resp *types.Role
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemRoleDetail); err != nil {
 		return nil, err
 	}
-	role, err := l.svcCtx.Repo.Role.FindById(l.ctx, req.Id)
+	id, _ := idconvert.ParseID(req.Id)
+	if id == 0 {
+		return nil, errorx.New(400, "缺少 id")
+	}
+	role, err := l.svcCtx.Repo.Role.FindById(l.ctx, id)
 	if err != nil {
 		return nil, errorx.New(404, "角色不存在")
 	}

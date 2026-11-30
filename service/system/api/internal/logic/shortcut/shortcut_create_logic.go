@@ -13,6 +13,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	shortcutmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/shortcut"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
@@ -36,18 +37,19 @@ func NewShortcutCreateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Sh
 // ShortcutCreate 为当前用户绑定菜单资源为快捷入口。
 func (l *ShortcutCreateLogic) ShortcutCreate(req *types.ShortcutCreateReq) (resp *types.IdResp, err error) {
 	// 1. 登录与入参
-	uid := authctx.UserId(l.ctx)
-	if uid == "" {
+	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	if uid == 0 {
 		return nil, errorx.New(401, "未登录或登录已失效")
 	}
-	resourceId := strings.TrimSpace(req.ResourceId)
-	if resourceId == "" {
+	resourceId, _ := idconvert.ParseID(strings.TrimSpace(req.ResourceId))
+	if resourceId == 0 {
 		return nil, errorx.New(400, "请选择菜单资源")
 	}
 	sort, err := convert.ParseSort(req.Sort, 0)
 	if err != nil {
 		return nil, err
 	}
+	op := uid
 
 	// 2. 资源必须是启用中的菜单（禁止目录/按钮）
 	res, err := l.svcCtx.Repo.Resource.FindById(l.ctx, resourceId)
@@ -75,16 +77,13 @@ func (l *ShortcutCreateLogic) ShortcutCreate(req *types.ShortcutCreateReq) (resp
 		return nil, err
 	}
 
-	// 4. 只落 resource_id
-	id, err := l.svcCtx.IdGen.Next()
-	if err != nil {
-		return nil, err
+	// 4. 只落 resource_id；主键由数据库自增填充
+	row := &shortcutmodel.SysUserShortcut{
+		UserId: uid, ResourceId: resourceId, Sort: sort, CreatedBy: op, UpdatedBy: op,
 	}
-	if err := l.svcCtx.Repo.Shortcut.Create(l.ctx, &shortcutmodel.SysUserShortcut{
-		Id: id, UserId: uid, ResourceId: resourceId, Sort: sort, CreatedBy: uid, UpdatedBy: uid,
-	}); err != nil {
+	if err := l.svcCtx.Repo.Shortcut.Create(l.ctx, row); err != nil {
 		return nil, err
 	}
 	operlog.SetSummary(l.ctx, "添加快捷入口「"+res.Name+"」")
-	return &types.IdResp{Id: id}, nil
+	return &types.IdResp{Id: idconvert.FormatID(row.Id)}, nil
 }

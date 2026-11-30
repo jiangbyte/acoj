@@ -10,6 +10,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/batchutil"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model"
@@ -76,7 +77,7 @@ func (l *SecurityConfigUpdateLogic) SecurityConfigUpdate(req *types.ConfigUpdate
 	}
 
 	// 3. 校验值并组装待写行
-	op := authctx.UserId(l.ctx)
+	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
 	toSave := make([]*configmodel.SysConfig, 0, len(keys))
 	for _, key := range keys {
 		row := rowByKey[key]

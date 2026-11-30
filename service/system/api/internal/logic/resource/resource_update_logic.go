@@ -8,6 +8,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
@@ -31,7 +32,12 @@ func (l *ResourceUpdateLogic) ResourceUpdate(req *types.ResourceUpdateReq) error
 	if req.Id == "" {
 		return errorx.New(400, "缺少 id")
 	}
-	res, err := l.svcCtx.Repo.Resource.FindById(l.ctx, req.Id)
+	id, _ := idconvert.ParseID(req.Id)
+	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	if id == 0 {
+		return errorx.New(400, "缺少 id")
+	}
+	res, err := l.svcCtx.Repo.Resource.FindById(l.ctx, id)
 	if err != nil {
 		return errorx.New(404, "资源不存在")
 	}
@@ -47,10 +53,16 @@ func (l *ResourceUpdateLogic) ResourceUpdate(req *types.ResourceUpdateReq) error
 		if req.ParentId == req.Id {
 			return errorx.New(400, "上级不能是自身")
 		}
-		if _, err := l.svcCtx.Repo.Resource.FindById(l.ctx, req.ParentId); err != nil {
-			return errorx.New(400, "上级资源不存在")
+		parentId, err := idconvert.ParseID(req.ParentId)
+		if err != nil {
+			return errorx.New(400, "上级资源ID无效")
 		}
-		res.ParentId = req.ParentId
+		if parentId != 0 {
+			if _, err := l.svcCtx.Repo.Resource.FindById(l.ctx, parentId); err != nil {
+				return errorx.New(400, "上级资源不存在")
+			}
+		}
+		res.ParentId = parentId
 	}
 	if req.Name != "" {
 		res.Name = req.Name
@@ -114,6 +126,6 @@ func (l *ResourceUpdateLogic) ResourceUpdate(req *types.ResourceUpdateReq) error
 	if res.Type == "button" && convert.DerefString(res.PermCode) == "" {
 		return errorx.New(400, "按钮类型必须填写权限码")
 	}
-	res.UpdatedBy = authctx.UserId(l.ctx)
+	res.UpdatedBy = op
 	return l.svcCtx.Repo.Resource.Save(l.ctx, res)
 }

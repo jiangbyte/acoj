@@ -29,7 +29,7 @@ expect_code bad_token 401 "$(curl -sS -H 'Authorization: deadbeef' "$BASE/org/pa
 echo "== login for authed negatives =="
 CAP="$(curl -sS "$BASE/auth/captcha")"
 CID="$(printf '%s' "$CAP" | python3 -c "import sys,json; print(json.load(sys.stdin)['data']['captcha_id'])")"
-CCODE="$(docker exec redis redis-cli -a 'infra123!' --no-auth-warning GET "captcha:$CID" 2>/dev/null | tr -d '\r')"
+CCODE="$(docker exec redis redis-cli -a 'infra123!' --no-auth-warning GET "admin:captcha:$CID" 2>/dev/null | tr -d '\r')"
 CPWD="$(enc "$PASS")"
 LOGIN="$(curl -sS -X POST "$BASE/auth/login" -H 'Content-Type: application/json' \
   -d "{\"username\":\"$USER\",\"password\":\"$CPWD\",\"captcha_id\":\"$CID\",\"captcha_code\":\"$CCODE\"}")"

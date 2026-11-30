@@ -8,6 +8,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/auditlabel"
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/pageutil"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
@@ -39,7 +40,7 @@ func (l *AuditLoginPageLogic) AuditLoginPage(req *types.AuditLoginPageReq) (resp
 	items := make([]types.AuditLoginItem, 0, len(list))
 	for _, row := range list {
 		items = append(items, types.AuditLoginItem{
-			Id: row.Id, UserId: row.UserId, Username: row.Username, Ip: row.Ip, UserAgent: row.UserAgent,
+			Id: idconvert.FormatID(row.Id), UserId: idconvert.FormatID(row.UserId), Username: row.Username, Ip: row.Ip, UserAgent: row.UserAgent,
 			Result: row.Result, ResultName: auditlabel.ResultName(row.Result), Message: row.Message,
 			CreatedAt: convert.TimeToString(row.CreatedAt),
 		})

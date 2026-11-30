@@ -10,6 +10,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/passwd"
 	"github.com/jiangbyte/light-gozero/common/perm"
@@ -55,21 +56,17 @@ func (l *BizUserCreateLogic) BizUserCreate(req *types.BizUserCreateReq) (resp *t
 	if err != nil {
 		return nil, err
 	}
-	id, err := l.svcCtx.IdGen.Next()
-	if err != nil {
-		return nil, err
-	}
-	// 3. 落库；新建强制下次改密
-	op := authctx.UserId(l.ctx)
+	// 3. 落库；新建强制下次改密；主键由数据库自增填充
+	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
 	now := time.Now()
-	err = l.svcCtx.Repo.BizUser.Create(l.ctx, &bizusermodel.BizUser{
-		Id: id, Username: req.Username, PasswordHash: hash,
+	u := &bizusermodel.BizUser{
+		Username: req.Username, PasswordHash: hash,
 		Nickname: req.Nickname, Status: status, PasswordChangedAt: now, MustChangePassword: 1,
 		CreatedBy: op, UpdatedBy: op,
-	})
-	if err != nil {
+	}
+	if err := l.svcCtx.Repo.BizUser.Create(l.ctx, u); err != nil {
 		return nil, err
 	}
 	operlog.SetSummary(l.ctx, "创建门户用户「"+req.Username+"」")
-	return &types.IdResp{Id: id}, nil
+	return &types.IdResp{Id: idconvert.FormatID(u.Id)}, nil
 }

@@ -41,7 +41,7 @@ func (r *Repo) ListEnabled(ctx context.Context) ([]appcfg.Item, error) {
 	return out, nil
 }
 
-func (r *Repo) FindById(ctx context.Context, id string) (*SysConfig, error) {
+func (r *Repo) FindById(ctx context.Context, id int64) (*SysConfig, error) {
 	var row SysConfig
 	err := r.withCtx(ctx).Where("id = ?", id).First(&row).Error
 	if err != nil {
@@ -61,6 +61,7 @@ func (r *Repo) FindByKey(ctx context.Context, key string) (*SysConfig, error) {
 
 // ListByKeys 按配置键批量加载。
 func (r *Repo) ListByKeys(ctx context.Context, keys []string) ([]SysConfig, error) {
+	// keys 为业务编码，保持字符串去重
 	keys = batchutil.UniqueStrings(keys)
 	if len(keys) == 0 {
 		return nil, nil

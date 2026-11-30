@@ -9,6 +9,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/batchutil"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	rolemodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/role"
@@ -32,14 +33,22 @@ func (l *RoleBindResourcesLogic) RoleBindResources(req *types.RoleBindResourcesR
 		return err
 	}
 	// 2. 校验角色与资源（资源一次 IN 查出，禁止循环单查）
-	resourceIds, err := batchutil.CapRequestIDs(req.ResourceIds)
+	resourceIdStrs, err := batchutil.CapRequestIDs(req.ResourceIds)
 	if err != nil {
 		return err
+	}
+	resourceIds, err := idconvert.ParseIDs(resourceIdStrs)
+	if err != nil {
+		return errorx.New(400, "资源 id 格式错误")
 	}
 	if req.RoleId == "" || len(resourceIds) == 0 {
 		return errorx.New(400, "角色和资源不能为空")
 	}
-	if _, err := l.svcCtx.Repo.Role.FindById(l.ctx, req.RoleId); err != nil {
+	roleId, _ := idconvert.ParseID(req.RoleId)
+	if roleId == 0 {
+		return errorx.New(400, "角色 id 格式错误")
+	}
+	if _, err := l.svcCtx.Repo.Role.FindById(l.ctx, roleId); err != nil {
 		return errorx.New(404, "角色不存在")
 	}
 	resList, err := l.svcCtx.Repo.Resource.ListByIds(l.ctx, resourceIds)
@@ -50,30 +59,26 @@ func (l *RoleBindResourcesLogic) RoleBindResources(req *types.RoleBindResourcesR
 		return errorx.New(400, "资源不存在")
 	}
 	// 3. 批量写入关联（冲突忽略，幂等）；resource_type 从资源表带出，禁止调用方手填
-	typeById := make(map[string]string, len(resList))
+	typeById := make(map[int64]string, len(resList))
 	for i := range resList {
 		typeById[resList[i].Id] = resList[i].Type
 	}
-	op := authctx.UserId(l.ctx)
+	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
 	rows := make([]rolemodel.RelRoleResource, 0, len(resourceIds))
 	for _, rid := range resourceIds {
-		id, err := l.svcCtx.IdGen.Next()
-		if err != nil {
-			return err
-		}
 		rows = append(rows, rolemodel.RelRoleResource{
-			Id: id, RoleId: req.RoleId, ResourceId: rid, ResourceType: typeById[rid], CreatedBy: op,
+			RoleId: roleId, ResourceId: rid, ResourceType: typeById[rid], CreatedBy: op,
 		})
 	}
 	if err := l.svcCtx.Repo.Role.BindResources(l.ctx, rows); err != nil {
 		return err
 	}
 	// 4. 事务外按角色用户刷缓存
-	users, err := l.svcCtx.Repo.User.ListUserIdsByRoles(l.ctx, []string{req.RoleId})
+	users, err := l.svcCtx.Repo.User.ListUserIdsByRoles(l.ctx, []int64{roleId})
 	if err != nil {
 		return err
 	}
-	l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, users)
+	l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(users))
 	operlog.SetSummary(l.ctx, "角色绑定资源 "+convert.Int64ToString(int64(len(resourceIds)))+" 个")
 	return nil
 }

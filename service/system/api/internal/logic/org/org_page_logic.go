@@ -7,6 +7,7 @@ import (
 
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/pageutil"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/datascope"
@@ -48,13 +49,15 @@ func (l *OrgPageLogic) OrgPage(req *types.OrgPageReq) (resp *types.OrgPageResp, 
 		return nil, err
 	}
 	sess, _ := authctx.SessionFrom(l.ctx)
-	scopeOrgIds, selfOrgId, empty := datascope.ForOrgPage(scope, sess.OrgId)
+	scopeOrgIdStrs, selfOrgIdStr, empty := datascope.ForOrgPage(scope, sess.OrgId)
 	if empty {
 		return &types.OrgPageResp{
 			Items: []types.OrgItem{}, Page: convert.Int64ToString(int64(page)),
 			PageSize: convert.Int64ToString(int64(pageSize)), Total: "0",
 		}, nil
 	}
+	scopeOrgIds, _ := idconvert.ParseIDs(scopeOrgIdStrs)
+	selfOrgId, _ := idconvert.ParseID(selfOrgIdStr)
 
 	list, total, err := l.svcCtx.Repo.Org.Page(l.ctx, req.Name, req.Code, status, hasStatus, scopeOrgIds, selfOrgId, pageutil.Offset(page, pageSize), pageSize)
 	if err != nil {

@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/jiangbyte/light-gozero/common/authctx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/reqmeta"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/model/audit"
@@ -20,11 +21,10 @@ type OperLogWriter func(row *audit.OperLog)
 
 type OperLogMiddleware struct {
 	write OperLogWriter
-	idGen func() (string, error)
 }
 
-func NewOperLogMiddleware(write OperLogWriter, idGen func() (string, error)) *OperLogMiddleware {
-	return &OperLogMiddleware{write: write, idGen: idGen}
+func NewOperLogMiddleware(write OperLogWriter) *OperLogMiddleware {
+	return &OperLogMiddleware{write: write}
 }
 
 type statusRecorder struct {
@@ -57,14 +57,10 @@ func (m *OperLogMiddleware) Handle(next http.HandlerFunc) http.HandlerFunc {
 		if rec.status >= 400 {
 			result = "fail"
 		}
-		id := ""
-		if m.idGen != nil {
-			id, _ = m.idGen()
-		}
 		if m.write != nil {
+			operUserId, _ := idconvert.ParseID(sess.UserId)
 			m.write(&audit.OperLog{
-				Id:        id,
-				UserId:    sess.UserId,
+				UserId:    operUserId,
 				Username:  sess.Username,
 				Module:    module,
 				Action:    action,

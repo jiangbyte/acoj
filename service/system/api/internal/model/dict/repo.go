@@ -17,7 +17,7 @@ func NewRepo(db *gorm.DB) *Repo { return &Repo{db: db} }
 
 func (r *Repo) withCtx(ctx context.Context) *gorm.DB { return r.db.WithContext(ctx) }
 
-func (r *Repo) FindById(ctx context.Context, id string) (*SysDict, error) {
+func (r *Repo) FindById(ctx context.Context, id int64) (*SysDict, error) {
 	var row SysDict
 	err := r.withCtx(ctx).Where("id = ?", id).First(&row).Error
 	if err != nil {
@@ -27,8 +27,8 @@ func (r *Repo) FindById(ctx context.Context, id string) (*SysDict, error) {
 }
 
 // ListByIds 按 ID 批量加载字典行。
-func (r *Repo) ListByIds(ctx context.Context, ids []string) ([]SysDict, error) {
-	ids = batchutil.UniqueStrings(ids)
+func (r *Repo) ListByIds(ctx context.Context, ids []int64) ([]SysDict, error) {
+	ids = batchutil.UniqueInt64s(ids)
 	if len(ids) == 0 {
 		return nil, nil
 	}
@@ -46,15 +46,15 @@ func (r *Repo) ListByIds(ctx context.Context, ids []string) ([]SysDict, error) {
 // FindTypeByCode 按编码查找字典类型（parent_id 为空且 value 为空）。
 func (r *Repo) FindTypeByCode(ctx context.Context, dictCode string) (*SysDict, error) {
 	var row SysDict
-	err := r.withCtx(ctx).Where("parent_id = '' AND dict_code = ? AND value = ''", dictCode).First(&row).Error
+	err := r.withCtx(ctx).Where("parent_id = 0 AND dict_code = ? AND value = ''", dictCode).First(&row).Error
 	if err != nil {
 		return nil, err
 	}
 	return &row, nil
 }
 
-func (r *Repo) CountChildren(ctx context.Context, parentIds []string) (int64, error) {
-	parentIds = batchutil.UniqueStrings(parentIds)
+func (r *Repo) CountChildren(ctx context.Context, parentIds []int64) (int64, error) {
+	parentIds = batchutil.UniqueInt64s(parentIds)
 	if len(parentIds) == 0 {
 		return 0, nil
 	}
@@ -71,7 +71,7 @@ func (r *Repo) CountChildren(ctx context.Context, parentIds []string) (int64, er
 
 // PageTypes 分页查询字典类型（固定 parent_id 为空）。
 func (r *Repo) PageTypes(ctx context.Context, dictCode, label string, status int64, hasStatus bool, offset, limit int) ([]SysDict, int64, error) {
-	q := r.withCtx(ctx).Model(&SysDict{}).Where("parent_id = ''")
+	q := r.withCtx(ctx).Model(&SysDict{}).Where("parent_id = 0")
 	if dictCode != "" {
 		q = q.Where("dict_code = ?", dictCode)
 	}
@@ -91,7 +91,7 @@ func (r *Repo) PageTypes(ctx context.Context, dictCode, label string, status int
 }
 
 // PageItems 分页查询某类型下的字典项（固定 parent_id）。
-func (r *Repo) PageItems(ctx context.Context, parentId, label, value string, status int64, hasStatus bool, offset, limit int) ([]SysDict, int64, error) {
+func (r *Repo) PageItems(ctx context.Context, parentId int64, label, value string, status int64, hasStatus bool, offset, limit int) ([]SysDict, int64, error) {
 	q := r.withCtx(ctx).Model(&SysDict{}).Where("parent_id = ?", parentId)
 	if label != "" {
 		q = q.Where("label LIKE ?", "%"+label+"%")
@@ -115,7 +115,7 @@ func (r *Repo) PageItems(ctx context.Context, parentId, label, value string, sta
 func (r *Repo) ListEnabledItemsByCode(ctx context.Context, dictCode string) ([]SysDict, error) {
 	var list []SysDict
 	err := r.withCtx(ctx).
-		Where("dict_code = ? AND parent_id <> '' AND status = 1", dictCode).
+		Where("dict_code = ? AND parent_id <> 0 AND status = 1", dictCode).
 		Order("sort asc, created_at asc").
 		Find(&list).Error
 	return list, err
@@ -129,8 +129,8 @@ func (r *Repo) Save(ctx context.Context, row *SysDict) error {
 	return r.withCtx(ctx).Where("id = ?", row.Id).Save(row).Error
 }
 
-func (r *Repo) Delete(ctx context.Context, ids []string) error {
-	ids = batchutil.UniqueStrings(ids)
+func (r *Repo) Delete(ctx context.Context, ids []int64) error {
+	ids = batchutil.UniqueInt64s(ids)
 	if len(ids) == 0 {
 		return nil
 	}

@@ -8,6 +8,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	bizusermodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/biz_user"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
@@ -29,7 +30,11 @@ func (l *BizUserDetailLogic) BizUserDetail(req *types.BizUserDetailReq) (resp *t
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.BizUserDetail); err != nil {
 		return nil, err
 	}
-	user, err := l.svcCtx.Repo.BizUser.FindById(l.ctx, req.Id)
+	id, _ := idconvert.ParseID(req.Id)
+	if id == 0 {
+		return nil, errorx.New(400, "缺少 id")
+	}
+	user, err := l.svcCtx.Repo.BizUser.FindById(l.ctx, id)
 	if err != nil {
 		return nil, errorx.New(404, "门户用户不存在")
 	}
@@ -42,10 +47,10 @@ func toBizUserItem(u *bizusermodel.BizUser) *types.BizUserItem {
 		lockedUntil = convert.TimeToString(*u.LockedUntil)
 	}
 	return &types.BizUserItem{
-		Id: u.Id, Username: u.Username, Nickname: u.Nickname,
+		Id: idconvert.FormatID(u.Id), Username: u.Username, Nickname: u.Nickname,
 		Status: convert.Int64ToString(u.Status), FailCount: convert.Int64ToString(u.FailCount),
 		LockedUntil: lockedUntil,
-		CreatedBy:   u.CreatedBy, UpdatedBy: u.UpdatedBy,
+		CreatedBy:   idconvert.FormatID(u.CreatedBy), UpdatedBy: idconvert.FormatID(u.UpdatedBy),
 		CreatedAt: convert.TimeToString(u.CreatedAt), UpdatedAt: convert.TimeToString(u.UpdatedAt),
 	}
 }

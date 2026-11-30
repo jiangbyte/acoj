@@ -36,20 +36,20 @@ type Info struct {
 
 // OnlineUser 在线用户聚合（按 user_id）。
 type OnlineUser struct {
-	UserId    string
-	Username  string
-	Nickname  string
-	Ip        string
-	UserAgent string
-	LoginAt   int64 // 该用户最近一次登录
+	UserId     string
+	Username   string
+	Nickname   string
+	Ip         string
+	UserAgent  string
+	LoginAt    int64 // 该用户最近一次登录
 	TokenCount int
 }
 
 // TokenItem 单条令牌明细。
 type TokenItem struct {
-	Token     string
-	Info      Info
-	Masked    string // 展示用脱敏 token
+	Token  string
+	Info   Info
+	Masked string // 展示用脱敏 token
 }
 
 // TTLProvider 按请求取当前会话 TTL，支持改配热生效。

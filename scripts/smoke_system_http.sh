@@ -7,7 +7,7 @@ BASE="${BASE_URL:-http://127.0.0.1:8888/api/v1}"
 PRIV="${PWD_PRIV:-c351ebb6ad36d77acffaa929e770d040033d67d454b3aacc543fc957524e5925}"
 USER="${SMOKE_USER:-superadmin}"
 PASS="${SMOKE_PASS:-Admin@123456}"
-ORG_ID="${SMOKE_ORG_ID:-01a20d49-091b-7f18-b8dd-6018e8e0b384}"
+ORG_ID="${SMOKE_ORG_ID:-1}"
 
 enc() { go run "$ROOT/scripts/pwdenc/main.go" "$PRIV" "$1"; }
 
@@ -29,7 +29,7 @@ CAP="$(curl -sS "$BASE/auth/captcha")"
 assert_ok captcha "$CAP"
 CID="$(printf '%s' "$CAP" | json_get "['data']['captcha_id']")"
 # 验证码明文在 redis，冒烟登录用管理库改/或从 redis 取；此处用 redis-cli
-CCODE="$(docker exec redis redis-cli -a 'infra123!' --no-auth-warning GET "captcha:$CID" 2>/dev/null | tr -d '\r')"
+CCODE="$(docker exec redis redis-cli -a 'infra123!' --no-auth-warning GET "admin:captcha:$CID" 2>/dev/null | tr -d '\r')"
 if [[ -z "$CCODE" ]]; then
   echo "FAIL captcha code missing in redis for $CID" >&2
   exit 1
@@ -81,7 +81,7 @@ assert_ok user_create "$UCREATE"
 USER_ID="$(printf '%s' "$UCREATE" | json_get "['data']['id']")"
 assert_ok user_detail "$(curl -sS "${AUTH[@]}" "$BASE/user/detail?id=$USER_ID")"
 assert_ok user_update "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/update" -d "{\"id\":\"$USER_ID\",\"nickname\":\"冒烟改\"}")"
-ROLE_ID="01a20d49-091b-7f2c-ad6c-4d9d2222b2e7"
+ROLE_ID="${SMOKE_ROLE_ID:-1}"
 assert_ok user_bind "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/bind_roles" -d "{\"user_id\":\"$USER_ID\",\"role_ids\":[\"$ROLE_ID\"]}")"
 assert_ok user_unbind "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/unbind_roles" -d "{\"user_id\":\"$USER_ID\",\"role_ids\":[\"$ROLE_ID\"]}")"
 ME="$(printf '%s' "$LOGIN" | json_get "['data']['user']['id']")"
@@ -109,10 +109,10 @@ assert_ok resource_update "$(curl -sS -X POST "${AUTH[@]}" "$BASE/resource/updat
 
 echo "== config / audit =="
 assert_ok config_page "$(curl -sS "${AUTH[@]}" "$BASE/config/page?page=1&page_size=20")"
-CFG_ROW="$(curl -sS "${AUTH[@]}" "$BASE/config/detail?config_key=captcha.length")"
+CFG_ROW="$(curl -sS "${AUTH[@]}" "$BASE/config/detail?config_key=auth.token_ttl_seconds")"
 assert_ok config_detail "$CFG_ROW"
 CFG_VAL="$(printf '%s' "$CFG_ROW" | json_get "['data']['config_value']")"
-assert_ok config_update "$(curl -sS -X POST "${AUTH[@]}" "$BASE/config/update" -d "{\"items\":[{\"config_key\":\"captcha.length\",\"config_value\":\"$CFG_VAL\"}]}")"
+assert_ok config_security_update "$(curl -sS -X POST "${AUTH[@]}" "$BASE/config/security/update" -d "{\"items\":[{\"config_key\":\"auth.token_ttl_seconds\",\"config_value\":\"$CFG_VAL\"}]}")"
 assert_ok audit_login "$(curl -sS "${AUTH[@]}" "$BASE/audit/login_page?page=1&page_size=10")"
 assert_ok audit_oper "$(curl -sS "${AUTH[@]}" "$BASE/audit/oper_page?page=1&page_size=10")"
 

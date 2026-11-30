@@ -10,6 +10,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/passwd"
 	"github.com/jiangbyte/light-gozero/common/perm"
@@ -38,7 +39,12 @@ func (l *UserUpdateLogic) UserUpdate(req *types.UserUpdateReq) error {
 	if req.Id == "" {
 		return errorx.New(400, "缺少 id")
 	}
-	user, err := l.svcCtx.Repo.User.FindById(l.ctx, req.Id)
+	id, _ := idconvert.ParseID(req.Id)
+	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	if id == 0 {
+		return errorx.New(400, "缺少 id")
+	}
+	user, err := l.svcCtx.Repo.User.FindById(l.ctx, id)
 	if err != nil {
 		return errorx.New(404, "用户不存在")
 	}
@@ -46,27 +52,31 @@ func (l *UserUpdateLogic) UserUpdate(req *types.UserUpdateReq) error {
 	if err != nil {
 		return err
 	}
-	if err := datascope.AllowUser(scope, uid, user.Id, user.OrgId); err != nil {
+	if err := datascope.AllowUser(scope, uid, idconvert.FormatID(user.Id), idconvert.FormatID(user.OrgId)); err != nil {
 		return err
 	}
 
 	kickSessions := false
 	passwordChanged := false
 	orgChanged := false
-	var oldHash, newHash, histId string
+	var oldHash, newHash string
 
 	if req.OrgId != "" {
-		if _, err := l.svcCtx.Repo.Org.FindById(l.ctx, req.OrgId); err != nil {
+		reqOrgId, _ := idconvert.ParseID(req.OrgId)
+		if reqOrgId == 0 {
+			return errorx.New(400, "组织不存在")
+		}
+		if _, err := l.svcCtx.Repo.Org.FindById(l.ctx, reqOrgId); err != nil {
 			return errorx.New(400, "组织不存在")
 		}
 		sess, _ := authctx.SessionFrom(l.ctx)
 		if err := datascope.AllowOrg(scope, sess.OrgId, req.OrgId); err != nil {
 			return err
 		}
-		if req.OrgId != user.OrgId {
+		if reqOrgId != user.OrgId {
 			orgChanged = true
 		}
-		user.OrgId = req.OrgId
+		user.OrgId = reqOrgId
 	}
 	if req.Nickname != "" {
 		user.Nickname = req.Nickname
@@ -96,10 +106,6 @@ func (l *UserUpdateLogic) UserUpdate(req *types.UserUpdateReq) error {
 		if err != nil {
 			return err
 		}
-		histId, err = l.svcCtx.IdGen.Next()
-		if err != nil {
-			return err
-		}
 		oldHash = user.PasswordHash
 		user.PasswordHash = newHash
 		user.PasswordChangedAt = time.Now()
@@ -123,7 +129,7 @@ func (l *UserUpdateLogic) UserUpdate(req *types.UserUpdateReq) error {
 		}
 		user.Status = v
 	}
-	user.UpdatedBy = authctx.UserId(l.ctx)
+	user.UpdatedBy = op
 
 	// 2. 落库（改密时带历史）
 	if passwordChanged {
@@ -133,7 +139,7 @@ func (l *UserUpdateLogic) UserUpdate(req *types.UserUpdateReq) error {
 		}
 		if err := l.svcCtx.Repo.Transaction(l.ctx, func(tx *model.Repo) error {
 			if err := tx.User.AddPasswordHistory(l.ctx, &usermodel.PasswordHistory{
-				Id: histId, UserId: user.Id, PasswordHash: oldHash,
+				UserId: user.Id, PasswordHash: oldHash,
 			}); err != nil {
 				return err
 			}
@@ -150,10 +156,10 @@ func (l *UserUpdateLogic) UserUpdate(req *types.UserUpdateReq) error {
 
 	// 3. 事务外踢会话；组织变更刷新数据范围缓存
 	if kickSessions {
-		_ = l.svcCtx.SessionStore.DeleteAllByUser(l.ctx, user.Id)
+		_ = l.svcCtx.SessionStore.DeleteAllByUser(l.ctx, idconvert.FormatID(user.Id))
 	}
 	if orgChanged {
-		l.svcCtx.RbacGuard.InvalidateUser(l.ctx, user.Id)
+		l.svcCtx.RbacGuard.InvalidateUser(l.ctx, idconvert.FormatID(user.Id))
 	}
 	operlog.SetSummary(l.ctx, "更新用户「"+user.Username+"」")
 	return nil

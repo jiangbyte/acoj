@@ -17,7 +17,7 @@ func NewRepo(db *gorm.DB) *Repo { return &Repo{db: db} }
 
 func (r *Repo) withCtx(ctx context.Context) *gorm.DB { return r.db.WithContext(ctx) }
 
-func (r *Repo) FindById(ctx context.Context, id string) (*SysOrg, error) {
+func (r *Repo) FindById(ctx context.Context, id int64) (*SysOrg, error) {
 	var o SysOrg
 	err := r.withCtx(ctx).Where("id = ?", id).First(&o).Error
 	if err != nil {
@@ -26,8 +26,8 @@ func (r *Repo) FindById(ctx context.Context, id string) (*SysOrg, error) {
 	return &o, nil
 }
 
-func (r *Repo) ListByIds(ctx context.Context, ids []string) ([]SysOrg, error) {
-	ids = batchutil.UniqueStrings(ids)
+func (r *Repo) ListByIds(ctx context.Context, ids []int64) ([]SysOrg, error) {
+	ids = batchutil.UniqueInt64s(ids)
 	if len(ids) == 0 {
 		return nil, nil
 	}
@@ -42,8 +42,8 @@ func (r *Repo) ListByIds(ctx context.Context, ids []string) ([]SysOrg, error) {
 	return out, nil
 }
 
-func (r *Repo) CountChildren(ctx context.Context, parentIds []string) (int64, error) {
-	parentIds = batchutil.UniqueStrings(parentIds)
+func (r *Repo) CountChildren(ctx context.Context, parentIds []int64) (int64, error) {
+	parentIds = batchutil.UniqueInt64s(parentIds)
 	if len(parentIds) == 0 {
 		return 0, nil
 	}
@@ -59,22 +59,22 @@ func (r *Repo) CountChildren(ctx context.Context, parentIds []string) (int64, er
 }
 
 // ListDescendantIds 按层 BFS 取子孙组织 ID（不含根自身），IN 分批。
-func (r *Repo) ListDescendantIds(ctx context.Context, rootIds []string) ([]string, error) {
-	frontier := batchutil.UniqueStrings(rootIds)
+func (r *Repo) ListDescendantIds(ctx context.Context, rootIds []int64) ([]int64, error) {
+	frontier := batchutil.UniqueInt64s(rootIds)
 	if len(frontier) == 0 {
 		return nil, nil
 	}
-	seen := make(map[string]struct{})
-	var out []string
+	seen := make(map[int64]struct{})
+	var out []int64
 	for len(frontier) > 0 {
-		var next []string
+		var next []int64
 		for _, part := range batchutil.Chunk(frontier, batchutil.InSize) {
-			var children []string
+			var children []int64
 			if err := r.withCtx(ctx).Model(&SysOrg{}).Where("parent_id IN ?", part).Pluck("id", &children).Error; err != nil {
 				return nil, err
 			}
 			for _, id := range children {
-				if id == "" {
+				if id == 0 {
 					continue
 				}
 				if _, ok := seen[id]; ok {
@@ -91,8 +91,8 @@ func (r *Repo) ListDescendantIds(ctx context.Context, rootIds []string) ([]strin
 }
 
 // applyIDInFilter 对列施加多分批 IN（OR 连接），避免单 IN 超 500。
-func applyIDInFilter(q *gorm.DB, column string, ids []string) *gorm.DB {
-	ids = batchutil.UniqueStrings(ids)
+func applyIDInFilter(q *gorm.DB, column string, ids []int64) *gorm.DB {
+	ids = batchutil.UniqueInt64s(ids)
 	if len(ids) == 0 {
 		return q.Where("1 = 0")
 	}
@@ -112,7 +112,7 @@ func applyIDInFilter(q *gorm.DB, column string, ids []string) *gorm.DB {
 	})
 }
 
-func (r *Repo) Page(ctx context.Context, name, code string, status int64, hasStatus bool, scopeOrgIds []string, selfOrgId string, offset, limit int) ([]SysOrg, int64, error) {
+func (r *Repo) Page(ctx context.Context, name, code string, status int64, hasStatus bool, scopeOrgIds []int64, selfOrgId int64, offset, limit int) ([]SysOrg, int64, error) {
 	q := r.withCtx(ctx).Model(&SysOrg{})
 	if name != "" {
 		q = q.Where("name LIKE ?", "%"+name+"%")
@@ -124,7 +124,7 @@ func (r *Repo) Page(ctx context.Context, name, code string, status int64, hasSta
 		q = q.Where("status = ?", status)
 	}
 	// 数据范围：self 仅本组织；scopeOrgIds!=nil 则 id IN；nil 表示全局不加约束
-	if selfOrgId != "" {
+	if selfOrgId != 0 {
 		q = q.Where("id = ?", selfOrgId)
 	} else if scopeOrgIds != nil {
 		q = applyIDInFilter(q, "id", scopeOrgIds)
@@ -139,7 +139,7 @@ func (r *Repo) Page(ctx context.Context, name, code string, status int64, hasSta
 }
 
 // ListForTree 按条件全量列出组织（含数据范围），供后端组树；无分页。
-func (r *Repo) ListForTree(ctx context.Context, name, code string, status int64, hasStatus bool, scopeOrgIds []string, selfOrgId string) ([]SysOrg, error) {
+func (r *Repo) ListForTree(ctx context.Context, name, code string, status int64, hasStatus bool, scopeOrgIds []int64, selfOrgId int64) ([]SysOrg, error) {
 	q := r.withCtx(ctx).Model(&SysOrg{})
 	if name != "" {
 		q = q.Where("name LIKE ?", "%"+name+"%")
@@ -150,7 +150,7 @@ func (r *Repo) ListForTree(ctx context.Context, name, code string, status int64,
 	if hasStatus {
 		q = q.Where("status = ?", status)
 	}
-	if selfOrgId != "" {
+	if selfOrgId != 0 {
 		q = q.Where("id = ?", selfOrgId)
 	} else if scopeOrgIds != nil {
 		q = applyIDInFilter(q, "id", scopeOrgIds)
@@ -169,8 +169,8 @@ func (r *Repo) Save(ctx context.Context, o *SysOrg) error {
 	return r.withCtx(ctx).Where("id = ?", o.Id).Save(o).Error
 }
 
-func (r *Repo) Delete(ctx context.Context, ids []string) error {
-	ids = batchutil.UniqueStrings(ids)
+func (r *Repo) Delete(ctx context.Context, ids []int64) error {
+	ids = batchutil.UniqueInt64s(ids)
 	if len(ids) == 0 {
 		return nil
 	}

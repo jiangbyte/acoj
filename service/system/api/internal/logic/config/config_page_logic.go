@@ -7,6 +7,7 @@ import (
 
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/pageutil"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	cfgmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/config"
@@ -62,9 +63,9 @@ func (l *ConfigPageLogic) ConfigPage(req *types.ConfigPageReq) (resp *types.Conf
 
 func toConfigItem(row *cfgmodel.SysConfig) *types.ConfigItem {
 	return &types.ConfigItem{
-		Id: row.Id, ConfigKey: row.ConfigKey, ConfigValue: row.ConfigValue, ValueType: row.ValueType,
+		Id: idconvert.FormatID(row.Id), ConfigKey: row.ConfigKey, ConfigValue: row.ConfigValue, ValueType: row.ValueType,
 		GroupName: row.GroupName, Remark: row.Remark, Status: convert.Int64ToString(row.Status),
-		CreatedBy: row.CreatedBy, UpdatedBy: row.UpdatedBy,
+		CreatedBy: idconvert.FormatID(row.CreatedBy), UpdatedBy: idconvert.FormatID(row.UpdatedBy),
 		CreatedAt: convert.TimeToString(row.CreatedAt), UpdatedAt: convert.TimeToString(row.UpdatedAt),
 	}
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	dictmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/dict"
@@ -40,11 +41,15 @@ func (l *DictItemCreateLogic) DictItemCreate(req *types.DictItemCreateReq) (resp
 		return nil, errorx.New(400, "字典项取值不能为空")
 	}
 	// 2. 父级必须是字典类型；编码从父类继承，忽略客户端传入
-	parent, err := l.svcCtx.Repo.Dict.FindById(l.ctx, req.ParentId)
+	parentId, _ := idconvert.ParseID(req.ParentId)
+	if parentId == 0 {
+		return nil, errorx.New(400, "上级字典不存在")
+	}
+	parent, err := l.svcCtx.Repo.Dict.FindById(l.ctx, parentId)
 	if err != nil {
 		return nil, errorx.New(400, "上级字典不存在")
 	}
-	if parent.ParentId != "" {
+	if parent.ParentId != 0 {
 		return nil, errorx.New(400, "不能挂到字典项下")
 	}
 	sort, err := convert.ParseSort(req.Sort, 0)
@@ -55,18 +60,15 @@ func (l *DictItemCreateLogic) DictItemCreate(req *types.DictItemCreateReq) (resp
 	if err != nil {
 		return nil, err
 	}
-	id, err := l.svcCtx.IdGen.Next()
-	if err != nil {
-		return nil, err
-	}
-	op := authctx.UserId(l.ctx)
-	// 3. 写入项行
-	if err := l.svcCtx.Repo.Dict.Create(l.ctx, &dictmodel.SysDict{
-		Id: id, ParentId: req.ParentId, DictCode: parent.DictCode, Label: req.Label, Value: req.Value,
+	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	// 3. 写入项行；主键由数据库自增填充
+	row := &dictmodel.SysDict{
+		ParentId: parentId, DictCode: parent.DictCode, Label: req.Label, Value: req.Value,
 		Sort: sort, Status: status, Remark: req.Remark, CreatedBy: op, UpdatedBy: op,
-	}); err != nil {
+	}
+	if err := l.svcCtx.Repo.Dict.Create(l.ctx, row); err != nil {
 		return nil, err
 	}
 	operlog.SetSummary(l.ctx, "创建字典项「"+req.Label+"」")
-	return &types.IdResp{Id: id}, nil
+	return &types.IdResp{Id: idconvert.FormatID(row.Id)}, nil
 }

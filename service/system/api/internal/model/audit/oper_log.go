@@ -4,8 +4,8 @@ import "time"
 
 // OperLog 操作审计。
 type OperLog struct {
-	Id        string    `gorm:"column:id;primaryKey;size:36" json:"id"`
-	UserId    string    `gorm:"column:user_id;size:36;not null;default:''" json:"user_id"`
+	Id        int64     `gorm:"column:id;primaryKey;autoIncrement" json:"id"`
+	UserId    int64     `gorm:"column:user_id;not null;default:0" json:"user_id"`
 	Username  string    `gorm:"column:username;size:64;not null;default:''" json:"username"`
 	Module    string    `gorm:"column:module;size:64;not null;default:''" json:"module"`
 	Action    string    `gorm:"column:action;size:64;not null;default:''" json:"action"`

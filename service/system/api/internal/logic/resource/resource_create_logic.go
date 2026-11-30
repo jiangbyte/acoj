@@ -8,6 +8,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	resmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/resource"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
@@ -44,8 +45,12 @@ func (l *ResourceCreateLogic) ResourceCreate(req *types.ResourceCreateReq) (resp
 	} else if req.PermCode != "" && !perm.Valid(req.PermCode) {
 		return nil, errorx.New(400, "权限码无效")
 	}
-	if req.ParentId != "" {
-		if _, err := l.svcCtx.Repo.Resource.FindById(l.ctx, req.ParentId); err != nil {
+	parentId, err := idconvert.ParseID(req.ParentId)
+	if err != nil {
+		return nil, errorx.New(400, "上级资源ID无效")
+	}
+	if parentId != 0 {
+		if _, err := l.svcCtx.Repo.Resource.FindById(l.ctx, parentId); err != nil {
 			return nil, errorx.New(400, "上级资源不存在")
 		}
 	}
@@ -69,20 +74,16 @@ func (l *ResourceCreateLogic) ResourceCreate(req *types.ResourceCreateReq) (resp
 	if err != nil {
 		return nil, err
 	}
-	id, err := l.svcCtx.IdGen.Next()
-	if err != nil {
-		return nil, err
-	}
-	op := authctx.UserId(l.ctx)
-	err = l.svcCtx.Repo.Resource.Create(l.ctx, &resmodel.SysResource{
-		Id: id, ParentId: req.ParentId, Name: req.Name, Type: req.Type,
+	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	res := &resmodel.SysResource{
+		ParentId: parentId, Name: req.Name, Type: req.Type,
 		PermCode: convert.StringPtr(req.PermCode), Path: req.Path, ComponentPath: req.ComponentPath,
 		Redirect: req.Redirect, RouteName: req.RouteName, Icon: req.Icon,
 		Hidden: hidden, KeepAlive: keepAlive, Affix: affix, Sort: sort, Status: status,
 		CreatedBy: op, UpdatedBy: op,
-	})
-	if err != nil {
+	}
+	if err := l.svcCtx.Repo.Resource.Create(l.ctx, res); err != nil {
 		return nil, err
 	}
-	return &types.IdResp{Id: id}, nil
+	return &types.IdResp{Id: idconvert.FormatID(res.Id)}, nil
 }

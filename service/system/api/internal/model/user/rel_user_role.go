@@ -4,10 +4,10 @@ import "time"
 
 // RelUserRole 用户-角色关联。
 type RelUserRole struct {
-	Id        string    `gorm:"column:id;primaryKey;size:36" json:"id"`
-	UserId    string    `gorm:"column:user_id;size:36;not null;uniqueIndex:uk_rel_user_role" json:"user_id"`
-	RoleId    string    `gorm:"column:role_id;size:36;not null;uniqueIndex:uk_rel_user_role" json:"role_id"`
-	CreatedBy string    `gorm:"column:created_by;size:36;not null;default:''" json:"created_by"`
+	Id        int64     `gorm:"column:id;primaryKey;autoIncrement" json:"id"`
+	UserId    int64     `gorm:"column:user_id;not null;default:0;uniqueIndex:uk_rel_user_role" json:"user_id"`
+	RoleId    int64     `gorm:"column:role_id;not null;default:0;uniqueIndex:uk_rel_user_role" json:"role_id"`
+	CreatedBy int64     `gorm:"column:created_by;not null;default:0" json:"created_by"`
 	CreatedAt time.Time `gorm:"column:created_at" json:"created_at"`
 }
 

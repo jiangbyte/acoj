@@ -39,9 +39,6 @@ RateLimit:
   CaptchaQuota: 60
   PublicKeyQuota: 60
 
-IdGen:
-  Mode: uuidv7
-
 # 生产请用环境变量 PORTAL_PWD_PRIVATE_KEY / PORTAL_MYSQL_DATASOURCE / PORTAL_REDIS_PASS 覆盖
 PwdCipher:
   PrivateKey: c351ebb6ad36d77acffaa929e770d040033d67d454b3aacc543fc957524e5925

@@ -73,26 +73,19 @@ func (l *RegisterLogic) Register(req *types.RegisterReq) error {
 		return err
 	}
 
-	// 5. 落库：随机默认昵称、启用、无需强制改密
+	// 5. 落库：随机默认昵称、启用、无需强制改密；主键由数据库自增填充
 	hash, err := passwd.Hash(plainPwd)
-	if err != nil {
-		return err
-	}
-	id, err := l.svcCtx.IdGen.Next()
 	if err != nil {
 		return err
 	}
 	now := time.Now()
 	return l.svcCtx.BizUser.Create(l.ctx, &bizuser.BizUser{
-		Id:                 id,
 		Username:           username,
 		PasswordHash:       hash,
 		Nickname:           randomNickname(),
 		Status:             1,
 		PasswordChangedAt:  now,
 		MustChangePassword: 0,
-		CreatedBy:          id,
-		UpdatedBy:          id,
 	})
 }
 

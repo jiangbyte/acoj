@@ -8,6 +8,7 @@ import (
 
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
@@ -34,7 +35,8 @@ func (l *ConfigDetailLogic) ConfigDetail(req *types.ConfigDetailReq) (resp *type
 	}
 	var rowErr error
 	if req.Id != "" {
-		row, e := l.svcCtx.Repo.Config.FindById(l.ctx, req.Id)
+		id, _ := idconvert.ParseID(req.Id)
+		row, e := l.svcCtx.Repo.Config.FindById(l.ctx, id)
 		if e != nil {
 			rowErr = e
 		} else {

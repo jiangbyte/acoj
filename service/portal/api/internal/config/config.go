@@ -7,9 +7,6 @@ import (
 
 type Config struct {
 	rest.RestConf
-	IdGen struct {
-		Mode string
-	}
 	PwdCipher struct {
 		PrivateKey string `json:",env=PORTAL_PWD_PRIVATE_KEY"`
 	}

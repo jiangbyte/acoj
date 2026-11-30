@@ -8,6 +8,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
@@ -29,7 +30,8 @@ func (l *ResourceListLogic) ResourceList(req *types.ResourceListReq) (*types.Res
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemResourceList); err != nil {
 		return nil, err
 	}
-	if req.ParentId == "" {
+	parentId, _ := idconvert.ParseID(req.ParentId)
+	if parentId == 0 {
 		return nil, errorx.New(400, "缺少 parent_id")
 	}
 	// 2. 解析状态过滤
@@ -44,7 +46,7 @@ func (l *ResourceListLogic) ResourceList(req *types.ResourceListReq) (*types.Res
 		hasStatus = true
 	}
 	// 3. 按父节点拉齐子资源
-	list, err := l.svcCtx.Repo.Resource.ListByParent(l.ctx, req.ParentId, req.Name, req.Type, status, hasStatus)
+	list, err := l.svcCtx.Repo.Resource.ListByParent(l.ctx, parentId, req.Name, req.Type, status, hasStatus)
 	if err != nil {
 		return nil, err
 	}
