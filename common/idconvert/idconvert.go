@@ -20,7 +20,11 @@ func FormatID(id uint64) string {
 }
 
 // ParseIDs 将字符串切片解析为 uint64 切片；跳过空字符串，显式 "0" 保留为 0。
+// 入参为 nil 时返回 nil（保留「无范围过滤」语义，避免被当成空 IN / 1=0）。
 func ParseIDs(ss []string) ([]uint64, error) {
+	if ss == nil {
+		return nil, nil
+	}
 	out := make([]uint64, 0, len(ss))
 	for _, s := range ss {
 		s = strings.TrimSpace(s)

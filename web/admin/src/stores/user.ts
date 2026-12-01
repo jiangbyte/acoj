@@ -64,7 +64,7 @@ export const useUserStore = defineStore('user', () => {
     token.value = ''
     userInfo.value = null
     usePermissionStore().reset()
-    useTabsStore().reset()
+    useTabsStore().resetAll()
   }
 
   function hydrateFromStorage() {

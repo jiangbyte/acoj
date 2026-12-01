@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { message } from 'antdv-next'
-import { computed, ref } from 'vue'
+import { computed, h, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+import { refreshMenus } from '@/lib/refresh-menus'
 import { resetDynamicRoutes } from '@/router/guard'
 import router from '@/router'
+import { useTabsStore } from '@/stores/tabs'
 import { useUserStore } from '@/stores/user'
 
+import MenuIcon from './menu-icon.vue'
 import NotificationPopover from './notification-popover.vue'
 import SettingDrawer from './setting-drawer.vue'
 
@@ -14,6 +17,7 @@ const props = defineProps<{ tone?: 'light' | 'dark' }>()
 
 const vueRouter = useRouter()
 const userStore = useUserStore()
+const tabsStore = useTabsStore()
 const settingOpen = ref(false)
 
 const displayName = computed(
@@ -30,10 +34,30 @@ async function onLogout() {
   await vueRouter.replace('/login')
 }
 
+/** 前端软刷新：重拉菜单权限、清空页签并回首页，保留登录与主题 */
+async function onClearCache() {
+  try {
+    // 1. 重建动态路由与菜单权限
+    await refreshMenus(vueRouter)
+    // 2. 清空页签，连带失效 keep-alive
+    tabsStore.reset()
+    // 3. 回到首页并提示
+    await vueRouter.replace('/home')
+    message.success('缓存已清理')
+  } catch (e: unknown) {
+    const err = e as { message?: string }
+    message.error(err.message || '清理缓存失败')
+  }
+}
+
 function onMenuClick(info: { key: string | number }) {
   const key = String(info.key)
   if (key === 'logout') {
     onLogout()
+    return
+  }
+  if (key === 'clearCache') {
+    onClearCache()
     return
   }
   // 个人中心/修改密码：进个人中心页并定位到对应面板
@@ -43,15 +67,46 @@ function onMenuClick(info: { key: string | number }) {
 }
 
 const userMenuItems = [
-  { key: 'profile', label: '个人中心' },
-  { key: 'password', label: '修改密码' },
+  {
+    key: 'profile',
+    label: '个人中心',
+    icon: () => h(MenuIcon, { name: 'user', size: 14 }),
+  },
+  {
+    key: 'password',
+    label: '修改密码',
+    icon: () => h(MenuIcon, { name: 'lock', size: 14 }),
+  },
+  {
+    key: 'clearCache',
+    label: '清理缓存',
+    icon: () => h(MenuIcon, { name: 'refresh', size: 14 }),
+  },
   { type: 'divider' as const },
-  { key: 'logout', label: '退出登录' },
+  {
+    key: 'logout',
+    label: '退出登录',
+    icon: () => h(MenuIcon, { name: 'logout', size: 14 }),
+  },
 ]
 </script>
 
 <template>
   <div class="flex h-full items-center gap-0.5 pr-3">
+    <ATooltip title="GitHub 仓库" placement="bottom">
+      <AButton
+        type="text"
+        href="https://github.com/jiangfolio/light-gozero"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="!h-9 !w-9 !inline-flex !items-center !justify-center"
+        :class="isDark ? '!text-white/85 hover:!bg-white/10 hover:!text-white' : ''"
+      >
+        <template #icon>
+          <IconParkGithub size="18" />
+        </template>
+      </AButton>
+    </ATooltip>
     <NotificationPopover :tone="props.tone" />
     <button
       type="button"

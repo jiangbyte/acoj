@@ -8,7 +8,7 @@ import { LineChart } from 'echarts/charts'
 import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
 import { use } from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
-import { computed, onBeforeUnmount, reactive, ref } from 'vue'
+import { computed, h, onBeforeUnmount, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import VChart from 'vue-echarts'
 
@@ -98,13 +98,22 @@ const formState = reactive({
 
 const formTitle = computed(() => (editingId.value ? '编辑快捷入口' : '添加快捷入口'))
 
+/** 下拉节点标题：IconPark + 名称；searchLabel 供过滤 */
+function menuSelectTitle(name: string, icon?: string) {
+  return h('span', { class: 'shortcut-tree-title' }, [
+    h(MenuIcon, { name: icon || 'application-one', size: 14 }),
+    h('span', name),
+  ])
+}
+
 function buildMenuSelectTree(nodes: any[]): any[] {
   const out: any[] = []
   for (const n of nodes) {
     const children = n.children?.length ? buildMenuSelectTree(n.children) : []
     if (n.type === 'directory') {
       out.push({
-        title: n.name,
+        title: menuSelectTitle(n.name, n.icon || 'folder-open'),
+        searchLabel: n.name,
         value: `dir-${n.id}`,
         key: `dir-${n.id}`,
         disabled: true,
@@ -115,10 +124,10 @@ function buildMenuSelectTree(nodes: any[]): any[] {
     }
     if (n.type === 'menu') {
       out.push({
-        title: n.name,
+        title: menuSelectTitle(n.name, n.icon),
+        searchLabel: n.name,
         value: String(n.id),
         key: String(n.id),
-        icon: n.icon,
         children: children.length ? children : undefined,
       })
     }
@@ -527,7 +536,7 @@ onBeforeUnmount(() => {
             :tree-data="menuSelectTree"
             tree-default-expand-all
             show-search
-            tree-node-filter-prop="title"
+            tree-node-filter-prop="searchLabel"
             placeholder="请选择菜单"
             :field-names="{ label: 'title', value: 'value', children: 'children' }"
           />
@@ -895,5 +904,15 @@ onBeforeUnmount(() => {
     border-color: var(--ant-color-primary, #1677ff);
     color: var(--ant-color-primary, #1677ff);
   }
+}
+</style>
+
+<style>
+/* TreeSelect 下拉挂到 body，需非 scoped */
+.shortcut-tree-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
 }
 </style>
