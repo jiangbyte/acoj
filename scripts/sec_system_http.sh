@@ -70,4 +70,27 @@ if [[ "$HIT" != "1" ]]; then
 fi
 echo "OK   rate_limit_login (429)"
 
+echo "== audit export guards =="
+expect_code export_unauth 401 "$(curl -sS "$BASE/audit/login_export?created_from=2026-01-01%2000:00:00&created_to=2026-01-02%2000:00:00")"
+# 重新登录拿 token（前面限流可能影响；用新验证码）
+CAP2="$(curl -sS "$BASE/auth/captcha")"
+CID2="$(printf '%s' "$CAP2" | python3 -c "import sys,json; print(json.load(sys.stdin)['data']['captcha_id'])")"
+CCODE2="$(redis_cli GET "admin:captcha:$CID2" 2>/dev/null | tr -d '\r')"
+CPWD2="$(enc "$PASS")"
+LOGIN2="$(curl -sS -X POST "$BASE/auth/login" -H 'Content-Type: application/json' \
+  -d "{\"username\":\"$USER\",\"password\":\"$CPWD2\",\"captcha_id\":\"$CID2\",\"captcha_code\":\"$CCODE2\"}")"
+TOKEN2="$(printf '%s' "$LOGIN2" | python3 -c "import sys,json; d=json.load(sys.stdin); print((d.get('data') or {}).get('token') or '')")"
+if [[ -z "$TOKEN2" ]]; then
+  echo "SKIP export_missing_range (login after rate-limit failed: $LOGIN2)"
+else
+  AUTH2=(-H "Authorization: $TOKEN2")
+  expect_code export_missing_range 400 "$(curl -sS "${AUTH2[@]}" "$BASE/audit/login_export")"
+fi
+
+echo "== bad token after lock-style revoke (delete session key) =="
+if [[ -n "${TOKEN:-}" ]]; then
+  redis_cli DEL "admin:auth:token:$TOKEN" >/dev/null
+  expect_code revoked_token 401 "$(curl -sS -H "Authorization: $TOKEN" "$BASE/org/page?page=1&page_size=10")"
+fi
+
 echo "ALL SEC PASSED"

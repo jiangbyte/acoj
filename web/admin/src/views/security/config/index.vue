@@ -13,6 +13,8 @@ const KEY = {
   maxFail: 'auth.max_fail_attempts',
   lockMinutes: 'auth.lock_minutes',
   tokenTtlSeconds: 'auth.token_ttl_seconds',
+  idleTimeoutSeconds: 'auth.idle_timeout_seconds',
+  maxConcurrentSessions: 'auth.max_concurrent_sessions',
   passwordComplexity: 'auth.password_complexity_enabled',
   passwordMinLen: 'auth.password_min_len',
   passwordExpireDays: 'auth.password_expire_days',
@@ -30,6 +32,8 @@ const formState = reactive({
   maxFail: 5,
   lockMinutes: 30,
   tokenMinutes: 1440,
+  idleMinutes: 30,
+  maxConcurrentSessions: 5,
   passwordComplexity: true,
   passwordMinLen: 8,
   passwordExpireDays: 90,
@@ -62,6 +66,9 @@ async function loadData() {
     formState.lockMinutes = parseIntSafe(map[KEY.lockMinutes], 30)
     const ttlSec = parseIntSafe(map[KEY.tokenTtlSeconds], 86400)
     formState.tokenMinutes = Math.max(1, Math.round(ttlSec / 60))
+    const idleSec = parseIntSafe(map[KEY.idleTimeoutSeconds], 1800)
+    formState.idleMinutes = Math.max(0, Math.round(idleSec / 60))
+    formState.maxConcurrentSessions = parseIntSafe(map[KEY.maxConcurrentSessions], 5)
     formState.passwordComplexity = parseBool(map[KEY.passwordComplexity], true)
     formState.passwordMinLen = parseIntSafe(map[KEY.passwordMinLen], 8)
     formState.passwordExpireDays = parseIntSafe(map[KEY.passwordExpireDays], 90)
@@ -84,13 +91,23 @@ async function onSave() {
   }
   submitting.value = true
   try {
-    // 1. 会话分钟换算为秒写入 token_ttl；其余字段原样提交
+    // 1. 会话/空闲分钟换算为秒；其余字段原样提交
     // 2. 布尔写 true/false，与库中 value_type=bool 一致
     const ttlSeconds = Math.round(Number(formState.tokenMinutes) * 60)
+    const idleSeconds = Math.round(Number(formState.idleMinutes) * 60)
+    if (idleSeconds > 0 && idleSeconds > ttlSeconds) {
+      message.error('空闲超时不能大于会话有效期')
+      return
+    }
     await updateSecurityConfig([
       { config_key: KEY.maxFail, config_value: String(formState.maxFail) },
       { config_key: KEY.lockMinutes, config_value: String(formState.lockMinutes) },
       { config_key: KEY.tokenTtlSeconds, config_value: String(ttlSeconds) },
+      { config_key: KEY.idleTimeoutSeconds, config_value: String(idleSeconds) },
+      {
+        config_key: KEY.maxConcurrentSessions,
+        config_value: String(formState.maxConcurrentSessions),
+      },
       {
         config_key: KEY.passwordComplexity,
         config_value: formState.passwordComplexity ? 'true' : 'false',
@@ -180,6 +197,44 @@ usePageReload(loadData)
                           对应 auth.token_ttl_seconds；例如 60 表示 1 小时后需重新登录；默认 1440
                           分钟
                         </div>
+                      </AFormItem>
+                    </ACol>
+                    <ACol :span="24">
+                      <AFormItem
+                        label="会话空闲超时"
+                        name="idleMinutes"
+                        required
+                        :rules="[{ required: true, message: '请输入空闲超时' }]"
+                      >
+                        <AInputNumber
+                          v-model:value="formState.idleMinutes"
+                          :min="0"
+                          :max="1440"
+                          :precision="0"
+                          class="field-control"
+                          addon-after="分钟"
+                        />
+                        <div class="hint">
+                          无操作超过该时长自动失效；0 表示关闭空闲检测；默认 30 分钟；不得超过会话有效期
+                        </div>
+                      </AFormItem>
+                    </ACol>
+                    <ACol :span="24">
+                      <AFormItem
+                        label="单账号最大并发会话"
+                        name="maxConcurrentSessions"
+                        required
+                        :rules="[{ required: true, message: '请输入并发上限' }]"
+                      >
+                        <AInputNumber
+                          v-model:value="formState.maxConcurrentSessions"
+                          :min="0"
+                          :max="50"
+                          :precision="0"
+                          class="field-control"
+                          addon-after="个"
+                        />
+                        <div class="hint">超过上限时踢掉最早登录的会话；0 表示不限制；默认 5</div>
                       </AFormItem>
                     </ACol>
                   </ARow>

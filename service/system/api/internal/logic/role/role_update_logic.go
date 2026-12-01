@@ -45,6 +45,7 @@ func (l *RoleUpdateLogic) RoleUpdate(req *types.RoleUpdateReq) error {
 		return errorx.New(404, "角色不存在")
 	}
 	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	statusChanged := false
 	if req.Name != "" {
 		role.Name = req.Name
 	}
@@ -58,6 +59,9 @@ func (l *RoleUpdateLogic) RoleUpdate(req *types.RoleUpdateReq) error {
 		v, err := convert.ParseStatus(req.Status, role.Status)
 		if err != nil {
 			return err
+		}
+		if v != role.Status {
+			statusChanged = true
 		}
 		role.Status = v
 	}
@@ -97,7 +101,7 @@ func (l *RoleUpdateLogic) RoleUpdate(req *types.RoleUpdateReq) error {
 		}
 	}
 
-	// 2. 短事务落库；范围变更后刷对应用户缓存
+	// 2. 短事务落库；范围/状态变更后刷对应用户缓存
 	users, err := l.svcCtx.Repo.User.ListUserIdsByRoles(l.ctx, []uint64{role.Id})
 	if err != nil {
 		return err
@@ -113,7 +117,7 @@ func (l *RoleUpdateLogic) RoleUpdate(req *types.RoleUpdateReq) error {
 	}); err != nil {
 		return err
 	}
-	if scopeChanged || replaceOrgs {
+	if scopeChanged || replaceOrgs || statusChanged {
 		l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(users))
 	}
 	operlog.SetSummary(l.ctx, "更新角色「"+role.Name+"」")

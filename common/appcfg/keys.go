@@ -3,6 +3,8 @@ package appcfg
 // 配置键与默认值（库无行或停用时回退）。
 const (
 	KeyTokenTTLSeconds           = "auth.token_ttl_seconds"
+	KeyIdleTimeoutSeconds        = "auth.idle_timeout_seconds"
+	KeyMaxConcurrentSessions     = "auth.max_concurrent_sessions"
 	KeyMaxFailAttempts           = "auth.max_fail_attempts"
 	KeyLockMinutes               = "auth.lock_minutes"
 	KeyPasswordMinLen            = "auth.password_min_len"
@@ -15,6 +17,8 @@ const (
 
 const (
 	DefaultTokenTTLSeconds           = 86400
+	DefaultIdleTimeoutSeconds        = 1800
+	DefaultMaxConcurrentSessions     = 5
 	DefaultMaxFailAttempts           = 5
 	DefaultLockMinutes               = 30
 	DefaultPasswordMinLen            = 8
@@ -31,4 +35,5 @@ var PublicKeys = []string{
 	KeyPasswordComplexityEnabled,
 	KeyPasswordExpireDays,
 	KeyCaptchaLength,
+	KeyIdleTimeoutSeconds,
 }

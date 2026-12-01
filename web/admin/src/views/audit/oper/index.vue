@@ -1,20 +1,25 @@
 <script setup lang="ts">
 import { message } from 'antdv-next'
+import dayjs from 'dayjs'
 import { reactive, ref } from 'vue'
 
-import { pageAuditOper } from '@/api/system/audit'
+import { exportAuditOper, pageAuditOper } from '@/api/system/audit'
 import EllipsisText from '@/components/ellipsis-text/index.vue'
 import PageSearch from '@/components/page-search/index.vue'
 import PageTable from '@/components/page-table/index.vue'
 import { usePageReload } from '@/composables/use-page-reload'
+import { usePermission } from '@/composables/use-permission'
 import { withEllipsisColumns } from '@/lib/table'
 
 defineOptions({ name: 'SystemAuditOper' })
+
+const { hasPerm } = usePermission()
 
 const defaultQuery = {
   username: '',
   module: '',
   result: undefined as string | undefined,
+  range: [dayjs().subtract(7, 'day').startOf('day'), dayjs().endOf('day')] as any[],
 }
 const queryForm = reactive({ ...defaultQuery })
 
@@ -23,6 +28,7 @@ const pageSize = ref(10)
 const total = ref(0)
 const tableData = ref<any[]>([])
 const tableLoading = ref(false)
+const exporting = ref(false)
 
 const columns = withEllipsisColumns([
   { title: '用户名', dataIndex: 'username', width: 120 },
@@ -87,6 +93,42 @@ function onPageChange(page: number, size: number) {
   loadData()
 }
 
+function exportRangeParams() {
+  const range = queryForm.range
+  if (!range?.[0] || !range?.[1]) {
+    message.warning('请选择导出时间范围')
+    return null
+  }
+  return {
+    created_from: dayjs(range[0]).format('YYYY-MM-DD HH:mm:ss'),
+    created_to: dayjs(range[1]).format('YYYY-MM-DD HH:mm:ss'),
+  }
+}
+
+async function onExport() {
+  if (!hasPerm('system:audit:oper_export')) {
+    message.error('无导出权限')
+    return
+  }
+  const range = exportRangeParams()
+  if (!range) return
+  exporting.value = true
+  try {
+    await exportAuditOper({
+      username: queryForm.username || undefined,
+      module: queryForm.module || undefined,
+      result: queryForm.result,
+      ...range,
+    })
+    message.success('导出已开始下载')
+  } catch (e: unknown) {
+    const err = e as { message?: string }
+    message.error(err.message || '导出失败')
+  } finally {
+    exporting.value = false
+  }
+}
+
 usePageReload(loadData)
 </script>
 
@@ -118,6 +160,14 @@ usePageReload(loadData)
           :options="resultOptions"
         />
       </AFormItem>
+      <AFormItem label="时间范围">
+        <ARangePicker
+          v-model:value="queryForm.range"
+          show-time
+          style="width: 360px"
+          :allow-clear="false"
+        />
+      </AFormItem>
     </PageSearch>
 
     <PageTable
@@ -134,6 +184,13 @@ usePageReload(loadData)
       @change="onPageChange"
     >
       <template #toolbarRight>
+        <AButton
+          v-privilege="'system:audit:oper_export'"
+          :loading="exporting"
+          @click="onExport"
+        >
+          导出 CSV
+        </AButton>
         <AButton type="text" @click="loadData">
           <template #icon>
             <IconParkRefresh />

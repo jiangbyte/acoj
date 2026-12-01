@@ -21,6 +21,13 @@ type AuditLoginMyPageReq struct {
 	Result   string `form:"result,optional"`
 }
 
+type AuditLoginExportReq struct {
+	Username    string `form:"username,optional"`
+	Result      string `form:"result,optional"`
+	CreatedFrom string `form:"created_from,optional"`
+	CreatedTo   string `form:"created_to,optional"`
+}
+
 type AuditLoginPageReq struct {
 	Page     string `form:"page"`
 	PageSize string `form:"page_size"`
@@ -50,6 +57,14 @@ type AuditOperItem struct {
 	ResultName string `json:"result_name"`
 	Message    string `json:"message"`
 	CreatedAt  string `json:"created_at"`
+}
+
+type AuditOperExportReq struct {
+	Username    string `form:"username,optional"`
+	Module      string `form:"module,optional"`
+	Result      string `form:"result,optional"`
+	CreatedFrom string `form:"created_from,optional"`
+	CreatedTo   string `form:"created_to,optional"`
 }
 
 type AuditOperMyPageReq struct {

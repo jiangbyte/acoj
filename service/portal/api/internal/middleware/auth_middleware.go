@@ -3,6 +3,7 @@ package middleware
 import (
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/errorx"
@@ -10,19 +11,25 @@ import (
 	"github.com/zeromicro/go-zero/rest/httpx"
 )
 
-// UserStatusLoader 按用户 ID 加载启用状态。
-type UserStatusLoader func(userId string) (status int64, err error)
+// UserAccess 鉴权时加载的账号访问态。
+type UserAccess struct {
+	Status      int64
+	LockedUntil *time.Time
+}
+
+// UserAccessLoader 按用户 ID 加载启用状态与锁定截止时间。
+type UserAccessLoader func(userId string) (UserAccess, error)
 
 type AuthMiddleware struct {
 	store  *session.Store
-	loader UserStatusLoader
+	loader UserAccessLoader
 }
 
-func NewAuthMiddleware(store *session.Store, loader UserStatusLoader) *AuthMiddleware {
+func NewAuthMiddleware(store *session.Store, loader UserAccessLoader) *AuthMiddleware {
 	return &AuthMiddleware{store: store, loader: loader}
 }
 
-// Handle 校验 portal token、biz_user 启用状态，并拦截强制改密非白名单请求。
+// Handle 校验 portal token、biz_user 启用/锁定状态，并拦截强制改密非白名单请求。
 func (m *AuthMiddleware) Handle(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		// 1. 读取原始 Authorization，拒绝 Bearer 前缀
@@ -31,16 +38,18 @@ func (m *AuthMiddleware) Handle(next http.HandlerFunc) http.HandlerFunc {
 			httpx.ErrorCtx(r.Context(), w, errorx.New(401, "未登录或登录已失效"))
 			return
 		}
-		// 2. Redis 查 portal 会话
+		// 2. Redis 查 portal 会话（含空闲超时判定）
 		info, err := m.store.Get(r.Context(), raw)
 		if err != nil || info == nil {
 			httpx.ErrorCtx(r.Context(), w, errorx.New(401, "未登录或登录已失效"))
 			return
 		}
-		// 3. 校验 biz_user 仍启用；停用则吊销当前 token
+		// 3. 校验 biz_user 仍启用且未锁定；否则吊销当前 token
 		if m.loader != nil {
-			status, err := m.loader(info.UserId)
-			if err != nil || status != 1 {
+			access, err := m.loader(info.UserId)
+			now := time.Now()
+			locked := access.LockedUntil != nil && access.LockedUntil.After(now)
+			if err != nil || access.Status != 1 || locked {
 				_ = m.store.Delete(r.Context(), raw, info.UserId)
 				httpx.ErrorCtx(r.Context(), w, errorx.New(401, "未登录或登录已失效"))
 				return

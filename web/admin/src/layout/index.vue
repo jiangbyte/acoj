@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
+import { useIdleSession } from '@/composables/use-idle-session'
 import { LAYOUT_ENUM } from '@/constants/layout'
 import { useAppConfigStore } from '@/stores/app-config'
 
@@ -11,6 +12,9 @@ import TopLayout from './top-layout.vue'
 
 const appConfig = useAppConfigStore()
 const layout = computed(() => appConfig.state.layout)
+
+// 登录后布局内启用空闲超时提示（后端仍强制校验）
+useIdleSession()
 </script>
 
 <template>

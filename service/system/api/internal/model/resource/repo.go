@@ -123,12 +123,13 @@ func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]SysResource, erro
 
 func (r *Repo) ListPermCodesByUser(ctx context.Context, userId uint64) ([]string, error) {
 	var codes []string
-	// 多表权限展开，GORM 关联不便表达且需 DISTINCT
+	// 多表权限展开，GORM 关联不便表达且需 DISTINCT；仅启用角色生效
 	err := r.withCtx(ctx).Raw(`
 select distinct r.perm_code
 from sys_resources r
 inner join rel_role_resources rr on rr.resource_id = r.id
 inner join rel_user_role ur on ur.role_id = rr.role_id
+inner join sys_role role on role.id = ur.role_id and role.status = 1
 where ur.user_id = ?
   and r.type = 'button'
   and r.status = 1
@@ -139,7 +140,7 @@ where ur.user_id = ?
 
 func (r *Repo) ListByUser(ctx context.Context, userId uint64) ([]SysResource, error) {
 	var list []SysResource
-	// 多表 JOIN + DISTINCT 资源树，显式列避免 SELECT *
+	// 多表 JOIN + DISTINCT 资源树，显式列避免 SELECT *；仅启用角色生效
 	err := r.withCtx(ctx).Raw(`
 select distinct
   r.id, r.parent_id, r.name, r.type, r.perm_code, r.path, r.component_path,
@@ -148,6 +149,7 @@ select distinct
 from sys_resources r
 inner join rel_role_resources rr on rr.resource_id = r.id
 inner join rel_user_role ur on ur.role_id = rr.role_id
+inner join sys_role role on role.id = ur.role_id and role.status = 1
 where ur.user_id = ?
   and r.status = 1
 order by r.sort asc, r.created_at asc`, userId).Scan(&list).Error

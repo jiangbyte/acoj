@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -19,6 +20,9 @@ const (
 	// Redis key 按端前缀对称：admin:auth: / portal:auth:
 	AdminKeyPrefix  = "admin:auth:"
 	PortalKeyPrefix = "portal:auth:"
+
+	// touchMinInterval 滑动续期最小写间隔，降低 Redis 写放大
+	touchMinInterval = int64(60)
 )
 
 // Info 存入 Redis 的会话内容。
@@ -31,6 +35,8 @@ type Info struct {
 	Ip                 string `json:"ip,omitempty"`
 	UserAgent          string `json:"user_agent,omitempty"`
 	LoginAt            int64  `json:"login_at"`
+	LastActiveAt       int64  `json:"last_active_at"`
+	ExpireAt           int64  `json:"expire_at"` // 绝对截止（登录时 LoginAt+token_ttl）
 	MustChangePassword bool   `json:"must_change_password"`
 }
 
@@ -52,15 +58,20 @@ type TokenItem struct {
 	Masked string // 展示用脱敏 token
 }
 
-// TTLProvider 按请求取当前会话 TTL，支持改配热生效。
+// TTLProvider 按请求取当前会话绝对 TTL，支持改配热生效。
 type TTLProvider func(ctx context.Context) time.Duration
+
+// IntProvider 按请求取整型策略（空闲秒 / 并发上限）。
+type IntProvider func(ctx context.Context) int
 
 // Store 基于 Redis 的不透明 token 会话存储。
 type Store struct {
-	rdb       *redis.Redis
-	ttlFn     TTLProvider
-	keyPrefix string
-	realm     string
+	rdb           *redis.Redis
+	ttlFn         TTLProvider
+	idleFn        IntProvider
+	maxConcurrent IntProvider
+	keyPrefix     string
+	realm         string
 }
 
 // NewStore 创建会话存储；keyPrefix 空则用 admin:auth:；realm 写入新建会话。
@@ -77,6 +88,12 @@ func NewStore(rdb *redis.Redis, ttlFn TTLProvider, keyPrefix, realm string) *Sto
 	return &Store{rdb: rdb, ttlFn: ttlFn, keyPrefix: keyPrefix, realm: realm}
 }
 
+// SetIdleTimeout 设置空闲超时秒数提供者；0 表示关闭空闲检测。
+func (s *Store) SetIdleTimeout(fn IntProvider) { s.idleFn = fn }
+
+// SetMaxConcurrent 设置单账号并发会话上限提供者；0 表示不限制。
+func (s *Store) SetMaxConcurrent(fn IntProvider) { s.maxConcurrent = fn }
+
 func (s *Store) tokenKey(token string) string { return s.keyPrefix + "token:" + token }
 func (s *Store) userTokensKey(userId string) string {
 	return s.keyPrefix + "user:tokens:" + userId
@@ -84,9 +101,31 @@ func (s *Store) userTokensKey(userId string) string {
 func (s *Store) issuedTotalKey() string { return s.keyPrefix + "issued:total" }
 func (s *Store) issuedZSetKey() string  { return s.keyPrefix + "issued:zset" }
 
-// Create 生成 token 并写入 Redis。
+func (s *Store) idleSeconds(ctx context.Context) int {
+	if s.idleFn == nil {
+		return 0
+	}
+	n := s.idleFn(ctx)
+	if n < 0 {
+		return 0
+	}
+	return n
+}
+
+func (s *Store) maxConcurrentSessions(ctx context.Context) int {
+	if s.maxConcurrent == nil {
+		return 0
+	}
+	n := s.maxConcurrent(ctx)
+	if n < 0 {
+		return 0
+	}
+	return n
+}
+
+// Create 生成 token 并写入 Redis；超并发上限时踢最旧会话。
 func (s *Store) Create(ctx context.Context, info Info) (string, error) {
-	// 1. 生成高熵不透明 token
+	// 1. 生成高熵不透明 token，写入绝对截止与最近活跃时间
 	token, err := newToken()
 	if err != nil {
 		return "", err
@@ -94,17 +133,23 @@ func (s *Store) Create(ctx context.Context, info Info) (string, error) {
 	if info.Realm == "" {
 		info.Realm = s.realm
 	}
-	info.LoginAt = time.Now().Unix()
-	payload, err := json.Marshal(info)
-	if err != nil {
-		return "", err
-	}
-	// 2. 取当前 TTL，写入会话键并登记用户 token 集合
+	now := time.Now()
 	ttl := s.ttlFn(ctx)
 	if ttl <= 0 {
 		ttl = 24 * time.Hour
 	}
-	seconds := int(ttl.Seconds())
+	info.LoginAt = now.Unix()
+	info.LastActiveAt = info.LoginAt
+	info.ExpireAt = now.Add(ttl).Unix()
+	payload, err := json.Marshal(info)
+	if err != nil {
+		return "", err
+	}
+	// 2. Redis TTL = min(绝对剩余, 空闲窗口)；无空闲则用绝对 TTL
+	seconds := redisTTLSeconds(info.ExpireAt, now.Unix(), s.idleSeconds(ctx))
+	if seconds <= 0 {
+		seconds = 1
+	}
 	if err := s.rdb.SetexCtx(ctx, s.tokenKey(token), string(payload), seconds); err != nil {
 		return "", err
 	}
@@ -113,15 +158,26 @@ func (s *Store) Create(ctx context.Context, info Info) (string, error) {
 		_, _ = s.rdb.DelCtx(ctx, s.tokenKey(token))
 		return "", err
 	}
-	_ = s.rdb.ExpireCtx(ctx, s.userTokensKey(info.UserId), seconds)
+	_ = s.rdb.ExpireCtx(ctx, s.userTokensKey(info.UserId), int(info.ExpireAt-now.Unix()))
 	// 3. 累计签发 + 按时间记入 zset（供 1h 新增统计）
 	_, _ = s.rdb.IncrCtx(ctx, s.issuedTotalKey())
 	_, _ = s.rdb.ZaddCtx(ctx, s.issuedZSetKey(), info.LoginAt, token)
+	// 4. 超并发上限则按 LoginAt 踢最旧
+	_ = s.enforceMaxConcurrent(ctx, info.UserId, token)
 	return token, nil
 }
 
-// Get 按 token 读取会话。
+// Peek 只读会话，不续期、不更新 LastActiveAt；超时则删除并返回 nil。
+func (s *Store) Peek(ctx context.Context, token string) (*Info, error) {
+	return s.load(ctx, token, false)
+}
+
+// Get 读取会话并在空闲窗口内滑动续期；超时/过期则删除并返回 nil。
 func (s *Store) Get(ctx context.Context, token string) (*Info, error) {
+	return s.load(ctx, token, true)
+}
+
+func (s *Store) load(ctx context.Context, token string, touch bool) (*Info, error) {
 	val, err := s.rdb.GetCtx(ctx, s.tokenKey(token))
 	if err != nil {
 		return nil, err
@@ -133,7 +189,90 @@ func (s *Store) Get(ctx context.Context, token string) (*Info, error) {
 	if err := json.Unmarshal([]byte(val), &info); err != nil {
 		return nil, err
 	}
+	now := time.Now().Unix()
+	// 1. 绝对过期
+	if info.ExpireAt > 0 && now >= info.ExpireAt {
+		_ = s.Delete(ctx, token, info.UserId)
+		return nil, nil
+	}
+	// 兼容旧会话：无 ExpireAt 时用 Redis TTL 语义，不强制绝对截止
+	last := info.LastActiveAt
+	if last == 0 {
+		last = info.LoginAt
+	}
+	idle := s.idleSeconds(ctx)
+	// 2. 空闲超时
+	if idle > 0 && last > 0 && now-last >= int64(idle) {
+		_ = s.Delete(ctx, token, info.UserId)
+		return nil, nil
+	}
+	if !touch {
+		return &info, nil
+	}
+	// 3. 滑动续期（节流写）
+	if now-last >= touchMinInterval || info.LastActiveAt == 0 {
+		info.LastActiveAt = now
+		payload, err := json.Marshal(info)
+		if err != nil {
+			return &info, nil
+		}
+		seconds := redisTTLSeconds(info.ExpireAt, now, idle)
+		if seconds <= 0 {
+			_ = s.Delete(ctx, token, info.UserId)
+			return nil, nil
+		}
+		_ = s.rdb.SetexCtx(ctx, s.tokenKey(token), string(payload), seconds)
+	}
 	return &info, nil
+}
+
+func redisTTLSeconds(expireAt, now int64, idle int) int {
+	remainAbs := int64(24 * 3600)
+	if expireAt > 0 {
+		remainAbs = expireAt - now
+	}
+	if remainAbs <= 0 {
+		return 0
+	}
+	if idle > 0 && int64(idle) < remainAbs {
+		return idle
+	}
+	if remainAbs > int64(^uint32(0)>>1) {
+		return int(^uint32(0) >> 1)
+	}
+	return int(remainAbs)
+}
+
+// enforceMaxConcurrent 保留最新 max 个会话（含刚创建的 keepToken），踢掉更旧的。
+func (s *Store) enforceMaxConcurrent(ctx context.Context, userId, keepToken string) error {
+	max := s.maxConcurrentSessions(ctx)
+	if max <= 0 || userId == "" {
+		return nil
+	}
+	items, err := s.ListTokensByUser(ctx, userId)
+	if err != nil || len(items) <= max {
+		return err
+	}
+	sort.Slice(items, func(i, j int) bool {
+		if items[i].Info.LoginAt == items[j].Info.LoginAt {
+			return items[i].Token < items[j].Token
+		}
+		return items[i].Info.LoginAt < items[j].Info.LoginAt
+	})
+	// 从最旧开始删，直到数量 == max；优先保留 keepToken
+	needDrop := len(items) - max
+	for _, it := range items {
+		if needDrop <= 0 {
+			break
+		}
+		if it.Token == keepToken {
+			continue
+		}
+		_ = s.Delete(ctx, it.Token, userId)
+		needDrop--
+	}
+	// 若仍超限（极端：全部是 keep），再删最旧非 keep 已处理完；若 keep 也超则不删 keep
+	return nil
 }
 
 // Delete 注销单个 token。
@@ -149,7 +288,7 @@ func (s *Store) Delete(ctx context.Context, token, userId string) error {
 	return nil
 }
 
-// DeleteAllByUser 吊销该用户全部会话（改密/停用后调用）。
+// DeleteAllByUser 吊销该用户全部会话（改密/停用/锁定后调用）。
 func (s *Store) DeleteAllByUser(ctx context.Context, userId string) error {
 	if userId == "" {
 		return nil
@@ -167,7 +306,7 @@ func (s *Store) DeleteAllByUser(ctx context.Context, userId string) error {
 	return err
 }
 
-// ListTokensByUser 列出用户当前有效令牌。
+// ListTokensByUser 列出用户当前有效令牌（只读 Peek，不续期）。
 func (s *Store) ListTokensByUser(ctx context.Context, userId string) ([]TokenItem, error) {
 	if userId == "" {
 		return nil, nil
@@ -177,17 +316,14 @@ func (s *Store) ListTokensByUser(ctx context.Context, userId string) ([]TokenIte
 		return nil, err
 	}
 	out := make([]TokenItem, 0, len(tokens))
-	alive := make([]string, 0, len(tokens))
 	for _, token := range tokens {
-		info, err := s.Get(ctx, token)
+		info, err := s.Peek(ctx, token)
 		if err != nil || info == nil {
 			_, _ = s.rdb.SremCtx(ctx, s.userTokensKey(userId), token)
 			continue
 		}
-		alive = append(alive, token)
 		out = append(out, TokenItem{Token: token, Info: *info, Masked: maskToken(token)})
 	}
-	_ = alive
 	return out, nil
 }
 

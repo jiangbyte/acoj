@@ -40,8 +40,10 @@ const (
 	SystemResourceList   = "system:resource:list"
 	SystemResourceTree   = "system:resource:tree"
 
-	SystemAuditLoginPage = "system:audit:login_page"
-	SystemAuditOperPage  = "system:audit:oper_page"
+	SystemAuditLoginPage   = "system:audit:login_page"
+	SystemAuditOperPage    = "system:audit:oper_page"
+	SystemAuditLoginExport = "system:audit:login_export"
+	SystemAuditOperExport  = "system:audit:oper_export"
 
 	SystemConfigPage   = "system:config:page"
 	SystemConfigDetail = "system:config:detail"

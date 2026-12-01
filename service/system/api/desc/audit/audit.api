@@ -73,6 +73,23 @@ type AuditOperMyPageReq {
 	Result   string `form:"result,optional"`
 }
 
+// AuditLoginExportReq 登录日志 CSV 导出（时间窗由逻辑校验必填，后端限制行数）。
+type AuditLoginExportReq {
+	Username    string `form:"username,optional"`
+	Result      string `form:"result,optional"`
+	CreatedFrom string `form:"created_from,optional"` // 2006-01-02 15:04:05
+	CreatedTo   string `form:"created_to,optional"`
+}
+
+// AuditOperExportReq 操作日志 CSV 导出（时间窗由逻辑校验必填，后端限制行数）。
+type AuditOperExportReq {
+	Username    string `form:"username,optional"`
+	Module      string `form:"module,optional"`
+	Result      string `form:"result,optional"`
+	CreatedFrom string `form:"created_from,optional"`
+	CreatedTo   string `form:"created_to,optional"`
+}
+
 @server (
 	prefix:     /api/v1
 	group:      audit
@@ -84,6 +101,13 @@ service system {
 
 	@handler AuditOperPage
 	get /audit/oper_page (AuditOperPageReq) returns (AuditOperPageResp)
+
+	// CSV 流式下载：handler 写 text/csv，非 JSON 包络
+	@handler AuditLoginExport
+	get /audit/login_export (AuditLoginExportReq)
+
+	@handler AuditOperExport
+	get /audit/oper_export (AuditOperExportReq)
 }
 
 @server (

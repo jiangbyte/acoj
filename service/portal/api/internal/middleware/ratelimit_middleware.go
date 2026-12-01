@@ -41,7 +41,8 @@ func (m *RateLimitMiddleware) Handle(next http.HandlerFunc) http.HandlerFunc {
 
 func (m *RateLimitMiddleware) pick(path string) *limit.PeriodLimit {
 	switch {
-	case strings.HasSuffix(path, "/auth/login"):
+	case strings.HasSuffix(path, "/auth/login"), strings.HasSuffix(path, "/auth/register"):
+		// 注册与登录共用登录配额，抑制刷号
 		return m.login
 	case strings.HasSuffix(path, "/auth/captcha"):
 		return m.captcha

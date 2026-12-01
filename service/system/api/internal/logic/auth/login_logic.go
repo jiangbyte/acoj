@@ -114,7 +114,7 @@ func (l *LoginLogic) Login(req *types.LoginReq) (resp *types.LoginResp, err erro
 	}, nil
 }
 
-// onPasswordFail 累计失败次数；达到阈值则锁定并返回 locked=true。
+// onPasswordFail 累计失败次数；达到阈值则锁定、吊销已有会话并返回 locked=true。
 func (l *LoginLogic) onPasswordFail(user *usermodel.SysUser, now time.Time) (locked bool, err error) {
 	maxFail := l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyMaxFailAttempts, appcfg.DefaultMaxFailAttempts)
 	if maxFail <= 0 {
@@ -130,7 +130,14 @@ func (l *LoginLogic) onPasswordFail(user *usermodel.SysUser, now time.Time) (loc
 		user.LockedUntil = &until
 		locked = true
 	}
-	return locked, l.svcCtx.Repo.User.Save(l.ctx, user)
+	if err := l.svcCtx.Repo.User.Save(l.ctx, user); err != nil {
+		return locked, err
+	}
+	// 锁定后立即吊销全部会话，避免旧 token 在锁定窗口内继续可用
+	if locked {
+		_ = l.svcCtx.SessionStore.DeleteAllByUser(l.ctx, idconvert.FormatID(user.Id))
+	}
+	return locked, nil
 }
 
 func (l *LoginLogic) passwordExpired(user *usermodel.SysUser, now time.Time) bool {

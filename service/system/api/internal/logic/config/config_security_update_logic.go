@@ -76,7 +76,7 @@ func (l *SecurityConfigUpdateLogic) SecurityConfigUpdate(req *types.ConfigUpdate
 		}
 	}
 
-	// 3. 校验值并组装待写行
+	// 3. 校验值并组装待写行；空闲超时不得超过绝对会话有效期
 	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
 	toSave := make([]*configmodel.SysConfig, 0, len(keys))
 	for _, key := range keys {
@@ -91,6 +91,9 @@ func (l *SecurityConfigUpdateLogic) SecurityConfigUpdate(req *types.ConfigUpdate
 		row.ConfigValue = value
 		row.UpdatedBy = op
 		toSave = append(toSave, row)
+	}
+	if err := validateIdleVsTokenTTL(l.ctx, l.svcCtx, valueByKey); err != nil {
+		return err
 	}
 
 	// 4. 短事务落库；事务外刷缓存

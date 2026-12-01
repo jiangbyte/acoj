@@ -143,6 +143,14 @@ func validateConfigBounds(key, valueType, value string) error {
 		if n < 60 || n > 604800 {
 			return errorx.New(400, "会话有效期须在 60～604800 秒")
 		}
+	case appcfg.KeyIdleTimeoutSeconds:
+		if n < 0 || n > 86400 {
+			return errorx.New(400, "空闲超时须在 0～86400 秒（0 表示关闭）")
+		}
+	case appcfg.KeyMaxConcurrentSessions:
+		if n < 0 || n > 50 {
+			return errorx.New(400, "并发会话上限须在 0～50（0 表示不限制）")
+		}
 	case appcfg.KeyMaxFailAttempts:
 		if n < 1 || n > 20 {
 			return errorx.New(400, "失败锁定阈值须在 1～20")
@@ -171,6 +179,26 @@ func validateConfigBounds(key, valueType, value string) error {
 		if n < 4 || n > 8 {
 			return errorx.New(400, "验证码位数须在 4～8")
 		}
+	}
+	return nil
+}
+
+// validateIdleVsTokenTTL 保证空闲超时不超过绝对会话有效期（本次提交优先，缺省读库）。
+func validateIdleVsTokenTTL(ctx context.Context, svcCtx *svc.ServiceContext, valueByKey map[string]string) error {
+	tokenTTL := svcCtx.AppConfig.GetInt(ctx, appcfg.KeyTokenTTLSeconds, appcfg.DefaultTokenTTLSeconds)
+	idle := svcCtx.AppConfig.GetInt(ctx, appcfg.KeyIdleTimeoutSeconds, appcfg.DefaultIdleTimeoutSeconds)
+	if v, ok := valueByKey[appcfg.KeyTokenTTLSeconds]; ok {
+		if n, err := strconv.Atoi(v); err == nil {
+			tokenTTL = n
+		}
+	}
+	if v, ok := valueByKey[appcfg.KeyIdleTimeoutSeconds]; ok {
+		if n, err := strconv.Atoi(v); err == nil {
+			idle = n
+		}
+	}
+	if idle > 0 && tokenTTL > 0 && idle > tokenTTL {
+		return errorx.New(400, "空闲超时不能大于会话有效期")
 	}
 	return nil
 }

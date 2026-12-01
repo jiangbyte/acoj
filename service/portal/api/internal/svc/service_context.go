@@ -63,6 +63,12 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		return time.Duration(sec) * time.Second
 	}
 	store := session.NewStore(rdb, ttlFn, session.PortalKeyPrefix, session.RealmBiz)
+	store.SetIdleTimeout(func(ctx context.Context) int {
+		return appCfg.GetInt(ctx, appcfg.KeyIdleTimeoutSeconds, appcfg.DefaultIdleTimeoutSeconds)
+	})
+	store.SetMaxConcurrent(func(ctx context.Context) int {
+		return appCfg.GetInt(ctx, appcfg.KeyMaxConcurrentSessions, appcfg.DefaultMaxConcurrentSessions)
+	})
 	capStore := captcha.NewStore(rdb,
 		func(ctx context.Context) time.Duration {
 			sec := appCfg.GetInt(ctx, appcfg.KeyCaptchaTTLSeconds, appcfg.DefaultCaptchaTTLSeconds)
@@ -74,13 +80,13 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		captcha.PortalKeyPrefix,
 	)
 
-	authMw := middleware.NewAuthMiddleware(store, func(userId string) (int64, error) {
+	authMw := middleware.NewAuthMiddleware(store, func(userId string) (middleware.UserAccess, error) {
 		uid, _ := idconvert.ParseID(userId)
 		u, err := bizRepo.FindById(context.Background(), uid)
 		if err != nil {
-			return 0, err
+			return middleware.UserAccess{}, err
 		}
-		return u.Status, nil
+		return middleware.UserAccess{Status: u.Status, LockedUntil: u.LockedUntil}, nil
 	})
 
 	operMw := middleware.NewOperLogMiddleware(func(row *audit.OperLog) {
