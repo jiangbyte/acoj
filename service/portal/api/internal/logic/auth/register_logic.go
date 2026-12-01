@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
@@ -45,15 +44,15 @@ func (l *RegisterLogic) Register(req *types.RegisterReq) error {
 		return errorx.New(400, "验证码错误")
 	}
 
-	// 2. 基础入参
+	// 2. 基础入参与用户名规则（字母数字下划线，3～32）
 	if username == "" || req.Password == "" {
 		return errorx.New(400, "用户名和密码不能为空")
 	}
-	if utf8.RuneCountInString(username) < 3 || utf8.RuneCountInString(username) > 32 {
-		return errorx.New(400, "用户名长度为 3～32 个字符")
+	if err := passwd.ValidateUsername(username); err != nil {
+		return err
 	}
 
-	// 3. 解密密码并校验策略
+	// 3. 解密密码并校验策略（含禁中文）
 	plainPwd, err := l.svcCtx.PwdCipher.Decrypt(req.Password)
 	if err != nil {
 		return errorx.New(400, "密码密文无效")

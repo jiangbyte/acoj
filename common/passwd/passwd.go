@@ -8,7 +8,10 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-var specialRe = regexp.MustCompile(`[^a-zA-Z0-9]`)
+var (
+	specialRe  = regexp.MustCompile(`[^a-zA-Z0-9]`)
+	usernameRe = regexp.MustCompile(`^[a-zA-Z0-9_]{3,32}$`)
+)
 
 // Policy 密码策略参数。
 type Policy struct {
@@ -17,8 +20,31 @@ type Policy struct {
 	ExpireDays   int
 }
 
-// ValidateComplexity 校验密码：始终校验最小长度；complexityEnabled 时再要求大小写+数字+特殊字符。
+// ValidateUsername 用户名仅字母数字下划线，长度 3～32。
+func ValidateUsername(username string) error {
+	if !usernameRe.MatchString(username) {
+		return errorx.New(400, "用户名仅支持字母、数字和下划线，长度 3～32")
+	}
+	return nil
+}
+
+// containsHan 是否包含汉字。
+func containsHan(s string) bool {
+	for _, r := range s {
+		if unicode.Is(unicode.Han, r) {
+			return true
+		}
+	}
+	return false
+}
+
+// ValidateComplexity 校验密码：禁中文、最小长度；complexityEnabled 时再要求大小写+数字+特殊字符。
 func ValidateComplexity(password string, minLen int, complexityEnabled bool) error {
+	// 1. 禁止中文
+	if containsHan(password) {
+		return errorx.New(400, "密码不能包含中文")
+	}
+	// 2. 最小长度
 	if minLen <= 0 {
 		minLen = 8
 	}
@@ -28,6 +54,7 @@ func ValidateComplexity(password string, minLen int, complexityEnabled bool) err
 	if !complexityEnabled {
 		return nil
 	}
+	// 3. 复杂度：大小写 + 数字 + 特殊字符
 	var upper, lower, digit, special bool
 	for _, r := range password {
 		switch {

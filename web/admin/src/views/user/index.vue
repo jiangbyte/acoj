@@ -21,6 +21,12 @@ import PageSearch from '@/components/page-search/index.vue'
 import PageTable from '@/components/page-table/index.vue'
 import RoleAssignSelector from '@/components/role-assign-selector/index.vue'
 import { usePageReload } from '@/composables/use-page-reload'
+import {
+  DEFAULT_AUTH_PUBLIC_POLICY,
+  USERNAME_MAX_LEN,
+  validateNewPassword,
+  validateUsername,
+} from '@/lib/auth-policy'
 import { statusLabel, statusOptions, statusTagColor } from '@/lib/constants/status'
 import { encryptPassword } from '@/lib/crypto/sm2'
 import { toTreeSelectData } from '@/lib/format'
@@ -474,9 +480,25 @@ usePageReload(bootstrap)
         <AFormItem
           label="账号"
           name="username"
-          :rules="editingId ? [] : [{ required: true, message: '请输入账号' }]"
+          :rules="
+            editingId
+              ? []
+              : [
+                  {
+                    validator: (_r: unknown, v: string) => {
+                      const err = validateUsername(String(v || ''))
+                      return err ? Promise.reject(err) : Promise.resolve()
+                    },
+                  },
+                ]
+          "
         >
-          <AInput v-model:value="formState.username" :disabled="!!editingId" />
+          <AInput
+            v-model:value="formState.username"
+            :disabled="!!editingId"
+            :maxlength="USERNAME_MAX_LEN"
+            placeholder="字母、数字、下划线"
+          />
         </AFormItem>
         <AFormItem label="昵称" name="nickname">
           <AInput v-model:value="formState.nickname" />
@@ -484,7 +506,26 @@ usePageReload(bootstrap)
         <AFormItem
           label="密码"
           name="password"
-          :rules="editingId ? [] : [{ required: true, message: '请输入密码' }]"
+          :rules="
+            editingId
+              ? [
+                  {
+                    validator: (_r: unknown, v: string) => {
+                      if (!v) return Promise.resolve()
+                      const err = validateNewPassword(v, DEFAULT_AUTH_PUBLIC_POLICY)
+                      return err ? Promise.reject(err) : Promise.resolve()
+                    },
+                  },
+                ]
+              : [
+                  {
+                    validator: (_r: unknown, v: string) => {
+                      const err = validateNewPassword(String(v || ''), DEFAULT_AUTH_PUBLIC_POLICY)
+                      return err ? Promise.reject(err) : Promise.resolve()
+                    },
+                  },
+                ]
+          "
         >
           <AInputPassword
             v-model:value="formState.password"

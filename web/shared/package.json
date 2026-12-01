@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./auth-token": "./src/auth-token.ts",
+    "./auth-policy": "./src/auth-policy.ts",
     "./crypto/sm2": "./src/crypto/sm2.ts",
     "./http": "./src/http/index.ts",
     "./format": "./src/format.ts",

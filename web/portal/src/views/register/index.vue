@@ -1,22 +1,32 @@
 <script setup lang="ts">
 /**
- * 门户注册页：用户名/昵称/密码/确认密码/验证码，成功后跳转登录。
+ * 门户注册页：用户名/密码/确认密码/验证码，成功后跳转登录。
  */
 import { message } from 'antdv-next'
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { fetchCaptcha } from '@/api/auth'
 import { fetchPublicConfig } from '@/api/config'
+import {
+  DEFAULT_AUTH_PUBLIC_POLICY,
+  USERNAME_MAX_LEN,
+  formatPasswordPolicyHint,
+  parseAuthPublicPolicy,
+  validateCaptchaCode,
+  validateNewPassword,
+  validateUsername,
+} from '@/lib/auth-policy'
 import { useUserStore } from '@/stores/user'
 
 const router = useRouter()
 const userStore = useUserStore()
 
+const formRef = ref()
 const loading = ref(false)
 const captchaId = ref('')
 const captchaImage = ref('')
-const policy = reactive({ minLen: 8, complexity: true })
+const policy = reactive({ ...DEFAULT_AUTH_PUBLIC_POLICY })
 
 const form = reactive({
   username: '',
@@ -24,6 +34,44 @@ const form = reactive({
   confirm_password: '',
   captcha_code: '',
 })
+
+const policyHint = computed(() => formatPasswordPolicyHint(policy))
+
+const rules = computed(() => ({
+  username: [
+    {
+      validator: (_rule: unknown, value: string) => {
+        const err = validateUsername(String(value || ''))
+        return err ? Promise.reject(err) : Promise.resolve()
+      },
+    },
+  ],
+  password: [
+    {
+      validator: (_rule: unknown, value: string) => {
+        const err = validateNewPassword(String(value || ''), policy)
+        return err ? Promise.reject(err) : Promise.resolve()
+      },
+    },
+  ],
+  confirm_password: [
+    { required: true, message: '请再次输入密码' },
+    {
+      validator: (_rule: unknown, value: string) => {
+        if (!value || value === form.password) return Promise.resolve()
+        return Promise.reject('两次输入的密码不一致')
+      },
+    },
+  ],
+  captcha_code: [
+    {
+      validator: (_rule: unknown, value: string) => {
+        const err = validateCaptchaCode(String(value || ''), policy.captchaLength)
+        return err ? Promise.reject(err) : Promise.resolve()
+      },
+    },
+  ],
+}))
 
 /** 刷新图形验证码。 */
 async function loadCaptcha() {
@@ -38,60 +86,25 @@ async function loadCaptcha() {
   }
 }
 
-/** 拉取公开密码策略提示。 */
+/** 拉取公开密码/验证码策略。 */
 async function loadPolicy() {
   try {
     const data = await fetchPublicConfig()
-    const items = data?.items || []
-    const map: Record<string, string> = {}
-    for (const it of items) {
-      if (it?.config_key) map[it.config_key] = String(it.config_value ?? '')
-    }
-    const minLen = Number(map['auth.password_min_len'])
-    if (Number.isFinite(minLen) && minLen > 0) policy.minLen = minLen
-    const complexity = map['auth.password_complexity_enabled']
-    if (complexity != null && complexity !== '') {
-      policy.complexity = complexity === 'true' || complexity === '1'
-    }
+    const items = data?.items ?? data?.Items ?? []
+    Object.assign(policy, parseAuthPublicPolicy(items))
   } catch {
     // 策略拉取失败不阻断注册
   }
 }
 
-/**
- * 提交注册。
- */
+/** 提交注册。 */
 async function onSubmit() {
   if (loading.value) return
-  // 1. 前端基础校验
-  if (!form.username || !form.password || !form.confirm_password || !form.captcha_code) {
-    message.warning('请填写完整注册信息')
+  try {
+    await formRef.value?.validate()
+  } catch {
     return
   }
-  if (form.username.trim().length < 3 || form.username.trim().length > 32) {
-    message.warning('用户名长度为 3～32 个字符')
-    return
-  }
-  if (form.password !== form.confirm_password) {
-    message.warning('两次输入的密码不一致')
-    return
-  }
-  if (form.password.length < policy.minLen) {
-    message.warning(`密码长度至少 ${policy.minLen} 位`)
-    return
-  }
-  if (policy.complexity) {
-    const ok =
-      /[a-z]/.test(form.password) &&
-      /[A-Z]/.test(form.password) &&
-      /\d/.test(form.password) &&
-      /[^A-Za-z0-9]/.test(form.password)
-    if (!ok) {
-      message.warning('密码需同时包含大小写字母、数字和特殊字符')
-      return
-    }
-  }
-  // 2. 调注册接口
   loading.value = true
   try {
     await userStore.register({
@@ -129,24 +142,34 @@ onMounted(() => {
       </div>
       <div class="login-form-pane">
         <h2 class="login-form-title">账号注册</h2>
-        <AForm layout="vertical" @finish="onSubmit" @submit.prevent="onSubmit">
-          <AFormItem label="用户名">
+        <AForm
+          ref="formRef"
+          layout="vertical"
+          :model="form"
+          :rules="rules"
+          @finish="onSubmit"
+          @submit.prevent="onSubmit"
+        >
+          <AFormItem label="用户名" name="username">
             <AInput
               v-model:value="form.username"
               size="large"
-              placeholder="3～32 个字符"
+              placeholder="字母、数字、下划线，3～32 位"
               allow-clear
+              autocomplete="username"
+              :maxlength="USERNAME_MAX_LEN"
             />
           </AFormItem>
-          <AFormItem label="密码">
+          <AFormItem label="密码" name="password">
             <AInputPassword
               v-model:value="form.password"
               size="large"
               placeholder="请输入密码"
               autocomplete="new-password"
             />
+            <div class="hint">{{ policyHint }}</div>
           </AFormItem>
-          <AFormItem label="确认密码">
+          <AFormItem label="确认密码" name="confirm_password">
             <AInputPassword
               v-model:value="form.confirm_password"
               size="large"
@@ -154,12 +177,13 @@ onMounted(() => {
               autocomplete="new-password"
             />
           </AFormItem>
-          <AFormItem label="验证码">
+          <AFormItem label="验证码" name="captcha_code">
             <div class="captcha-row">
               <AInput
                 v-model:value="form.captcha_code"
                 size="large"
                 placeholder="请输入验证码"
+                :maxlength="policy.captchaLength"
                 @press-enter="onSubmit"
               />
               <img
@@ -312,6 +336,13 @@ onMounted(() => {
     width: 100px;
     height: 40px;
   }
+}
+
+.hint {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #999;
 }
 
 .auth-switch {

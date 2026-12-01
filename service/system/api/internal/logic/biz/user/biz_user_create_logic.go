@@ -38,7 +38,10 @@ func (l *BizUserCreateLogic) BizUserCreate(req *types.BizUserCreateReq) (resp *t
 	if req.Username == "" || req.Password == "" {
 		return nil, errorx.New(400, "用户名和密码不能为空")
 	}
-	// 2. 解密并校验密码策略
+	if err := passwd.ValidateUsername(req.Username); err != nil {
+		return nil, err
+	}
+	// 2. 解密并校验密码策略（含禁中文）
 	plainPwd, err := l.svcCtx.PwdCipher.Decrypt(req.Password)
 	if err != nil {
 		return nil, errorx.New(400, "密码密文无效")

@@ -1,4 +1,5 @@
 export * from './auth-token'
+export * from './auth-policy'
 export * from './crypto/sm2'
 export * from './http'
 export * from './format'

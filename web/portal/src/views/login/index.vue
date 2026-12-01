@@ -1,9 +1,17 @@
 <script setup lang="ts">
 import { message } from 'antdv-next'
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { fetchCaptcha } from '@/api/auth'
+import { fetchPublicConfig } from '@/api/config'
+import {
+  DEFAULT_AUTH_PUBLIC_POLICY,
+  parseAuthPublicPolicy,
+  validateCaptchaCode,
+  validateLoginPassword,
+  validateUsername,
+} from '@/lib/auth-policy'
 import { getRememberUsername, setRememberUsername } from '@/lib/auth-token'
 import { useUserStore } from '@/stores/user'
 
@@ -11,16 +19,56 @@ const router = useRouter()
 const route = useRoute()
 const userStore = useUserStore()
 
+const formRef = ref()
 const loading = ref(false)
 const remember = ref(Boolean(getRememberUsername()))
 const captchaId = ref('')
 const captchaImage = ref('')
+const policy = reactive({ ...DEFAULT_AUTH_PUBLIC_POLICY })
 
 const form = reactive({
   username: getRememberUsername() || '',
   password: '',
   captcha_code: '',
 })
+
+const rules = computed(() => ({
+  username: [
+    {
+      validator: (_rule: unknown, value: string) => {
+        const err = validateUsername(String(value || ''))
+        return err ? Promise.reject(err) : Promise.resolve()
+      },
+    },
+  ],
+  password: [
+    {
+      validator: (_rule: unknown, value: string) => {
+        const err = validateLoginPassword(String(value || ''))
+        return err ? Promise.reject(err) : Promise.resolve()
+      },
+    },
+  ],
+  captcha_code: [
+    {
+      validator: (_rule: unknown, value: string) => {
+        const err = validateCaptchaCode(String(value || ''), policy.captchaLength)
+        return err ? Promise.reject(err) : Promise.resolve()
+      },
+    },
+  ],
+}))
+
+/** 拉取公开策略（验证码位数等）。 */
+async function loadPolicy() {
+  try {
+    const data = await fetchPublicConfig()
+    const items = data?.items ?? data?.Items ?? []
+    Object.assign(policy, parseAuthPublicPolicy(items))
+  } catch {
+    // 策略失败沿用默认，不阻断登录
+  }
+}
 
 /** 刷新图形验证码。 */
 async function loadCaptcha() {
@@ -38,19 +86,20 @@ async function loadCaptcha() {
 /** 提交登录并跳转。 */
 async function onSubmit() {
   if (loading.value) return
-  if (!form.username || !form.password || !form.captcha_code) {
-    message.warning('请填写完整登录信息')
+  try {
+    await formRef.value?.validate()
+  } catch {
     return
   }
   loading.value = true
   try {
     await userStore.login({
-      username: form.username,
+      username: form.username.trim(),
       password: form.password,
       captcha_id: captchaId.value,
       captcha_code: form.captcha_code,
     })
-    setRememberUsername(remember.value ? form.username : '')
+    setRememberUsername(remember.value ? form.username.trim() : '')
     message.success('登录成功')
     if (userStore.mustChangePassword) {
       await router.replace({ path: '/profile', query: { tab: 'password' } })
@@ -69,6 +118,7 @@ async function onSubmit() {
 }
 
 onMounted(() => {
+  loadPolicy()
   loadCaptcha()
 })
 </script>
@@ -84,16 +134,25 @@ onMounted(() => {
       </div>
       <div class="login-form-pane">
         <h2 class="login-form-title">账号登录</h2>
-        <AForm layout="vertical" @finish="onSubmit" @submit.prevent="onSubmit">
-          <AFormItem label="用户名">
+        <AForm
+          ref="formRef"
+          layout="vertical"
+          :model="form"
+          :rules="rules"
+          @finish="onSubmit"
+          @submit.prevent="onSubmit"
+        >
+          <AFormItem label="用户名" name="username">
             <AInput
               v-model:value="form.username"
               size="large"
-              placeholder="请输入用户名"
+              placeholder="字母、数字、下划线"
               allow-clear
+              autocomplete="username"
+              :maxlength="32"
             />
           </AFormItem>
-          <AFormItem label="密码">
+          <AFormItem label="密码" name="password">
             <AInputPassword
               v-model:value="form.password"
               size="large"
@@ -101,12 +160,13 @@ onMounted(() => {
               autocomplete="current-password"
             />
           </AFormItem>
-          <AFormItem label="验证码">
+          <AFormItem label="验证码" name="captcha_code">
             <div class="captcha-row">
               <AInput
                 v-model:value="form.captcha_code"
                 size="large"
                 placeholder="请输入验证码"
+                :maxlength="policy.captchaLength"
                 @press-enter="onSubmit"
               />
               <img

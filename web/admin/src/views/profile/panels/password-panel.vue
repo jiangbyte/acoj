@@ -9,6 +9,12 @@ import { useRouter } from 'vue-router'
 
 import { changePassword, fetchPublicKey } from '@/api/system/auth'
 import { pageSecurityConfig } from '@/api/system/security-config'
+import {
+  DEFAULT_AUTH_PUBLIC_POLICY,
+  formatPasswordPolicyHint,
+  parseAuthPublicPolicy,
+  validateNewPassword,
+} from '@/lib/auth-policy'
 import { encryptPassword } from '@/lib/crypto/sm2'
 import { fetchAllPages } from '@/lib/tree'
 import { resetDynamicRoutes } from '@/router/guard'
@@ -27,29 +33,17 @@ const formState = reactive({
   confirm_password: '',
 })
 
-/** 密码策略提示：默认值与后端 appcfg 默认一致，接口拿到后覆盖 */
-const policy = reactive({ minLen: 8, complexity: true })
+/** 密码策略：默认与后端一致，安全配置页接口覆盖 */
+const policy = reactive({ ...DEFAULT_AUTH_PUBLIC_POLICY })
 
-const policyHint = computed(() => {
-  const base = `密码长度至少 ${policy.minLen} 位`
-  return policy.complexity ? `${base}，需同时包含大小写字母、数字和特殊字符` : base
-})
+const policyHint = computed(() => formatPasswordPolicyHint(policy))
 
 async function loadPolicy() {
   try {
     const items = await fetchAllPages((page, pageSize) =>
       pageSecurityConfig({ page: String(page), page_size: String(pageSize) }),
     )
-    const map: Record<string, string> = {}
-    for (const it of items) {
-      if (it?.config_key) map[it.config_key] = String(it.config_value ?? '')
-    }
-    const minLen = Number(map['auth.password_min_len'])
-    if (Number.isFinite(minLen) && minLen > 0) policy.minLen = minLen
-    const complexity = map['auth.password_complexity_enabled']
-    if (complexity != null && complexity !== '') {
-      policy.complexity = complexity === 'true' || complexity === '1'
-    }
+    Object.assign(policy, parseAuthPublicPolicy(items))
   } catch {
     // 策略拉取失败不阻断改密，按默认提示展示
   }
@@ -76,16 +70,14 @@ async function onSubmit() {
   }
 }
 
-const rules = {
+const rules = computed(() => ({
   old_password: [{ required: true, message: '请输入原密码' }],
   new_password: [
-    { required: true, message: '请输入新密码' },
     {
       validator: (_rule: unknown, value: string) => {
-        if (!value) return Promise.resolve()
-        if (value.length < policy.minLen) {
-          return Promise.reject(`密码长度至少 ${policy.minLen} 位`)
-        }
+        if (!value) return Promise.reject('请输入新密码')
+        const err = validateNewPassword(value, policy)
+        if (err) return Promise.reject(err)
         if (value === formState.old_password) {
           return Promise.reject('新密码不能与原密码相同')
         }
@@ -102,7 +94,7 @@ const rules = {
       },
     },
   ],
-}
+}))
 
 onMounted(loadPolicy)
 </script>

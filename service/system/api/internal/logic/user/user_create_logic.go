@@ -39,6 +39,9 @@ func (l *UserCreateLogic) UserCreate(req *types.UserCreateReq) (resp *types.IdRe
 	if req.Username == "" || req.Password == "" || req.OrgId == "" {
 		return nil, errorx.New(400, "组织、用户名和密码不能为空")
 	}
+	if err := passwd.ValidateUsername(req.Username); err != nil {
+		return nil, err
+	}
 	scope, err := l.svcCtx.RbacGuard.ResolveDataScope(l.ctx, uid)
 	if err != nil {
 		return nil, err

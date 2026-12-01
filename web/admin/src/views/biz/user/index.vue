@@ -18,6 +18,12 @@ import PageSearch from '@/components/page-search/index.vue'
 import PageTable from '@/components/page-table/index.vue'
 import { usePageReload } from '@/composables/use-page-reload'
 import {
+  DEFAULT_AUTH_PUBLIC_POLICY,
+  USERNAME_MAX_LEN,
+  validateNewPassword,
+  validateUsername,
+} from '@/lib/auth-policy'
+import {
   STATUS_DISABLED,
   STATUS_ENABLED,
   statusLabel,
@@ -336,12 +342,24 @@ usePageReload(loadData)
         <AFormItem
           label="账号"
           name="username"
-          :rules="[{ required: true, message: '请输入账号' }]"
+          :rules="
+            editingId
+              ? []
+              : [
+                  {
+                    validator: (_r: unknown, v: string) => {
+                      const err = validateUsername(String(v || ''))
+                      return err ? Promise.reject(err) : Promise.resolve()
+                    },
+                  },
+                ]
+          "
         >
           <AInput
             v-model:value="formState.username"
             :disabled="Boolean(editingId)"
-            placeholder="登录账号"
+            placeholder="字母、数字、下划线"
+            :maxlength="USERNAME_MAX_LEN"
             allow-clear
           />
         </AFormItem>
@@ -351,7 +369,26 @@ usePageReload(loadData)
         <AFormItem
           label="密码"
           name="password"
-          :rules="editingId ? [] : [{ required: true, message: '请输入密码' }]"
+          :rules="
+            editingId
+              ? [
+                  {
+                    validator: (_r: unknown, v: string) => {
+                      if (!v) return Promise.resolve()
+                      const err = validateNewPassword(v, DEFAULT_AUTH_PUBLIC_POLICY)
+                      return err ? Promise.reject(err) : Promise.resolve()
+                    },
+                  },
+                ]
+              : [
+                  {
+                    validator: (_r: unknown, v: string) => {
+                      const err = validateNewPassword(String(v || ''), DEFAULT_AUTH_PUBLIC_POLICY)
+                      return err ? Promise.reject(err) : Promise.resolve()
+                    },
+                  },
+                ]
+          "
         >
           <AInputPassword
             v-model:value="formState.password"
