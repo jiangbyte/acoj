@@ -14,7 +14,10 @@ import (
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/passwd"
 	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/reauth"
+	"github.com/jiangbyte/light-gozero/common/reqmeta"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/datascope"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/privceil"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model"
 	usermodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/user"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
@@ -55,6 +58,9 @@ func (l *UserUpdateLogic) UserUpdate(req *types.UserUpdateReq) error {
 	if err := datascope.AllowUser(scope, uid, idconvert.FormatID(user.Id), idconvert.FormatID(user.OrgId)); err != nil {
 		return err
 	}
+	if err := privceil.AssertCanMutateUser(l.ctx, l.svcCtx, uid, user.Id, true); err != nil {
+		return err
+	}
 
 	kickSessions := false
 	passwordChanged := false
@@ -82,6 +88,9 @@ func (l *UserUpdateLogic) UserUpdate(req *types.UserUpdateReq) error {
 		user.Nickname = req.Nickname
 	}
 	if req.Password != "" {
+		if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqmeta.ReauthTicket(l.ctx)); err != nil {
+			return err
+		}
 		plainPwd, err := l.svcCtx.PwdCipher.Decrypt(req.Password)
 		if err != nil {
 			return errorx.New(400, "密码密文无效")

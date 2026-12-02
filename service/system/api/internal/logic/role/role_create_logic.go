@@ -15,6 +15,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/privceil"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model"
 	rolemodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/role"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
@@ -43,9 +44,26 @@ func (l *RoleCreateLogic) RoleCreate(req *types.RoleCreateReq) (resp *types.IdRe
 	if err != nil {
 		return nil, err
 	}
-	dataScope, err := parseDataScope(req.DataScope, rolemodel.DataScopeAll)
+	dataScope, err := parseDataScope(req.DataScope, rolemodel.DataScopeDept)
 	if err != nil {
 		return nil, err
+	}
+	opUID := authctx.UserId(l.ctx)
+	opScope, err := l.svcCtx.RbacGuard.ResolveDataScope(l.ctx, opUID)
+	if err != nil {
+		return nil, err
+	}
+	if err := privceil.AssertCanGrantDataScope(opScope, dataScope); err != nil {
+		return nil, err
+	}
+	if privceil.IsProtectedRoleCode(req.Code) {
+		ok, err := privceil.OperatorHasSuperAdmin(l.ctx, l.svcCtx, opUID)
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			return nil, errorx.New(403, "无权创建保护角色")
+		}
 	}
 	orgIds, err := batchutil.CapRequestIDs(req.OrgIds)
 	if err != nil {
@@ -54,7 +72,7 @@ func (l *RoleCreateLogic) RoleCreate(req *types.RoleCreateReq) (resp *types.IdRe
 	if dataScope == rolemodel.DataScopeCustom && len(orgIds) == 0 {
 		return nil, errorx.New(400, "指定部门范围须选择组织")
 	}
-	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	op, _ := idconvert.ParseID(opUID)
 
 	// 2. 短事务：角色 + 指定部门；主键由数据库自增填充
 	role := &rolemodel.SysRole{

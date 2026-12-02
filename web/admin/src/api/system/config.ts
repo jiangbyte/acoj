@@ -1,4 +1,5 @@
 import { http } from '@/lib/http'
+import { ensureReauthTicket, reauthHeaders } from '@/lib/reauth'
 
 /** 公开安全策略白名单（含空闲超时等） */
 export function fetchPublicConfig() {
@@ -13,6 +14,8 @@ export function getConfigDetail(params: any) {
   return http.get('/api/system/v1/config/detail', { params }) as Promise<any>
 }
 
-export function updateConfig(items: any) {
-  return http.post('/api/system/v1/config/update', { items }) as Promise<any>
+/** 批量更新配置；reauth=true 时附带二次确认票（存储安全字段等） */
+export async function updateConfig(items: any, opts?: { reauth?: boolean }) {
+  const headers = opts?.reauth ? reauthHeaders(await ensureReauthTicket()) : undefined
+  return http.post('/api/system/v1/config/update', { items }, headers ? { headers } : undefined) as Promise<any>
 }

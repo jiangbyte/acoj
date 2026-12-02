@@ -28,21 +28,22 @@ import (
 )
 
 type ServiceContext struct {
-	Config       config.Config
-	Auth         rest.Middleware
-	OperLog      rest.Middleware
-	RateLimit    rest.Middleware
-	SessionStore *session.Store // B 端 admin
-	PortalStore  *session.Store // C 端 biz（会话管理只读/踢人）
-	CaptchaStore *captcha.Store
-	OtpStore     *otp.Store
-	ReauthStore  *reauth.Store
-	Notifier     *notify.Multi
-	AppConfig    *appcfg.Service
-	PwdCipher    *pwdcipher.Cipher
-	RbacGuard    *rbac.Guard
-	Repo         *model.Repo
-	FileStore    *storage.Manager
+	Config        config.Config
+	Auth          rest.Middleware
+	OperLog       rest.Middleware
+	RateLimit     rest.Middleware
+	SessionStore  *session.Store // B 端 admin
+	PortalStore   *session.Store // C 端 biz（会话管理只读/踢人）
+	CaptchaStore  *captcha.Store
+	OtpStore      *otp.Store
+	ReauthStore   *reauth.Store
+	Notifier      *notify.Multi
+	AppConfig     *appcfg.Service
+	PwdCipher     *pwdcipher.Cipher
+	RbacGuard     *rbac.Guard
+	Repo          *model.Repo
+	FileStore     *storage.Manager
+	stopStorageGC func()
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -151,22 +152,31 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	} else {
 		fmt.Printf("Storage.Provider=%s AccessMode=%s\n", st.Provider(), st.AccessMode())
 	}
+	stopGC := fileStore.StartExpiredGC(15 * time.Minute)
 
 	return &ServiceContext{
-		Config:       c,
-		Auth:         authMw.Handle,
-		OperLog:      operMw.Handle,
-		RateLimit:    rateMw.Handle,
-		SessionStore: store,
-		PortalStore:  portalStore,
-		CaptchaStore: capStore,
-		OtpStore:     otpStore,
-		ReauthStore:  reauthStore,
-		Notifier:     notifier,
-		AppConfig:    appCfg,
-		PwdCipher:    pwdc,
-		RbacGuard:    guard,
-		Repo:         repo,
-		FileStore:    fileStore,
+		Config:        c,
+		Auth:          authMw.Handle,
+		OperLog:       operMw.Handle,
+		RateLimit:     rateMw.Handle,
+		SessionStore:  store,
+		PortalStore:   portalStore,
+		CaptchaStore:  capStore,
+		OtpStore:      otpStore,
+		ReauthStore:   reauthStore,
+		Notifier:      notifier,
+		AppConfig:     appCfg,
+		PwdCipher:     pwdc,
+		RbacGuard:     guard,
+		Repo:          repo,
+		FileStore:     fileStore,
+		stopStorageGC: stopGC,
+	}
+}
+
+// Close 释放后台任务。
+func (s *ServiceContext) Close() {
+	if s != nil && s.stopStorageGC != nil {
+		s.stopStorageGC()
 	}
 }

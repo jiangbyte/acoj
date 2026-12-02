@@ -12,6 +12,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/privceil"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model"
 	rolemodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/role"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
@@ -44,7 +45,11 @@ func (l *RoleUpdateLogic) RoleUpdate(req *types.RoleUpdateReq) error {
 	if err != nil {
 		return errorx.New(404, "角色不存在")
 	}
-	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	opUID := authctx.UserId(l.ctx)
+	if err := privceil.AssertCanMutateRole(l.ctx, l.svcCtx, opUID, role, req.Code); err != nil {
+		return err
+	}
+	op, _ := idconvert.ParseID(opUID)
 	statusChanged := false
 	if req.Name != "" {
 		role.Name = req.Name
@@ -69,6 +74,13 @@ func (l *RoleUpdateLogic) RoleUpdate(req *types.RoleUpdateReq) error {
 	if req.DataScope != "" {
 		ds, err := parseDataScope(req.DataScope, role.DataScope)
 		if err != nil {
+			return err
+		}
+		opScope, err := l.svcCtx.RbacGuard.ResolveDataScope(l.ctx, opUID)
+		if err != nil {
+			return err
+		}
+		if err := privceil.AssertCanGrantDataScope(opScope, ds); err != nil {
 			return err
 		}
 		if ds != role.DataScope {

@@ -39,13 +39,18 @@ func FilePublicHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			return
 		}
 
-		// 2. 必须存在门户文件元数据
-		if _, mErr := svcCtx.BizFile.FindByObjectKey(r.Context(), key); mErr != nil {
+		// 2. 必须存在门户文件元数据且行级 access_mode=public
+		meta, mErr := svcCtx.BizFile.FindByObjectKey(r.Context(), key)
+		if mErr != nil {
 			if errors.Is(mErr, gorm.ErrRecordNotFound) {
 				httpx.ErrorCtx(r.Context(), w, errorx.New(404, "文件不存在"))
 				return
 			}
 			httpx.ErrorCtx(r.Context(), w, mErr)
+			return
+		}
+		if !strings.EqualFold(meta.AccessMode, string(storage.AccessPublic)) {
+			httpx.ErrorCtx(r.Context(), w, errorx.New(403, "文件未公开"))
 			return
 		}
 

@@ -123,21 +123,32 @@ func ResolveAvatarContentType(storedCT, originalName string) (string, error) {
 	return ct, nil
 }
 
+// 危险扩展名：即使 allowed=* 也拒绝（防脚本/页面上传）。
+var deniedExts = map[string]struct{}{
+	"html": {}, "htm": {}, "shtml": {}, "xhtml": {},
+	"js": {}, "mjs": {}, "cjs": {},
+	"svg": {}, "svgz": {},
+}
+
 // ValidateUploadFileType 校验上传原始名与 Content-Type 是否在允许范围。
 func ValidateUploadFileType(originalName, contentType, allowedCfg string) error {
-	// 1. 危险 MIME 一律拒绝
+	// 1. 必须提供 Content-Type，并拒绝危险 MIME
 	ct := strings.ToLower(strings.TrimSpace(strings.Split(contentType, ";")[0]))
-	if ct != "" {
-		if _, bad := deniedContentTypes[ct]; bad {
-			return errorx.New(400, "不允许的文件 Content-Type")
-		}
+	if ct == "" {
+		return errorx.New(400, "缺少 Content-Type")
 	}
-	// 2. 扩展名白名单（* 放行扩展名，但仍拦危险 MIME）
-	allowAll, set := ParseAllowedExtensions(allowedCfg)
+	if _, bad := deniedContentTypes[ct]; bad {
+		return errorx.New(400, "不允许的文件 Content-Type")
+	}
+	// 2. 扩展名：危险扩展名一律拒绝；其余走白名单（* 仍拦危险扩展名）
 	ext := ExtOfFilename(originalName)
 	if ext == "" {
 		return errorx.New(400, "文件缺少扩展名")
 	}
+	if _, bad := deniedExts[ext]; bad {
+		return errorx.New(400, "不允许上传该文件类型")
+	}
+	allowAll, set := ParseAllowedExtensions(allowedCfg)
 	if !allowAll {
 		if _, ok := set[ext]; !ok {
 			return errorx.New(400, "不允许上传该文件类型")
@@ -159,15 +170,15 @@ func ValidateAvatarUpload(originalName, contentType string) error {
 	return nil
 }
 
-// ValidateAllowedExtensionsConfig 校验存储配置项格式。
+// ValidateAllowedExtensionsConfig 校验存储配置项格式；禁止 * 放开全部扩展名。
 func ValidateAllowedExtensionsConfig(raw string) error {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
-		return errorx.New(400, "允许的文件类型不能为空（可用 * 表示不限制扩展名）")
+		return errorx.New(400, "允许的文件类型不能为空")
 	}
 	allowAll, set := ParseAllowedExtensions(raw)
 	if allowAll {
-		return nil
+		return errorx.New(400, "不允许使用 * 放开全部扩展名")
 	}
 	if len(set) == 0 {
 		return errorx.New(400, "允许的文件类型无效")

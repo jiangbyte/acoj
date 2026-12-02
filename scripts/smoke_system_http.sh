@@ -120,11 +120,15 @@ assert_ok user_create "$UCREATE"
 USER_ID="$(printf '%s' "$UCREATE" | json_get "['data']['id']")"
 assert_ok user_detail "$(curl -sS "${AUTH[@]}" "$BASE/user/detail?id=$USER_ID")"
 assert_ok user_update "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/update" -d "{\"id\":\"$USER_ID\",\"nickname\":\"冒烟改\"}")"
-ROLE_ID="${SMOKE_ROLE_ID:-1}"
-assert_ok user_bind "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/bind_roles" -d "{\"user_id\":\"$USER_ID\",\"role_ids\":[\"$ROLE_ID\"]}")"
+# 绑非保护角色（sys_admin）；避免 smoke 依赖把 super_admin 绑给测试号
+ROLE_ID="$(curl -sS "${AUTH[@]}" "$BASE/role/page?page=1&page_size=20" | python3 -c "import sys,json; items=json.load(sys.stdin)['data']['items'];
+print(next((i['id'] for i in items if i.get('code')=='sys_admin'), items[1]['id'] if len(items)>1 else items[0]['id']))")"
+refresh_reauth user_bind
+assert_ok user_bind "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/user/bind_roles" -d "{\"user_id\":\"$USER_ID\",\"role_ids\":[\"$ROLE_ID\"]}")"
 assert_ok user_unbind "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/unbind_roles" -d "{\"user_id\":\"$USER_ID\",\"role_ids\":[\"$ROLE_ID\"]}")"
 assert_ok user_resources "$(curl -sS "${AUTH[@]}" "$BASE/user/resources?user_id=$ME")"
-assert_ok user_unlock "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/unlock" -d "{\"id\":\"$USER_ID\"}")"
+refresh_reauth user_unlock
+assert_ok user_unlock "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/user/unlock" -d "{\"id\":\"$USER_ID\"}")"
 
 echo "== biz user =="
 assert_ok biz_user_page "$(curl -sS "${AUTH[@]}" "$BASE/biz/user/page?page=1&page_size=20")"
@@ -146,7 +150,8 @@ assert_ok role_update "$(curl -sS -X POST "${AUTH[@]}" "$BASE/role/update" -d "{
 RES_ID="$(curl -sS "${AUTH[@]}" "$BASE/resource/page?page=1&page_size=5" | python3 -c "import sys,json; print(json.load(sys.stdin)['data']['items'][0]['id'])")"
 refresh_reauth role_bind
 assert_ok role_bind "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/role/bind_resources" -d "{\"role_id\":\"$RID\",\"resource_ids\":[\"$RES_ID\"]}")"
-assert_ok role_unbind "$(curl -sS -X POST "${AUTH[@]}" "$BASE/role/unbind_resources" -d "{\"role_id\":\"$RID\",\"resource_ids\":[\"$RES_ID\"]}")"
+refresh_reauth role_unbind
+assert_ok role_unbind "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/role/unbind_resources" -d "{\"role_id\":\"$RID\",\"resource_ids\":[\"$RES_ID\"]}")"
 
 echo "== resource =="
 assert_ok resource_page "$(curl -sS "${AUTH[@]}" "$BASE/resource/page?page=1&page_size=20")"
@@ -221,7 +226,8 @@ assert_ok notice_delete "$(curl -sS -X POST "${AUTH[@]}" "$BASE/notice/delete" -
 assert_ok biz_user_delete "$(curl -sS -X POST "${AUTH[@]}" "$BASE/biz/user/delete" -d "{\"ids\":[\"$BUID\"]}")"
 refresh_reauth user_delete
 assert_ok user_delete "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/user/delete" -d "{\"ids\":[\"$USER_ID\"]}")"
-assert_ok role_delete "$(curl -sS -X POST "${AUTH[@]}" "$BASE/role/delete" -d "{\"ids\":[\"$RID\"]}")"
+refresh_reauth role_delete
+assert_ok role_delete "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/role/delete" -d "{\"ids\":[\"$RID\"]}")"
 assert_ok resource_delete "$(curl -sS -X POST "${AUTH[@]}" "$BASE/resource/delete" -d "{\"ids\":[\"$RSID\"]}")"
 assert_ok org_delete "$(curl -sS -X POST "${AUTH[@]}" "$BASE/org/delete" -d "{\"ids\":[\"$OID\"]}")"
 

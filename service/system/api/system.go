@@ -29,6 +29,7 @@ func main() {
 	defer server.Stop()
 
 	ctx := svc.NewServiceContext(c)
+	defer ctx.Close()
 
 	// 2. 全路由写入客户端 IP/UA；公开鉴权路由再套周期限流
 	server.Use(middleware.ClientMeta(c.TrustProxy))

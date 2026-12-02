@@ -22,13 +22,16 @@ func NewSessionTokensLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Ses
 	return &SessionTokensLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-// SessionTokens 列出某用户当前有效令牌。
+// SessionTokens 列出某用户当前有效令牌（仅 id/masked，不含明文）。
 func (l *SessionTokensLogic) SessionTokens(req *types.SessionTokensReq) (resp *types.SessionTokensResp, err error) {
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemSessionTokens); err != nil {
 		return nil, err
 	}
 	if req.UserId == "" {
 		return nil, errorx.New(400, "user_id 不能为空")
+	}
+	if err := assertSessionTargetAccess(l.ctx, l.svcCtx, req.Realm, req.UserId); err != nil {
+		return nil, err
 	}
 	store, _, err := pickStore(l.svcCtx, req.Realm)
 	if err != nil {
@@ -41,7 +44,7 @@ func (l *SessionTokensLogic) SessionTokens(req *types.SessionTokensReq) (resp *t
 	items := make([]types.SessionTokenItem, 0, len(tokens))
 	for _, t := range tokens {
 		items = append(items, types.SessionTokenItem{
-			Token:     t.Token,
+			Id:        t.ID,
 			Masked:    t.Masked,
 			Ip:        t.Info.Ip,
 			UserAgent: t.Info.UserAgent,

@@ -68,8 +68,12 @@ fi
 echo "OK   send_login_code ($SEND_CODE)"
 OTP="$(redis_cli GET "admin:otp:login:email:code:$EMAIL" | tr -d '\r')"
 [[ -n "$OTP" ]] || { echo "FAIL empty otp"; exit 1; }
+# OTP 登录同样要求图形验证码（防撞库/刷票）
+CAP="$(curl -sS "$SYS/auth/captcha")"
+CID="$(printf '%s' "$CAP" | json_get "['data']['captcha_id']")"
+CCODE="$(redis_cli GET "admin:captcha:$CID" | tr -d '\r')"
 EMAIL_LOGIN="$(curl -sS -X POST "$SYS/auth/login" -H 'Content-Type: application/json' \
-  -d "{\"login_type\":\"email_otp\",\"email\":\"$EMAIL\",\"otp_code\":\"$OTP\",\"channel\":\"email\"}")"
+  -d "{\"login_type\":\"email_otp\",\"email\":\"$EMAIL\",\"otp_code\":\"$OTP\",\"channel\":\"email\",\"captcha_id\":\"$CID\",\"captcha_code\":\"$CCODE\"}")"
 assert_ok email_login "$EMAIL_LOGIN"
 
 echo "== 3. forgot password send link (no reset to keep demo password) =="
@@ -91,16 +95,20 @@ RMAIL="$(redis_cli GET "admin:otp:reset_password:email:token:$RTOKEN" | tr -d '\
 [[ "$RMAIL" == "$EMAIL" ]] || { echo "FAIL reset token mapping got=$RMAIL want=$EMAIL"; exit 1; }
 echo "OK   forgot_token_present"
 
-echo "== 4. unlock endpoint exists =="
+echo "== 4. unlock requires reauth =="
 USER_ID="$(printf '%s' "$BOOT" | json_get "['data']['user']['id']")"
-# 解锁自己应成功（权限）或按数据范围；至少接口可达
-UNLOCK="$(curl -sS -X POST "${AUTH[@]}" "$SYS/user/unlock" -d "{\"id\":\"$USER_ID\"}")"
+expect_code unlock_no_reauth 403 "$(curl -sS -X POST "${AUTH[@]}" "$SYS/user/unlock" -d "{\"id\":\"$USER_ID\"}")"
+CPWD="$(enc "$PASS")"
+REAUTH="$(curl -sS -X POST "${AUTH[@]}" "$SYS/auth/reauth" -d "{\"password\":\"$CPWD\"}")"
+assert_ok unlock_reauth "$REAUTH"
+TICKET="$(printf '%s' "$REAUTH" | json_get "['data']['reauth_ticket']")"
+UNLOCK="$(curl -sS -X POST "${AUTH[@]}" -H "X-Reauth-Ticket: $TICKET" "$SYS/user/unlock" -d "{\"id\":\"$USER_ID\"}")"
 CODE="$(printf '%s' "$UNLOCK" | code_of)"
 if [[ "$CODE" != "0" && "$CODE" != "403" && "$CODE" != "404" ]]; then
   echo "FAIL unlock unexpected code=$CODE body=$UNLOCK" >&2
   exit 1
 fi
-echo "OK   unlock_reachable ($CODE)"
+echo "OK   unlock_with_reauth ($CODE)"
 
 echo "== 5. integrity check =="
 # 新写日志后巡检；无权限时 403 也可接受（超管应有）

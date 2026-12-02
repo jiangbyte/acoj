@@ -14,7 +14,7 @@ Log:
   Encoding: json
 
 Prometheus:
-  Host: 0.0.0.0
+  Host: 127.0.0.1
   Port: 9102
   Path: /metrics
 
@@ -32,6 +32,7 @@ Middlewares:
   Gunzip: true
 
 # TLS 由前置网关终止；本进程默认明文。
+# TrustProxy 仅在可信反向代理后开启；否则 X-Forwarded-For 可被伪造。
 TrustProxy: false
 
 # 门户前端根地址（密码重置邮件链接）；生产用 PORTAL_FRONTEND_BASE_URL 覆盖

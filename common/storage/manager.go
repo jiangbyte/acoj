@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/jiangbyte/light-gozero/common/appcfg"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -62,6 +63,44 @@ func (m *Manager) Get(ctx context.Context) (Store, error) {
 	}
 	m.current.Store(storeHolder{fp: fp, store: store})
 	return store, nil
+}
+
+// StartExpiredGC 后台定时清理过期未完成分片；stop 关闭时结束。
+func (m *Manager) StartExpiredGC(interval time.Duration) (stop func()) {
+	if interval <= 0 {
+		interval = 15 * time.Minute
+	}
+	done := make(chan struct{})
+	go func() {
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+		run := func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+			defer cancel()
+			store, err := m.Get(ctx)
+			if err != nil || store == nil {
+				return
+			}
+			n, gErr := store.GCExpired(ctx, time.Now())
+			if gErr != nil {
+				logx.Errorf("storage GCExpired: %v", gErr)
+				return
+			}
+			if n > 0 {
+				logx.Infof("storage GCExpired removed %d", n)
+			}
+		}
+		run()
+		for {
+			select {
+			case <-done:
+				return
+			case <-ticker.C:
+				run()
+			}
+		}
+	}()
+	return func() { close(done) }
 }
 
 // ResolveConfig 从 sys_config 组装存储配置。

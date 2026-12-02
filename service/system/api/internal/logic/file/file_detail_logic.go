@@ -56,6 +56,9 @@ func (l *FileDetailLogic) FileDetail(req *types.FileDetailReq) (resp *types.File
 			}
 			return nil, qErr
 		}
+		if err := AssertCanAccessOwnedFile(l.ctx, l.svcCtx, row.CreatedBy); err != nil {
+			return nil, err
+		}
 		info := toBizFileInfo(row, assemblePublicURL(store, row.ObjectKey))
 		return &info, nil
 	}
@@ -65,6 +68,9 @@ func (l *FileDetailLogic) FileDetail(req *types.FileDetailReq) (resp *types.File
 			return nil, errorx.New(404, "文件不存在")
 		}
 		return nil, qErr
+	}
+	if err := AssertCanAccessOwnedFile(l.ctx, l.svcCtx, row.CreatedBy); err != nil {
+		return nil, err
 	}
 	info := toSysFileInfo(row, assemblePublicURL(store, row.ObjectKey))
 	return &info, nil

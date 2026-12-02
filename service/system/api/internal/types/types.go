@@ -885,9 +885,9 @@ type SessionItem struct {
 }
 
 type SessionKickReq struct {
-	Realm  string `json:"realm"`
-	UserId string `json:"user_id"`
-	Token  string `json:"token,optional"` // 空则踢该用户全部
+	Realm   string `json:"realm"`
+	UserId  string `json:"user_id"`
+	TokenId string `json:"token_id,optional"` // 空则踢该用户全部
 }
 
 type SessionPageReq struct {
@@ -915,7 +915,7 @@ type SessionStatsResp struct {
 }
 
 type SessionTokenItem struct {
-	Token     string `json:"token"`
+	Id        string `json:"id"` // SHA-256 句柄，用于踢单条；不回传明文 token
 	Masked    string `json:"masked"`
 	Ip        string `json:"ip"`
 	UserAgent string `json:"user_agent"`

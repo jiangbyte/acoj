@@ -13,7 +13,7 @@ export function listSessionTokens(params: { realm: string; user_id: string }) {
   return http.get('/api/system/v1/session/tokens', { params }) as Promise<any>
 }
 
-export async function kickSession(data: { realm: string; user_id: string; token?: string }) {
+export async function kickSession(data: { realm: string; user_id: string; token_id?: string }) {
   const ticket = await ensureReauthTicket()
   return http.post('/api/system/v1/session/kick', data, {
     headers: reauthHeaders(ticket),

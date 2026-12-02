@@ -2,6 +2,7 @@ package session
 
 import (
 	"context"
+	"strings"
 
 	"github.com/zeromicro/go-zero/core/logx"
 
@@ -25,8 +26,9 @@ func NewSessionKickLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Sessi
 	return &SessionKickLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-// SessionKick 强退单 token 或该用户全部会话。
+// SessionKick 强退单 token（按 id）或该用户全部会话。
 func (l *SessionKickLogic) SessionKick(req *types.SessionKickReq) error {
+	// 1. 权限与二次确认
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemSessionKick); err != nil {
 		return err
 	}
@@ -36,15 +38,20 @@ func (l *SessionKickLogic) SessionKick(req *types.SessionKickReq) error {
 	if req.UserId == "" {
 		return errorx.New(400, "user_id 不能为空")
 	}
+	// 2. 目标须在可管范围（admin 走 data_scope；biz 须具备门户用户权限）
+	if err := assertSessionTargetAccess(l.ctx, l.svcCtx, req.Realm, req.UserId); err != nil {
+		return err
+	}
 	store, realm, err := pickStore(l.svcCtx, req.Realm)
 	if err != nil {
 		return err
 	}
 
-	// 1. 有 token 则踢单条；否则吊销该用户全部
-	if req.Token != "" {
-		if err := store.Delete(l.ctx, req.Token, req.UserId); err != nil {
-			return err
+	// 3. 有 token_id 则踢单条；否则吊销该用户全部
+	tokenID := strings.TrimSpace(req.TokenId)
+	if tokenID != "" {
+		if err := store.DeleteByUserAndID(l.ctx, req.UserId, tokenID); err != nil {
+			return errorx.New(404, "令牌不存在或已失效")
 		}
 		operlog.SetSummary(l.ctx, "强退会话令牌 "+realm+"/"+req.UserId)
 		return nil

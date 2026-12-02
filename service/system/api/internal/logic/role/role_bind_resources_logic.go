@@ -14,6 +14,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/perm"
 	"github.com/jiangbyte/light-gozero/common/reauth"
 	"github.com/jiangbyte/light-gozero/common/reqmeta"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/privceil"
 	rolemodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/role"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
@@ -53,8 +54,16 @@ func (l *RoleBindResourcesLogic) RoleBindResources(req *types.RoleBindResourcesR
 	if roleId == 0 {
 		return errorx.New(400, "角色 id 格式错误")
 	}
-	if _, err := l.svcCtx.Repo.Role.FindById(l.ctx, roleId); err != nil {
+	role, err := l.svcCtx.Repo.Role.FindById(l.ctx, roleId)
+	if err != nil {
 		return errorx.New(404, "角色不存在")
+	}
+	opUID := authctx.UserId(l.ctx)
+	if err := privceil.AssertCanMutateRole(l.ctx, l.svcCtx, opUID, role, ""); err != nil {
+		return err
+	}
+	if err := privceil.AssertCanBindResources(l.ctx, l.svcCtx, opUID, resourceIds); err != nil {
+		return err
 	}
 	resList, err := l.svcCtx.Repo.Resource.ListByIds(l.ctx, resourceIds)
 	if err != nil {

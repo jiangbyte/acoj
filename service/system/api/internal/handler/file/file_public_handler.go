@@ -39,13 +39,16 @@ func FilePublicHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			return
 		}
 
-		// 2. 必须存在文件元数据，避免枚举任意对象
-		if _, sErr := svcCtx.Repo.SysFile.FindByObjectKey(r.Context(), key); sErr != nil {
-			if !errors.Is(sErr, gorm.ErrRecordNotFound) {
-				httpx.ErrorCtx(r.Context(), w, sErr)
-				return
-			}
-			if _, bErr := svcCtx.Repo.BizFile.FindByObjectKey(r.Context(), key); bErr != nil {
+		// 2. 必须存在文件元数据且行级 access_mode=public，避免全局翻转为 private 对象也公开
+		accessOK := false
+		if meta, sErr := svcCtx.Repo.SysFile.FindByObjectKey(r.Context(), key); sErr == nil {
+			accessOK = strings.EqualFold(meta.AccessMode, string(storage.AccessPublic))
+		} else if !errors.Is(sErr, gorm.ErrRecordNotFound) {
+			httpx.ErrorCtx(r.Context(), w, sErr)
+			return
+		} else {
+			meta, bErr := svcCtx.Repo.BizFile.FindByObjectKey(r.Context(), key)
+			if bErr != nil {
 				if errors.Is(bErr, gorm.ErrRecordNotFound) {
 					httpx.ErrorCtx(r.Context(), w, errorx.New(404, "文件不存在"))
 					return
@@ -53,6 +56,11 @@ func FilePublicHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 				httpx.ErrorCtx(r.Context(), w, bErr)
 				return
 			}
+			accessOK = strings.EqualFold(meta.AccessMode, string(storage.AccessPublic))
+		}
+		if !accessOK {
+			httpx.ErrorCtx(r.Context(), w, errorx.New(403, "文件未公开"))
+			return
 		}
 
 		// 3. 流式写出（attachment + nosniff）

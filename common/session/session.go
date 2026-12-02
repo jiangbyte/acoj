@@ -3,6 +3,7 @@ package session
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -53,7 +54,8 @@ type OnlineUser struct {
 
 // TokenItem 单条令牌明细。
 type TokenItem struct {
-	Token  string
+	Token  string // 仅 Store 内部使用，勿序列化给客户端
+	ID     string // SHA-256(hex) 踢人句柄，可安全下发
 	Info   Info
 	Masked string // 展示用脱敏 token
 }
@@ -322,9 +324,32 @@ func (s *Store) ListTokensByUser(ctx context.Context, userId string) ([]TokenIte
 			_, _ = s.rdb.SremCtx(ctx, s.userTokensKey(userId), token)
 			continue
 		}
-		out = append(out, TokenItem{Token: token, Info: *info, Masked: maskToken(token)})
+		out = append(out, TokenItem{
+			Token:  token,
+			ID:     TokenID(token),
+			Info:   *info,
+			Masked: maskToken(token),
+		})
 	}
 	return out, nil
+}
+
+// DeleteByUserAndID 按用户与令牌句柄（SHA-256 hex）吊销单条会话。
+func (s *Store) DeleteByUserAndID(ctx context.Context, userId, id string) error {
+	id = strings.TrimSpace(id)
+	if userId == "" || id == "" {
+		return fmt.Errorf("user_id and token id required")
+	}
+	items, err := s.ListTokensByUser(ctx, userId)
+	if err != nil {
+		return err
+	}
+	for _, it := range items {
+		if it.ID == id {
+			return s.Delete(ctx, it.Token, userId)
+		}
+	}
+	return fmt.Errorf("token not found")
 }
 
 // ScanOnlineUsers 扫描本 Store 命名空间下在线用户（按 user 聚合）。
@@ -410,6 +435,12 @@ func (s *Store) IssuedSince(ctx context.Context, sinceUnix int64) (int64, error)
 
 // Realm 返回本 Store 绑定的端标识。
 func (s *Store) Realm() string { return s.realm }
+
+// TokenID 对原始 token 做 SHA-256 hex，用作对外踢人句柄。
+func TokenID(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(sum[:])
+}
 
 func maskToken(token string) string {
 	if len(token) <= 12 {

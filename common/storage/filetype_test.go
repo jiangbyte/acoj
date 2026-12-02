@@ -16,8 +16,17 @@ func TestValidateUploadFileType(t *testing.T) {
 	if err := ValidateUploadFileType("a.svg", "image/svg+xml", "svg"); err == nil {
 		t.Fatal("svg mime should reject")
 	}
-	if err := ValidateUploadFileType("noext", "", cfg); err == nil {
+	if err := ValidateUploadFileType("a.jpg", "", cfg); err == nil {
+		t.Fatal("empty content-type should reject")
+	}
+	if err := ValidateUploadFileType("a.html", "application/octet-stream", "*"); err == nil {
+		t.Fatal("html ext should reject even with *")
+	}
+	if err := ValidateUploadFileType("noext", "application/octet-stream", cfg); err == nil {
 		t.Fatal("missing ext should reject")
+	}
+	if err := ValidateAllowedExtensionsConfig("*"); err == nil {
+		t.Fatal("* config should reject")
 	}
 }
 

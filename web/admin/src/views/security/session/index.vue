@@ -123,7 +123,7 @@ function confirmKickUser(record: any) {
   })
 }
 
-function confirmKickToken(token: string) {
+function confirmKickToken(tokenId: string) {
   if (!hasPerm('system:session:kick') || !currentUser.value) return
   Modal.confirm({
     title: '强退该令牌？',
@@ -131,7 +131,7 @@ function confirmKickToken(token: string) {
       await kickSession({
         realm: activeRealm.value,
         user_id: currentUser.value!.user_id,
-        token,
+        token_id: tokenId,
       })
       message.success('已强退令牌')
       await openTokens(currentUser.value)
@@ -205,7 +205,7 @@ usePageReload(loadData)
     >
       <ASpin :spinning="drawerLoading">
         <div v-if="!tokenItems.length" class="empty-tip">暂无有效令牌</div>
-        <div v-for="item in tokenItems" :key="item.token" class="token-card">
+        <div v-for="item in tokenItems" :key="item.id" class="token-card">
           <div class="token-masked">
             <EllipsisText :text="item.masked" />
           </div>
@@ -213,7 +213,7 @@ usePageReload(loadData)
           <div class="token-ua">
             <EllipsisText :text="item.user_agent || '-'" />
           </div>
-          <AButton type="link" size="small" danger @click="confirmKickToken(item.token)">
+          <AButton type="link" size="small" danger @click="confirmKickToken(item.id)">
             强退此令牌
           </AButton>
         </div>

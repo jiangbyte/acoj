@@ -173,11 +173,17 @@ async function onSave() {
     message.error('本地根目录不能为空')
     return
   }
-  if (
-    formState.provider === 's3' &&
-    (!String(formState.s3AccessKey || '').trim() || !String(formState.s3SecretKey || '').trim())
-  ) {
-    message.error('provider=s3 时须填写 AccessKey 与 SecretKey')
+  // 掩码值（****…）视为未改，提交空串让后端保留原密钥
+  const akRaw = String(formState.s3AccessKey || '').trim()
+  const skRaw = String(formState.s3SecretKey || '').trim()
+  const akSubmit = akRaw.startsWith('****') ? '' : akRaw
+  const skSubmit = skRaw.startsWith('****') ? '' : skRaw
+  if (formState.provider === 's3' && !akSubmit && !akRaw) {
+    message.error('provider=s3 时须填写 AccessKey')
+    return
+  }
+  if (formState.provider === 's3' && !skSubmit && !skRaw) {
+    message.error('provider=s3 时须填写 SecretKey')
     return
   }
   const allowedExtValue = allowedExtensions.value
@@ -188,35 +194,42 @@ async function onSave() {
     message.error('允许上传的文件类型不能为空')
     return
   }
+  if (allowedExtValue === '*' || allowedExtensions.value.includes('*')) {
+    message.error('不允许使用 * 放开全部扩展名')
+    return
+  }
   submitting.value = true
   try {
-    await updateConfig([
-      { config_key: KEY.provider, config_value: String(formState.provider) },
-      { config_key: KEY.accessMode, config_value: String(formState.accessMode) },
-      { config_key: KEY.publicBaseURL, config_value: String(formState.publicBaseURL || '') },
-      { config_key: KEY.chunkSize, config_value: String(formState.chunkSize) },
-      { config_key: KEY.maxObject, config_value: String(formState.maxObject) },
-      { config_key: KEY.uploadExpire, config_value: String(formState.uploadExpire) },
-      {
-        config_key: KEY.fullHash,
-        config_value: formState.fullHash ? 'true' : 'false',
-      },
-      {
-        config_key: KEY.allowedExtensions,
-        config_value: allowedExtValue,
-      },
-      { config_key: KEY.localRoot, config_value: String(formState.localRoot || '') },
-      { config_key: KEY.s3Endpoint, config_value: String(formState.s3Endpoint || '') },
-      { config_key: KEY.s3Region, config_value: String(formState.s3Region || 'us-east-1') },
-      { config_key: KEY.s3Bucket, config_value: String(formState.s3Bucket || '') },
-      { config_key: KEY.s3AccessKey, config_value: String(formState.s3AccessKey || '') },
-      { config_key: KEY.s3SecretKey, config_value: String(formState.s3SecretKey || '') },
-      {
-        config_key: KEY.s3ForcePath,
-        config_value: formState.s3ForcePath ? 'true' : 'false',
-      },
-      { config_key: KEY.s3Presign, config_value: String(formState.s3Presign) },
-    ])
+    await updateConfig(
+      [
+        { config_key: KEY.provider, config_value: String(formState.provider) },
+        { config_key: KEY.accessMode, config_value: String(formState.accessMode) },
+        { config_key: KEY.publicBaseURL, config_value: String(formState.publicBaseURL || '') },
+        { config_key: KEY.chunkSize, config_value: String(formState.chunkSize) },
+        { config_key: KEY.maxObject, config_value: String(formState.maxObject) },
+        { config_key: KEY.uploadExpire, config_value: String(formState.uploadExpire) },
+        {
+          config_key: KEY.fullHash,
+          config_value: formState.fullHash ? 'true' : 'false',
+        },
+        {
+          config_key: KEY.allowedExtensions,
+          config_value: allowedExtValue,
+        },
+        { config_key: KEY.localRoot, config_value: String(formState.localRoot || '') },
+        { config_key: KEY.s3Endpoint, config_value: String(formState.s3Endpoint || '') },
+        { config_key: KEY.s3Region, config_value: String(formState.s3Region || 'us-east-1') },
+        { config_key: KEY.s3Bucket, config_value: String(formState.s3Bucket || '') },
+        { config_key: KEY.s3AccessKey, config_value: akSubmit },
+        { config_key: KEY.s3SecretKey, config_value: skSubmit },
+        {
+          config_key: KEY.s3ForcePath,
+          config_value: formState.s3ForcePath ? 'true' : 'false',
+        },
+        { config_key: KEY.s3Presign, config_value: String(formState.s3Presign) },
+      ],
+      { reauth: true },
+    )
     message.success('保存成功')
     await loadData()
   } catch (e: unknown) {

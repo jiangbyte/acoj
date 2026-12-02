@@ -92,6 +92,11 @@ func (l *LoginLogic) loginByPassword(req *types.LoginReq, ip, ua string) (*types
 }
 
 func (l *LoginLogic) loginByEmailOTP(req *types.LoginReq, ip, ua string) (*types.LoginResp, error) {
+	// 1. 图形验证码（与账密登录一致）
+	if !l.svcCtx.CaptchaStore.Verify(l.ctx, req.CaptchaId, req.CaptchaCode) {
+		l.writeLoginLog(0, req.Email, "fail", "验证码错误", ip, ua)
+		return nil, errorx.New(400, "验证码错误")
+	}
 	email := otp.NormalizeEmail(req.Email)
 	channel := normalizeChannel(req.Channel)
 	if !otp.ValidEmail(email) {

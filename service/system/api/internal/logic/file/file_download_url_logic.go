@@ -47,6 +47,7 @@ func (l *FileDownloadUrlLogic) FileDownloadUrl(req *types.FileDownloadUrlReq) (r
 		return nil, errorx.New(400, "id 无效")
 	}
 	var objectKey string
+	var createdBy uint64
 	if source == sourceBiz {
 		row, qErr := l.svcCtx.Repo.BizFile.FindById(l.ctx, id)
 		if qErr != nil {
@@ -56,6 +57,7 @@ func (l *FileDownloadUrlLogic) FileDownloadUrl(req *types.FileDownloadUrlReq) (r
 			return nil, qErr
 		}
 		objectKey = row.ObjectKey
+		createdBy = row.CreatedBy
 	} else {
 		row, qErr := l.svcCtx.Repo.SysFile.FindById(l.ctx, id)
 		if qErr != nil {
@@ -65,6 +67,10 @@ func (l *FileDownloadUrlLogic) FileDownloadUrl(req *types.FileDownloadUrlReq) (r
 			return nil, qErr
 		}
 		objectKey = row.ObjectKey
+		createdBy = row.CreatedBy
+	}
+	if err := AssertCanAccessOwnedFile(l.ctx, l.svcCtx, createdBy); err != nil {
+		return nil, err
 	}
 
 	// 2. 按 AccessMode / Provider 组装

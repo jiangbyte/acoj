@@ -138,6 +138,38 @@ where ur.user_id = ?
 	return codes, err
 }
 
+// ListPermCodesByRoleIds 按角色批量取按钮权限码（roleId -> codes）。
+func (r *Repo) ListPermCodesByRoleIds(ctx context.Context, roleIds []uint64) (map[uint64][]string, error) {
+	out := make(map[uint64][]string)
+	roleIds = batchutil.UniqueUint64s(roleIds)
+	if len(roleIds) == 0 {
+		return out, nil
+	}
+	type row struct {
+		RoleId   uint64 `gorm:"column:role_id"`
+		PermCode string `gorm:"column:perm_code"`
+	}
+	for _, part := range batchutil.Chunk(roleIds, batchutil.InSize) {
+		var rows []row
+		err := r.withCtx(ctx).Raw(`
+select rr.role_id, r.perm_code
+from sys_resources r
+inner join rel_role_resources rr on rr.resource_id = r.id
+where rr.role_id in ?
+  and r.type = 'button'
+  and r.status = 1
+  and r.perm_code is not null
+  and r.perm_code <> ''`, part).Scan(&rows).Error
+		if err != nil {
+			return nil, err
+		}
+		for _, it := range rows {
+			out[it.RoleId] = append(out[it.RoleId], it.PermCode)
+		}
+	}
+	return out, nil
+}
+
 func (r *Repo) ListByUser(ctx context.Context, userId uint64) ([]SysResource, error) {
 	var list []SysResource
 	// 多表 JOIN + DISTINCT 资源树，显式列避免 SELECT *；仅启用角色生效

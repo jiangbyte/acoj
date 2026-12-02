@@ -15,6 +15,8 @@ import (
 	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/reauth"
+	"github.com/jiangbyte/light-gozero/common/reqmeta"
 	"github.com/jiangbyte/light-gozero/common/storage"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model"
 	configmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/config"
@@ -80,12 +82,25 @@ func (l *ConfigUpdateLogic) ConfigUpdate(req *types.ConfigUpdateReq) error {
 		}
 	}
 
-	// 3. 按 value_type 与业务边界校验，组装待写行
+	// 2.1 存储安全字段变更须二次确认
+	if needsStorageSecurityReauth(keys) {
+		if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqmeta.ReauthTicket(l.ctx)); err != nil {
+			return err
+		}
+	}
+
+	// 3. 按 value_type 与业务边界校验，组装待写行；密钥空串表示保持原值
 	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
 	toSave := make([]*configmodel.SysConfig, 0, len(keys))
 	for _, key := range keys {
 		row := rowByKey[key]
 		value := valueByKey[key]
+		if IsSecretConfigKey(key) && value == "" {
+			continue
+		}
+		if IsSecretConfigKey(key) && strings.HasPrefix(value, "****") {
+			return errorx.New(400, "请重新输入完整密钥，勿提交掩码值："+key)
+		}
 		if err := validateConfigValue(row.ValueType, value); err != nil {
 			return err
 		}
@@ -98,6 +113,10 @@ func (l *ConfigUpdateLogic) ConfigUpdate(req *types.ConfigUpdateReq) error {
 		row.ConfigValue = value
 		row.UpdatedBy = op
 		toSave = append(toSave, row)
+		valueByKey[key] = value
+	}
+	if len(toSave) == 0 {
+		return nil
 	}
 	if err := validateStorageAccessMode(l.ctx, l.svcCtx, valueByKey); err != nil {
 		return err
@@ -252,7 +271,7 @@ func validateConfigEnums(key, value string) error {
 	return nil
 }
 
-// validateStorageAccessMode public 时须有 public_base_url（本次提交优先，缺省读库）。
+// validateStorageAccessMode public 时须有 https public_base_url（本次提交优先，缺省读库）。
 func validateStorageAccessMode(ctx context.Context, svcCtx *svc.ServiceContext, valueByKey map[string]string) error {
 	mode := svcCtx.AppConfig.GetString(ctx, appcfg.KeyStorageAccessMode, appcfg.DefaultStorageAccessMode)
 	base := svcCtx.AppConfig.GetString(ctx, appcfg.KeyStoragePublicBaseURL, "")
@@ -262,8 +281,16 @@ func validateStorageAccessMode(ctx context.Context, svcCtx *svc.ServiceContext, 
 	if v, ok := valueByKey[appcfg.KeyStoragePublicBaseURL]; ok {
 		base = v
 	}
-	if mode == "public" && strings.TrimSpace(base) == "" {
+	base = strings.TrimSpace(base)
+	if mode == "public" && base == "" {
 		return errorx.New(400, "AccessMode=public 时须填写 public_base_url")
+	}
+	if mode == "public" && base != "" {
+		allowInsecure := svcCtx.Config.Storage.AllowInsecurePublicURL
+		lower := strings.ToLower(base)
+		if !strings.HasPrefix(lower, "https://") && !(allowInsecure && strings.HasPrefix(lower, "http://")) {
+			return errorx.New(400, "public_base_url 须为 https（本地调试可开 AllowInsecurePublicURL）")
+		}
 	}
 	return nil
 }
@@ -280,10 +307,10 @@ func validateStorageProviderSecrets(ctx context.Context, svcCtx *svc.ServiceCont
 	if v, ok := valueByKey[appcfg.KeyStorageLocalRoot]; ok {
 		root = v
 	}
-	if v, ok := valueByKey[appcfg.KeyStorageS3AccessKey]; ok {
+	if v, ok := valueByKey[appcfg.KeyStorageS3AccessKey]; ok && strings.TrimSpace(v) != "" {
 		ak = v
 	}
-	if v, ok := valueByKey[appcfg.KeyStorageS3SecretKey]; ok {
+	if v, ok := valueByKey[appcfg.KeyStorageS3SecretKey]; ok && strings.TrimSpace(v) != "" {
 		sk = v
 	}
 	if strings.TrimSpace(root) == "" {

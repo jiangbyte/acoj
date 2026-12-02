@@ -103,6 +103,30 @@ func TestMaxConcurrentKeepsNewest(t *testing.T) {
 	}
 }
 
+func TestDeleteByUserAndID(t *testing.T) {
+	_, rdb := testRedis(t)
+	store := NewStore(rdb, func(context.Context) time.Duration { return time.Hour }, "test:auth:", RealmAdmin)
+	ctx := context.Background()
+	token, err := store.Create(ctx, Info{UserId: "7", Username: "u7"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := TokenID(token)
+	if err := store.DeleteByUserAndID(ctx, "7", id); err != nil {
+		t.Fatalf("delete by id: %v", err)
+	}
+	info, err := store.Peek(ctx, token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info != nil {
+		t.Fatalf("expected token gone")
+	}
+	if err := store.DeleteByUserAndID(ctx, "7", id); err == nil {
+		t.Fatalf("expected not found")
+	}
+}
+
 func TestPeekDoesNotTouch(t *testing.T) {
 	_, rdb := testRedis(t)
 	store := NewStore(rdb, func(context.Context) time.Duration { return time.Hour }, "test:auth:", RealmAdmin)

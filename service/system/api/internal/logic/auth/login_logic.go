@@ -97,6 +97,11 @@ func (l *LoginLogic) loginByPassword(req *types.LoginReq, ip, ua string) (*types
 }
 
 func (l *LoginLogic) loginByEmailOTP(req *types.LoginReq, ip, ua string) (*types.LoginResp, error) {
+	// 1. 图形验证码（与账密登录一致）
+	if !l.svcCtx.CaptchaStore.Verify(l.ctx, req.CaptchaId, req.CaptchaCode) {
+		l.writeLoginLog(0, req.Email, "fail", "验证码错误", ip, ua)
+		return nil, errorx.New(400, "验证码错误")
+	}
 	email := otp.NormalizeEmail(req.Email)
 	channel := normalizeChannel(req.Channel)
 	if !otp.ValidEmail(email) {
@@ -105,7 +110,7 @@ func (l *LoginLogic) loginByEmailOTP(req *types.LoginReq, ip, ua string) (*types
 	if req.OtpCode == "" {
 		return nil, errorx.New(400, "请输入验证码")
 	}
-	// 1. 查用户；不存在统一失败，防枚举
+	// 2. 查用户；不存在统一失败，防枚举
 	user, err := l.svcCtx.Repo.User.FindByEmail(l.ctx, email)
 	if err != nil {
 		if err == gorm.ErrRecordNotFound {
@@ -123,7 +128,7 @@ func (l *LoginLogic) loginByEmailOTP(req *types.LoginReq, ip, ua string) (*types
 		l.writeLoginLog(user.Id, user.Username, "locked", "账号已锁定", ip, ua)
 		return nil, errorx.New(401, "邮箱或验证码错误")
 	}
-	// 2. 校验 OTP
+	// 3. 校验 OTP
 	if !l.svcCtx.OtpStore.Verify(l.ctx, otp.SceneLogin, channel, email, req.OtpCode) {
 		locked, err := l.onAuthFail(user, now)
 		if err != nil {

@@ -41,7 +41,12 @@ do_cleanup() {
           curl -sS -X POST -H "Authorization: $TOKEN" -H "X-Reauth-Ticket: $ticket" -H 'Content-Type: application/json' \
             "$BASE/user/delete" -d "{\"ids\":[\"$id\"]}" >/dev/null
           ;;
-        role) curl -sS -X POST "${AUTH_C[@]}" "$BASE/role/delete" -d "{\"ids\":[\"$id\"]}" >/dev/null ;;
+        role)
+          body="$(curl -sS -X POST "${AUTH_C[@]}" "$BASE/auth/reauth" -d "{\"password\":\"$CPWD\"}")"
+          ticket="$(printf '%s' "$body" | python3 -c "import sys,json; print(json.load(sys.stdin).get('data',{}).get('reauth_ticket',''))" 2>/dev/null || true)"
+          [[ -n "$ticket" ]] && curl -sS -X POST "${AUTH_C[@]}" -H "X-Reauth-Ticket: $ticket" \
+            "$BASE/role/delete" -d "{\"ids\":[\"$id\"]}" >/dev/null
+          ;;
         resource) curl -sS -X POST "${AUTH_C[@]}" "$BASE/resource/delete" -d "{\"ids\":[\"$id\"]}" >/dev/null ;;
         org) curl -sS -X POST "${AUTH_C[@]}" "$BASE/org/delete" -d "{\"ids\":[\"$id\"]}" >/dev/null ;;
         shortcut) curl -sS -X POST "${AUTH_C[@]}" "$BASE/shortcut/delete" -d "{\"ids\":[\"$id\"]}" >/dev/null ;;
@@ -92,7 +97,8 @@ LIM_UID="$(printf '%s' "$UCREATE" | json_get "['data']['id']")"
 register_cleanup "user:$LIM_UID"
 # 新建用户默认 must_change_password=1，业务接口会被拦截
 mysql_cli -e "USE light_gozero; UPDATE sys_user SET must_change_password=0, fail_count=0, locked_until=NULL WHERE id=$LIM_UID"
-assert_ok lim_user_bind "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/bind_roles" \
+refresh_reauth lim_user_bind
+assert_ok lim_user_bind "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/user/bind_roles" \
   -d "{\"user_id\":\"$LIM_UID\",\"role_ids\":[\"$LIM_ROLE_ID\"]}")"
 clear_rbac_cache
 LIM_LOGIN="$(login_sys "$LIM_USER" "$LIM_PASS")"
@@ -187,9 +193,15 @@ UPID="$(printf '%s' "$UC" | json_get "['data']['id']")"
 register_cleanup "user:$UPID"
 assert_ok user_detail "$(http_auth GET "/user/detail?id=$UPID")"
 assert_ok user_update "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/update" -d "{\"id\":\"$UPID\",\"nickname\":\"E2E用户改\"}")"
-assert_ok user_bind "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/bind_roles" -d "{\"user_id\":\"$UPID\",\"role_ids\":[\"1\"]}")"
-assert_ok user_unbind "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/unbind_roles" -d "{\"user_id\":\"$UPID\",\"role_ids\":[\"1\"]}")"
-assert_ok user_unlock "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/unlock" -d "{\"id\":\"$UPID\"}")"
+# bind/unlock 无 reauth → 403；绑非保护角色 sys_admin
+SYS_ADMIN_RID="$(curl -sS "${AUTH[@]}" "$BASE/role/page?page=1&page_size=50" | python3 -c "import sys,json; items=json.load(sys.stdin)['data']['items']; print(next(i['id'] for i in items if i.get('code')=='sys_admin'))")"
+expect_code user_bind_no_reauth 403 "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/bind_roles" -d "{\"user_id\":\"$UPID\",\"role_ids\":[\"$SYS_ADMIN_RID\"]}")"
+refresh_reauth user_bind
+assert_ok user_bind "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/user/bind_roles" -d "{\"user_id\":\"$UPID\",\"role_ids\":[\"$SYS_ADMIN_RID\"]}")"
+assert_ok user_unbind "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/unbind_roles" -d "{\"user_id\":\"$UPID\",\"role_ids\":[\"$SYS_ADMIN_RID\"]}")"
+expect_code user_unlock_no_reauth 403 "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/unlock" -d "{\"id\":\"$UPID\"}")"
+refresh_reauth user_unlock
+assert_ok user_unlock "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/user/unlock" -d "{\"id\":\"$UPID\"}")"
 # delete 无 reauth → 403
 expect_code user_delete_no_reauth 403 "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/delete" -d "{\"ids\":[\"$UPID\"]}")"
 refresh_reauth user_del
@@ -233,8 +245,12 @@ RES_ID="$(curl -sS "${AUTH[@]}" "$BASE/resource/page?page=1&page_size=5" | pytho
 expect_code role_bind_no_reauth 403 "$(curl -sS -X POST "${AUTH[@]}" "$BASE/role/bind_resources" -d "{\"role_id\":\"$RID\",\"resource_ids\":[\"$RES_ID\"]}")"
 refresh_reauth role_bind
 assert_ok role_bind "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/role/bind_resources" -d "{\"role_id\":\"$RID\",\"resource_ids\":[\"$RES_ID\"]}")"
-assert_ok role_unbind "$(curl -sS -X POST "${AUTH[@]}" "$BASE/role/unbind_resources" -d "{\"role_id\":\"$RID\",\"resource_ids\":[\"$RES_ID\"]}")"
-assert_ok role_delete "$(curl -sS -X POST "${AUTH[@]}" "$BASE/role/delete" -d "{\"ids\":[\"$RID\"]}")"
+expect_code role_unbind_no_reauth 403 "$(curl -sS -X POST "${AUTH[@]}" "$BASE/role/unbind_resources" -d "{\"role_id\":\"$RID\",\"resource_ids\":[\"$RES_ID\"]}")"
+refresh_reauth role_unbind
+assert_ok role_unbind "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/role/unbind_resources" -d "{\"role_id\":\"$RID\",\"resource_ids\":[\"$RES_ID\"]}")"
+expect_code role_delete_no_reauth 403 "$(curl -sS -X POST "${AUTH[@]}" "$BASE/role/delete" -d "{\"ids\":[\"$RID\"]}")"
+refresh_reauth role_delete
+assert_ok role_delete "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/role/delete" -d "{\"ids\":[\"$RID\"]}")"
 CLEANUP_IDS=($(printf '%s\n' "${CLEANUP_IDS[@]+"${CLEANUP_IDS[@]}"}" | grep -v "^role:$RID$" || true))
 fi
 
@@ -398,9 +414,12 @@ FP="$(http_auth GET "/file/page?page=1&page_size=10&source=sys")"
 assert_ok file_page "$FP"; assert_page_shape file_page "$FP"
 expect_code file_page_bad_source 400 "$(http_auth GET "/file/page?page=1&page_size=10&source=xx")"
 expect_code file_init_400 400 "$(curl -sS -X POST "${AUTH[@]}" "$BASE/file/upload/init" -d '{"original_name":""}')"
+# 危险扩展名 / 空 Content-Type 应拒绝
+expect_code file_init_deny_exe 400 "$(curl -sS -X POST "${AUTH[@]}" "$BASE/file/upload/init" -d '{"original_name":"x.exe","content_type":"application/octet-stream"}')"
+expect_code file_init_deny_empty_ct 400 "$(curl -sS -X POST "${AUTH[@]}" "$BASE/file/upload/init" -d '{"original_name":"x.txt"}')"
 
-# abort 路径
-AB="$(curl -sS -X POST "${AUTH[@]}" "$BASE/file/upload/init" -d '{"original_name":"abort.bin","content_type":"application/octet-stream"}')"
+# abort 路径（使用白名单扩展名）
+AB="$(curl -sS -X POST "${AUTH[@]}" "$BASE/file/upload/init" -d '{"original_name":"abort.txt","content_type":"text/plain"}')"
 assert_ok file_abort_init "$AB"
 A_UP="$(printf '%s' "$AB" | json_get "['data']['upload_id']")"
 A_KEY="$(printf '%s' "$AB" | json_get "['data']['object_key']")"

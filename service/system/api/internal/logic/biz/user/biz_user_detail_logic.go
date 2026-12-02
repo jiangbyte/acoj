@@ -26,6 +26,7 @@ func NewBizUserDetailLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Biz
 }
 
 func (l *BizUserDetailLogic) BizUserDetail(req *types.BizUserDetailReq) (resp *types.BizUserItem, err error) {
+	// 门户用户无租户字段：按权限码全局运维（非组织 data_scope）。
 	uid := authctx.UserId(l.ctx)
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.BizUserDetail); err != nil {
 		return nil, err

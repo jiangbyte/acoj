@@ -15,6 +15,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/reauth"
 	"github.com/jiangbyte/light-gozero/common/reqmeta"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/datascope"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/privceil"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
@@ -63,6 +64,9 @@ func (l *UserDeleteLogic) UserDelete(req *types.IdsReq) error {
 	}
 	for i := range users {
 		if err := datascope.AllowUser(scope, uid, idconvert.FormatID(users[i].Id), idconvert.FormatID(users[i].OrgId)); err != nil {
+			return err
+		}
+		if err := privceil.AssertCanMutateUser(l.ctx, l.svcCtx, uid, users[i].Id, false); err != nil {
 			return err
 		}
 	}

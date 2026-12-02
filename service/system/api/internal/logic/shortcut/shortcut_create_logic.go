@@ -51,7 +51,7 @@ func (l *ShortcutCreateLogic) ShortcutCreate(req *types.ShortcutCreateReq) (resp
 	}
 	op := uid
 
-	// 2. 资源必须是启用中的菜单（禁止目录/按钮）
+	// 2. 资源必须是启用中的菜单，且属于当前用户资源树
 	res, err := l.svcCtx.Repo.Resource.FindById(l.ctx, resourceId)
 	if err != nil {
 		return nil, errorx.New(400, "资源不存在")
@@ -61,6 +61,20 @@ func (l *ShortcutCreateLogic) ShortcutCreate(req *types.ShortcutCreateReq) (resp
 	}
 	if res.Status != 1 {
 		return nil, errorx.New(400, "资源已停用")
+	}
+	owned, err := l.svcCtx.Repo.Resource.ListByUser(l.ctx, uid)
+	if err != nil {
+		return nil, err
+	}
+	ok := false
+	for i := range owned {
+		if owned[i].Id == resourceId {
+			ok = true
+			break
+		}
+	}
+	if !ok {
+		return nil, errorx.New(403, "无权添加该菜单快捷入口")
 	}
 
 	// 3. 上限与去重

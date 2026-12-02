@@ -57,6 +57,9 @@ func (l *FileDeleteLogic) FileDelete(req *types.FileDeleteReq) error {
 			return qErr
 		}
 		for i := range list {
+			if err := AssertCanAccessOwnedFile(l.ctx, l.svcCtx, list[i].CreatedBy); err != nil {
+				return err
+			}
 			if delErr := store.Delete(l.ctx, list[i].ObjectKey); delErr != nil && !errors.Is(delErr, storage.ErrObjectNotFound) {
 				return MapStorageErr(delErr)
 			}
@@ -70,6 +73,9 @@ func (l *FileDeleteLogic) FileDelete(req *types.FileDeleteReq) error {
 			return qErr
 		}
 		for i := range list {
+			if err := AssertCanAccessOwnedFile(l.ctx, l.svcCtx, list[i].CreatedBy); err != nil {
+				return err
+			}
 			if delErr := store.Delete(l.ctx, list[i].ObjectKey); delErr != nil && !errors.Is(delErr, storage.ErrObjectNotFound) {
 				return MapStorageErr(delErr)
 			}
