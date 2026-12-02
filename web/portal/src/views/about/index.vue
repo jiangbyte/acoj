@@ -31,7 +31,7 @@ function go(path: string) {
   <div class="page">
     <section class="band white">
       <div class="hero">
-        <div class="badge">关于 LIGHT</div>
+        <div class="badge">关于 ACOJ</div>
         <h1 class="hero-title">轻量 · 简洁 · 安全的一站式开发平台</h1>
         <p class="hero-desc">
           基于 go-zero 与 Vue3 构建，<br />
@@ -43,13 +43,13 @@ function go(path: string) {
     <section class="band">
       <div class="feature">
         <div class="visual">
-          <img :src="imgHome" alt="LIGHT" class="visual-img" />
+          <img :src="imgHome" alt="ACOJ" class="visual-img" />
         </div>
         <div class="content">
-          <h3 class="feature-title">为什么做 LIGHT</h3>
+          <h3 class="feature-title">为什么做 ACOJ</h3>
           <div class="accent" />
           <p class="feature-desc">
-            后台系统开发中存在大量重复工作：登录、权限、配置、审计…… LIGHT
+            后台系统开发中存在大量重复工作：登录、权限、配置、审计…… ACOJ
             把这些通用能力沉淀为统一底座，让团队专注业务创新， 而不是重复造轮子。
           </p>
         </div>
@@ -87,7 +87,7 @@ function go(path: string) {
 
     <section class="band white">
       <div class="cta">
-        <h2 class="cta-title">开始使用 LIGHT</h2>
+        <h2 class="cta-title">开始使用 ACOJ</h2>
         <p class="cta-desc">注册账号，体验完整的后台基础能力。</p>
         <AButton type="primary" size="large" @click="go('/register')">免费注册</AButton>
       </div>

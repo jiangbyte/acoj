@@ -140,7 +140,7 @@ jobs:
 
       - name: Start system API
         env:
-          SYSTEM_MYSQL_DATASOURCE: root:infra123!@tcp(127.0.0.1:3306)/acoj?charset=utf8mb4&parseTime=true&loc=Local
+          SYSTEM_MYSQL_DATASOURCE: root:infra123!@tcp(127.0.0.1:3306)/acoj_gozero?charset=utf8mb4&parseTime=true&loc=Local
         run: |
           /tmp/light-system -f service/system/api/etc/system.yaml > /tmp/system.log 2>&1 &
           echo $! > /tmp/system.pid

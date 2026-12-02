@@ -236,7 +236,7 @@ OLD_ENC="$(enc "$PASS")"
 NEW_ENC="$(enc 'Admin@123456x')"
 assert_ok change_password "$(curl -sS -X POST "${AUTH[@]}" "$BASE/auth/change_password" -d "{\"old_password\":\"$OLD_ENC\",\"new_password\":\"$NEW_ENC\"}")"
 mysql_cli -e \
-  "USE acoj; UPDATE sys_user SET must_change_password=0, password_hash='\$2a\$10\$h82iSyCZiOwJV9EbIq5awOd3zdB6WGMR8MHfgtzQoBTIpxymvz6zK' WHERE username='${USER}'; DELETE FROM sys_password_history WHERE user_id IN (SELECT id FROM (SELECT id FROM sys_user WHERE username='${USER}') t);" \
+  "USE acoj_gozero; UPDATE sys_user SET must_change_password=0, password_hash='\$2a\$10\$h82iSyCZiOwJV9EbIq5awOd3zdB6WGMR8MHfgtzQoBTIpxymvz6zK' WHERE username='${USER}'; DELETE FROM sys_password_history WHERE user_id IN (SELECT id FROM (SELECT id FROM sys_user WHERE username='${USER}') t);" \
   >/dev/null 2>&1 || true
 # 重新登录后 logout
 CAP2="$(curl -sS "$BASE/auth/captcha")"

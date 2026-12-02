@@ -79,7 +79,7 @@ const formState = reactive({
   localRoot: './data/storage',
   s3Endpoint: '',
   s3Region: 'us-east-1',
-  s3Bucket: 'light-gozero',
+  s3Bucket: 'acoj',
   s3AccessKey: '',
   s3SecretKey: '',
   s3ForcePath: true,
@@ -145,7 +145,7 @@ async function loadData() {
     formState.localRoot = map[KEY.localRoot] || './data/storage'
     formState.s3Endpoint = map[KEY.s3Endpoint] || ''
     formState.s3Region = map[KEY.s3Region] || 'us-east-1'
-    formState.s3Bucket = map[KEY.s3Bucket] || 'light-gozero'
+    formState.s3Bucket = map[KEY.s3Bucket] || 'acoj'
     formState.s3AccessKey = map[KEY.s3AccessKey] || ''
     formState.s3SecretKey = map[KEY.s3SecretKey] || ''
     formState.s3ForcePath = parseBool(map[KEY.s3ForcePath], true)

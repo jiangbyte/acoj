@@ -12,7 +12,7 @@ function go(path: string) {
   <footer class="portal-footer">
     <div class="footer-inner">
       <div class="footer-brand">
-        <div class="footer-logo">LIGHT</div>
+        <div class="footer-logo">ACOJ</div>
         <p class="footer-desc">基于 go-zero 的一站式前后端分离快速开发平台</p>
       </div>
       <div class="footer-links">
@@ -28,7 +28,7 @@ function go(path: string) {
           <button type="button" class="footer-link" @click="go('/about')">关于我们</button>
           <a
             class="footer-link"
-            href="https://github.com/jiangfolio/light-gozero"
+            href="https://github.com/jiangbyte/acoj"
             target="_blank"
             rel="noopener"
             >GitHub</a
@@ -42,7 +42,7 @@ function go(path: string) {
       </div>
     </div>
     <div class="footer-bottom">
-      <span>Copyright © 2026 LIGHT. All rights reserved.</span>
+      <span>Copyright © 2026 ACOJ. All rights reserved.</span>
     </div>
   </footer>
 </template>

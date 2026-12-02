@@ -53,7 +53,7 @@ function go(path: string) {
   <div class="page">
     <section class="band white">
       <div class="hero">
-        <div class="badge">LIGHT 开发文档</div>
+        <div class="badge">ACOJ 开发文档</div>
         <h1 class="hero-title">从环境到部署的一站式指引</h1>
         <p class="hero-desc">
           完整的开发指南、最佳实践与常见问题，<br />
@@ -61,7 +61,7 @@ function go(path: string) {
         </p>
         <div class="hero-actions">
           <AButton type="primary" size="large" @click="go('/register')">开始学习</AButton>
-          <AButton size="large" href="https://github.com/jiangfolio/light-gozero" target="_blank">
+          <AButton size="large" href="https://github.com/jiangbyte/acoj" target="_blank">
             GitHub
           </AButton>
         </div>
@@ -127,7 +127,7 @@ function go(path: string) {
         <AButton
           type="primary"
           size="large"
-          href="https://github.com/jiangfolio/light-gozero"
+          href="https://github.com/jiangbyte/acoj"
           target="_blank"
         >
           前往 GitHub

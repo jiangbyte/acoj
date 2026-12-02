@@ -217,7 +217,7 @@ onMounted(() => {
     <div class="login-card">
       <div class="login-welcome">
         <div class="welcome-copy">
-          <p class="welcome-title">欢迎登录 LIGHT</p>
+          <p class="welcome-title">欢迎登录 ACOJ</p>
           <p class="welcome-sub">轻量 · 简洁 · 安全的管理后台</p>
         </div>
       </div>

@@ -52,7 +52,7 @@ watch(
 
 <template>
   <header class="portal-header">
-    <button type="button" class="brand" @click="goHome">LIGHT</button>
+    <button type="button" class="brand" @click="goHome">ACOJ</button>
 
     <nav class="header-nav desktop-nav" aria-label="主导航">
       <button

@@ -1,7 +1,7 @@
--- acoj 初始化脚本（BIGINT UNSIGNED AUTO_INCREMENT 主键）
+-- acoj_gozero 初始化脚本（BIGINT UNSIGNED AUTO_INCREMENT 主键）
 -- 空引用约定：根节点/缺省外键为 0
-CREATE DATABASE IF NOT EXISTS acoj DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE acoj;
+CREATE DATABASE IF NOT EXISTS acoj_gozero DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE acoj_gozero;
 
 DROP TABLE IF EXISTS sys_oper_log;
 DROP TABLE IF EXISTS sys_login_log;

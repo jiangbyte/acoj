@@ -26,14 +26,14 @@ function onClick() {
     <span
       class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1677ff] text-sm font-bold text-white shadow-sm"
     >
-      L
+      A
     </span>
     <span
       v-show="!collapsed"
       class="truncate text-base font-semibold"
       :class="dark ? 'text-white' : 'text-[#001529]'"
     >
-      LIGHT
+      ACOJ
     </span>
   </div>
 </template>

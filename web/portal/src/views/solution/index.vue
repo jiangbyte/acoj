@@ -58,7 +58,7 @@ function go(path: string) {
   <div class="page">
     <section class="band white">
       <div class="hero">
-        <div class="badge">LIGHT 解决方案</div>
+        <div class="badge">ACOJ 解决方案</div>
         <h1 class="hero-title">覆盖多场景的一站式开发平台</h1>
         <p class="hero-desc">
           无论企业门户、SaaS 还是内部中后台，<br />
@@ -108,7 +108,7 @@ function go(path: string) {
     <section class="band">
       <div class="cta">
         <h2 class="cta-title">没有找到匹配的方案？</h2>
-        <p class="cta-desc">告诉我们你的业务场景，一起探讨如何基于 LIGHT 落地。</p>
+        <p class="cta-desc">告诉我们你的业务场景，一起探讨如何基于 ACOJ 落地。</p>
         <AButton type="primary" size="large" @click="go('/about')">联系我们</AButton>
       </div>
     </section>

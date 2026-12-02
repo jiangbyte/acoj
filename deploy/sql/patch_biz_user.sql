@@ -1,5 +1,5 @@
 -- 增量：biz_user 门户用户模块（已有库执行）
-USE acoj;
+USE acoj_gozero;
 
 CREATE TABLE IF NOT EXISTS biz_user (
     id                    VARCHAR(36)  NOT NULL COMMENT '主键ID',

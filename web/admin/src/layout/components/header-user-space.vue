@@ -102,7 +102,7 @@ const userMenuItems = [
     <ATooltip title="GitHub 仓库" placement="bottom">
       <AButton
         type="text"
-        href="https://github.com/jiangfolio/light-gozero"
+        href="https://github.com/jiangbyte/acoj"
         target="_blank"
         rel="noopener noreferrer"
         class="!h-9 !w-9 !inline-flex !items-center !justify-center"

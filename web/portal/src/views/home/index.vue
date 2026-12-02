@@ -57,7 +57,7 @@ function go(path: string) {
           <IconParkFire :size="14" style="margin-right: 4px" />
           企业级微服务门户
         </div>
-        <h1 class="hero-title">LIGHT</h1>
+        <h1 class="hero-title">ACOJ</h1>
         <h2 class="hero-subtitle">基于 go-zero 的一站式前后端分离快速开发平台</h2>
         <p class="hero-desc">
           内置 SM2 国密加密、会话管理、操作审计等企业级安全能力，<br />

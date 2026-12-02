@@ -60,7 +60,7 @@ function go(path: string) {
   <div class="page">
     <section class="band white">
       <div class="hero">
-        <div class="badge">LIGHT 产品能力</div>
+        <div class="badge">ACOJ 产品能力</div>
         <h1 class="hero-title">开箱即用的后台基础能力</h1>
         <p class="hero-desc">
           统一认证、权限、配置、审计等企业级功能内置，<br />
@@ -109,7 +109,7 @@ function go(path: string) {
 
     <section class="band white">
       <div class="cta">
-        <h2 class="cta-title">开始使用 LIGHT</h2>
+        <h2 class="cta-title">开始使用 ACOJ</h2>
         <p class="cta-desc">注册账号，立即体验完整的后台基础能力。</p>
         <AButton type="primary" size="large" @click="go('/register')">免费注册</AButton>
       </div>
