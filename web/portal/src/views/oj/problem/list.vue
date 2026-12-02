@@ -201,14 +201,16 @@ onMounted(async () => {
                 {{ acceptRate(record) }}
               </template>
               <template v-else-if="column.dataIndex === 'tags'">
-                <ATag
-                  v-for="t in record.tags || []"
-                  :key="t"
-                  style="cursor: pointer"
-                  @click.stop="selectTag(t)"
-                >
-                  {{ t }}
-                </ATag>
+                <ASpace :size="4" wrap>
+                  <ATag
+                    v-for="t in record.tags || []"
+                    :key="t"
+                    style="cursor: pointer; margin-inline-end: 0"
+                    @click.stop="selectTag(t)"
+                  >
+                    {{ t }}
+                  </ATag>
+                </ASpace>
               </template>
             </template>
           </ATable>

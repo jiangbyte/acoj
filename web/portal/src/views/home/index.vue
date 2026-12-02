@@ -16,27 +16,27 @@ const router = useRouter()
 const sections = [
   {
     key: 'problems',
-    title: '丰富题库',
-    subtitle: '分类 · 标签 · 难度筛选',
-    desc: '按分类与标签浏览题目，题面支持 Markdown / HTML；样例清晰，难度从入门到 NOI 分级，方便按目标刷题。',
+    title: '题库',
+    subtitle: '难度 · 分类 · 标签',
+    desc: '题目按难度分级，可按分类和标签筛选。题面支持 Markdown / HTML，附带样例输入输出，方便对照练习。',
     image: imgProblems,
     tone: '#1677ff',
     reverse: false,
   },
   {
     key: 'judge',
-    title: '在线提交',
-    subtitle: '多语言编辑器 · 沙箱评测',
-    desc: '左右分栏读题与写代码，支持 C++ / Go / Python 等；测点独立计时计内存，提交后即可查看结果。',
+    title: '提交评测',
+    subtitle: '多语言 · 沙箱执行',
+    desc: '读题和写代码同页完成，支持 C++ / Go / Python 等。代码在沙箱中按测点运行，分别统计时间和内存。',
     image: imgSubmit,
     tone: '#13c2c2',
     reverse: true,
   },
   {
     key: 'practice',
-    title: '评测详情',
-    subtitle: '结果 · 资源占用 · 源码复盘',
-    desc: '查看 Accepted / WA 等结论、时间内存与测点统计，对照源码复盘；也能回到题面继续改。',
+    title: '结果复盘',
+    subtitle: '结论 · 耗时内存 · 源码',
+    desc: '提交后可查看 AC / WA 等结论、耗时与内存，以及测点通过情况；可回到题面改完再交。',
     image: imgStatusDetail,
     tone: '#52c41a',
     reverse: false,
@@ -57,10 +57,10 @@ function go(path: string) {
           在线评测
         </div>
         <h1 class="hero-title">ACOJ</h1>
-        <h2 class="hero-subtitle">选一道题，写完就交，马上出结果</h2>
+        <h2 class="hero-subtitle">适合日常刷题与作业训练的轻量在线评测系统</h2>
         <p class="hero-desc">
-          从入门到提高，按分类和标签找题；提交后立刻看到对错与耗时。<br />
-          先随便看看也行，注册登录后就可以开始刷题了。
+          题库支持难度、分类和标签筛选，编辑器多语言提交，沙箱按测点计时计内存。<br />
+          提交后可直接查看结论与资源占用，并对照源码复盘。
         </p>
         <div class="hero-actions">
           <AButton type="primary" size="large" @click="go('/problems')">
