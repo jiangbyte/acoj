@@ -59,7 +59,7 @@ func (l *ProblemDebugSubmitLogic) ProblemDebugSubmit(req *types.ProblemDebugSubm
 	}
 
 	// 3. 解析 kind：默认 debug（正式测例）
-	kind := ojmodel.SubmitKindDebug
+	var kind int64
 	switch strings.ToLower(strings.TrimSpace(req.SubmitKind)) {
 	case "sample", "test":
 		kind = ojmodel.SubmitKindSample

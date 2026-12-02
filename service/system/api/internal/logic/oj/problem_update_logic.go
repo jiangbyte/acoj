@@ -54,9 +54,7 @@ func (l *ProblemUpdateLogic) ProblemUpdate(req *types.ProblemUpdateReq) error {
 	if v := strings.TrimSpace(req.StatementFormat); v != "" {
 		row.StatementFormat = v
 	}
-	if req.Description != "" || req.Description == "" && strings.Contains(req.Title, "") {
-		// 允许显式清空：仅当请求携带字段；go-zero optional 无法区分，这里直接赋值
-	}
+	// go-zero optional 无法区分「未传」与「传空」；描述类字段按请求值直接覆盖
 	row.Description = req.Description
 	row.InputDesc = req.InputDesc
 	row.OutputDesc = req.OutputDesc

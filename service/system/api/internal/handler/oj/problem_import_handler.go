@@ -33,7 +33,7 @@ func ProblemImportHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			httpx.ErrorCtx(ctx, w, errorx.New(400, "请上传文件"))
 			return
 		}
-		defer file.Close()
+		defer func() { _ = file.Close() }()
 		data, err := io.ReadAll(file)
 		if err != nil {
 			httpx.ErrorCtx(ctx, w, errorx.New(400, "读取文件失败"))

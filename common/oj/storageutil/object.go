@@ -40,7 +40,7 @@ func ReadAll(ctx context.Context, store storage.Store, key string) ([]byte, erro
 	if err != nil {
 		return nil, err
 	}
-	defer rc.Close()
+	defer func() { _ = rc.Close() }()
 	return io.ReadAll(rc)
 }
 
