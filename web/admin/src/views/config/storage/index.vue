@@ -50,6 +50,17 @@ const DEFAULT_ALLOWED_EXTENSIONS = [
   'mp4',
 ]
 
+
+const providerOptions = [
+  { label: 'local', value: 'local' },
+  { label: 's3', value: 's3' },
+]
+const accessModeOptions = [
+  { label: 'private', value: 'private' },
+  { label: 'public', value: 'public' },
+]
+
+const publicBaseURLPlaceholder = 'https://cdn.example.com'
 const activeTab = ref('basic')
 const loading = ref(false)
 const submitting = ref(false)
@@ -71,8 +82,8 @@ const formState = reactive({
   s3SecretKey: '',
   s3ForcePath: true,
   s3Presign: 900,
-  allowedExtensions: [...DEFAULT_ALLOWED_EXTENSIONS] as string[],
 })
+const allowedExtensions = ref<string[]>([...DEFAULT_ALLOWED_EXTENSIONS])
 
 function parseBool(v: string | undefined, def = false) {
   if (v == null || v === '') return def
@@ -109,7 +120,7 @@ function parseExtensionTags(raw: string | undefined): string[] {
 
 /** tag 变更时规范化（支持粘贴 jpg,.PNG）。 */
 function onAllowedExtensionsChange(tags: string[]) {
-  formState.allowedExtensions = normalizeExtensionTags(tags || [])
+  allowedExtensions.value = normalizeExtensionTags(tags || [])
 }
 
 async function loadData() {
@@ -137,7 +148,7 @@ async function loadData() {
     formState.s3SecretKey = map[KEY.s3SecretKey] || ''
     formState.s3ForcePath = parseBool(map[KEY.s3ForcePath], true)
     formState.s3Presign = parseIntSafe(map[KEY.s3Presign], 900)
-    formState.allowedExtensions = parseExtensionTags(map[KEY.allowedExtensions])
+    allowedExtensions.value = parseExtensionTags(map[KEY.allowedExtensions])
   } catch (e: unknown) {
     const err = e as { message?: string }
     message.error(err.message || '加载存储配置失败')
@@ -167,7 +178,7 @@ async function onSave() {
     message.error('provider=s3 时须填写 AccessKey 与 SecretKey')
     return
   }
-  const allowedExtValue = (formState.allowedExtensions || [])
+  const allowedExtValue = allowedExtensions.value
     .map((x) => String(x || '').trim().toLowerCase().replace(/^\./, ''))
     .filter(Boolean)
     .join(',')
@@ -233,10 +244,7 @@ usePageReload(loadData)
                         <ASelect
                           v-model:value="formState.provider"
                           class="field-control"
-                          :options="[
-                            { label: 'local', value: 'local' },
-                            { label: 's3', value: 's3' },
-                          ]"
+                          :options="providerOptions"
                         />
                         <div class="hint">切换驱动后请到对应 Local / S3 Tab 核对专属项</div>
                       </AFormItem>
@@ -246,10 +254,7 @@ usePageReload(loadData)
                         <ASelect
                           v-model:value="formState.accessMode"
                           class="field-control"
-                          :options="[
-                            { label: 'private', value: 'private' },
-                            { label: 'public', value: 'public' },
-                          ]"
+                          :options="accessModeOptions"
                         />
                       </AFormItem>
                     </ACol>
@@ -258,7 +263,7 @@ usePageReload(loadData)
                         <AInput
                           v-model:value="formState.publicBaseURL"
                           class="field-control"
-                          placeholder="https://cdn.example.com"
+                          :placeholder="publicBaseURLPlaceholder"
                           allow-clear
                         />
                         <div class="hint">AccessMode=public 时必填 https 地址</div>
@@ -311,25 +316,15 @@ usePageReload(loadData)
                     <ACol :span="24">
                       <AFormItem
                         label="允许上传的文件类型"
-                        name="allowedExtensions"
                         required
-                        :rules="[
-                          {
-                            type: 'array',
-                            required: true,
-                            min: 1,
-                            message: '请至少添加一个扩展名',
-                          },
-                        ]"
                       >
                         <ASelect
-                          :value="formState.allowedExtensions"
+                          v-model:value="allowedExtensions"
                           mode="tags"
                           :open="false"
                           class="field-control field-tags"
                           placeholder="输入扩展名后回车，如 jpg"
                           :token-separators="[',', ' ', ';']"
-                          :suffix-icon="null"
                           allow-clear
                           @change="onAllowedExtensionsChange"
                         />

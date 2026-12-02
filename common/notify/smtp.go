@@ -69,14 +69,14 @@ func (s *SMTPSender) Send(ctx context.Context, msg Message) error {
 	if err != nil {
 		return err
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	_ = conn.SetDeadline(time.Now().Add(15 * time.Second))
 
 	client, err := smtp.NewClient(conn, s.cfg.Host)
 	if err != nil {
 		return err
 	}
-	defer client.Close()
+	defer func() { _ = client.Close() }()
 
 	// 2. 可选 AUTH；无账号则跳过（内网中继）
 	if s.cfg.Username != "" {

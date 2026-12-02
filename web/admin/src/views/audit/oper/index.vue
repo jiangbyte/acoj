@@ -19,7 +19,10 @@ const defaultQuery = {
   username: '',
   module: '',
   result: undefined as string | undefined,
-  range: [dayjs().subtract(7, 'day').startOf('day'), dayjs().endOf('day')] as any[],
+  range: [dayjs().subtract(7, 'day').startOf('day'), dayjs().endOf('day')] as [
+    dayjs.Dayjs,
+    dayjs.Dayjs,
+  ],
 }
 const queryForm = reactive({ ...defaultQuery })
 

@@ -45,6 +45,7 @@ const form = reactive({
 let cooldownTimer: number | undefined
 
 const rules = computed(() => {
+  // 分支字段集合不同，断言为 Rules 映射避免联合类型带 optional undefined
   if (loginMode.value === 'email') {
     return {
       email: [
@@ -63,7 +64,7 @@ const rules = computed(() => {
           },
         },
       ],
-    }
+    } as any
   }
   return {
     username: [
@@ -90,7 +91,7 @@ const rules = computed(() => {
         },
       },
     ],
-  }
+  } as any
 })
 
 async function loadPolicy() {

@@ -8,7 +8,6 @@ import { reactive, ref } from 'vue'
 import { bindEmailConfirm, bindEmailSend, fetchCaptcha } from '@/api/system/auth'
 import { validateCaptchaCode, validateEmail, validateOtpCode } from '@/lib/auth-policy'
 
-const formRef = ref()
 const submitting = ref(false)
 const sending = ref(false)
 const captchaId = ref('')
@@ -92,7 +91,7 @@ loadCaptcha()
 <template>
   <ACard size="small" :bordered="false" class="panel-card" title="绑定邮箱">
     <p class="tip">绑定后可用邮箱验证码登录，并支持通过邮件链接找回密码。</p>
-    <AForm ref="formRef" layout="vertical" :model="form" class="form">
+    <AForm layout="vertical" :model="form" class="form">
       <AFormItem label="邮箱">
         <AInput v-model:value="form.email" placeholder="name@example.com" />
       </AFormItem>

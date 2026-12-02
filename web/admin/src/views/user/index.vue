@@ -203,6 +203,27 @@ async function encryptIfNeeded(plain: string) {
   return encryptPassword(plain, public_key)
 }
 
+/** 表单校验（放 script，避免模板内 Promise 被当成组件属性） */
+function validateUsernameRule(_r: unknown, v: string) {
+  const err = validateUsername(String(v || ''))
+  return err ? Promise.reject(err) : Promise.resolve()
+}
+
+function validateCreatePasswordRule(_r: unknown, v: string) {
+  const err = validateNewPassword(String(v || ''), DEFAULT_AUTH_PUBLIC_POLICY)
+  return err ? Promise.reject(err) : Promise.resolve()
+}
+
+function validateOptionalPasswordRule(_r: unknown, v: string) {
+  if (!v) return Promise.resolve()
+  const err = validateNewPassword(v, DEFAULT_AUTH_PUBLIC_POLICY)
+  return err ? Promise.reject(err) : Promise.resolve()
+}
+
+const usernameRules = [{ validator: validateUsernameRule }]
+const createPasswordRules = [{ validator: validateCreatePasswordRule }]
+const optionalPasswordRules = [{ validator: validateOptionalPasswordRule }]
+
 async function submitForm() {
   try {
     await formRef.value?.validate()
@@ -480,18 +501,7 @@ usePageReload(bootstrap)
         <AFormItem
           label="账号"
           name="username"
-          :rules="
-            editingId
-              ? []
-              : [
-                  {
-                    validator: (_r: unknown, v: string) => {
-                      const err = validateUsername(String(v || ''))
-                      return err ? Promise.reject(err) : Promise.resolve()
-                    },
-                  },
-                ]
-          "
+          :rules="editingId ? [] : usernameRules"
         >
           <AInput
             v-model:value="formState.username"
@@ -506,26 +516,7 @@ usePageReload(bootstrap)
         <AFormItem
           label="密码"
           name="password"
-          :rules="
-            editingId
-              ? [
-                  {
-                    validator: (_r: unknown, v: string) => {
-                      if (!v) return Promise.resolve()
-                      const err = validateNewPassword(v, DEFAULT_AUTH_PUBLIC_POLICY)
-                      return err ? Promise.reject(err) : Promise.resolve()
-                    },
-                  },
-                ]
-              : [
-                  {
-                    validator: (_r: unknown, v: string) => {
-                      const err = validateNewPassword(String(v || ''), DEFAULT_AUTH_PUBLIC_POLICY)
-                      return err ? Promise.reject(err) : Promise.resolve()
-                    },
-                  },
-                ]
-          "
+          :rules="editingId ? optionalPasswordRules : createPasswordRules"
         >
           <AInputPassword
             v-model:value="formState.password"

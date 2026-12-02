@@ -16,7 +16,7 @@ jobs:
   go:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: actions/setup-go@v5
         with:
@@ -38,15 +38,12 @@ jobs:
           govulncheck ./...
 
       - name: golangci-lint
-        uses: golangci/golangci-lint-action@v7
+        uses: golangci/golangci-lint-action@v9
         with:
-          # goinstall：与 setup-go 同工具链编译，兼容 Go 1.27
+          # goinstall：与 setup-go 同工具链编译，兼容较新 Go
           version: v2.15.0
           install-mode: goinstall
           args: --timeout=5m
-
-
-
 
   web:
     runs-on: ubuntu-latest
@@ -54,13 +51,13 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: pnpm/action-setup@v4
         with:
           version: 10.28.2
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: pnpm
@@ -80,7 +77,7 @@ jobs:
           pnpm --filter portal build
 
   smoke:
-    needs: go
+    needs: [go, web]
     runs-on: ubuntu-latest
     services:
       mysql:
@@ -96,7 +93,7 @@ jobs:
           --health-timeout=5s
           --health-retries=15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: actions/setup-go@v5
         with:

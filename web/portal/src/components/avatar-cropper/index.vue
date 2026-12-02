@@ -68,12 +68,14 @@ function onPickFile(ev: Event) {
       cropBoxMovable: true,
       cropBoxResizable: true,
       ready() {
-        const c = this.getContainerData()
-        const i = this.getImageData()
+        // cropperjs ready 回调 this 为实例；类型声明误标为 Options
+        const instance = this as unknown as Cropper
+        const c = instance.getContainerData()
+        const i = instance.getImageData()
         const cover = Math.max(c.width / i.naturalWidth, c.height / i.naturalHeight)
-        this.zoomTo(cover * 1.2)
+        instance.zoomTo(cover * 1.2)
         const size = Math.min(c.width, c.height) * 0.85
-        this.setCropBoxData({
+        instance.setCropBoxData({
           left: (c.width - size) / 2,
           top: (c.height - size) / 2,
           width: size,
