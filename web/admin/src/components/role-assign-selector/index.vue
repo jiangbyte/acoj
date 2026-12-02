@@ -107,7 +107,7 @@ watch(
 const leftColumns = [
   { title: '操作', dataIndex: 'action', width: 64 },
   { title: '名称', dataIndex: 'name' },
-  { title: '分类', dataIndex: 'data_scope', width: 110 },
+  { title: '数据范围', dataIndex: 'data_scope', width: 110 },
 ]
 
 const rightColumns = [
