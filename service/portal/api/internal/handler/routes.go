@@ -155,6 +155,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Path:    "/profile/me",
 					Handler: profile.MeHandler(serverCtx),
 				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/profile/update",
+					Handler: profile.ProfileUpdateHandler(serverCtx),
+				},
 			}...,
 		),
 		rest.WithPrefix("/api/v1"),

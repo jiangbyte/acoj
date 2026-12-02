@@ -183,6 +183,10 @@ type ProfileAvatarUpdateReq struct {
 	Avatar string `json:"avatar"`
 }
 
+type ProfileUpdateReq struct {
+	Nickname string `json:"nickname"`
+}
+
 type PublicKeyResp struct {
 	PublicKey string `json:"public_key"`
 }

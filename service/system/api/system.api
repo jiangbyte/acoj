@@ -12,6 +12,7 @@ import (
 	"desc/auth/auth.api"
 	"desc/org/org.api"
 	"desc/user/user.api"
+	"desc/profile/profile.api"
 	"desc/role/role.api"
 	"desc/resource/resource.api"
 	"desc/audit/audit.api"
