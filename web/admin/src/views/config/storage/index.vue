@@ -61,6 +61,8 @@ const accessModeOptions = [
 ]
 
 const publicBaseURLPlaceholder = 'https://cdn.example.com'
+/** Endpoint 占位勿写死在模板字面量（含 :// 会触发 vue-tsc 误报） */
+const s3EndpointPlaceholder = 'https://s3.amazonaws.com 或 MinIO 地址'
 const activeTab = ref('basic')
 const loading = ref(false)
 const submitting = ref(false)
@@ -244,6 +246,7 @@ usePageReload(loadData)
                         <ASelect
                           v-model:value="formState.provider"
                           class="field-control"
+                          placeholder="请选择存储驱动"
                           :options="providerOptions"
                         />
                         <div class="hint">切换驱动后请到对应 Local / S3 Tab 核对专属项</div>
@@ -254,6 +257,7 @@ usePageReload(loadData)
                         <ASelect
                           v-model:value="formState.accessMode"
                           class="field-control"
+                          placeholder="请选择访问模式"
                           :options="accessModeOptions"
                         />
                       </AFormItem>
@@ -277,6 +281,7 @@ usePageReload(loadData)
                           :max="67108864"
                           :precision="0"
                           class="field-control"
+                          placeholder="请输入分片大小"
                           addon-after="字节"
                         />
                       </AFormItem>
@@ -288,6 +293,7 @@ usePageReload(loadData)
                           :min="1024"
                           :precision="0"
                           class="field-control"
+                          placeholder="请输入单对象上限"
                           addon-after="字节"
                         />
                       </AFormItem>
@@ -300,6 +306,7 @@ usePageReload(loadData)
                           :max="604800"
                           :precision="0"
                           class="field-control"
+                          placeholder="请输入过期秒数"
                           addon-after="秒"
                         />
                       </AFormItem>
@@ -350,7 +357,12 @@ usePageReload(loadData)
                         required
                         :rules="[{ required: true, message: '请输入本地根目录' }]"
                       >
-                        <AInput v-model:value="formState.localRoot" class="field-control" />
+                        <AInput
+                          v-model:value="formState.localRoot"
+                          class="field-control"
+                          placeholder="请输入本地根目录，如 ./data/storage"
+                          allow-clear
+                        />
                         <div class="hint">provider=local 时使用；默认 ./data/storage</div>
                       </AFormItem>
                     </ACol>
@@ -367,18 +379,29 @@ usePageReload(loadData)
                         <AInput
                           v-model:value="formState.s3Endpoint"
                           class="field-control"
+                          :placeholder="s3EndpointPlaceholder"
                           allow-clear
                         />
                       </AFormItem>
                     </ACol>
                     <ACol :span="24">
                       <AFormItem label="Region" name="s3Region" required>
-                        <AInput v-model:value="formState.s3Region" class="field-control" />
+                        <AInput
+                          v-model:value="formState.s3Region"
+                          class="field-control"
+                          placeholder="请输入 Region，如 us-east-1"
+                          allow-clear
+                        />
                       </AFormItem>
                     </ACol>
                     <ACol :span="24">
                       <AFormItem label="Bucket" name="s3Bucket" required>
-                        <AInput v-model:value="formState.s3Bucket" class="field-control" />
+                        <AInput
+                          v-model:value="formState.s3Bucket"
+                          class="field-control"
+                          placeholder="请输入 Bucket 名称"
+                          allow-clear
+                        />
                       </AFormItem>
                     </ACol>
                     <ACol :span="24">
@@ -386,6 +409,7 @@ usePageReload(loadData)
                         <AInputPassword
                           v-model:value="formState.s3AccessKey"
                           class="field-control"
+                          placeholder="请输入 AccessKey"
                           autocomplete="off"
                         />
                         <div class="hint">provider=s3 时必填</div>
@@ -396,6 +420,7 @@ usePageReload(loadData)
                         <AInputPassword
                           v-model:value="formState.s3SecretKey"
                           class="field-control"
+                          placeholder="请输入 SecretKey"
                           autocomplete="off"
                         />
                         <div class="hint">provider=s3 时必填</div>
@@ -418,6 +443,7 @@ usePageReload(loadData)
                           :max="86400"
                           :precision="0"
                           class="field-control"
+                          placeholder="请输入预签名过期秒数"
                           addon-after="秒"
                         />
                       </AFormItem>

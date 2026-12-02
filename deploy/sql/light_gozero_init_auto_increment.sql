@@ -397,6 +397,8 @@ SET @btn_user_p = 35;
 SET @btn_user_br = 36;
 SET @btn_user_ur = 37;
 SET @btn_user_rs = 38;
+SET @btn_user_unlock = 236;
+SET @btn_audit_integrity = 237;
 SET @btn_role_c = 39;
 SET @btn_role_u = 40;
 SET @btn_role_d = 41;
@@ -537,6 +539,7 @@ VALUES
 (@btn_user_br, @menu_user, '用户绑角色', 'button', 'system:user:bind_roles', '', '', '', '', '', 1, 0, 0, 6, 1, @sys, @sys),
 (@btn_user_ur, @menu_user, '用户解绑角色', 'button', 'system:user:unbind_roles', '', '', '', '', '', 1, 0, 0, 7, 1, @sys, @sys),
 (@btn_user_rs, @menu_user, '用户资源', 'button', 'system:user:resources', '', '', '', '', '', 1, 0, 0, 8, 1, @sys, @sys),
+(@btn_user_unlock, @menu_user, '解锁用户', 'button', 'system:user:unlock', '', '', '', '', '', 1, 0, 0, 9, 1, @sys, @sys),
 (@btn_biz_user_c,  @menu_biz_user, '门户用户创建', 'button', 'biz:user:create', '', '', '', '', '', 1, 0, 0, 1, 1, @sys, @sys),
 (@btn_biz_user_u,  @menu_biz_user, '门户用户更新', 'button', 'biz:user:update', '', '', '', '', '', 1, 0, 0, 2, 1, @sys, @sys),
 (@btn_biz_user_d,  @menu_biz_user, '门户用户删除', 'button', 'biz:user:delete', '', '', '', '', '', 1, 0, 0, 3, 1, @sys, @sys),
@@ -560,6 +563,7 @@ VALUES
 (@btn_audit_login_export, @menu_audit_login, '登录日志导出', 'button', 'system:audit:login_export', '', '', '', '', '', 1, 0, 0, 2, 1, @sys, @sys),
 (@btn_audit_oper, @menu_audit_oper, '操作日志分页', 'button', 'system:audit:oper_page', '', '', '', '', '', 1, 0, 0, 1, 1, @sys, @sys),
 (@btn_audit_oper_export, @menu_audit_oper, '操作日志导出', 'button', 'system:audit:oper_export', '', '', '', '', '', 1, 0, 0, 2, 1, @sys, @sys),
+(@btn_audit_integrity, @menu_audit_oper, '审计完整性', 'button', 'system:audit:integrity', '', '', '', '', '', 1, 0, 0, 3, 1, @sys, @sys),
 (@btn_config_p,  @menu_config, '配置分页', 'button', 'system:config:page', '', '', '', '', '', 1, 0, 0, 1, 1, @sys, @sys),
 (@btn_config_dt, @menu_config, '配置详情', 'button', 'system:config:detail', '', '', '', '', '', 1, 0, 0, 2, 1, @sys, @sys),
 (@btn_config_u,  @menu_config, '配置更新', 'button', 'system:config:update', '', '', '', '', '', 1, 0, 0, 3, 1, @sys, @sys),
