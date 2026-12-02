@@ -3,13 +3,22 @@ package appcfg
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strconv"
 	"time"
 
+	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 )
 
-const cacheKey = "config:app"
+const (
+	// genKey 配置代际；Invalidate 时 INCR，使旧缓存键立即失效。
+	genKey = "config:app:gen"
+	// cacheKeyPrefix + gen → 全量启用配置 JSON；TTL 仅作兜底，正常靠 gen 推进。
+	cacheKeyPrefix = "config:app:v:"
+	// legacyCacheKey 兼容旧版单键缓存，启动后逐步淘汰。
+	legacyCacheKey = "config:app"
+)
 
 // Item 缓存中的单条配置。
 type Item struct {
@@ -25,14 +34,14 @@ type Loader interface {
 	ListEnabled(ctx context.Context) ([]Item, error)
 }
 
-// Service 带 Redis 短缓存的应用配置读取。
+// Service 带 Redis 短缓存的应用配置读取（system/portal 共用同一 Redis 键空间）。
 type Service struct {
 	rdb      *redis.Redis
 	loader   Loader
 	cacheTTL time.Duration
 }
 
-// New 创建配置服务；cacheTTL 建议 60s。
+// New 创建配置服务；cacheTTL 建议 60s（仅兜底，写路径靠 Invalidate 立刻失效）。
 func New(rdb *redis.Redis, loader Loader, cacheTTL time.Duration) *Service {
 	if cacheTTL <= 0 {
 		cacheTTL = 60 * time.Second
@@ -99,30 +108,78 @@ func (s *Service) ListByKeys(ctx context.Context, keys []string) ([]Item, error)
 	return out, nil
 }
 
-// Invalidate 删除缓存，下次读库重载。
+// Invalidate 推进配置代际，使所有应用下次读取必 miss 并回源 DB。
+// 并发「读旧库再回写」只会写到旧 gen 键，不会污染新代际。
 func (s *Service) Invalidate(ctx context.Context) error {
-	_, err := s.rdb.DelCtx(ctx, cacheKey)
-	return err
+	// 1. 读当前 gen，便于清理旧缓存键
+	oldGen, _ := s.currentGen(ctx)
+
+	// 2. 推进代际（原子）
+	if _, err := s.rdb.IncrCtx(ctx, genKey); err != nil {
+		return err
+	}
+
+	// 3. 清理旧键与遗留单键，缩短脏数据存活
+	_, _ = s.rdb.DelCtx(ctx, cacheKey(oldGen), legacyCacheKey)
+	return nil
 }
 
 func (s *Service) load(ctx context.Context) (map[string]Item, error) {
-	// 1. 读 Redis 全量缓存
-	val, err := s.rdb.GetCtx(ctx, cacheKey)
+	// 1. 当前代际缓存
+	gen, err := s.currentGen(ctx)
+	if err != nil {
+		// Redis 异常时直接读库，避免阻断鉴权/限流等路径
+		logx.WithContext(ctx).Errorf("appcfg gen read: %v", err)
+		return s.loadFromDB(ctx)
+	}
+	key := cacheKey(gen)
+	val, err := s.rdb.GetCtx(ctx, key)
 	if err == nil && val != "" {
 		var list []Item
 		if json.Unmarshal([]byte(val), &list) == nil {
 			return indexItems(list), nil
 		}
 	}
-	// 2. miss 则装载库内启用项并回写缓存
+
+	// 2. miss：装载库内启用项；仅回写「仍是同一 gen」的键，避免覆盖更新后的新代际
 	list, err := s.loader.ListEnabled(ctx)
 	if err != nil {
 		return nil, err
 	}
-	if payload, err := json.Marshal(list); err == nil {
-		_ = s.rdb.SetexCtx(ctx, cacheKey, string(payload), int(s.cacheTTL.Seconds()))
+	if payload, mErr := json.Marshal(list); mErr == nil {
+		if cur, cErr := s.currentGen(ctx); cErr == nil && cur == gen {
+			_ = s.rdb.SetexCtx(ctx, key, string(payload), int(s.cacheTTL.Seconds()))
+		}
 	}
 	return indexItems(list), nil
+}
+
+func (s *Service) loadFromDB(ctx context.Context) (map[string]Item, error) {
+	list, err := s.loader.ListEnabled(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return indexItems(list), nil
+}
+
+func (s *Service) currentGen(ctx context.Context) (int64, error) {
+	// go-zero Redis：键不存在时通常 err=nil 且 val=""；真实故障才非 nil。
+	val, err := s.rdb.GetCtx(ctx, genKey)
+	if err != nil {
+		return 0, err
+	}
+	if val == "" {
+		return 0, nil
+	}
+	n, err := strconv.ParseInt(val, 10, 64)
+	if err != nil {
+		return 0, err
+	}
+	return n, nil
+}
+
+func cacheKey(gen int64) string {
+	return fmt.Sprintf("%s%d", cacheKeyPrefix, gen)
 }
 
 func indexItems(list []Item) map[string]Item {

@@ -26,6 +26,16 @@ func (r *Repo) FindByUsername(ctx context.Context, username string) (*BizUser, e
 	return &u, nil
 }
 
+// FindByEmail 按绑定邮箱精确查找。
+func (r *Repo) FindByEmail(ctx context.Context, email string) (*BizUser, error) {
+	var u BizUser
+	err := r.withCtx(ctx).Where("email = ?", email).First(&u).Error
+	if err != nil {
+		return nil, err
+	}
+	return &u, nil
+}
+
 func (r *Repo) FindById(ctx context.Context, id uint64) (*BizUser, error) {
 	var u BizUser
 	err := r.withCtx(ctx).Where("id = ?", id).First(&u).Error

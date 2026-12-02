@@ -18,6 +18,9 @@ func ClientMeta(trustProxy bool) func(http.HandlerFunc) http.HandlerFunc {
 				ua = ua[:255]
 			}
 			ctx := reqmeta.WithClient(r.Context(), ip, ua)
+			if t := strings.TrimSpace(r.Header.Get("X-Reauth-Ticket")); t != "" {
+				ctx = reqmeta.WithReauthTicket(ctx, t)
+			}
 			next(w, r.WithContext(ctx))
 		}
 	}

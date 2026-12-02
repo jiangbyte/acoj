@@ -12,6 +12,7 @@ type LoginUser = {
   id: string
   username: string
   nickname: string
+  avatar?: string
   org_id: string
 }
 
@@ -24,24 +25,37 @@ export const useUserStore = defineStore('user', () => {
 
   const isLogin = computed(() => Boolean(token.value))
 
-  /** 拉取公钥后 SM2 加密密码并登录，成功后写入 token。 */
+  /** 账密登录：拉取公钥后 SM2 加密密码。 */
   async function login(payload: {
     username: string
     password: string
     captcha_id: string
     captcha_code: string
   }) {
-    // 1. 取公钥并加密密码
     const { public_key } = await authApi.fetchPublicKey()
     const cipher = encryptPassword(payload.password, public_key)
-    // 2. 提交登录
     const data = await authApi.login({
+      login_type: 'password',
       username: payload.username,
       password: cipher,
       captcha_id: payload.captcha_id,
       captcha_code: payload.captcha_code,
     })
-    // 3. 持久化 token 与用户信息
+    setToken(data.token)
+    setUserInfo(data.user)
+    token.value = data.token
+    userInfo.value = data.user
+    return data
+  }
+
+  /** 邮箱验证码登录。 */
+  async function loginByEmail(payload: { email: string; otp_code: string }) {
+    const data = await authApi.login({
+      login_type: 'email_otp',
+      email: payload.email,
+      otp_code: payload.otp_code,
+      channel: 'email',
+    })
     setToken(data.token)
     setUserInfo(data.user)
     token.value = data.token
@@ -72,5 +86,5 @@ export const useUserStore = defineStore('user', () => {
     userInfo.value = getUserInfo<LoginUser>()
   }
 
-  return { token, userInfo, isLogin, login, logout, hydrateFromStorage }
+  return { token, userInfo, isLogin, login, loginByEmail, logout, hydrateFromStorage }
 })

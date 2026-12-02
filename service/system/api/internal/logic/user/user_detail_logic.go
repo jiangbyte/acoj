@@ -60,7 +60,7 @@ func toUserItem(u *usermodel.SysUser, roleIds []uint64) *types.UserItem {
 	}
 	return &types.UserItem{
 		Id: idconvert.FormatID(u.Id), OrgId: idconvert.FormatID(u.OrgId), Username: u.Username, Nickname: u.Nickname,
-		Status: convert.Int64ToString(u.Status), FailCount: convert.Int64ToString(u.FailCount),
+		Avatar: u.Avatar, Status: convert.Int64ToString(u.Status), FailCount: convert.Int64ToString(u.FailCount),
 		LockedUntil: lockedUntil, RoleIds: idconvert.FormatIDs(roleIds),
 		CreatedBy: idconvert.FormatID(u.CreatedBy), UpdatedBy: idconvert.FormatID(u.UpdatedBy),
 		CreatedAt: convert.TimeToString(u.CreatedAt), UpdatedAt: convert.TimeToString(u.UpdatedAt),

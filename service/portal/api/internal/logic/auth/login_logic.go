@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -10,6 +11,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/appcfg"
 	"github.com/jiangbyte/light-gozero/common/errorx"
 	"github.com/jiangbyte/light-gozero/common/idconvert"
+	"github.com/jiangbyte/light-gozero/common/otp"
 	"github.com/jiangbyte/light-gozero/common/passwd"
 	"github.com/jiangbyte/light-gozero/common/reqmeta"
 	"github.com/jiangbyte/light-gozero/common/session"
@@ -29,25 +31,34 @@ func NewLoginLogic(ctx context.Context, svcCtx *svc.ServiceContext) *LoginLogic 
 	return &LoginLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-// Login 验证码 + 锁定策略 + 密码校验后签发 portal 会话（审计对齐 system）。
+// Login 一步登录：账密或邮箱验证码。
 func (l *LoginLogic) Login(req *types.LoginReq) (resp *types.LoginResp, err error) {
 	ip := reqmeta.ClientIP(l.ctx)
 	ua := reqmeta.UserAgent(l.ctx)
+	loginType := strings.TrimSpace(req.LoginType)
+	if loginType == "" {
+		loginType = "password"
+	}
+	switch loginType {
+	case "password":
+		return l.loginByPassword(req, ip, ua)
+	case "email_otp":
+		return l.loginByEmailOTP(req, ip, ua)
+	default:
+		return nil, errorx.New(400, "不支持的登录方式")
+	}
+}
 
-	// 1. 校验图形验证码（一次性）
+func (l *LoginLogic) loginByPassword(req *types.LoginReq, ip, ua string) (*types.LoginResp, error) {
 	if !l.svcCtx.CaptchaStore.Verify(l.ctx, req.CaptchaId, req.CaptchaCode) {
 		l.writeLoginLog(0, req.Username, "fail", "验证码错误", ip, ua)
 		return nil, errorx.New(400, "验证码错误")
 	}
-
-	// 2. 解密密码密文
 	plainPwd, err := l.svcCtx.PwdCipher.Decrypt(req.Password)
 	if err != nil {
 		l.writeLoginLog(0, req.Username, "fail", "密码密文无效", ip, ua)
 		return nil, errorx.New(400, "密码密文无效")
 	}
-
-	// 3. 查 biz_user；不存在也统一文案，避免枚举
 	user, err := l.svcCtx.BizUser.FindByUsername(l.ctx, req.Username)
 	if err != nil {
 		if err == gorm.ErrRecordNotFound {
@@ -60,17 +71,13 @@ func (l *LoginLogic) Login(req *types.LoginReq) (resp *types.LoginResp, err erro
 		l.writeLoginLog(user.Id, user.Username, "fail", "账号已停用", ip, ua)
 		return nil, errorx.New(401, "用户名或密码错误")
 	}
-
-	// 4. 锁定检查
 	now := time.Now()
 	if user.LockedUntil != nil && user.LockedUntil.After(now) {
 		l.writeLoginLog(user.Id, user.Username, "locked", "账号已锁定", ip, ua)
 		return nil, errorx.New(401, "用户名或密码错误")
 	}
-
-	// 5. 校验密码；失败累计并可能锁定
 	if !passwd.Match(user.PasswordHash, plainPwd) {
-		locked, err := l.onPasswordFail(user, now)
+		locked, err := l.onAuthFail(user, now)
 		if err != nil {
 			return nil, err
 		}
@@ -81,8 +88,51 @@ func (l *LoginLogic) Login(req *types.LoginReq) (resp *types.LoginResp, err erro
 		}
 		return nil, errorx.New(401, "用户名或密码错误")
 	}
+	return l.issueSession(user, now, ip, ua, "账密登录成功")
+}
 
-	// 6. 成功：清失败计数，判断强制改密/过期
+func (l *LoginLogic) loginByEmailOTP(req *types.LoginReq, ip, ua string) (*types.LoginResp, error) {
+	email := otp.NormalizeEmail(req.Email)
+	channel := normalizeChannel(req.Channel)
+	if !otp.ValidEmail(email) {
+		return nil, errorx.New(400, "邮箱格式不正确")
+	}
+	if req.OtpCode == "" {
+		return nil, errorx.New(400, "请输入验证码")
+	}
+	user, err := l.svcCtx.BizUser.FindByEmail(l.ctx, email)
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			l.writeLoginLog(0, email, "fail", "邮箱或验证码错误", ip, ua)
+			return nil, errorx.New(401, "邮箱或验证码错误")
+		}
+		return nil, err
+	}
+	if user.Status != 1 {
+		l.writeLoginLog(user.Id, user.Username, "fail", "账号已停用", ip, ua)
+		return nil, errorx.New(401, "邮箱或验证码错误")
+	}
+	now := time.Now()
+	if user.LockedUntil != nil && user.LockedUntil.After(now) {
+		l.writeLoginLog(user.Id, user.Username, "locked", "账号已锁定", ip, ua)
+		return nil, errorx.New(401, "邮箱或验证码错误")
+	}
+	if !l.svcCtx.OtpStore.Verify(l.ctx, otp.SceneLogin, channel, email, req.OtpCode) {
+		locked, err := l.onAuthFail(user, now)
+		if err != nil {
+			return nil, err
+		}
+		if locked {
+			l.writeLoginLog(user.Id, user.Username, "locked", "连续登录失败，账号已锁定", ip, ua)
+		} else {
+			l.writeLoginLog(user.Id, user.Username, "fail", "邮箱或验证码错误", ip, ua)
+		}
+		return nil, errorx.New(401, "邮箱或验证码错误")
+	}
+	return l.issueSession(user, now, ip, ua, "邮箱验证码登录成功")
+}
+
+func (l *LoginLogic) issueSession(user *bizuser.BizUser, now time.Time, ip, ua, msg string) (*types.LoginResp, error) {
 	user.FailCount = 0
 	user.LockedUntil = nil
 	mustChange := user.MustChangePassword == 1 || l.passwordExpired(user, now)
@@ -99,23 +149,21 @@ func (l *LoginLogic) Login(req *types.LoginReq) (resp *types.LoginResp, err erro
 	if err != nil {
 		return nil, err
 	}
-	l.writeLoginLog(user.Id, user.Username, "success", "登录成功", ip, ua)
-
+	l.writeLoginLog(user.Id, user.Username, "success", msg, ip, ua)
 	flag := "0"
 	if mustChange {
 		flag = "1"
 	}
 	return &types.LoginResp{
-		Token:              token,
-		MustChangePassword: flag,
+		Token: token, MustChangePassword: flag,
 		User: types.LoginUser{
 			Id: idconvert.FormatID(user.Id), Username: user.Username, Nickname: user.Nickname,
+			Avatar: user.Avatar, Email: emailOrEmpty(user.Email),
 		},
 	}, nil
 }
 
-// onPasswordFail 累计失败次数；达到阈值则锁定、吊销已有会话并返回 locked=true。
-func (l *LoginLogic) onPasswordFail(user *bizuser.BizUser, now time.Time) (locked bool, err error) {
+func (l *LoginLogic) onAuthFail(user *bizuser.BizUser, now time.Time) (locked bool, err error) {
 	maxFail := l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyMaxFailAttempts, appcfg.DefaultMaxFailAttempts)
 	if maxFail <= 0 {
 		maxFail = appcfg.DefaultMaxFailAttempts
@@ -133,7 +181,6 @@ func (l *LoginLogic) onPasswordFail(user *bizuser.BizUser, now time.Time) (locke
 	if err := l.svcCtx.BizUser.Save(l.ctx, user); err != nil {
 		return locked, err
 	}
-	// 锁定后立即吊销全部会话，避免旧 token 在锁定窗口内继续可用
 	if locked {
 		_ = l.svcCtx.SessionStore.DeleteAllByUser(l.ctx, idconvert.FormatID(user.Id))
 	}
@@ -159,4 +206,19 @@ func (l *LoginLogic) writeLoginLog(userId uint64, username, result, message, ip,
 	if err := l.svcCtx.Audit.CreateLoginLog(l.ctx, row); err != nil {
 		l.Errorf("write login log: %v", err)
 	}
+}
+
+func emailOrEmpty(p *string) string {
+	if p == nil {
+		return ""
+	}
+	return *p
+}
+
+func normalizeChannel(ch string) string {
+	ch = strings.ToLower(strings.TrimSpace(ch))
+	if ch == "" {
+		return "email"
+	}
+	return ch
 }

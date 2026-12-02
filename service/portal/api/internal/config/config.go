@@ -15,10 +15,17 @@ type Config struct {
 	}
 	Redis      redis.RedisConf
 	TrustProxy bool `json:",optional"`
-	RateLimit  struct {
-		PeriodSeconds  int `json:",default=60"`
-		LoginQuota     int `json:",default=20"`
-		CaptchaQuota   int `json:",default=60"`
-		PublicKeyQuota int `json:",default=60"`
+	// FrontendBaseURL 门户前端根地址，用于拼密码重置邮件链接。
+	FrontendBaseURL string `json:",optional,env=PORTAL_FRONTEND_BASE_URL"`
+	// Storage 仅保留本地调试开关；运营项与密钥见 sys_config。
+	Storage struct {
+		AllowInsecurePublicURL bool `json:",optional"`
+	} `json:",optional"`
+	Mail struct {
+		Host     string `json:",optional,env=PORTAL_MAIL_HOST"`
+		Port     int    `json:",default=465"`
+		Username string `json:",optional,env=PORTAL_MAIL_USERNAME"`
+		Password string `json:",optional,env=PORTAL_MAIL_PASSWORD"`
+		From     string `json:",optional,env=PORTAL_MAIL_FROM"`
 	} `json:",optional"`
 }

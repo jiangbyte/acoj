@@ -8,6 +8,7 @@ import (
 
 	auth "github.com/jiangbyte/light-gozero/service/portal/api/internal/handler/auth"
 	config "github.com/jiangbyte/light-gozero/service/portal/api/internal/handler/config"
+	file "github.com/jiangbyte/light-gozero/service/portal/api/internal/handler/file"
 	profile "github.com/jiangbyte/light-gozero/service/portal/api/internal/handler/profile"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/svc"
 
@@ -24,8 +25,23 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			},
 			{
 				Method:  http.MethodPost,
+				Path:    "/auth/email/send_code",
+				Handler: auth.SendEmailCodeHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodPost,
 				Path:    "/auth/login",
 				Handler: auth.LoginHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodPost,
+				Path:    "/auth/password/forgot/reset",
+				Handler: auth.ForgotResetHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodPost,
+				Path:    "/auth/password/forgot/send_code",
+				Handler: auth.ForgotSendCodeHandler(serverCtx),
 			},
 			{
 				Method:  http.MethodGet,
@@ -52,8 +68,23 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 				{
 					Method:  http.MethodPost,
+					Path:    "/auth/email/bind/confirm",
+					Handler: auth.BindEmailConfirmHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/auth/email/bind/send_code",
+					Handler: auth.BindEmailSendHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
 					Path:    "/auth/logout",
 					Handler: auth.LogoutHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/auth/reauth",
+					Handler: auth.ReauthHandler(serverCtx),
 				},
 			}...,
 		),
@@ -73,8 +104,52 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 
 	server.AddRoutes(
 		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/file/download_url",
+					Handler: file.FileDownloadUrlHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/file/upload/abort",
+					Handler: file.FileUploadAbortHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/file/upload/complete",
+					Handler: file.FileUploadCompleteHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/file/upload/init",
+					Handler: file.FileUploadInitHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/file/upload/part_url",
+					Handler: file.FileUploadPartUrlHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/file/upload/parts",
+					Handler: file.FileUploadPartsHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
 			[]rest.Middleware{serverCtx.Auth},
 			[]rest.Route{
+				{
+					Method:  http.MethodPost,
+					Path:    "/profile/avatar/update",
+					Handler: profile.ProfileAvatarUpdateHandler(serverCtx),
+				},
 				{
 					Method:  http.MethodGet,
 					Path:    "/profile/me",

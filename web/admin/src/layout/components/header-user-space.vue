@@ -3,6 +3,7 @@ import { message } from 'antdv-next'
 import { computed, h, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+import { userAvatarUrl } from '@/api/system/user'
 import { refreshMenus } from '@/lib/refresh-menus'
 import { resetDynamicRoutes } from '@/router/guard'
 import router from '@/router'
@@ -23,6 +24,11 @@ const settingOpen = ref(false)
 const displayName = computed(
   () => userStore.userInfo?.nickname || userStore.userInfo?.username || '用户',
 )
+const avatarSrc = computed(() => {
+  const u = userStore.userInfo
+  if (!u?.id || !u.avatar) return ''
+  return userAvatarUrl(u.id, u.avatar)
+})
 
 const isDark = computed(() => props.tone === 'dark')
 
@@ -126,7 +132,9 @@ const userMenuItems = [
         class="ml-0.5 inline-flex cursor-pointer items-center gap-2 rounded-[var(--app-border-radius)] px-2 py-1"
         :class="isDark ? 'hover:bg-white/10' : 'hover:bg-black/5'"
       >
-        <AAvatar :size="28" style="background: #1677ff">{{ displayName.slice(0, 1) }}</AAvatar>
+        <AAvatar :size="28" :src="avatarSrc || undefined" style="background: #1677ff">
+          {{ displayName.slice(0, 1) }}
+        </AAvatar>
         <span
           class="max-w-[110px] truncate text-sm"
           :class="isDark ? 'text-white/85' : 'text-black/85'"

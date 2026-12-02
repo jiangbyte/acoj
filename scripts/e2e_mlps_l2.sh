@@ -41,7 +41,7 @@ login_sys() {
   CCODE="$(redis_cli GET "admin:captcha:$CID" | tr -d '\r')"
   CPWD="$(enc "$p")"
   LOGIN="$(curl -sS -X POST "$SYS/auth/login" -H 'Content-Type: application/json' \
-    -d "{\"username\":\"$u\",\"password\":\"$CPWD\",\"captcha_id\":\"$CID\",\"captcha_code\":\"$CCODE\"}")"
+    -d "{\"login_type\":\"password\",\"username\":\"$u\",\"password\":\"$CPWD\",\"captcha_id\":\"$CID\",\"captcha_code\":\"$CCODE\"}")"
   printf '%s' "$LOGIN"
 }
 
@@ -60,7 +60,11 @@ BOOT="$(login_sys "$USER" "$PASS")"
 assert_ok boot_login "$BOOT"
 BTOK="$(printf '%s' "$BOOT" | json_get "['data']['token']")"
 BAUTH=(-H "Authorization: $BTOK" -H 'Content-Type: application/json')
-assert_ok set_max_concurrent "$(curl -sS -X POST "${BAUTH[@]}" "$SYS/config/security/update" -d \
+RT="$(curl -sS -X POST "${BAUTH[@]}" "$SYS/auth/reauth" -d "{\"password\":\"$(enc "$PASS")\"}")"
+assert_ok reauth_boot "$RT"
+BTKT="$(printf '%s' "$RT" | json_get "['data']['reauth_ticket']")"
+assert_ok set_max_concurrent "$(curl -sS -X POST -H "Authorization: $BTOK" -H "X-Reauth-Ticket: $BTKT" -H 'Content-Type: application/json' \
+  "$SYS/config/security/update" -d \
   '{"items":[{"config_key":"auth.max_concurrent_sessions","config_value":"2"}]}')"
 # 踢掉 boot 会话，重新连登 3 次
 curl -sS -X POST -H "Authorization: $BTOK" "$SYS/auth/logout" >/dev/null || true
@@ -116,11 +120,20 @@ ADMIN="$(login_sys "$USER" "$PASS")"
 assert_ok admin_login "$ADMIN"
 ATOK="$(printf '%s' "$ADMIN" | json_get "['data']['token']")"
 AUTH=(-H "Authorization: $ATOK" -H 'Content-Type: application/json')
+# 清理上次残留
+mysql_cli -e "USE light_gozero;
+DELETE FROM rel_user_role WHERE role_id IN (SELECT id FROM sys_role WHERE code='mlps_role_tmp');
+DELETE FROM rel_role_resources WHERE role_id IN (SELECT id FROM sys_role WHERE code='mlps_role_tmp');
+DELETE FROM sys_role WHERE code='mlps_role_tmp';" >/dev/null
 ROLE="$(curl -sS -X POST "${AUTH[@]}" "$SYS/role/create" -d '{"name":"mlps角色","code":"mlps_role_tmp","data_scope":"1","status":"1"}')"
 assert_ok role_create "$ROLE"
 RID="$(printf '%s' "$ROLE" | json_get "['data']['id']")"
-# 绑定一个已知按钮资源 id=54 login_page
-assert_ok role_bind "$(curl -sS -X POST "${AUTH[@]}" "$SYS/role/bind_resources" -d "{\"role_id\":\"$RID\",\"resource_ids\":[\"54\"]}")"
+# 绑定一个已知按钮资源 id=54 login_page（需二次确认）
+BRT="$(curl -sS -X POST "${AUTH[@]}" "$SYS/auth/reauth" -d "{\"password\":\"$(enc "$PASS")\"}")"
+assert_ok reauth_bind "$BRT"
+BTKT2="$(printf '%s' "$BRT" | json_get "['data']['reauth_ticket']")"
+assert_ok role_bind "$(curl -sS -X POST -H "Authorization: $ATOK" -H "X-Reauth-Ticket: $BTKT2" -H 'Content-Type: application/json' \
+  "$SYS/role/bind_resources" -d "{\"role_id\":\"$RID\",\"resource_ids\":[\"54\"]}")"
 mysql_cli -e "USE light_gozero;
 INSERT INTO sys_user (username,nickname,password_hash,org_id,status,fail_count,must_change_password,password_changed_at,created_by,updated_by)
 SELECT 'mlps_rbac','权测','\$2a\$10\$h82iSyCZiOwJV9EbIq5awOd3zdB6WGMR8MHfgtzQoBTIpxymvz6zK',1,1,0,0,NOW(3),0,0
@@ -147,7 +160,11 @@ IDLE_ADMIN="$(login_sys "$USER" "$PASS")"
 assert_ok idle_admin_login "$IDLE_ADMIN"
 IATOK="$(printf '%s' "$IDLE_ADMIN" | json_get "['data']['token']")"
 IAUTH=(-H "Authorization: $IATOK" -H 'Content-Type: application/json')
-assert_ok set_idle "$(curl -sS -X POST "${IAUTH[@]}" "$SYS/config/security/update" -d \
+IRT="$(curl -sS -X POST "${IAUTH[@]}" "$SYS/auth/reauth" -d "{\"password\":\"$(enc "$PASS")\"}")"
+assert_ok reauth_idle "$IRT"
+ITKT="$(printf '%s' "$IRT" | json_get "['data']['reauth_ticket']")"
+assert_ok set_idle "$(curl -sS -X POST -H "Authorization: $IATOK" -H "X-Reauth-Ticket: $ITKT" -H 'Content-Type: application/json' \
+  "$SYS/config/security/update" -d \
   '{"items":[{"config_key":"auth.idle_timeout_seconds","config_value":"2"}]}')"
 IDLE_LOGIN="$(login_sys "$USER" "$PASS")"
 assert_ok idle_login "$IDLE_LOGIN"
@@ -171,15 +188,23 @@ ADMIN2="$(login_sys "$USER" "$PASS")"
 assert_ok admin_login2 "$ADMIN2"
 ATOK2="$(printf '%s' "$ADMIN2" | json_get "['data']['token']")"
 # 恢复空闲/并发默认，避免影响后续
-assert_ok restore_sess_cfg "$(curl -sS -X POST -H "Authorization: $ATOK2" -H 'Content-Type: application/json' \
+RRT="$(curl -sS -X POST -H "Authorization: $ATOK2" -H 'Content-Type: application/json' \
+  "$SYS/auth/reauth" -d "{\"password\":\"$(enc "$PASS")\"}")"
+assert_ok reauth_restore "$RRT"
+RTKT="$(printf '%s' "$RRT" | json_get "['data']['reauth_ticket']")"
+assert_ok restore_sess_cfg "$(curl -sS -X POST -H "Authorization: $ATOK2" -H "X-Reauth-Ticket: $RTKT" -H 'Content-Type: application/json' \
   "$SYS/config/security/update" -d \
   '{"items":[{"config_key":"auth.idle_timeout_seconds","config_value":"1800"},{"config_key":"auth.max_concurrent_sessions","config_value":"5"}]}')"
 FROM="$(date -d '7 days ago' '+%Y-%m-%d 00:00:00' 2>/dev/null || date -v-7d '+%Y-%m-%d 00:00:00')"
 TO="$(date '+%Y-%m-%d 23:59:59')"
 FROM_Q="$(python3 -c "import urllib.parse; print(urllib.parse.quote('''$FROM'''))")"
 TO_Q="$(python3 -c "import urllib.parse; print(urllib.parse.quote('''$TO'''))")"
+ERT="$(curl -sS -X POST -H "Authorization: $ATOK2" -H 'Content-Type: application/json' \
+  "$SYS/auth/reauth" -d "{\"password\":\"$(enc "$PASS")\"}")"
+assert_ok reauth_export "$ERT"
+ETKT="$(printf '%s' "$ERT" | json_get "['data']['reauth_ticket']")"
 EXP="$(curl -sS -o /tmp/mlps_login.csv -w '%{http_code}' \
-  -H "Authorization: $ATOK2" \
+  -H "Authorization: $ATOK2" -H "X-Reauth-Ticket: $ETKT" \
   "$SYS/audit/login_export?created_from=${FROM_Q}&created_to=${TO_Q}")"
 if [[ "$EXP" != "200" ]]; then
   echo "FAIL login_export http=$EXP body=$(head -c 400 /tmp/mlps_login.csv)" >&2
@@ -190,7 +215,12 @@ if ! grep -q 'username' /tmp/mlps_login.csv; then
   exit 1
 fi
 echo "OK   audit_login_export"
-expect_code export_missing 400 "$(curl -sS -H "Authorization: $ATOK2" "$SYS/audit/login_export")"
+# 缺参也应走业务 400；二次确认票据一次性，需重新签发
+MRT="$(curl -sS -X POST -H "Authorization: $ATOK2" -H 'Content-Type: application/json' \
+  "$SYS/auth/reauth" -d "{\"password\":\"$(enc "$PASS")\"}")"
+assert_ok reauth_export_missing "$MRT"
+MTKT="$(printf '%s' "$MRT" | json_get "['data']['reauth_ticket']")"
+expect_code export_missing 400 "$(curl -sS -H "Authorization: $ATOK2" -H "X-Reauth-Ticket: $MTKT" "$SYS/audit/login_export")"
 
 echo "== 6. portal login + register rate limit =="
 PCAP="$(curl -sS "$PORTAL/auth/captcha")"

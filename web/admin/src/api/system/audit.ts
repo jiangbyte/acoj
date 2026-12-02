@@ -1,4 +1,5 @@
 import { http } from '@/lib/http'
+import { ensureReauthTicket, reauthHeaders } from '@/lib/reauth'
 
 export function pageAuditLogin(params: any) {
   return http.get('/api/system/v1/audit/login_page', { params }) as Promise<any>
@@ -8,11 +9,13 @@ export function pageAuditOper(params: any) {
   return http.get('/api/system/v1/audit/oper_page', { params }) as Promise<any>
 }
 
-/** 下载审计 CSV（blob） */
+/** 下载审计 CSV（blob）；导出属敏感操作，需二次确认票据。 */
 async function downloadAuditCsv(url: string, params: Record<string, any>, filename: string) {
+  const ticket = await ensureReauthTicket()
   const data = (await http.get(url, {
     params,
     responseType: 'blob',
+    headers: reauthHeaders(ticket),
   })) as Blob
   const blob = data instanceof Blob ? data : new Blob([data], { type: 'text/csv;charset=utf-8' })
   // 业务错误可能被当成 blob，尝试识别 JSON

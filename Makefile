@@ -13,7 +13,7 @@ PORTAL_WEB_DIR := $(ROOT)/web/portal
 
 .PHONY: help tidy build test test-storage \
 	run-system run-demo run-demo-local run-portal \
-	smoke-system smoke-system-sec smoke-demo smoke-demo-s3 \
+	smoke-system smoke-system-sec smoke-demo smoke-demo-s3 e2e-admin-full \
 	init-sql init-submodule gen-system-api gen-demo-api gen-portal-api \
 	web-install web-dev web-build portal-web-install portal-web-dev
 
@@ -50,6 +50,9 @@ smoke-system: ## system HTTP 冒烟（需已启动 system + MySQL/Redis）
 
 smoke-system-sec: ## system 安全用例
 	bash $(ROOT)/scripts/sec_system_http.sh
+
+e2e-admin-full: ## 管理端接口全量 E2E（需已启动 system + MySQL/Redis；可选 E2E_SECTION=file）
+	bash $(ROOT)/scripts/e2e_admin_full.sh
 
 smoke-demo: ## demoservice 文件上传统一冒烟（随 yaml Provider）
 	bash $(ROOT)/scripts/smoke_demoservice_file.sh

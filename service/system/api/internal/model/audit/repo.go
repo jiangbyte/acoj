@@ -19,12 +19,75 @@ func NewRepo(db *gorm.DB) *Repo { return &Repo{db: db} }
 
 func (r *Repo) withCtx(ctx context.Context) *gorm.DB { return r.db.WithContext(ctx) }
 
+// CreateLoginLog 写入登录审计并串 SM3 哈希链。
 func (r *Repo) CreateLoginLog(ctx context.Context, row *LoginLog) error {
-	return r.withCtx(ctx).Create(row).Error
+	return r.withCtx(ctx).Transaction(func(tx *gorm.DB) error {
+		// 1. 取最新一行 row_hash 作为 prev
+		var prev string
+		_ = tx.Model(&LoginLog{}).Select("row_hash").Order("id desc").Limit(1).Scan(&prev).Error
+		row.PrevHash = prev
+		// 2. 计算本行摘要并插入
+		sealLogin(row)
+		return tx.Create(row).Error
+	})
 }
 
+// CreateOperLog 写入操作审计并串 SM3 哈希链。
 func (r *Repo) CreateOperLog(ctx context.Context, row *OperLog) error {
-	return r.withCtx(ctx).Create(row).Error
+	return r.withCtx(ctx).Transaction(func(tx *gorm.DB) error {
+		var prev string
+		_ = tx.Model(&OperLog{}).Select("row_hash").Order("id desc").Limit(1).Scan(&prev).Error
+		row.PrevHash = prev
+		sealOper(row)
+		return tx.Create(row).Error
+	})
+}
+
+// CheckIntegrity 抽检最近 limit 条审计哈希链（按 id 升序校验 prev→row）。
+func (r *Repo) CheckIntegrity(ctx context.Context, limit int) IntegrityResult {
+	if limit <= 0 {
+		limit = 200
+	}
+	res := IntegrityResult{LoginOK: true, OperOK: true}
+	var logins []LoginLog
+	_ = r.withCtx(ctx).Order("id desc").Limit(limit).Find(&logins).Error
+	// 反转为 id 升序
+	for i, j := 0, len(logins)-1; i < j; i, j = i+1, j-1 {
+		logins[i], logins[j] = logins[j], logins[i]
+	}
+	res.LoginChecked = len(logins)
+	var expectPrev string
+	if len(logins) > 0 {
+		// 链首 prev 可为空（历史数据）或指向更早记录；仅校验本批内部衔接与行摘要
+		expectPrev = logins[0].PrevHash
+	}
+	for _, row := range logins {
+		if row.PrevHash != expectPrev || !verifyLoginRow(&row) {
+			res.LoginOK = false
+			break
+		}
+		expectPrev = row.RowHash
+	}
+
+	var opers []OperLog
+	_ = r.withCtx(ctx).Order("id desc").Limit(limit).Find(&opers).Error
+	for i, j := 0, len(opers)-1; i < j; i, j = i+1, j-1 {
+		opers[i], opers[j] = opers[j], opers[i]
+	}
+	res.OperChecked = len(opers)
+	expectPrev = ""
+	if len(opers) > 0 {
+		expectPrev = opers[0].PrevHash
+	}
+	for _, row := range opers {
+		if row.PrevHash != expectPrev || !verifyOperRow(&row) {
+			res.OperOK = false
+			break
+		}
+		expectPrev = row.RowHash
+	}
+	res.Message = formatIntegrityMsg(res)
+	return res
 }
 
 func (r *Repo) PageLoginLogs(ctx context.Context, username, result string, offset, limit int) ([]LoginLog, int64, error) {

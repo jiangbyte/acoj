@@ -44,6 +44,9 @@ const (
 	SystemAuditOperPage    = "system:audit:oper_page"
 	SystemAuditLoginExport = "system:audit:login_export"
 	SystemAuditOperExport  = "system:audit:oper_export"
+	SystemAuditIntegrity   = "system:audit:integrity"
+
+	SystemUserUnlock = "system:user:unlock"
 
 	SystemConfigPage   = "system:config:page"
 	SystemConfigDetail = "system:config:detail"
@@ -63,6 +66,12 @@ const (
 	SystemNoticeDelete = "system:notice:delete"
 	SystemNoticeDetail = "system:notice:detail"
 	SystemNoticePage   = "system:notice:page"
+
+	SystemFileUpload      = "system:file:upload"
+	SystemFilePage        = "system:file:page"
+	SystemFileDetail      = "system:file:detail"
+	SystemFileDelete      = "system:file:delete"
+	SystemFileDownloadURL = "system:file:download_url"
 
 	BizUserCreate = "biz:user:create"
 	BizUserUpdate = "biz:user:update"

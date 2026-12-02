@@ -1,0 +1,116 @@
+syntax = "v1"
+
+type FileUploadInitReq {
+	OriginalName string `json:"original_name"`
+	ContentType  string `json:"content_type,optional"`
+	BizType      string `json:"biz_type,optional"`
+	BizId        string `json:"biz_id,optional"`
+}
+
+type FileUploadInitResp {
+	UploadId   string `json:"upload_id"`
+	ObjectKey  string `json:"object_key"`
+	Provider   string `json:"provider"`
+	AccessMode string `json:"access_mode"`
+	ChunkSize  string `json:"chunk_size"`
+	MaxParts   string `json:"max_parts"`
+	UploadVia  string `json:"upload_via"`
+	PublicUrl  string `json:"public_url,optional"`
+}
+
+type FileUploadPartsReq {
+	ObjectKey string `form:"object_key"`
+	UploadId  string `form:"upload_id"`
+}
+
+type FileUploadPartItem {
+	PartNumber string `json:"part_number"`
+	Size       string `json:"size"`
+	Sha256     string `json:"sha256"`
+}
+
+type FileUploadPartsResp {
+	Items []FileUploadPartItem `json:"items"`
+}
+
+type FileUploadPartUrlReq {
+	ObjectKey   string `json:"object_key"`
+	UploadId    string `json:"upload_id"`
+	PartNumber  string `json:"part_number"`
+	Size        string `json:"size,optional"`
+	ChunkSha256 string `json:"chunk_sha256,optional"`
+}
+
+type FileUploadPartUrlResp {
+	UploadUrl string            `json:"upload_url"`
+	Headers   map[string]string `json:"headers,optional"`
+	ExpiresAt string            `json:"expires_at"`
+}
+
+type FileUploadCompletePart {
+	PartNumber string `json:"part_number"`
+	Size       string `json:"size,optional"`
+	Sha256     string `json:"sha256,optional"`
+	Etag       string `json:"etag,optional"`
+}
+
+type FileUploadCompleteReq {
+	ObjectKey    string                   `json:"object_key"`
+	UploadId     string                   `json:"upload_id"`
+	MerkleSha256 string                   `json:"merkle_sha256,optional"`
+	Parts        []FileUploadCompletePart `json:"parts,optional"`
+}
+
+type FileUploadCompleteResp {
+	Id           string `json:"id"`
+	ObjectKey    string `json:"object_key"`
+	Size         string `json:"size"`
+	MerkleSha256 string `json:"merkle_sha256"`
+	ChunkCount   string `json:"chunk_count"`
+	Url          string `json:"url,optional"`
+}
+
+type FileUploadAbortReq {
+	ObjectKey string `json:"object_key"`
+	UploadId  string `json:"upload_id"`
+}
+
+type FilePutPartResp {
+	PartNumber string `json:"part_number"`
+	Size       string `json:"size"`
+	Sha256     string `json:"sha256"`
+}
+
+type FileDownloadUrlReq {
+	Id string `form:"id"`
+}
+
+type FileDownloadUrlResp {
+	DownloadUrl string `json:"download_url"`
+	ExpiresAt   string `json:"expires_at,optional"`
+}
+
+@server (
+	prefix:     /api/v1
+	group:      file
+	middleware: Auth,OperLog
+)
+service portal {
+	@handler FileUploadInit
+	post /file/upload/init (FileUploadInitReq) returns (FileUploadInitResp)
+
+	@handler FileUploadPartUrl
+	post /file/upload/part_url (FileUploadPartUrlReq) returns (FileUploadPartUrlResp)
+
+	@handler FileUploadParts
+	get /file/upload/parts (FileUploadPartsReq) returns (FileUploadPartsResp)
+
+	@handler FileUploadComplete
+	post /file/upload/complete (FileUploadCompleteReq) returns (FileUploadCompleteResp)
+
+	@handler FileUploadAbort
+	post /file/upload/abort (FileUploadAbortReq)
+
+	@handler FileDownloadUrl
+	get /file/download_url (FileDownloadUrlReq) returns (FileDownloadUrlResp)
+}

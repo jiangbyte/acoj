@@ -2,7 +2,6 @@
 package config
 
 import (
-	"github.com/jiangbyte/light-gozero/common/storage"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"github.com/zeromicro/go-zero/rest"
 )
@@ -18,13 +17,18 @@ type Config struct {
 	Redis redis.RedisConf
 	// TrustProxy 为 true 时才信任 X-Forwarded-For / X-Real-IP。
 	TrustProxy bool `json:",optional"`
-	// RateLimit 公开接口周期限流（秒内配额）。
-	RateLimit struct {
-		PeriodSeconds  int `json:",default=60"`
-		LoginQuota     int `json:",default=20"`
-		CaptchaQuota   int `json:",default=60"`
-		PublicKeyQuota int `json:",default=60"`
+	// FrontendBaseURL 管理端前端根地址，用于拼密码重置邮件链接。
+	FrontendBaseURL string `json:",optional,env=SYSTEM_FRONTEND_BASE_URL"`
+	// Storage 仅保留本地调试开关；运营项与密钥见 sys_config。
+	Storage struct {
+		AllowInsecurePublicURL bool `json:",optional"`
 	} `json:",optional"`
-	// Storage 对象存储（local 分片 / s3 直传），见 common/storage。
-	Storage storage.Config `json:",optional"`
+	// Mail 邮件通道；Host 空则回退为仅打日志（本地/E2E）。
+	Mail struct {
+		Host     string `json:",optional,env=SYSTEM_MAIL_HOST"`
+		Port     int    `json:",default=465"`
+		Username string `json:",optional,env=SYSTEM_MAIL_USERNAME"`
+		Password string `json:",optional,env=SYSTEM_MAIL_PASSWORD"`
+		From     string `json:",optional,env=SYSTEM_MAIL_FROM"`
+	} `json:",optional"`
 }

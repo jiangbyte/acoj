@@ -2,19 +2,24 @@ package svc
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/jiangbyte/light-gozero/common/appcfg"
 	"github.com/jiangbyte/light-gozero/common/captcha"
 	"github.com/jiangbyte/light-gozero/common/idconvert"
+	"github.com/jiangbyte/light-gozero/common/notify"
+	"github.com/jiangbyte/light-gozero/common/otp"
 	"github.com/jiangbyte/light-gozero/common/pwdcipher"
+	"github.com/jiangbyte/light-gozero/common/reauth"
 	"github.com/jiangbyte/light-gozero/common/session"
+	"github.com/jiangbyte/light-gozero/common/storage"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/config"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/middleware"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/model/audit"
 	bizuser "github.com/jiangbyte/light-gozero/service/portal/api/internal/model/biz_user"
+	"github.com/jiangbyte/light-gozero/service/portal/api/internal/model/bizfile"
 	sysconfig "github.com/jiangbyte/light-gozero/service/portal/api/internal/model/config"
-	"github.com/zeromicro/go-zero/core/limit"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"github.com/zeromicro/go-zero/rest"
@@ -30,11 +35,16 @@ type ServiceContext struct {
 	RateLimit    rest.Middleware
 	SessionStore *session.Store
 	CaptchaStore *captcha.Store
+	OtpStore     *otp.Store
+	ReauthStore  *reauth.Store
+	Notifier     *notify.Multi
 	AppConfig    *appcfg.Service
 	PwdCipher    *pwdcipher.Cipher
 	DB           *gorm.DB
 	BizUser      *bizuser.Repo
+	BizFile      *bizfile.Repo
 	Audit        *audit.Repo
+	FileStore    *storage.Manager
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -79,6 +89,26 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		},
 		captcha.PortalKeyPrefix,
 	)
+	otpStore := otp.NewStore(rdb, otp.PortalKeyPrefix,
+		func(ctx context.Context) int {
+			return appCfg.GetInt(ctx, appcfg.KeyOtpEmailTTLSeconds, appcfg.DefaultOtpEmailTTLSeconds)
+		},
+		func(ctx context.Context) int {
+			return appCfg.GetInt(ctx, appcfg.KeyOtpEmailLength, appcfg.DefaultOtpEmailLength)
+		},
+		func(ctx context.Context) int {
+			return appCfg.GetInt(ctx, appcfg.KeyOtpSendIntervalSeconds, appcfg.DefaultOtpSendIntervalSeconds)
+		},
+	)
+	reauthStore := reauth.NewStore(rdb, reauth.PortalKeyPrefix, reauth.DefaultTTLSec)
+	var mailSender notify.Sender = notify.NewLogSender()
+	if c.Mail.Host != "" && c.Mail.From != "" {
+		mailSender = notify.NewSMTPSender(notify.SMTPConfig{
+			Host: c.Mail.Host, Port: c.Mail.Port, Username: c.Mail.Username,
+			Password: c.Mail.Password, From: c.Mail.From,
+		})
+	}
+	notifier := notify.NewMulti(mailSender, notify.NewSMSStub())
 
 	authMw := middleware.NewAuthMiddleware(store, func(userId string) (middleware.UserAccess, error) {
 		uid, _ := idconvert.ParseID(userId)
@@ -87,6 +117,12 @@ func NewServiceContext(c config.Config) *ServiceContext {
 			return middleware.UserAccess{}, err
 		}
 		return middleware.UserAccess{Status: u.Status, LockedUntil: u.LockedUntil}, nil
+	})
+	authMw.SetBindIPProvider(func(ctx context.Context) bool {
+		return appCfg.GetBool(ctx, appcfg.KeySessionBindIP, appcfg.DefaultSessionBindIP)
+	})
+	authMw.SetBindUAProvider(func(ctx context.Context) bool {
+		return appCfg.GetBool(ctx, appcfg.KeySessionBindUA, appcfg.DefaultSessionBindUA)
 	})
 
 	operMw := middleware.NewOperLogMiddleware(func(row *audit.OperLog) {
@@ -98,27 +134,16 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		}
 	})
 
-	period := c.RateLimit.PeriodSeconds
-	if period <= 0 {
-		period = 60
+	rateMw := middleware.NewRateLimitMiddleware(rdb, appCfg)
+
+	// 4. 对象存储（与 system 共用 sys_config；公开路径走 portal 网关前缀）
+	fileStore := storage.NewManager(appCfg, c.Storage.AllowInsecurePublicURL, "/api/portal/v1/file/public")
+	if st, err := fileStore.Get(context.Background()); err != nil {
+		panic(err)
+	} else {
+		fmt.Printf("Storage.Provider=%s AccessMode=%s\n", st.Provider(), st.AccessMode())
 	}
-	loginQ := c.RateLimit.LoginQuota
-	if loginQ <= 0 {
-		loginQ = 20
-	}
-	captchaQ := c.RateLimit.CaptchaQuota
-	if captchaQ <= 0 {
-		captchaQ = 60
-	}
-	pkQ := c.RateLimit.PublicKeyQuota
-	if pkQ <= 0 {
-		pkQ = 60
-	}
-	rateMw := middleware.NewRateLimitMiddleware(
-		limit.NewPeriodLimit(period, loginQ, rdb, "portal:rl:login:"),
-		limit.NewPeriodLimit(period, captchaQ, rdb, "portal:rl:captcha:"),
-		limit.NewPeriodLimit(period, pkQ, rdb, "portal:rl:pubkey:"),
-	)
+	bizFileRepo := bizfile.NewRepo(db)
 
 	return &ServiceContext{
 		Config:       c,
@@ -127,10 +152,15 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		RateLimit:    rateMw.Handle,
 		SessionStore: store,
 		CaptchaStore: capStore,
+		OtpStore:     otpStore,
+		ReauthStore:  reauthStore,
+		Notifier:     notifier,
 		AppConfig:    appCfg,
 		PwdCipher:    pwdc,
 		DB:           db,
 		BizUser:      bizRepo,
+		BizFile:      bizFileRepo,
 		Audit:        auditRepo,
+		FileStore:    fileStore,
 	}
 }

@@ -1,12 +1,14 @@
 package middleware
 
 import (
+	"context"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/reqmeta"
 	"github.com/jiangbyte/light-gozero/common/session"
 	"github.com/zeromicro/go-zero/rest/httpx"
 )
@@ -20,16 +22,24 @@ type UserAccess struct {
 // UserAccessLoader 按用户 ID 加载启用状态与锁定截止时间。
 type UserAccessLoader func(userId string) (UserAccess, error)
 
+// BoolProvider 按请求读取动态布尔配置。
+type BoolProvider func(ctx context.Context) bool
+
 type AuthMiddleware struct {
-	store  *session.Store
-	loader UserAccessLoader
+	store    *session.Store
+	loader   UserAccessLoader
+	bindIPFn BoolProvider
+	bindUAFn BoolProvider
 }
 
 func NewAuthMiddleware(store *session.Store, loader UserAccessLoader) *AuthMiddleware {
 	return &AuthMiddleware{store: store, loader: loader}
 }
 
-// Handle 校验 portal token、biz_user 启用/锁定状态，并拦截强制改密非白名单请求。
+func (m *AuthMiddleware) SetBindIPProvider(fn BoolProvider) { m.bindIPFn = fn }
+func (m *AuthMiddleware) SetBindUAProvider(fn BoolProvider) { m.bindUAFn = fn }
+
+// Handle 校验 portal token、biz_user 启用/锁定、会话绑定，并拦截强制改密非白名单请求。
 func (m *AuthMiddleware) Handle(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		// 1. 读取原始 Authorization，拒绝 Bearer 前缀
@@ -38,13 +48,13 @@ func (m *AuthMiddleware) Handle(next http.HandlerFunc) http.HandlerFunc {
 			httpx.ErrorCtx(r.Context(), w, errorx.New(401, "未登录或登录已失效"))
 			return
 		}
-		// 2. Redis 查 portal 会话（含空闲超时判定）
+		// 2. Redis 查 portal 会话
 		info, err := m.store.Get(r.Context(), raw)
 		if err != nil || info == nil {
 			httpx.ErrorCtx(r.Context(), w, errorx.New(401, "未登录或登录已失效"))
 			return
 		}
-		// 3. 校验 biz_user 仍启用且未锁定；否则吊销当前 token
+		// 3. 校验 biz_user 仍启用且未锁定
 		if m.loader != nil {
 			access, err := m.loader(info.UserId)
 			now := time.Now()
@@ -55,12 +65,18 @@ func (m *AuthMiddleware) Handle(next http.HandlerFunc) http.HandlerFunc {
 				return
 			}
 		}
-		// 4. 强制改密：仅允许改密与登出
+		// 4. 会话 IP/UA 绑定
+		if !m.checkBinding(r, info) {
+			_ = m.store.Delete(r.Context(), raw, info.UserId)
+			httpx.ErrorCtx(r.Context(), w, errorx.New(401, "会话环境变更，请重新登录"))
+			return
+		}
+		// 5. 强制改密白名单
 		if info.MustChangePassword && !allowWhenMustChange(r.URL.Path) {
 			httpx.ErrorCtx(r.Context(), w, errorx.New(403, "请先修改密码"))
 			return
 		}
-		// 5. 写入 authctx 后放行
+		// 6. 写入 authctx
 		ctx := authctx.WithSession(r.Context(), authctx.Session{
 			UserId:             info.UserId,
 			Username:           info.Username,
@@ -70,6 +86,20 @@ func (m *AuthMiddleware) Handle(next http.HandlerFunc) http.HandlerFunc {
 		})
 		next(w, r.WithContext(ctx))
 	}
+}
+
+func (m *AuthMiddleware) checkBinding(r *http.Request, info *session.Info) bool {
+	if m.bindIPFn != nil && m.bindIPFn(r.Context()) {
+		if reqIP := reqmeta.ClientIP(r.Context()); reqIP != "" && info.Ip != "" && reqIP != info.Ip {
+			return false
+		}
+	}
+	if m.bindUAFn != nil && m.bindUAFn(r.Context()) {
+		if reqUA := reqmeta.UserAgent(r.Context()); reqUA != "" && info.UserAgent != "" && reqUA != info.UserAgent {
+			return false
+		}
+	}
+	return true
 }
 
 func allowWhenMustChange(path string) bool {

@@ -2,6 +2,7 @@ package passwd
 
 import (
 	"regexp"
+	"strings"
 	"unicode"
 
 	"github.com/jiangbyte/light-gozero/common/errorx"
@@ -12,6 +13,14 @@ var (
 	specialRe  = regexp.MustCompile(`[^a-zA-Z0-9]`)
 	usernameRe = regexp.MustCompile(`^[a-zA-Z0-9_]{3,32}$`)
 )
+
+// 高频弱口令（小写比对）；命中即拒绝。
+var weakPasswords = map[string]struct{}{
+	"123456": {}, "12345678": {}, "123456789": {}, "password": {}, "password1": {},
+	"admin123": {}, "admin@123": {}, "qwerty": {}, "abc123": {}, "111111": {},
+	"000000": {}, "666666": {}, "888888": {}, "1qaz2wsx": {}, "admin": {},
+	"passw0rd": {}, "p@ssw0rd": {}, "letmein": {}, "welcome": {}, "iloveyou": {},
+}
 
 // Policy 密码策略参数。
 type Policy struct {
@@ -38,13 +47,17 @@ func containsHan(s string) bool {
 	return false
 }
 
-// ValidateComplexity 校验密码：禁中文、最小长度；complexityEnabled 时再要求大小写+数字+特殊字符。
+// ValidateComplexity 校验密码：禁中文、弱口令、最小长度；complexityEnabled 时再要求大小写+数字+特殊字符。
 func ValidateComplexity(password string, minLen int, complexityEnabled bool) error {
 	// 1. 禁止中文
 	if containsHan(password) {
 		return errorx.New(400, "密码不能包含中文")
 	}
-	// 2. 最小长度
+	// 2. 弱口令字典
+	if IsWeak(password) {
+		return errorx.New(400, "密码过于简单，请更换")
+	}
+	// 3. 最小长度
 	if minLen <= 0 {
 		minLen = 8
 	}
@@ -54,7 +67,7 @@ func ValidateComplexity(password string, minLen int, complexityEnabled bool) err
 	if !complexityEnabled {
 		return nil
 	}
-	// 3. 复杂度：大小写 + 数字 + 特殊字符
+	// 4. 复杂度：大小写 + 数字 + 特殊字符
 	var upper, lower, digit, special bool
 	for _, r := range password {
 		switch {
@@ -72,6 +85,12 @@ func ValidateComplexity(password string, minLen int, complexityEnabled bool) err
 		return errorx.New(400, "密码须包含大小写字母、数字和特殊字符")
 	}
 	return nil
+}
+
+// IsWeak 是否命中内置弱口令字典（忽略大小写）。
+func IsWeak(password string) bool {
+	_, ok := weakPasswords[strings.ToLower(strings.TrimSpace(password))]
+	return ok
 }
 
 // Hash 生成 bcrypt 哈希。

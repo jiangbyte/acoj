@@ -11,7 +11,6 @@ ORG_ID="${SMOKE_ORG_ID:-1}"
 REDIS_PASS="${REDIS_PASS:-infra123!}"
 MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD:-infra123!}"
 
-# 未设 REDIS_HOST/MYSQL_HOST 时走本地 docker 容器名 redis/mysql；CI 设 Host 直连服务
 redis_cli() {
   if [[ -n "${REDIS_HOST:-}" ]]; then
     redis-cli -h "$REDIS_HOST" -p "${REDIS_PORT:-6379}" -a "$REDIS_PASS" --no-auth-warning "$@"
@@ -29,7 +28,6 @@ mysql_cli() {
 }
 
 enc() { go run "$ROOT/scripts/pwdenc/main.go" "$PRIV" "$1"; }
-
 json_get() { python3 -c "import sys,json; d=json.load(sys.stdin); print(d$1)"; }
 
 assert_ok() {
@@ -43,28 +41,49 @@ assert_ok() {
   echo "OK   $name"
 }
 
+assert_http_ok() {
+  local name="$1" http_code="$2" body="$3"
+  if [[ "$http_code" != "200" ]]; then
+    echo "FAIL $name http=$http_code body=$body" >&2
+    exit 1
+  fi
+  echo "OK   $name (http=$http_code)"
+}
+
+# 清限流，避免干扰
+while IFS= read -r k; do
+  [[ -n "$k" ]] && redis_cli DEL "$k" >/dev/null || true
+done < <(redis_cli --scan --pattern 'admin:rl:*' 2>/dev/null || true)
+
 echo "== captcha / public_key / config.public =="
 CAP="$(curl -sS "$BASE/auth/captcha")"
 assert_ok captcha "$CAP"
 CID="$(printf '%s' "$CAP" | json_get "['data']['captcha_id']")"
-# 验证码明文在 redis，冒烟登录从此读取
 CCODE="$(redis_cli GET "admin:captcha:$CID" 2>/dev/null | tr -d '\r')"
 if [[ -z "$CCODE" ]]; then
   echo "FAIL captcha code missing in redis for $CID" >&2
   exit 1
 fi
-PK="$(curl -sS "$BASE/auth/public_key")"
-assert_ok public_key "$PK"
-PUB="$(curl -sS "$BASE/config/public")"
-assert_ok config_public "$PUB"
+assert_ok public_key "$(curl -sS "$BASE/auth/public_key")"
+assert_ok config_public "$(curl -sS "$BASE/config/public")"
 
-echo "== login =="
+echo "== login + reauth =="
 CPWD="$(enc "$PASS")"
 LOGIN="$(curl -sS -X POST "$BASE/auth/login" -H 'Content-Type: application/json' \
-  -d "{\"username\":\"$USER\",\"password\":\"$CPWD\",\"captcha_id\":\"$CID\",\"captcha_code\":\"$CCODE\"}")"
+  -d "{\"login_type\":\"password\",\"username\":\"$USER\",\"password\":\"$CPWD\",\"captcha_id\":\"$CID\",\"captcha_code\":\"$CCODE\"}")"
 assert_ok login "$LOGIN"
 TOKEN="$(printf '%s' "$LOGIN" | json_get "['data']['token']")"
+ME="$(printf '%s' "$LOGIN" | json_get "['data']['user']['id']")"
 AUTH=(-H "Authorization: $TOKEN" -H 'Content-Type: application/json')
+# 票据一次性消费；敏感操作前调用 refresh_reauth
+refresh_reauth() {
+  local body ticket
+  body="$(curl -sS -X POST "${AUTH[@]}" "$BASE/auth/reauth" -d "{\"password\":\"$CPWD\"}")"
+  assert_ok "reauth_$1" "$body"
+  ticket="$(printf '%s' "$body" | json_get "['data']['reauth_ticket']")"
+  AUTH_R=(-H "Authorization: $TOKEN" -H "X-Reauth-Ticket: $ticket" -H 'Content-Type: application/json')
+}
+refresh_reauth init
 
 echo "== dict =="
 assert_ok dict_type_page "$(curl -sS "${AUTH[@]}" "$BASE/dict/type/page?page=1&page_size=20")"
@@ -86,6 +105,7 @@ assert_ok dict_type_delete "$(curl -sS -X POST "${AUTH[@]}" "$BASE/dict/type/del
 
 echo "== org =="
 assert_ok org_page "$(curl -sS "${AUTH[@]}" "$BASE/org/page?page=1&page_size=20")"
+assert_ok org_tree "$(curl -sS "${AUTH[@]}" "$BASE/org/tree")"
 assert_ok org_detail "$(curl -sS "${AUTH[@]}" "$BASE/org/detail?id=$ORG_ID")"
 OCREATE="$(curl -sS -X POST "${AUTH[@]}" "$BASE/org/create" -d "{\"parent_id\":\"$ORG_ID\",\"name\":\"冒烟组织\",\"code\":\"smoke_org_$(date +%s)\",\"sort\":\"9\",\"status\":\"1\"}")"
 assert_ok org_create "$OCREATE"
@@ -103,8 +123,18 @@ assert_ok user_update "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/update" -d "{
 ROLE_ID="${SMOKE_ROLE_ID:-1}"
 assert_ok user_bind "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/bind_roles" -d "{\"user_id\":\"$USER_ID\",\"role_ids\":[\"$ROLE_ID\"]}")"
 assert_ok user_unbind "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/unbind_roles" -d "{\"user_id\":\"$USER_ID\",\"role_ids\":[\"$ROLE_ID\"]}")"
-ME="$(printf '%s' "$LOGIN" | json_get "['data']['user']['id']")"
 assert_ok user_resources "$(curl -sS "${AUTH[@]}" "$BASE/user/resources?user_id=$ME")"
+assert_ok user_unlock "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/unlock" -d "{\"id\":\"$USER_ID\"}")"
+
+echo "== biz user =="
+assert_ok biz_user_page "$(curl -sS "${AUTH[@]}" "$BASE/biz/user/page?page=1&page_size=20")"
+BU_NAME="smoke_biz_$(date +%s)"
+BUCREATE="$(curl -sS -X POST "${AUTH[@]}" "$BASE/biz/user/create" -d "{\"username\":\"$BU_NAME\",\"password\":\"$UPWD\",\"nickname\":\"门户冒烟\",\"status\":\"1\"}")"
+assert_ok biz_user_create "$BUCREATE"
+BUID="$(printf '%s' "$BUCREATE" | json_get "['data']['id']")"
+assert_ok biz_user_detail "$(curl -sS "${AUTH[@]}" "$BASE/biz/user/detail?id=$BUID")"
+assert_ok biz_user_update "$(curl -sS -X POST "${AUTH[@]}" "$BASE/biz/user/update" -d "{\"id\":\"$BUID\",\"nickname\":\"门户冒烟改\"}")"
+assert_ok biz_user_unlock "$(curl -sS -X POST "${AUTH[@]}" "$BASE/biz/user/unlock" -d "{\"id\":\"$BUID\"}")"
 
 echo "== role =="
 assert_ok role_page "$(curl -sS "${AUTH[@]}" "$BASE/role/page?page=1&page_size=20")"
@@ -113,30 +143,84 @@ assert_ok role_create "$RCREATE"
 RID="$(printf '%s' "$RCREATE" | json_get "['data']['id']")"
 assert_ok role_detail "$(curl -sS "${AUTH[@]}" "$BASE/role/detail?id=$RID")"
 assert_ok role_update "$(curl -sS -X POST "${AUTH[@]}" "$BASE/role/update" -d "{\"id\":\"$RID\",\"name\":\"冒烟角色改\",\"data_scope\":\"1\"}")"
-# 取一个按钮资源绑定
 RES_ID="$(curl -sS "${AUTH[@]}" "$BASE/resource/page?page=1&page_size=5" | python3 -c "import sys,json; print(json.load(sys.stdin)['data']['items'][0]['id'])")"
-assert_ok role_bind "$(curl -sS -X POST "${AUTH[@]}" "$BASE/role/bind_resources" -d "{\"role_id\":\"$RID\",\"resource_ids\":[\"$RES_ID\"]}")"
+refresh_reauth role_bind
+assert_ok role_bind "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/role/bind_resources" -d "{\"role_id\":\"$RID\",\"resource_ids\":[\"$RES_ID\"]}")"
 assert_ok role_unbind "$(curl -sS -X POST "${AUTH[@]}" "$BASE/role/unbind_resources" -d "{\"role_id\":\"$RID\",\"resource_ids\":[\"$RES_ID\"]}")"
 
 echo "== resource =="
 assert_ok resource_page "$(curl -sS "${AUTH[@]}" "$BASE/resource/page?page=1&page_size=20")"
+# list 必须带 parent_id（按父节点拉子资源）
+DIR_ID="$(curl -sS "${AUTH[@]}" "$BASE/resource/page?page=1&page_size=5&type=directory" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['data']['items'][0]['id'])")"
+assert_ok resource_list "$(curl -sS "${AUTH[@]}" "$BASE/resource/list?parent_id=$DIR_ID")"
+assert_ok resource_tree "$(curl -sS "${AUTH[@]}" "$BASE/resource/tree")"
 assert_ok resource_detail "$(curl -sS "${AUTH[@]}" "$BASE/resource/detail?id=$RES_ID")"
 RSC="$(curl -sS -X POST "${AUTH[@]}" "$BASE/resource/create" -d "{\"parent_id\":\"\",\"name\":\"冒烟目录\",\"type\":\"directory\",\"path\":\"/smoke_$(date +%s)\",\"sort\":\"99\",\"status\":\"1\"}")"
 assert_ok resource_create "$RSC"
 RSID="$(printf '%s' "$RSC" | json_get "['data']['id']")"
 assert_ok resource_update "$(curl -sS -X POST "${AUTH[@]}" "$BASE/resource/update" -d "{\"id\":\"$RSID\",\"name\":\"冒烟目录改\"}")"
 
-echo "== config / audit =="
+echo "== notice =="
+assert_ok notice_page "$(curl -sS "${AUTH[@]}" "$BASE/notice/page?page=1&page_size=20")"
+assert_ok notice_published_page "$(curl -sS "${AUTH[@]}" "$BASE/notice/published_page?page=1&page_size=20")"
+NCREATE="$(curl -sS -X POST "${AUTH[@]}" "$BASE/notice/create" -d "{\"title\":\"冒烟公告\",\"content\":\"内容\",\"type\":\"1\",\"status\":\"1\",\"sort\":\"0\"}")"
+assert_ok notice_create "$NCREATE"
+NID="$(printf '%s' "$NCREATE" | json_get "['data']['id']")"
+assert_ok notice_detail "$(curl -sS "${AUTH[@]}" "$BASE/notice/detail?id=$NID")"
+assert_ok notice_published_detail "$(curl -sS "${AUTH[@]}" "$BASE/notice/published_detail?id=$NID")"
+assert_ok notice_update "$(curl -sS -X POST "${AUTH[@]}" "$BASE/notice/update" -d "{\"id\":\"$NID\",\"title\":\"冒烟公告改\"}")"
+
+echo "== shortcut =="
+SLIST="$(curl -sS "${AUTH[@]}" "$BASE/shortcut/list")"
+assert_ok shortcut_list "$SLIST"
+# 清掉已有快捷入口，保证 create 幂等可测
+EXIST_IDS="$(printf '%s' "$SLIST" | python3 -c "import sys,json; d=json.load(sys.stdin); print(','.join([i['id'] for i in (d.get('data') or {}).get('items') or []]))")"
+if [[ -n "$EXIST_IDS" ]]; then
+  IDS_JSON="$(python3 -c "print(','.join(['\"%s\"'%x for x in '$EXIST_IDS'.split(',') if x]))")"
+  assert_ok shortcut_clear "$(curl -sS -X POST "${AUTH[@]}" "$BASE/shortcut/delete" -d "{\"ids\":[$IDS_JSON]}")"
+fi
+MENU_ID="$(curl -sS "${AUTH[@]}" "$BASE/resource/page?page=1&page_size=20&type=menu" | python3 -c "import sys,json; print(json.load(sys.stdin)['data']['items'][0]['id'])")"
+SC="$(curl -sS -X POST "${AUTH[@]}" "$BASE/shortcut/create" -d "{\"resource_id\":\"$MENU_ID\",\"sort\":\"1\"}")"
+assert_ok shortcut_create "$SC"
+SCID="$(printf '%s' "$SC" | json_get "['data']['id']")"
+assert_ok shortcut_update "$(curl -sS -X POST "${AUTH[@]}" "$BASE/shortcut/update" -d "{\"id\":\"$SCID\",\"sort\":\"2\"}")"
+
+echo "== session =="
+assert_ok session_stats "$(curl -sS "${AUTH[@]}" "$BASE/session/stats")"
+assert_ok session_page "$(curl -sS "${AUTH[@]}" "$BASE/session/page?page=1&page_size=20&realm=admin")"
+assert_ok session_tokens "$(curl -sS "${AUTH[@]}" "$BASE/session/tokens?realm=admin&user_id=$ME")"
+
+echo "== config / storage / security / audit =="
 assert_ok config_page "$(curl -sS "${AUTH[@]}" "$BASE/config/page?page=1&page_size=20")"
-CFG_ROW="$(curl -sS "${AUTH[@]}" "$BASE/config/detail?config_key=auth.token_ttl_seconds")"
-assert_ok config_detail "$CFG_ROW"
-CFG_VAL="$(printf '%s' "$CFG_ROW" | json_get "['data']['config_value']")"
-assert_ok config_security_update "$(curl -sS -X POST "${AUTH[@]}" "$BASE/config/security/update" -d "{\"items\":[{\"config_key\":\"auth.token_ttl_seconds\",\"config_value\":\"$CFG_VAL\"}]}")"
+# 专用页分组：显式 group 可拉 storage
+assert_ok config_page_storage "$(curl -sS "${AUTH[@]}" "$BASE/config/page?page=1&page_size=50&group_name=storage")"
+CFG_ROW="$(curl -sS "${AUTH[@]}" "$BASE/config/detail?config_key=storage.local.root")"
+assert_ok config_detail_storage "$CFG_ROW"
+ROOT_VAL="$(printf '%s' "$CFG_ROW" | json_get "['data']['config_value']")"
+assert_ok config_update_storage "$(curl -sS -X POST "${AUTH[@]}" "$BASE/config/update" -d "{\"items\":[{\"config_key\":\"storage.local.root\",\"config_value\":\"$ROOT_VAL\"}]}")"
+assert_ok config_security_page "$(curl -sS "${AUTH[@]}" "$BASE/config/security/page?page=1&page_size=50")"
+TTL_ROW="$(curl -sS "${AUTH[@]}" "$BASE/config/detail?config_key=auth.token_ttl_seconds")"
+assert_ok config_detail_ttl "$TTL_ROW"
+TTL_VAL="$(printf '%s' "$TTL_ROW" | json_get "['data']['config_value']")"
+refresh_reauth security_update
+assert_ok config_security_update "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/config/security/update" -d "{\"items\":[{\"config_key\":\"auth.token_ttl_seconds\",\"config_value\":\"$TTL_VAL\"}]}")"
 assert_ok audit_login "$(curl -sS "${AUTH[@]}" "$BASE/audit/login_page?page=1&page_size=10")"
 assert_ok audit_oper "$(curl -sS "${AUTH[@]}" "$BASE/audit/oper_page?page=1&page_size=10")"
+assert_ok audit_my_login "$(curl -sS "${AUTH[@]}" "$BASE/audit/my_login_page?page=1&page_size=10")"
+assert_ok audit_my_oper "$(curl -sS "${AUTH[@]}" "$BASE/audit/my_oper_page?page=1&page_size=10")"
+assert_ok audit_integrity "$(curl -sS "${AUTH[@]}" "$BASE/audit/integrity_check?limit=20")"
+# 导出返回 CSV（HTTP 200），非 JSON 包络
+refresh_reauth audit_export
+EXP_CODE="$(curl -sS -o /tmp/audit_login_export.csv -w '%{http_code}' "${AUTH_R[@]}" \
+  "$BASE/audit/login_export?created_from=2020-01-01%2000:00:00&created_to=2099-01-01%2000:00:00")"
+assert_http_ok audit_login_export "$EXP_CODE" "$(head -c 80 /tmp/audit_login_export.csv)"
 
 echo "== cleanup =="
-assert_ok user_delete "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/delete" -d "{\"ids\":[\"$USER_ID\"]}")"
+assert_ok shortcut_delete "$(curl -sS -X POST "${AUTH[@]}" "$BASE/shortcut/delete" -d "{\"ids\":[\"$SCID\"]}")"
+assert_ok notice_delete "$(curl -sS -X POST "${AUTH[@]}" "$BASE/notice/delete" -d "{\"ids\":[\"$NID\"]}")"
+assert_ok biz_user_delete "$(curl -sS -X POST "${AUTH[@]}" "$BASE/biz/user/delete" -d "{\"ids\":[\"$BUID\"]}")"
+refresh_reauth user_delete
+assert_ok user_delete "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/user/delete" -d "{\"ids\":[\"$USER_ID\"]}")"
 assert_ok role_delete "$(curl -sS -X POST "${AUTH[@]}" "$BASE/role/delete" -d "{\"ids\":[\"$RID\"]}")"
 assert_ok resource_delete "$(curl -sS -X POST "${AUTH[@]}" "$BASE/resource/delete" -d "{\"ids\":[\"$RSID\"]}")"
 assert_ok org_delete "$(curl -sS -X POST "${AUTH[@]}" "$BASE/org/delete" -d "{\"ids\":[\"$OID\"]}")"
@@ -145,8 +229,17 @@ echo "== change_password + logout =="
 OLD_ENC="$(enc "$PASS")"
 NEW_ENC="$(enc 'Admin@123456x')"
 assert_ok change_password "$(curl -sS -X POST "${AUTH[@]}" "$BASE/auth/change_password" -d "{\"old_password\":\"$OLD_ENC\",\"new_password\":\"$NEW_ENC\"}")"
-# 改密会踢会话；用 SQL 恢复种子密码，避免污染本机环境
 mysql_cli -e \
   "USE light_gozero; UPDATE sys_user SET must_change_password=0, password_hash='\$2a\$10\$h82iSyCZiOwJV9EbIq5awOd3zdB6WGMR8MHfgtzQoBTIpxymvz6zK' WHERE username='${USER}'; DELETE FROM sys_password_history WHERE user_id IN (SELECT id FROM (SELECT id FROM sys_user WHERE username='${USER}') t);" \
   >/dev/null 2>&1 || true
+# 重新登录后 logout
+CAP2="$(curl -sS "$BASE/auth/captcha")"
+CID2="$(printf '%s' "$CAP2" | json_get "['data']['captcha_id']")"
+CCODE2="$(redis_cli GET "admin:captcha:$CID2" | tr -d '\r')"
+LOGIN2="$(curl -sS -X POST "$BASE/auth/login" -H 'Content-Type: application/json' \
+  -d "{\"login_type\":\"password\",\"username\":\"$USER\",\"password\":\"$CPWD\",\"captcha_id\":\"$CID2\",\"captcha_code\":\"$CCODE2\"}")"
+assert_ok login_again "$LOGIN2"
+TOK2="$(printf '%s' "$LOGIN2" | json_get "['data']['token']")"
+assert_ok logout "$(curl -sS -X POST -H "Authorization: $TOK2" -H 'Content-Type: application/json' "$BASE/auth/logout" -d '{}')"
+
 echo "ALL SMOKE PASSED"

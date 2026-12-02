@@ -8,6 +8,10 @@ DROP TABLE IF EXISTS sys_login_log;
 DROP TABLE IF EXISTS sys_password_history;
 DROP TABLE IF EXISTS biz_password_history;
 DROP TABLE IF EXISTS sys_user_shortcut;
+DROP TABLE IF EXISTS sys_file_upload;
+DROP TABLE IF EXISTS biz_file_upload;
+DROP TABLE IF EXISTS sys_file;
+DROP TABLE IF EXISTS biz_file;
 DROP TABLE IF EXISTS sys_notice;
 DROP TABLE IF EXISTS sys_dict;
 DROP TABLE IF EXISTS sys_config;
@@ -42,6 +46,8 @@ CREATE TABLE sys_user (
     username              VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '登录用户名',
     password_hash         VARCHAR(100) NOT NULL DEFAULT '' COMMENT '密码哈希',
     nickname              VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '昵称',
+    avatar                VARCHAR(512) NOT NULL DEFAULT '' COMMENT '头像 object_key',
+    email                 VARCHAR(128) NULL DEFAULT NULL COMMENT '绑定邮箱',
     status                TINYINT      NOT NULL DEFAULT 1 COMMENT '状态：1启用 0停用',
     fail_count            INT          NOT NULL DEFAULT 0 COMMENT '连续登录失败次数',
     locked_until          DATETIME(3)  NULL DEFAULT NULL COMMENT '锁定截止时间',
@@ -53,6 +59,7 @@ CREATE TABLE sys_user (
     updated_at            DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
     PRIMARY KEY (id),
     UNIQUE KEY uk_sys_user_username (username),
+    UNIQUE KEY uk_sys_user_email (email),
     KEY idx_sys_user_org (org_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='系统用户表';
 
@@ -182,6 +189,90 @@ CREATE TABLE sys_notice (
     KEY idx_sys_notice_status_publish (status, publish_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='通知公告';
 
+CREATE TABLE sys_file (
+    id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    object_key      VARCHAR(512)    NOT NULL DEFAULT '' COMMENT '对象存储键（非URL）',
+    original_name   VARCHAR(255)    NOT NULL DEFAULT '' COMMENT '原始文件名',
+    content_type    VARCHAR(128)    NOT NULL DEFAULT '' COMMENT 'Content-Type',
+    size_bytes      BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '对象大小（字节）',
+    merkle_sha256   CHAR(64)        NOT NULL DEFAULT '' COMMENT '分片 Merkle SHA-256',
+    chunk_count     INT             NOT NULL DEFAULT 0 COMMENT '分片数',
+    provider        VARCHAR(16)     NOT NULL DEFAULT '' COMMENT '存储驱动快照：local|s3',
+    access_mode     VARCHAR(16)     NOT NULL DEFAULT 'private' COMMENT '访问模式快照：private|public',
+    biz_type        VARCHAR(64)     NOT NULL DEFAULT '' COMMENT '业务类型',
+    biz_id          BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '业务关联ID',
+    created_by      BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '创建人（sys_user）',
+    updated_by      BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '更新人',
+    created_at      DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+    updated_at      DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_sys_file_object_key (object_key),
+    KEY idx_sys_file_created_by (created_by),
+    KEY idx_sys_file_biz (biz_type, biz_id),
+    KEY idx_sys_file_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='系统文件元数据';
+
+CREATE TABLE biz_file (
+    id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    object_key      VARCHAR(512)    NOT NULL DEFAULT '' COMMENT '对象存储键（非URL）',
+    original_name   VARCHAR(255)    NOT NULL DEFAULT '' COMMENT '原始文件名',
+    content_type    VARCHAR(128)    NOT NULL DEFAULT '' COMMENT 'Content-Type',
+    size_bytes      BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '对象大小（字节）',
+    merkle_sha256   CHAR(64)        NOT NULL DEFAULT '' COMMENT '分片 Merkle SHA-256',
+    chunk_count     INT             NOT NULL DEFAULT 0 COMMENT '分片数',
+    provider        VARCHAR(16)     NOT NULL DEFAULT '' COMMENT '存储驱动快照：local|s3',
+    access_mode     VARCHAR(16)     NOT NULL DEFAULT 'private' COMMENT '访问模式快照：private|public',
+    biz_type        VARCHAR(64)     NOT NULL DEFAULT '' COMMENT '业务类型',
+    biz_id          BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '业务关联ID',
+    created_by      BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '创建人（biz_user）',
+    updated_by      BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '更新人',
+    created_at      DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+    updated_at      DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_biz_file_object_key (object_key),
+    KEY idx_biz_file_created_by (created_by),
+    KEY idx_biz_file_biz (biz_type, biz_id),
+    KEY idx_biz_file_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='门户文件元数据';
+
+CREATE TABLE sys_file_upload (
+    id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    upload_id       VARCHAR(64)     NOT NULL DEFAULT '' COMMENT '存储层上传会话ID',
+    object_key      VARCHAR(512)    NOT NULL DEFAULT '' COMMENT '对象存储键',
+    original_name   VARCHAR(255)    NOT NULL DEFAULT '' COMMENT '原始文件名',
+    content_type    VARCHAR(128)    NOT NULL DEFAULT '' COMMENT 'Content-Type',
+    biz_type        VARCHAR(64)     NOT NULL DEFAULT '' COMMENT '业务类型',
+    biz_id          BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '业务关联ID',
+    status          TINYINT         NOT NULL DEFAULT 0 COMMENT '0上传中 1已完成 2已中止',
+    expire_at       DATETIME(3)     NOT NULL COMMENT '会话过期时间',
+    created_by      BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '创建人（sys_user）',
+    created_at      DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+    updated_at      DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_sys_file_upload_id (upload_id),
+    KEY idx_sys_file_upload_owner (created_by, status),
+    KEY idx_sys_file_upload_expire (expire_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='系统文件上传会话';
+
+CREATE TABLE biz_file_upload (
+    id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    upload_id       VARCHAR(64)     NOT NULL DEFAULT '' COMMENT '存储层上传会话ID',
+    object_key      VARCHAR(512)    NOT NULL DEFAULT '' COMMENT '对象存储键',
+    original_name   VARCHAR(255)    NOT NULL DEFAULT '' COMMENT '原始文件名',
+    content_type    VARCHAR(128)    NOT NULL DEFAULT '' COMMENT 'Content-Type',
+    biz_type        VARCHAR(64)     NOT NULL DEFAULT '' COMMENT '业务类型',
+    biz_id          BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '业务关联ID',
+    status          TINYINT         NOT NULL DEFAULT 0 COMMENT '0上传中 1已完成 2已中止',
+    expire_at       DATETIME(3)     NOT NULL COMMENT '会话过期时间',
+    created_by      BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '创建人（biz_user）',
+    created_at      DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+    updated_at      DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_biz_file_upload_id (upload_id),
+    KEY idx_biz_file_upload_owner (created_by, status),
+    KEY idx_biz_file_upload_expire (expire_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='门户文件上传会话';
+
 CREATE TABLE sys_user_shortcut (
     id          BIGINT UNSIGNED       NOT NULL AUTO_INCREMENT COMMENT '主键ID',
     user_id     BIGINT UNSIGNED       NOT NULL DEFAULT 0 COMMENT '所属用户ID',
@@ -201,6 +292,8 @@ CREATE TABLE biz_user (
     username              VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '登录用户名',
     password_hash         VARCHAR(100) NOT NULL DEFAULT '' COMMENT '密码哈希',
     nickname              VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '昵称',
+    avatar                VARCHAR(512) NOT NULL DEFAULT '' COMMENT '头像 object_key',
+    email                 VARCHAR(128) NULL DEFAULT NULL COMMENT '绑定邮箱',
     status                TINYINT      NOT NULL DEFAULT 1 COMMENT '状态：1启用 0停用',
     fail_count            INT          NOT NULL DEFAULT 0 COMMENT '连续登录失败次数',
     locked_until          DATETIME(3)  NULL DEFAULT NULL COMMENT '锁定截止时间',
@@ -211,7 +304,8 @@ CREATE TABLE biz_user (
     created_at            DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     updated_at            DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
     PRIMARY KEY (id),
-    UNIQUE KEY uk_biz_user_username (username)
+    UNIQUE KEY uk_biz_user_username (username),
+    UNIQUE KEY uk_biz_user_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='业务门户用户表';
 
 CREATE TABLE biz_password_history (
@@ -241,6 +335,8 @@ CREATE TABLE sys_login_log (
     user_agent VARCHAR(255) NOT NULL DEFAULT '' COMMENT 'User-Agent',
     result     VARCHAR(16)  NOT NULL DEFAULT '' COMMENT '结果：success/fail/locked/logout',
     message    VARCHAR(255) NOT NULL DEFAULT '' COMMENT '说明',
+    prev_hash  VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '上一行 SM3',
+    row_hash   VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '本行 SM3',
     created_at DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     PRIMARY KEY (id),
     KEY idx_login_log_time (created_at),
@@ -260,6 +356,8 @@ CREATE TABLE sys_oper_log (
     latency_ms  INT          NOT NULL DEFAULT 0 COMMENT '耗时毫秒',
     result      VARCHAR(16)  NOT NULL DEFAULT '' COMMENT '结果：success/fail',
     message     VARCHAR(512) NOT NULL DEFAULT '' COMMENT '说明（可读摘要）',
+    prev_hash   VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '上一行 SM3',
+    row_hash    VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '本行 SM3',
     created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     PRIMARY KEY (id),
     KEY idx_oper_log_time (created_at),
@@ -353,6 +451,41 @@ SET @cfg_cap_len = 87;
 SET @cfg_pwd_complex = 88;
 SET @cfg_idle_ttl = 89;
 SET @cfg_max_sess = 90;
+SET @cfg_otp_ttl = 91;
+SET @cfg_otp_len = 92;
+SET @cfg_otp_interval = 93;
+SET @cfg_bind_ip = 94;
+SET @cfg_bind_ua = 95;
+SET @cfg_audit_read = 96;
+SET @menu_storage_config = 200;
+SET @menu_file = 230;
+SET @btn_file_upload = 231;
+SET @btn_file_page = 232;
+SET @btn_file_detail = 233;
+SET @btn_file_delete = 234;
+SET @btn_file_download_url = 235;
+SET @cfg_rl_period = 201;
+SET @cfg_rl_b_login = 202;
+SET @cfg_rl_b_captcha = 203;
+SET @cfg_rl_b_pubkey = 204;
+SET @cfg_rl_c_login = 205;
+SET @cfg_rl_c_captcha = 206;
+SET @cfg_rl_c_pubkey = 207;
+SET @cfg_st_provider = 208;
+SET @cfg_st_access = 209;
+SET @cfg_st_public_url = 210;
+SET @cfg_st_chunk = 211;
+SET @cfg_st_max_obj = 212;
+SET @cfg_st_upload_exp = 213;
+SET @cfg_st_full_hash = 214;
+SET @cfg_st_s3_ep = 215;
+SET @cfg_st_s3_region = 216;
+SET @cfg_st_s3_bucket = 217;
+SET @cfg_st_s3_path = 218;
+SET @cfg_st_s3_presign = 219;
+SET @cfg_st_local_root = 220;
+SET @cfg_st_s3_ak = 221;
+SET @cfg_st_s3_sk = 222;
 SET @rel_ur = 89;
 
 INSERT INTO sys_org (id, parent_id, name, code, sort, status, created_by, updated_by) VALUES
@@ -377,6 +510,8 @@ VALUES
 (@menu_config, @dir_system, '系统配置', 'menu', NULL, 'config', 'config/index', '', 'SystemConfig', 'tool', 0, 1, 0, 6, 1, @sys, @sys),
 (@menu_dict, @dir_system, '字典管理', 'menu', NULL, 'dict', 'dict/index', '', 'SystemDict', 'book-open', 0, 1, 0, 7, 1, @sys, @sys),
 (@menu_notice, @dir_system, '通知公告', 'menu', NULL, 'notice', 'notice/index', '', 'SystemNotice', 'volume-notice', 0, 1, 0, 8, 1, @sys, @sys),
+(@menu_storage_config, @dir_system, '存储配置', 'menu', NULL, 'storage', 'config/storage/index', '', 'SystemStorageConfig', 'cloud-server', 0, 1, 0, 9, 1, @sys, @sys),
+(@menu_file, @dir_system, '文件管理', 'menu', NULL, 'file', 'file/index', '', 'SystemFile', 'folder-open', 0, 1, 0, 10, 1, @sys, @sys),
 (@menu_security_config, @dir_security, '安全配置', 'menu', NULL, 'config', 'security/config/index', '', 'SecurityConfig', 'protect', 0, 1, 0, 1, 1, @sys, @sys),
 (@menu_session, @dir_security, '会话管理', 'menu', NULL, 'session', 'security/session/index', '', 'SecuritySession', 'connection', 0, 1, 0, 2, 1, @sys, @sys),
 (@menu_audit_login, @dir_security, '登录日志', 'menu', NULL, 'login-log', 'audit/login/index', '', 'SecurityLoginLog', 'file-search', 0, 1, 0, 3, 1, @sys, @sys),
@@ -436,7 +571,12 @@ VALUES
 (@btn_notice_u,  @menu_notice, '公告更新', 'button', 'system:notice:update', '', '', '', '', '', 1, 0, 0, 2, 1, @sys, @sys),
 (@btn_notice_d,  @menu_notice, '公告删除', 'button', 'system:notice:delete', '', '', '', '', '', 1, 0, 0, 3, 1, @sys, @sys),
 (@btn_notice_dt, @menu_notice, '公告详情', 'button', 'system:notice:detail', '', '', '', '', '', 1, 0, 0, 4, 1, @sys, @sys),
-(@btn_notice_p,  @menu_notice, '公告分页', 'button', 'system:notice:page', '', '', '', '', '', 1, 0, 0, 5, 1, @sys, @sys);
+(@btn_notice_p,  @menu_notice, '公告分页', 'button', 'system:notice:page', '', '', '', '', '', 1, 0, 0, 5, 1, @sys, @sys),
+(@btn_file_upload, @menu_file, '文件上传', 'button', 'system:file:upload', '', '', '', '', '', 1, 0, 0, 1, 1, @sys, @sys),
+(@btn_file_page, @menu_file, '文件分页', 'button', 'system:file:page', '', '', '', '', '', 1, 0, 0, 2, 1, @sys, @sys),
+(@btn_file_detail, @menu_file, '文件详情', 'button', 'system:file:detail', '', '', '', '', '', 1, 0, 0, 3, 1, @sys, @sys),
+(@btn_file_delete, @menu_file, '文件删除', 'button', 'system:file:delete', '', '', '', '', '', 1, 0, 0, 4, 1, @sys, @sys),
+(@btn_file_download_url, @menu_file, '文件下载链接', 'button', 'system:file:download_url', '', '', '', '', '', 1, 0, 0, 5, 1, @sys, @sys);
 
 INSERT INTO sys_notice (id, title, content, type, status, sort, publish_at, remark, created_by, updated_by) VALUES
 (@notice_welcome, '欢迎使用 light-gozero', '本系统已内置组织、用户、角色、资源、字典、配置与通知公告等基础能力，可按业务继续扩展。', 2, 1, 1, NOW(3), '', @sys, @sys),
@@ -453,7 +593,35 @@ INSERT INTO sys_config (id, config_key, config_value, value_type, group_name, re
 (@cfg_pwd_expire, 'auth.password_expire_days', '90', 'int', 'auth', '密码过期天数，0 表示不过期', 1, @sys, @sys),
 (@cfg_pwd_hist, 'auth.password_history_count', '5', 'int', 'auth', '禁止复用的历史密码条数', 1, @sys, @sys),
 (@cfg_cap_ttl, 'captcha.ttl_seconds', '120', 'int', 'captcha', '验证码有效期（秒）', 1, @sys, @sys),
-(@cfg_cap_len, 'captcha.length', '4', 'int', 'captcha', '验证码位数', 1, @sys, @sys);
+(@cfg_cap_len, 'captcha.length', '4', 'int', 'captcha', '验证码位数', 1, @sys, @sys),
+(@cfg_otp_ttl, 'otp.email_ttl_seconds', '300', 'int', 'otp', '邮件验证码有效期（秒）', 1, @sys, @sys),
+(@cfg_otp_len, 'otp.email_length', '6', 'int', 'otp', '邮件验证码位数', 1, @sys, @sys),
+(@cfg_otp_interval, 'otp.send_interval_seconds', '60', 'int', 'otp', '同一目标发码最小间隔（秒）', 1, @sys, @sys),
+(@cfg_bind_ip, 'auth.session_bind_ip', 'true', 'bool', 'auth', '会话是否绑定登录 IP', 1, @sys, @sys),
+(@cfg_bind_ua, 'auth.session_bind_ua', 'false', 'bool', 'auth', '会话是否绑定 User-Agent', 1, @sys, @sys),
+(@cfg_audit_read, 'audit.read_enabled', 'true', 'bool', 'audit', '是否记录敏感只读操作审计', 1, @sys, @sys),
+(@cfg_rl_period, 'ratelimit.period_seconds', '60', 'int', 'ratelimit', '公开接口限流周期（秒）', 1, @sys, @sys),
+(@cfg_rl_b_login, 'ratelimit.b.login_quota', '20', 'int', 'ratelimit', 'B端登录/发码/找回周期配额', 1, @sys, @sys),
+(@cfg_rl_b_captcha, 'ratelimit.b.captcha_quota', '60', 'int', 'ratelimit', 'B端图形验证码周期配额', 1, @sys, @sys),
+(@cfg_rl_b_pubkey, 'ratelimit.b.public_key_quota', '60', 'int', 'ratelimit', 'B端公钥周期配额', 1, @sys, @sys),
+(@cfg_rl_c_login, 'ratelimit.c.login_quota', '20', 'int', 'ratelimit', 'C端登录/注册/发码/找回周期配额', 1, @sys, @sys),
+(@cfg_rl_c_captcha, 'ratelimit.c.captcha_quota', '60', 'int', 'ratelimit', 'C端图形验证码周期配额', 1, @sys, @sys),
+(@cfg_rl_c_pubkey, 'ratelimit.c.public_key_quota', '60', 'int', 'ratelimit', 'C端公钥周期配额', 1, @sys, @sys),
+(@cfg_st_provider, 'storage.provider', 'local', 'string', 'storage', '对象存储驱动：local|s3', 1, @sys, @sys),
+(@cfg_st_access, 'storage.access_mode', 'private', 'string', 'storage', '访问模式：private|public', 1, @sys, @sys),
+(@cfg_st_public_url, 'storage.public_base_url', '', 'string', 'storage', '公开访问基址（AccessMode=public 时必填 https）', 1, @sys, @sys),
+(@cfg_st_chunk, 'storage.chunk_size_bytes', '8388608', 'int', 'storage', '分片大小（字节）', 1, @sys, @sys),
+(@cfg_st_max_obj, 'storage.max_object_bytes', '34359738368', 'int', 'storage', '单对象大小上限（字节）', 1, @sys, @sys),
+(@cfg_st_upload_exp, 'storage.upload_expire_seconds', '86400', 'int', 'storage', '上传会话过期（秒）', 1, @sys, @sys),
+(@cfg_st_full_hash, 'storage.integrity.full_content_hash', 'false', 'bool', 'storage', '是否计算整文件 content SHA-256', 1, @sys, @sys),
+(@cfg_st_local_root, 'storage.local.root', './data/storage', 'string', 'storage', '本地存储根目录', 1, @sys, @sys),
+(@cfg_st_s3_ep, 'storage.s3.endpoint', '', 'string', 'storage', 'S3 兼容 Endpoint', 1, @sys, @sys),
+(@cfg_st_s3_region, 'storage.s3.region', 'us-east-1', 'string', 'storage', 'S3 Region', 1, @sys, @sys),
+(@cfg_st_s3_bucket, 'storage.s3.bucket', 'light-gozero', 'string', 'storage', 'S3 Bucket', 1, @sys, @sys),
+(@cfg_st_s3_ak, 'storage.s3.access_key', '', 'string', 'storage', 'S3 AccessKey', 1, @sys, @sys),
+(@cfg_st_s3_sk, 'storage.s3.secret_key', '', 'string', 'storage', 'S3 SecretKey', 1, @sys, @sys),
+(@cfg_st_s3_path, 'storage.s3.force_path_style', 'true', 'bool', 'storage', 'S3 是否强制 path-style', 1, @sys, @sys),
+(@cfg_st_s3_presign, 'storage.s3.presign_expire_seconds', '900', 'int', 'storage', 'S3 预签名过期（秒）', 1, @sys, @sys);
 
 INSERT INTO rel_user_role (id, user_id, role_id, created_by) VALUES (@rel_ur, @user_id, @role_id, @sys);
 

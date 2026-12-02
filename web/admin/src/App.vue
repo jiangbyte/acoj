@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { theme } from 'antdv-next'
+/**
+ * 根配置：主题 token（含圆角 0）同步到组件树与静态 message/Modal。
+ */
+import { ConfigProvider, theme } from 'antdv-next'
 import zhCN from 'antdv-next/locale/zh_CN'
 import { computed, watchEffect } from 'vue'
 
@@ -12,7 +15,12 @@ const themeConfig = computed(() => ({
   algorithm: appConfig.state.compact ? theme.compactAlgorithm : theme.defaultAlgorithm,
   token: {
     colorPrimary: appConfig.state.themeColor,
+    // 设计约定零圆角；显式带齐派生值，避免静态 API 回落到默认 LG/SM
     borderRadius: appConfig.state.borderRadius,
+    borderRadiusLG: appConfig.state.borderRadius,
+    borderRadiusSM: appConfig.state.borderRadius,
+    borderRadiusXS: appConfig.state.borderRadius,
+    borderRadiusOuter: appConfig.state.borderRadius,
   },
 }))
 
@@ -34,6 +42,8 @@ watchEffect(() => {
   root.style.setProperty('--app-primary-bg', mixWithWhite(appConfig.state.themeColor, 0.88))
   // 暴露给非 antdv 的自定义元素（头部图标 hover 底等），保证圆角与主题 token 一致
   root.style.setProperty('--app-border-radius', `${appConfig.state.borderRadius}px`)
+  // message / notification / Modal.confirm 等静态方法走全局 theme，必须单独同步
+  ConfigProvider.config({ theme: themeConfig.value })
 })
 </script>
 

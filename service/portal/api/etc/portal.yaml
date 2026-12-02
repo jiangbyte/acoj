@@ -2,7 +2,8 @@ Name: portal
 Host: 0.0.0.0
 Port: 8890
 MaxConns: 10000
-MaxBytes: 1048576
+# 覆盖分片上传（chunk_size 默认 8MiB + 余量）
+MaxBytes: 16777216
 Timeout: 3000
 CpuThreshold: 900
 
@@ -33,12 +34,10 @@ Middlewares:
 # TLS 由前置网关终止；本进程默认明文。
 TrustProxy: false
 
-RateLimit:
-  PeriodSeconds: 60
-  LoginQuota: 20
-  CaptchaQuota: 60
-  PublicKeyQuota: 60
+# 门户前端根地址（密码重置邮件链接）；生产用 PORTAL_FRONTEND_BASE_URL 覆盖
+FrontendBaseURL: http://127.0.0.1:8082
 
+# 限流配额见 sys_config（ratelimit.c.*）；生产请用环境变量覆盖密钥与连接
 # 生产请用环境变量 PORTAL_PWD_PRIVATE_KEY / PORTAL_MYSQL_DATASOURCE / PORTAL_REDIS_PASS 覆盖
 PwdCipher:
   PrivateKey: c351ebb6ad36d77acffaa929e770d040033d67d454b3aacc543fc957524e5925

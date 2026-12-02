@@ -7,6 +7,7 @@ import (
 
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/audit"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/biz_user"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/bizfile"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/config"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/dict"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/notice"
@@ -14,6 +15,7 @@ import (
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/resource"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/role"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/shortcut"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/sysfile"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/user"
 )
 
@@ -30,6 +32,8 @@ type Repo struct {
 	Dict     *dict.Repo
 	Notice   *notice.Repo
 	Shortcut *shortcut.Repo
+	SysFile  *sysfile.Repo
+	BizFile  *bizfile.Repo
 }
 
 func NewRepo(db *gorm.DB) *Repo {
@@ -45,6 +49,8 @@ func NewRepo(db *gorm.DB) *Repo {
 		Dict:     dict.NewRepo(db),
 		Notice:   notice.NewRepo(db),
 		Shortcut: shortcut.NewRepo(db),
+		SysFile:  sysfile.NewRepo(db),
+		BizFile:  bizfile.NewRepo(db),
 	}
 }
 

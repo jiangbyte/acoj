@@ -3,6 +3,19 @@
 
 package types
 
+type BindEmailConfirmReq struct {
+	Email   string `json:"email"`
+	OtpCode string `json:"otp_code"`
+	Channel string `json:"channel,optional"`
+}
+
+type BindEmailSendReq struct {
+	Email       string `json:"email"`
+	CaptchaId   string `json:"captcha_id"`
+	CaptchaCode string `json:"captcha_code"`
+	Channel     string `json:"channel,optional"`
+}
+
 type CaptchaResp struct {
 	CaptchaId    string `json:"captcha_id"`
 	CaptchaImage string `json:"captcha_image"`
@@ -24,15 +37,121 @@ type ConfigPublicResp struct {
 	Items []ConfigPublicItem `json:"items"`
 }
 
+type FileDownloadUrlReq struct {
+	Id string `form:"id"`
+}
+
+type FileDownloadUrlResp struct {
+	DownloadUrl string `json:"download_url"`
+	ExpiresAt   string `json:"expires_at,optional"`
+}
+
+type FilePutPartResp struct {
+	PartNumber string `json:"part_number"`
+	Size       string `json:"size"`
+	Sha256     string `json:"sha256"`
+}
+
+type FileUploadAbortReq struct {
+	ObjectKey string `json:"object_key"`
+	UploadId  string `json:"upload_id"`
+}
+
+type FileUploadCompletePart struct {
+	PartNumber string `json:"part_number"`
+	Size       string `json:"size,optional"`
+	Sha256     string `json:"sha256,optional"`
+	Etag       string `json:"etag,optional"`
+}
+
+type FileUploadCompleteReq struct {
+	ObjectKey    string                   `json:"object_key"`
+	UploadId     string                   `json:"upload_id"`
+	MerkleSha256 string                   `json:"merkle_sha256,optional"`
+	Parts        []FileUploadCompletePart `json:"parts,optional"`
+}
+
+type FileUploadCompleteResp struct {
+	Id           string `json:"id"`
+	ObjectKey    string `json:"object_key"`
+	Size         string `json:"size"`
+	MerkleSha256 string `json:"merkle_sha256"`
+	ChunkCount   string `json:"chunk_count"`
+	Url          string `json:"url,optional"`
+}
+
+type FileUploadInitReq struct {
+	OriginalName string `json:"original_name"`
+	ContentType  string `json:"content_type,optional"`
+	BizType      string `json:"biz_type,optional"`
+	BizId        string `json:"biz_id,optional"`
+}
+
+type FileUploadInitResp struct {
+	UploadId   string `json:"upload_id"`
+	ObjectKey  string `json:"object_key"`
+	Provider   string `json:"provider"`
+	AccessMode string `json:"access_mode"`
+	ChunkSize  string `json:"chunk_size"`
+	MaxParts   string `json:"max_parts"`
+	UploadVia  string `json:"upload_via"`
+	PublicUrl  string `json:"public_url,optional"`
+}
+
+type FileUploadPartItem struct {
+	PartNumber string `json:"part_number"`
+	Size       string `json:"size"`
+	Sha256     string `json:"sha256"`
+}
+
+type FileUploadPartUrlReq struct {
+	ObjectKey   string `json:"object_key"`
+	UploadId    string `json:"upload_id"`
+	PartNumber  string `json:"part_number"`
+	Size        string `json:"size,optional"`
+	ChunkSha256 string `json:"chunk_sha256,optional"`
+}
+
+type FileUploadPartUrlResp struct {
+	UploadUrl string            `json:"upload_url"`
+	Headers   map[string]string `json:"headers,optional"`
+	ExpiresAt string            `json:"expires_at"`
+}
+
+type FileUploadPartsReq struct {
+	ObjectKey string `form:"object_key"`
+	UploadId  string `form:"upload_id"`
+}
+
+type FileUploadPartsResp struct {
+	Items []FileUploadPartItem `json:"items"`
+}
+
+type ForgotResetReq struct {
+	Token       string `json:"token"` // 邮件链接中的一次性令牌，不携带邮箱
+	NewPassword string `json:"new_password"`
+}
+
+type ForgotSendCodeReq struct {
+	Email       string `json:"email"`
+	CaptchaId   string `json:"captcha_id"`
+	CaptchaCode string `json:"captcha_code"`
+	Channel     string `json:"channel,optional"`
+}
+
 type IdResp struct {
 	Id string `json:"id"`
 }
 
 type LoginReq struct {
-	Username    string `json:"username"`
-	Password    string `json:"password"`
-	CaptchaId   string `json:"captcha_id"`
-	CaptchaCode string `json:"captcha_code"`
+	LoginType   string `json:"login_type,optional"`
+	Username    string `json:"username,optional"`
+	Password    string `json:"password,optional"`
+	Email       string `json:"email,optional"`
+	OtpCode     string `json:"otp_code,optional"`
+	Channel     string `json:"channel,optional"`
+	CaptchaId   string `json:"captcha_id,optional"`
+	CaptchaCode string `json:"captcha_code,optional"`
 }
 
 type LoginResp struct {
@@ -45,23 +164,49 @@ type LoginUser struct {
 	Id       string `json:"id"`
 	Username string `json:"username"`
 	Nickname string `json:"nickname"`
+	Avatar   string `json:"avatar"`
+	Email    string `json:"email"`
 }
 
 type MeResp struct {
-	Id       string `json:"id"`
-	Username string `json:"username"`
-	Nickname string `json:"nickname"`
-	Status   string `json:"status"`
+	Id        string `json:"id"`
+	Username  string `json:"username"`
+	Nickname  string `json:"nickname"`
+	Avatar    string `json:"avatar"`
+	Email     string `json:"email"`
+	Status    string `json:"status"`
+	CreatedAt string `json:"created_at"`
+	UpdatedAt string `json:"updated_at"`
+}
+
+type ProfileAvatarUpdateReq struct {
+	Avatar string `json:"avatar"`
 }
 
 type PublicKeyResp struct {
 	PublicKey string `json:"public_key"`
 }
 
+type ReauthReq struct {
+	Password string `json:"password"`
+}
+
+type ReauthResp struct {
+	ReauthTicket string `json:"reauth_ticket"`
+}
+
 type RegisterReq struct {
 	Username    string `json:"username"`
 	Password    string `json:"password"`
 	Nickname    string `json:"nickname,optional"`
+	Email       string `json:"email,optional"`
 	CaptchaId   string `json:"captcha_id"`
 	CaptchaCode string `json:"captcha_code"`
+}
+
+type SendEmailCodeReq struct {
+	Email       string `json:"email"`
+	CaptchaId   string `json:"captcha_id"`
+	CaptchaCode string `json:"captcha_code"`
+	Channel     string `json:"channel,optional"`
 }

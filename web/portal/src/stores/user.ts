@@ -9,6 +9,7 @@ type LoginUser = {
   id: string
   username: string
   nickname: string
+  avatar?: string
 }
 
 const MUST_CHANGE_KEY = 'must_change_password'
@@ -23,24 +24,7 @@ export const useUserStore = defineStore('user', () => {
 
   const isLogin = computed(() => Boolean(token.value))
 
-  /** 拉取公钥后 SM2 加密密码并登录，成功后写入 token。 */
-  async function login(payload: {
-    username: string
-    password: string
-    captcha_id: string
-    captcha_code: string
-  }) {
-    // 1. 取公钥并加密密码
-    const { public_key } = await authApi.fetchPublicKey()
-    const cipher = encryptPassword(payload.password, public_key)
-    // 2. 提交登录
-    const data = await authApi.login({
-      username: payload.username,
-      password: cipher,
-      captcha_id: payload.captcha_id,
-      captcha_code: payload.captcha_code,
-    })
-    // 3. 持久化 token 与用户信息
+  function applyLoginData(data: any) {
     setToken(data.token)
     setUserInfo(data.user)
     token.value = data.token
@@ -49,6 +33,36 @@ export const useUserStore = defineStore('user', () => {
     mustChangePassword.value = must
     localStorage.setItem(MUST_CHANGE_KEY, must ? '1' : '0')
     return data
+  }
+
+  /** 账密登录。 */
+  async function login(payload: {
+    username: string
+    password: string
+    captcha_id: string
+    captcha_code: string
+  }) {
+    const { public_key } = await authApi.fetchPublicKey()
+    const cipher = encryptPassword(payload.password, public_key)
+    const data = await authApi.login({
+      login_type: 'password',
+      username: payload.username,
+      password: cipher,
+      captcha_id: payload.captcha_id,
+      captcha_code: payload.captcha_code,
+    })
+    return applyLoginData(data)
+  }
+
+  /** 邮箱验证码登录。 */
+  async function loginByEmail(payload: { email: string; otp_code: string }) {
+    const data = await authApi.login({
+      login_type: 'email_otp',
+      email: payload.email,
+      otp_code: payload.otp_code,
+      channel: 'email',
+    })
+    return applyLoginData(data)
   }
 
   /** 自助注册：加密密码后提交，成功不写 token。 */
@@ -103,6 +117,7 @@ export const useUserStore = defineStore('user', () => {
     mustChangePassword,
     isLogin,
     login,
+    loginByEmail,
     register,
     logout,
     hydrateFromStorage,

@@ -3,13 +3,18 @@ import { message } from 'antdv-next'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import { fetchCaptcha } from '@/api/system/auth'
+import {
+  fetchCaptcha,
+  sendEmailLoginCode,
+} from '@/api/system/auth'
 import { fetchPublicConfig } from '@/api/system/config'
 import {
   DEFAULT_AUTH_PUBLIC_POLICY,
   parseAuthPublicPolicy,
   validateCaptchaCode,
+  validateEmail,
   validateLoginPassword,
+  validateOtpCode,
   validateUsername,
 } from '@/lib/auth-policy'
 import { getRememberUsername, setRememberUsername } from '@/lib/auth-token'
@@ -21,56 +26,83 @@ const userStore = useUserStore()
 
 const formRef = ref()
 const loading = ref(false)
+const sending = ref(false)
 const remember = ref(Boolean(getRememberUsername()))
 const captchaId = ref('')
 const captchaImage = ref('')
+const loginMode = ref<'password' | 'email'>('password')
+const cooldown = ref(0)
 const policy = reactive({ ...DEFAULT_AUTH_PUBLIC_POLICY })
 
 const form = reactive({
   username: getRememberUsername() || '',
   password: '',
   captcha_code: '',
+  email: '',
+  otp_code: '',
 })
 
-const rules = computed(() => ({
-  username: [
-    {
-      validator: (_rule: unknown, value: string) => {
-        const err = validateUsername(String(value || ''))
-        return err ? Promise.reject(err) : Promise.resolve()
-      },
-    },
-  ],
-  password: [
-    {
-      validator: (_rule: unknown, value: string) => {
-        const err = validateLoginPassword(String(value || ''))
-        return err ? Promise.reject(err) : Promise.resolve()
-      },
-    },
-  ],
-  captcha_code: [
-    {
-      validator: (_rule: unknown, value: string) => {
-        const err = validateCaptchaCode(String(value || ''), policy.captchaLength)
-        return err ? Promise.reject(err) : Promise.resolve()
-      },
-    },
-  ],
-}))
+let cooldownTimer: number | undefined
 
-/** 拉取公开策略（验证码位数等）。 */
+const rules = computed(() => {
+  if (loginMode.value === 'email') {
+    return {
+      email: [
+        {
+          validator: (_rule: unknown, value: string) => {
+            const err = validateEmail(String(value || ''))
+            return err ? Promise.reject(err) : Promise.resolve()
+          },
+        },
+      ],
+      otp_code: [
+        {
+          validator: (_rule: unknown, value: string) => {
+            const err = validateOtpCode(String(value || ''), policy.otpLength)
+            return err ? Promise.reject(err) : Promise.resolve()
+          },
+        },
+      ],
+    }
+  }
+  return {
+    username: [
+      {
+        validator: (_rule: unknown, value: string) => {
+          const err = validateUsername(String(value || ''))
+          return err ? Promise.reject(err) : Promise.resolve()
+        },
+      },
+    ],
+    password: [
+      {
+        validator: (_rule: unknown, value: string) => {
+          const err = validateLoginPassword(String(value || ''))
+          return err ? Promise.reject(err) : Promise.resolve()
+        },
+      },
+    ],
+    captcha_code: [
+      {
+        validator: (_rule: unknown, value: string) => {
+          const err = validateCaptchaCode(String(value || ''), policy.captchaLength)
+          return err ? Promise.reject(err) : Promise.resolve()
+        },
+      },
+    ],
+  }
+})
+
 async function loadPolicy() {
   try {
     const data = await fetchPublicConfig()
     const items = data?.items ?? data?.Items ?? []
     Object.assign(policy, parseAuthPublicPolicy(items))
   } catch {
-    // 策略失败沿用默认，不阻断登录
+    // 策略失败沿用默认
   }
 }
 
-/** 刷新图形验证码。 */
 async function loadCaptcha() {
   try {
     const data = await fetchCaptcha()
@@ -83,7 +115,52 @@ async function loadCaptcha() {
   }
 }
 
-/** 提交登录并跳转。 */
+function startCooldown(sec = 60) {
+  cooldown.value = sec
+  window.clearInterval(cooldownTimer)
+  cooldownTimer = window.setInterval(() => {
+    cooldown.value -= 1
+    if (cooldown.value <= 0) {
+      window.clearInterval(cooldownTimer)
+      cooldown.value = 0
+    }
+  }, 1000)
+}
+
+async function onSendCode() {
+  const err = validateEmail(form.email)
+  if (err) {
+    message.error(err)
+    return
+  }
+  const captchaErr = validateCaptchaCode(form.captcha_code, policy.captchaLength)
+  if (captchaErr) {
+    message.error(captchaErr)
+    return
+  }
+  if (sending.value || cooldown.value > 0) return
+  sending.value = true
+  try {
+    await sendEmailLoginCode({
+      email: form.email.trim(),
+      captcha_id: captchaId.value,
+      captcha_code: form.captcha_code,
+      channel: 'email',
+    })
+    message.success('若邮箱已绑定账号，验证码已发送')
+    startCooldown()
+    form.captcha_code = ''
+    await loadCaptcha()
+  } catch (e: unknown) {
+    const err = e as { message?: string }
+    message.error(err.message || '发送失败')
+    form.captcha_code = ''
+    await loadCaptcha()
+  } finally {
+    sending.value = false
+  }
+}
+
 async function onSubmit() {
   if (loading.value) return
   try {
@@ -93,27 +170,39 @@ async function onSubmit() {
   }
   loading.value = true
   try {
-    // 1. SM2 登录拿 token
-    await userStore.login({
-      username: form.username.trim(),
-      password: form.password,
-      captcha_id: captchaId.value,
-      captcha_code: form.captcha_code,
-    })
-    // 2. 记住用户名
-    setRememberUsername(remember.value ? form.username.trim() : '')
+    if (loginMode.value === 'email') {
+      await userStore.loginByEmail({
+        email: form.email.trim(),
+        otp_code: form.otp_code,
+      })
+    } else {
+      await userStore.login({
+        username: form.username.trim(),
+        password: form.password,
+        captcha_id: captchaId.value,
+        captcha_code: form.captcha_code,
+      })
+      setRememberUsername(remember.value ? form.username.trim() : '')
+    }
     message.success('登录成功')
-    // 3. 跳转目标页（守卫会拉 resources）
     const redirect = (route.query.redirect as string) || '/'
     await router.replace(redirect)
   } catch (e: unknown) {
     const err = e as { message?: string }
     message.error(err.message || '登录失败')
     form.captcha_code = ''
+    form.otp_code = ''
     await loadCaptcha()
   } finally {
     loading.value = false
   }
+}
+
+function onModeChange(mode: string | number) {
+  loginMode.value = mode === 'email' ? 'email' : 'password'
+  form.captcha_code = ''
+  form.otp_code = ''
+  loadCaptcha()
 }
 
 onMounted(() => {
@@ -133,6 +222,16 @@ onMounted(() => {
       </div>
       <div class="login-form-pane">
         <h2 class="login-form-title">账号登录</h2>
+        <ASegmented
+          :value="loginMode"
+          block
+          :options="[
+            { label: '账号密码', value: 'password' },
+            { label: '邮箱验证码', value: 'email' },
+          ]"
+          class="mode-switch"
+          @change="onModeChange"
+        />
         <AForm
           ref="formRef"
           layout="vertical"
@@ -141,46 +240,95 @@ onMounted(() => {
           @finish="onSubmit"
           @submit.prevent="onSubmit"
         >
-          <AFormItem label="用户名" name="username">
-            <AInput
-              v-model:value="form.username"
-              size="large"
-              placeholder="字母、数字、下划线"
-              allow-clear
-              autocomplete="username"
-              :maxlength="32"
-            />
-          </AFormItem>
-          <AFormItem label="密码" name="password">
-            <AInputPassword
-              v-model:value="form.password"
-              size="large"
-              placeholder="请输入密码"
-              autocomplete="current-password"
-            />
-          </AFormItem>
-          <AFormItem label="验证码" name="captcha_code">
-            <div class="captcha-row">
+          <template v-if="loginMode === 'password'">
+            <AFormItem label="用户名" name="username">
               <AInput
-                v-model:value="form.captcha_code"
+                v-model:value="form.username"
                 size="large"
-                placeholder="请输入验证码"
-                :maxlength="policy.captchaLength"
-                @press-enter="onSubmit"
+                placeholder="字母、数字、下划线"
+                allow-clear
+                autocomplete="username"
+                :maxlength="32"
               />
-              <img
-                class="captcha-img"
-                :src="captchaImage"
-                alt="验证码"
-                title="点击刷新"
-                @click="loadCaptcha"
+            </AFormItem>
+            <AFormItem label="密码" name="password">
+              <AInputPassword
+                v-model:value="form.password"
+                size="large"
+                placeholder="请输入密码"
+                autocomplete="current-password"
               />
+            </AFormItem>
+            <AFormItem label="验证码" name="captcha_code">
+              <div class="captcha-row">
+                <AInput
+                  v-model:value="form.captcha_code"
+                  size="large"
+                  placeholder="请输入验证码"
+                  :maxlength="policy.captchaLength"
+                  @press-enter="onSubmit"
+                />
+                <img
+                  class="captcha-img"
+                  :src="captchaImage"
+                  alt="验证码"
+                  title="点击刷新"
+                  @click="loadCaptcha"
+                />
+              </div>
+            </AFormItem>
+            <div class="extra-row">
+              <ACheckbox v-model:checked="remember">记住用户名</ACheckbox>
+              <RouterLink class="link" to="/forgot-password">忘记密码</RouterLink>
             </div>
-          </AFormItem>
-          <AFormItem>
-            <ACheckbox v-model:checked="remember">记住用户名</ACheckbox>
-          </AFormItem>
-          <!-- antdv-next 下仅 html-type=submit 不一定触发 finish，点击需显式提交 -->
+          </template>
+          <template v-else>
+            <AFormItem label="邮箱" name="email">
+              <AInput
+                v-model:value="form.email"
+                size="large"
+                placeholder="请输入绑定邮箱"
+                allow-clear
+                autocomplete="email"
+              />
+            </AFormItem>
+            <AFormItem label="图形验证码" name="captcha_code">
+              <div class="captcha-row">
+                <AInput
+                  v-model:value="form.captcha_code"
+                  size="large"
+                  placeholder="发码前校验"
+                  :maxlength="policy.captchaLength"
+                />
+                <img
+                  class="captcha-img"
+                  :src="captchaImage"
+                  alt="验证码"
+                  title="点击刷新"
+                  @click="loadCaptcha"
+                />
+              </div>
+            </AFormItem>
+            <AFormItem label="邮箱验证码" name="otp_code">
+              <div class="captcha-row">
+                <AInput
+                  v-model:value="form.otp_code"
+                  size="large"
+                  placeholder="请输入邮箱验证码"
+                  :maxlength="policy.otpLength"
+                  @press-enter="onSubmit"
+                />
+                <AButton
+                  size="large"
+                  :loading="sending"
+                  :disabled="cooldown > 0"
+                  @click="onSendCode"
+                >
+                  {{ cooldown > 0 ? `${cooldown}s` : '发送验证码' }}
+                </AButton>
+              </div>
+            </AFormItem>
+          </template>
           <AButton
             type="primary"
             html-type="button"
@@ -241,7 +389,6 @@ onMounted(() => {
   }
 }
 
-/* 与右侧「账号登录」同一水平线，落在插图上方留白，不压到立方体 */
 .welcome-copy {
   position: absolute;
   top: 82px;
@@ -281,11 +428,15 @@ onMounted(() => {
 }
 
 .login-form-title {
-  margin-bottom: 28px;
+  margin-bottom: 16px;
   font-size: 20px;
   font-weight: 600;
   color: #1e1e1e;
   text-align: center;
+}
+
+.mode-switch {
+  margin-bottom: 20px;
 }
 
 .captcha-row {
@@ -303,5 +454,17 @@ onMounted(() => {
   border: 1px solid #e5e7eb;
   object-fit: contain;
   background: #f8fafc;
+}
+
+.extra-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.link {
+  color: #1677ff;
+  text-decoration: none;
 }
 </style>

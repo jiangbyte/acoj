@@ -9,6 +9,12 @@ export const constantRoutes: RouteRecordRaw[] = [
     meta: { title: '登录', public: true },
   },
   {
+    path: '/forgot-password',
+    name: 'ForgotPassword',
+    component: () => import('@/views/forgot-password/index.vue'),
+    meta: { title: '忘记密码', public: true },
+  },
+  {
     path: '/',
     name: 'RootLayout',
     component: () => import('@/layout/index.vue'),

@@ -8,15 +8,17 @@ import (
 	"github.com/jiangbyte/light-gozero/common/appcfg"
 	"github.com/jiangbyte/light-gozero/common/captcha"
 	"github.com/jiangbyte/light-gozero/common/idconvert"
+	"github.com/jiangbyte/light-gozero/common/notify"
+	"github.com/jiangbyte/light-gozero/common/otp"
 	"github.com/jiangbyte/light-gozero/common/pwdcipher"
 	"github.com/jiangbyte/light-gozero/common/rbac"
+	"github.com/jiangbyte/light-gozero/common/reauth"
 	"github.com/jiangbyte/light-gozero/common/session"
 	"github.com/jiangbyte/light-gozero/common/storage"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/config"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/middleware"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/audit"
-	"github.com/zeromicro/go-zero/core/limit"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"github.com/zeromicro/go-zero/rest"
@@ -33,11 +35,14 @@ type ServiceContext struct {
 	SessionStore *session.Store // B 端 admin
 	PortalStore  *session.Store // C 端 biz（会话管理只读/踢人）
 	CaptchaStore *captcha.Store
+	OtpStore     *otp.Store
+	ReauthStore  *reauth.Store
+	Notifier     *notify.Multi
 	AppConfig    *appcfg.Service
 	PwdCipher    *pwdcipher.Cipher
 	RbacGuard    *rbac.Guard
 	Repo         *model.Repo
-	FileStore    storage.Store
+	FileStore    *storage.Manager
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -87,6 +92,26 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		},
 		captcha.AdminKeyPrefix,
 	)
+	otpStore := otp.NewStore(rdb, otp.AdminKeyPrefix,
+		func(ctx context.Context) int {
+			return appCfg.GetInt(ctx, appcfg.KeyOtpEmailTTLSeconds, appcfg.DefaultOtpEmailTTLSeconds)
+		},
+		func(ctx context.Context) int {
+			return appCfg.GetInt(ctx, appcfg.KeyOtpEmailLength, appcfg.DefaultOtpEmailLength)
+		},
+		func(ctx context.Context) int {
+			return appCfg.GetInt(ctx, appcfg.KeyOtpSendIntervalSeconds, appcfg.DefaultOtpSendIntervalSeconds)
+		},
+	)
+	reauthStore := reauth.NewStore(rdb, reauth.AdminKeyPrefix, reauth.DefaultTTLSec)
+	var mailSender notify.Sender = notify.NewLogSender()
+	if c.Mail.Host != "" && c.Mail.From != "" {
+		mailSender = notify.NewSMTPSender(notify.SMTPConfig{
+			Host: c.Mail.Host, Port: c.Mail.Port, Username: c.Mail.Username,
+			Password: c.Mail.Password, From: c.Mail.From,
+		})
+	}
+	notifier := notify.NewMulti(mailSender, notify.NewSMSStub())
 	guard := rbac.NewGuard(rdb, func(ctx context.Context, userId string) ([]string, error) {
 		uid, _ := idconvert.ParseID(userId)
 		return repo.Resource.ListPermCodesByUser(ctx, uid)
@@ -101,6 +126,12 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		}
 		return middleware.UserAccess{Status: u.Status, LockedUntil: u.LockedUntil}, nil
 	})
+	authMw.SetBindIPProvider(func(ctx context.Context) bool {
+		return appCfg.GetBool(ctx, appcfg.KeySessionBindIP, appcfg.DefaultSessionBindIP)
+	})
+	authMw.SetBindUAProvider(func(ctx context.Context) bool {
+		return appCfg.GetBool(ctx, appcfg.KeySessionBindUA, appcfg.DefaultSessionBindUA)
+	})
 
 	operMw := middleware.NewOperLogMiddleware(func(row *audit.OperLog) {
 		if row == nil {
@@ -111,41 +142,15 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		}
 	})
 
-	period := c.RateLimit.PeriodSeconds
-	if period <= 0 {
-		period = 60
-	}
-	loginQ := c.RateLimit.LoginQuota
-	if loginQ <= 0 {
-		loginQ = 20
-	}
-	captchaQ := c.RateLimit.CaptchaQuota
-	if captchaQ <= 0 {
-		captchaQ = 60
-	}
-	pkQ := c.RateLimit.PublicKeyQuota
-	if pkQ <= 0 {
-		pkQ = 60
-	}
-	rateMw := middleware.NewRateLimitMiddleware(
-		limit.NewPeriodLimit(period, loginQ, rdb, "admin:rl:login:"),
-		limit.NewPeriodLimit(period, captchaQ, rdb, "admin:rl:captcha:"),
-		limit.NewPeriodLimit(period, pkQ, rdb, "admin:rl:pubkey:"),
-	)
+	rateMw := middleware.NewRateLimitMiddleware(rdb, appCfg, "b", "admin:rl:")
 
-	// 4. 对象存储（local / s3），供后续 file 模块注入
-	storeCfg := c.Storage
-	if storeCfg.Provider == "" {
-		storeCfg.Provider = storage.ProviderLocal
-	}
-	if storeCfg.Provider == storage.ProviderLocal && storeCfg.Local.Root == "" {
-		storeCfg.Local.Root = "./data/storage"
-	}
-	fileStore, err := storage.New(storeCfg)
-	if err != nil {
+	// 4. 对象存储（全部运营项与密钥来自 sys_config），供后续 file 模块注入
+	fileStore := storage.NewManager(appCfg, c.Storage.AllowInsecurePublicURL, "/api/system/v1/file/public")
+	if st, err := fileStore.Get(context.Background()); err != nil {
 		panic(err)
+	} else {
+		fmt.Printf("Storage.Provider=%s AccessMode=%s\n", st.Provider(), st.AccessMode())
 	}
-	fmt.Printf("Storage.Provider=%s AccessMode=%s\n", fileStore.Provider(), fileStore.AccessMode())
 
 	return &ServiceContext{
 		Config:       c,
@@ -155,6 +160,9 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		SessionStore: store,
 		PortalStore:  portalStore,
 		CaptchaStore: capStore,
+		OtpStore:     otpStore,
+		ReauthStore:  reauthStore,
+		Notifier:     notifier,
 		AppConfig:    appCfg,
 		PwdCipher:    pwdc,
 		RbacGuard:    guard,

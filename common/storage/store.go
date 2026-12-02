@@ -22,6 +22,7 @@ const (
 	DefaultPresignExpireSec  = 900
 	DefaultMaxPartsCap       = 10000
 	MinS3ChunkSizeBytes      = 5 << 20 // S3 非最后分片下限
+	// LocalPublicAPIPathPrefix 默认 demoservice 路径；生产 system/portal 经 Manager 覆盖为网关前缀。
 	LocalPublicAPIPathPrefix = "/api/v1/file/public"
 )
 
@@ -96,10 +97,12 @@ type Config struct {
 	AccessMode             string `json:",default=private"`
 	PublicBaseURL          string `json:",optional"`
 	AllowInsecurePublicURL bool   `json:",optional"`
-	ChunkSizeBytes         int64  `json:",default=8388608"`
-	MaxObjectBytes         int64  `json:",default=34359738368"`
-	UploadExpireSeconds    int64  `json:",default=86400"`
-	Integrity              struct {
+	// LocalPublicPathPrefix local+public 时拼在 PublicBaseURL 后的 API 路径（含网关前缀）。
+	LocalPublicPathPrefix string `json:",optional"`
+	ChunkSizeBytes        int64  `json:",default=8388608"`
+	MaxObjectBytes        int64  `json:",default=34359738368"`
+	UploadExpireSeconds   int64  `json:",default=86400"`
+	Integrity             struct {
 		FullContentHash bool `json:",optional"`
 	} `json:",optional"`
 	Local LocalConfig `json:",optional"`
@@ -212,7 +215,8 @@ func (c Config) MaxParts() int {
 }
 
 // BuildLocalPublicURL 拼稳定公开 API 直链（无 TTL/签名参数）。
-func BuildLocalPublicURL(publicBaseURL, key string) (string, error) {
+// pathPrefix 为空时回退 LocalPublicAPIPathPrefix。
+func BuildLocalPublicURL(publicBaseURL, pathPrefix, key string) (string, error) {
 	key, err := NormalizeKey(key)
 	if err != nil {
 		return "", err
@@ -221,7 +225,14 @@ func BuildLocalPublicURL(publicBaseURL, key string) (string, error) {
 	if base == "" {
 		return "", ErrNotSupported
 	}
-	return base + LocalPublicAPIPathPrefix + "?key=" + url.QueryEscape(key), nil
+	prefix := strings.TrimSpace(pathPrefix)
+	if prefix == "" {
+		prefix = LocalPublicAPIPathPrefix
+	}
+	if !strings.HasPrefix(prefix, "/") {
+		prefix = "/" + prefix
+	}
+	return base + prefix + "?key=" + url.QueryEscape(key), nil
 }
 
 // BuildS3PublicURL 拼 CDN/桶公网无签名 URL。

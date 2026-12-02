@@ -13,6 +13,8 @@ import (
 	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/reauth"
+	"github.com/jiangbyte/light-gozero/common/reqmeta"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model"
 	configmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/config"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
@@ -31,8 +33,11 @@ func NewSecurityConfigUpdateLogic(ctx context.Context, svcCtx *svc.ServiceContex
 
 // SecurityConfigUpdate 仅允许更新 auth/captcha 分组配置。
 func (l *SecurityConfigUpdateLogic) SecurityConfigUpdate(req *types.ConfigUpdateReq) error {
-	// 1. 校验权限与 items
+	// 1. 校验权限、二次确认与 items
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemSecurityConfigUpdate); err != nil {
+		return err
+	}
+	if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqmeta.ReauthTicket(l.ctx)); err != nil {
 		return err
 	}
 	if len(req.Items) == 0 {
@@ -88,6 +93,9 @@ func (l *SecurityConfigUpdateLogic) SecurityConfigUpdate(req *types.ConfigUpdate
 		if err := validateConfigBounds(row.ConfigKey, row.ValueType, value); err != nil {
 			return err
 		}
+		if err := validateConfigEnums(row.ConfigKey, value); err != nil {
+			return err
+		}
 		row.ConfigValue = value
 		row.UpdatedBy = op
 		toSave = append(toSave, row)
@@ -107,7 +115,9 @@ func (l *SecurityConfigUpdateLogic) SecurityConfigUpdate(req *types.ConfigUpdate
 	}); err != nil {
 		return err
 	}
-	_ = l.svcCtx.AppConfig.Invalidate(l.ctx)
+	if err := l.svcCtx.AppConfig.Invalidate(l.ctx); err != nil {
+		return errorx.New(500, "配置已保存但缓存失效失败，请重试保存")
+	}
 	operlog.SetSummary(l.ctx, "更新安全配置 "+convert.Int64ToString(int64(len(toSave)))+" 项")
 	return nil
 }

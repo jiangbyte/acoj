@@ -12,6 +12,8 @@ import (
 	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/reauth"
+	"github.com/jiangbyte/light-gozero/common/reqmeta"
 	rolemodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/role"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
@@ -28,8 +30,11 @@ func NewRoleBindResourcesLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
 }
 
 func (l *RoleBindResourcesLogic) RoleBindResources(req *types.RoleBindResourcesReq) error {
-	// 1. 校验操作权限
+	// 1. 校验操作权限与二次确认
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemRoleBindResources); err != nil {
+		return err
+	}
+	if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqmeta.ReauthTicket(l.ctx)); err != nil {
 		return err
 	}
 	// 2. 校验角色与资源（资源一次 IN 查出，禁止循环单查）

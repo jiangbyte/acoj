@@ -1,19 +1,26 @@
 <script setup lang="ts">
 /**
- * 个人中心-基本资料：展示账号信息，昵称可编辑保存（复用 profile/me 接口）。
- * 暂无组织/手机/邮箱/头像上传接口，字段用 UI 占位展示。
+ * 个人中心-基本资料：昵称本地展示；头像裁剪后走独立 avatar/update。
  */
+import { statusLabel } from '@light/shared/constants/status'
+import { uploadMultipartFile } from '@light/shared/file-upload'
 import { message } from 'antdv-next'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 
-import { fetchMe } from '@/api/profile'
+import { fetchMe, profileAvatarUrl, updateProfileAvatar } from '@/api/profile'
+import AvatarCropper from '@/components/avatar-cropper/index.vue'
+import { getToken, setUserInfo } from '@/lib/auth-token'
+import { http } from '@/lib/http'
 import { useUserStore } from '@/stores/user'
 
 const userStore = useUserStore()
 
 const loading = ref(false)
 const saving = ref(false)
+const uploading = ref(false)
+const cropOpen = ref(false)
 const formRef = ref()
+const avatarKey = ref('')
 
 const formState = reactive({
   username: '',
@@ -24,48 +31,83 @@ const formState = reactive({
 })
 
 const avatarText = computed(() => (formState.nickname || formState.username || '用').slice(0, 1))
+const avatarSrc = computed(() => {
+  const uid = userStore.userInfo?.id
+  if (!uid || !avatarKey.value) return ''
+  return profileAvatarUrl(uid, avatarKey.value)
+})
 
-/**
- * 加载我的资料并回填表单。
- */
 async function loadData() {
   loading.value = true
   try {
-    // 1. 拉取我的详情
     const detail = await fetchMe()
-    // 2. 回填表单；暂无组织/状态接口，用占位值
     formState.username = detail?.username || userStore.userInfo?.username || ''
     formState.nickname = detail?.nickname || userStore.userInfo?.nickname || ''
-    formState.status = detail?.status || '正常'
+    formState.status = detail?.status != null && detail.status !== '' ? statusLabel(detail.status) : '-'
     formState.createdAt = detail?.created_at || '-'
     formState.updatedAt = detail?.updated_at || '-'
+    avatarKey.value = detail?.avatar || userStore.userInfo?.avatar || ''
   } catch (e: unknown) {
     const err = e as { message?: string }
     message.error(err.message || '加载个人信息失败')
-    // 3. 失败时用本地会话兜底
     formState.username = userStore.userInfo?.username || ''
     formState.nickname = userStore.userInfo?.nickname || ''
-    formState.status = '正常'
+    formState.status = '-'
     formState.createdAt = '-'
     formState.updatedAt = '-'
+    avatarKey.value = userStore.userInfo?.avatar || ''
   } finally {
     loading.value = false
   }
 }
 
-/**
- * 保存昵称（更新接口未接入时仅做占位提示）。
- */
 async function onSave() {
   await formRef.value?.validate()
   saving.value = true
   try {
-    // 1. 更新接口暂未接入，先占位提示
-    message.info('昵称保存接口暂未接入，当前为占位演示')
-    // 2. 同步本地展示
-    if (userStore.userInfo) userStore.userInfo.nickname = formState.nickname.trim()
+    // 昵称更新接口未接入；与头像接口解耦，仅本地同步展示
+    message.info('昵称保存接口暂未接入')
+    if (userStore.userInfo) {
+      userStore.userInfo.nickname = formState.nickname.trim()
+      setUserInfo(userStore.userInfo)
+    }
   } finally {
     saving.value = false
+  }
+}
+
+/**
+ * 裁剪确认后：分片上传 → 独立头像更新 → 刷新本地展示。
+ */
+async function onCropConfirm(blob: Blob) {
+  const uid = userStore.userInfo?.id
+  if (!uid) return
+  uploading.value = true
+  try {
+    const done = await uploadMultipartFile({
+      http,
+      apiBase: '/api/portal/v1',
+      file: blob,
+      originalName: 'avatar.jpg',
+      contentType: 'image/jpeg',
+      bizType: 'avatar',
+      bizId: uid,
+      authToken: getToken() || undefined,
+    })
+    await updateProfileAvatar(done.object_key)
+    avatarKey.value = done.object_key
+    if (userStore.userInfo) {
+      userStore.userInfo.avatar = done.object_key
+      setUserInfo(userStore.userInfo)
+    }
+    // 等裁剪弹窗销毁后再 toast，避免被遮罩盖住像「静默成功」
+    await nextTick()
+    message.success('头像已更新')
+  } catch (e: unknown) {
+    const err = e as { message?: string }
+    message.error(err.message || '头像上传失败')
+  } finally {
+    uploading.value = false
   }
 }
 
@@ -74,7 +116,7 @@ onMounted(loadData)
 
 <template>
   <ACard size="small" :bordered="false" class="panel-card" title="基本资料">
-    <ASpin :spinning="loading">
+    <ASpin :spinning="loading || uploading">
       <div class="panel-scroll">
         <div class="profile-body">
           <AForm
@@ -113,14 +155,17 @@ onMounted(loadData)
           </AForm>
 
           <div class="profile-avatar">
-            <AAvatar :size="88" style="background: #1677ff; font-size: 32px">
+            <AAvatar :size="88" :src="avatarSrc || undefined" style="background: #1677ff; font-size: 32px">
               {{ avatarText }}
             </AAvatar>
-            <div class="avatar-tip">头像暂不支持上传</div>
+            <AButton type="link" size="small" :loading="uploading" @click="cropOpen = true">
+              更换头像
+            </AButton>
           </div>
         </div>
       </div>
     </ASpin>
+    <AvatarCropper v-model:open="cropOpen" @confirm="onCropConfirm" />
   </ACard>
 </template>
 
@@ -140,7 +185,6 @@ onMounted(loadData)
   }
 }
 
-/* 内容超出时仅本区域滚动，侧边栏保持不动 */
 .panel-scroll {
   flex: 1;
   min-height: 0;
@@ -169,11 +213,6 @@ onMounted(loadData)
   align-items: center;
   gap: 8px;
   padding-top: 8px;
-}
-
-.avatar-tip {
-  font-size: 12px;
-  color: #aaa;
 }
 
 @media (max-width: 640px) {

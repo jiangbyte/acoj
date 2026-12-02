@@ -43,11 +43,15 @@ func (l *ConfigPageLogic) ConfigPage(req *types.ConfigPageReq) (resp *types.Conf
 		}
 		hasStatus = true
 	}
-	// 系统配置入口排除网络安全相关分组（auth/captcha），由安全配置专用接口管理
+	// 未指定分组时排除已有硬编码 KEY 管理页的分组；指定 group_name 时放行（供存储等专用页拉取）
+	var exclude []string
+	if req.GroupName == "" {
+		exclude = ManagedConfigGroups
+	}
 	list, total, err := l.svcCtx.Repo.Config.Page(
 		l.ctx, req.GroupName, req.ConfigKey, status, hasStatus,
 		pageutil.Offset(page, pageSize), pageSize,
-		SecurityConfigGroups...,
+		exclude...,
 	)
 	if err != nil {
 		return nil, err

@@ -16,6 +16,8 @@ type OperLog struct {
 	LatencyMs int64     `gorm:"column:latency_ms;not null;default:0" json:"latency_ms"`
 	Result    string    `gorm:"column:result;size:16;not null;default:''" json:"result"`
 	Message   string    `gorm:"column:message;size:512;not null;default:''" json:"message"`
+	PrevHash  string    `gorm:"column:prev_hash;size:64;not null;default:''" json:"prev_hash"`
+	RowHash   string    `gorm:"column:row_hash;size:64;not null;default:''" json:"row_hash"`
 	CreatedAt time.Time `gorm:"column:created_at" json:"created_at"`
 }
 

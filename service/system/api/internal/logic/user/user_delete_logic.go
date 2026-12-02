@@ -12,6 +12,8 @@ import (
 	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/reauth"
+	"github.com/jiangbyte/light-gozero/common/reqmeta"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/datascope"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
@@ -31,6 +33,9 @@ func NewUserDeleteLogic(ctx context.Context, svcCtx *svc.ServiceContext) *UserDe
 func (l *UserDeleteLogic) UserDelete(req *types.IdsReq) error {
 	uid := authctx.UserId(l.ctx)
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.SystemUserDelete); err != nil {
+		return err
+	}
+	if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqmeta.ReauthTicket(l.ctx)); err != nil {
 		return err
 	}
 	ids, err := batchutil.CapRequestIDs(req.Ids)

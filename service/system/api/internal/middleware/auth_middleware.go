@@ -1,12 +1,14 @@
 package middleware
 
 import (
+	"context"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/reqmeta"
 	"github.com/jiangbyte/light-gozero/common/session"
 	"github.com/zeromicro/go-zero/rest/httpx"
 )
@@ -23,16 +25,27 @@ type UserAccessLoader func(userId string) (UserAccess, error)
 // UserStatusLoader 兼容旧签名；优先使用 UserAccessLoader。
 type UserStatusLoader = UserAccessLoader
 
+// BoolProvider 按请求读取动态布尔配置（会话绑定 IP/UA 开关）。
+type BoolProvider func(ctx context.Context) bool
+
 type AuthMiddleware struct {
-	store  *session.Store
-	loader UserAccessLoader
+	store    *session.Store
+	loader   UserAccessLoader
+	bindIPFn BoolProvider // 会话是否绑定登录 IP，nil 表示不启用
+	bindUAFn BoolProvider // 会话是否绑定 User-Agent，nil 表示不启用
 }
 
 func NewAuthMiddleware(store *session.Store, loader UserAccessLoader) *AuthMiddleware {
 	return &AuthMiddleware{store: store, loader: loader}
 }
 
-// Handle 校验 token、用户启用/锁定状态，并拦截强制改密场景下的非白名单请求。
+// SetBindIPProvider 注入会话-IP 绑定开关提供者；启用后请求 IP 与登录 IP 不一致则吊销。
+func (m *AuthMiddleware) SetBindIPProvider(fn BoolProvider) { m.bindIPFn = fn }
+
+// SetBindUAProvider 注入会话-UA 绑定开关提供者；启用后请求 UA 与登录 UA 不一致则吊销。
+func (m *AuthMiddleware) SetBindUAProvider(fn BoolProvider) { m.bindUAFn = fn }
+
+// Handle 校验 token、用户启用/锁定状态、会话 IP/UA 绑定，并拦截强制改密场景下的非白名单请求。
 func (m *AuthMiddleware) Handle(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		// 1. 读取原始 Authorization，拒绝 Bearer 前缀
@@ -58,12 +71,18 @@ func (m *AuthMiddleware) Handle(next http.HandlerFunc) http.HandlerFunc {
 				return
 			}
 		}
-		// 4. 强制改密：仅允许改密与登出
+		// 4. 会话 IP/UA 绑定校验：与登录态不一致则吊销当前 token
+		if !m.checkBinding(r, info) {
+			_ = m.store.Delete(r.Context(), raw, info.UserId)
+			httpx.ErrorCtx(r.Context(), w, errorx.New(401, "会话环境变更，请重新登录"))
+			return
+		}
+		// 5. 强制改密：仅允许改密与登出
 		if info.MustChangePassword && !allowWhenMustChange(r.URL.Path) {
 			httpx.ErrorCtx(r.Context(), w, errorx.New(403, "请先修改密码"))
 			return
 		}
-		// 5. 写入 authctx 后放行
+		// 6. 写入 authctx 后放行
 		ctx := authctx.WithSession(r.Context(), authctx.Session{
 			UserId:             info.UserId,
 			Username:           info.Username,
@@ -73,6 +92,21 @@ func (m *AuthMiddleware) Handle(next http.HandlerFunc) http.HandlerFunc {
 		})
 		next(w, r.WithContext(ctx))
 	}
+}
+
+// checkBinding 按动态开关比对请求 IP/UA 与会话登录态；任一开关关闭则跳过对应项。
+func (m *AuthMiddleware) checkBinding(r *http.Request, info *session.Info) bool {
+	if m.bindIPFn != nil && m.bindIPFn(r.Context()) {
+		if reqIP := reqmeta.ClientIP(r.Context()); reqIP != "" && info.Ip != "" && reqIP != info.Ip {
+			return false
+		}
+	}
+	if m.bindUAFn != nil && m.bindUAFn(r.Context()) {
+		if reqUA := reqmeta.UserAgent(r.Context()); reqUA != "" && info.UserAgent != "" && reqUA != info.UserAgent {
+			return false
+		}
+	}
+	return true
 }
 
 func allowWhenMustChange(path string) bool {

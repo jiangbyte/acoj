@@ -9,6 +9,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/reauth"
 	"github.com/jiangbyte/light-gozero/common/reqmeta"
 	auditmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/audit"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
@@ -27,8 +28,11 @@ func NewAuditLoginExportLogic(ctx context.Context, svcCtx *svc.ServiceContext) *
 
 // AuditLoginExport 导出登录审计 CSV（限时间窗与行数，不提供删改）。
 func (l *AuditLoginExportLogic) AuditLoginExport(req *types.AuditLoginExportReq) (filename string, data []byte, err error) {
-	// 1. 权限与时间窗
+	// 1. 权限、二次确认与时间窗
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemAuditLoginExport); err != nil {
+		return "", nil, err
+	}
+	if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqmeta.ReauthTicket(l.ctx)); err != nil {
 		return "", nil, err
 	}
 	from, to, err := parseExportRange(req.CreatedFrom, req.CreatedTo)

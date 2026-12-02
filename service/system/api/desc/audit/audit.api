@@ -90,6 +90,18 @@ type AuditOperExportReq {
 	CreatedTo   string `form:"created_to,optional"`
 }
 
+type AuditIntegrityCheckReq {
+	Limit string `form:"limit,optional"`
+}
+
+type AuditIntegrityCheckResp {
+	LoginOk      string `json:"login_ok"`
+	OperOk       string `json:"oper_ok"`
+	LoginChecked string `json:"login_checked"`
+	OperChecked  string `json:"oper_checked"`
+	Message      string `json:"message"`
+}
+
 @server (
 	prefix:     /api/v1
 	group:      audit
@@ -102,12 +114,10 @@ service system {
 	@handler AuditOperPage
 	get /audit/oper_page (AuditOperPageReq) returns (AuditOperPageResp)
 
-	// CSV 流式下载：handler 写 text/csv，非 JSON 包络
-	@handler AuditLoginExport
-	get /audit/login_export (AuditLoginExportReq)
+	// CSV 导出由 register_audit_export.go 单独注册（流式 text/csv，勿在此挂 goctl 路由）
 
-	@handler AuditOperExport
-	get /audit/oper_export (AuditOperExportReq)
+	@handler AuditIntegrityCheck
+	get /audit/integrity_check (AuditIntegrityCheckReq) returns (AuditIntegrityCheckResp)
 }
 
 @server (

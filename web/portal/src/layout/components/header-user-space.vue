@@ -3,6 +3,7 @@ import { message } from 'antdv-next'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
+import { profileAvatarUrl } from '@/api/profile'
 import { useUserStore } from '@/stores/user'
 
 const vueRouter = useRouter()
@@ -11,6 +12,11 @@ const userStore = useUserStore()
 const displayName = computed(
   () => userStore.userInfo?.nickname || userStore.userInfo?.username || '用户',
 )
+const avatarSrc = computed(() => {
+  const u = userStore.userInfo
+  if (!u?.id || !u.avatar) return ''
+  return profileAvatarUrl(u.id, u.avatar)
+})
 
 async function onLogout() {
   await userStore.logout(true)
@@ -40,7 +46,9 @@ const userMenuItems = [
 <template>
   <ADropdown :menu="{ items: userMenuItems, onClick: onMenuClick }" placement="bottomRight">
     <button type="button" class="user-trigger" :title="displayName">
-      <AAvatar :size="28" style="background: #1677ff">{{ displayName.slice(0, 1) }}</AAvatar>
+      <AAvatar :size="28" :src="avatarSrc || undefined" style="background: #1677ff">
+        {{ displayName.slice(0, 1) }}
+      </AAvatar>
       <span class="user-name">{{ displayName }}</span>
     </button>
   </ADropdown>

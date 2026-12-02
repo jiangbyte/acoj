@@ -9,6 +9,8 @@ import (
 	"github.com/jiangbyte/light-gozero/common/errorx"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/reauth"
+	"github.com/jiangbyte/light-gozero/common/reqmeta"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -26,6 +28,9 @@ func NewSessionKickLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Sessi
 // SessionKick 强退单 token 或该用户全部会话。
 func (l *SessionKickLogic) SessionKick(req *types.SessionKickReq) error {
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemSessionKick); err != nil {
+		return err
+	}
+	if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqmeta.ReauthTicket(l.ctx)); err != nil {
 		return err
 	}
 	if req.UserId == "" {

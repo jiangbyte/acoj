@@ -2,7 +2,10 @@ package role
 
 import (
 	"context"
+	"errors"
+	"strings"
 
+	"github.com/go-sql-driver/mysql"
 	"github.com/zeromicro/go-zero/core/logx"
 
 	"github.com/jiangbyte/light-gozero/common/authctx"
@@ -74,6 +77,13 @@ func (l *RoleCreateLogic) RoleCreate(req *types.RoleCreateReq) (resp *types.IdRe
 		}
 		return tx.Role.ReplaceOrgs(l.ctx, role.Id, orgRows)
 	}); err != nil {
+		var me *mysql.MySQLError
+		if errors.As(err, &me) && me.Number == 1062 {
+			return nil, errorx.New(400, "角色编码已存在")
+		}
+		if strings.Contains(err.Error(), "Duplicate") {
+			return nil, errorx.New(400, "角色编码已存在")
+		}
 		return nil, err
 	}
 	operlog.SetSummary(l.ctx, "创建角色「"+req.Name+"」")

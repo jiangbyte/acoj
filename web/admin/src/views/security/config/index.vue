@@ -21,6 +21,13 @@ const KEY = {
   passwordHistory: 'auth.password_history_count',
   captchaTtl: 'captcha.ttl_seconds',
   captchaLen: 'captcha.length',
+  rlPeriod: 'ratelimit.period_seconds',
+  rlBLogin: 'ratelimit.b.login_quota',
+  rlBCaptcha: 'ratelimit.b.captcha_quota',
+  rlBPubkey: 'ratelimit.b.public_key_quota',
+  rlCLogin: 'ratelimit.c.login_quota',
+  rlCCaptcha: 'ratelimit.c.captcha_quota',
+  rlCPubkey: 'ratelimit.c.public_key_quota',
 } as const
 
 const activeTab = ref('login')
@@ -40,6 +47,13 @@ const formState = reactive({
   passwordHistory: 5,
   captchaTtl: 120,
   captchaLen: 4,
+  rlPeriod: 60,
+  rlBLogin: 20,
+  rlBCaptcha: 60,
+  rlBPubkey: 60,
+  rlCLogin: 20,
+  rlCCaptcha: 60,
+  rlCPubkey: 60,
 })
 
 function parseBool(v: string | undefined, def = false) {
@@ -75,6 +89,13 @@ async function loadData() {
     formState.passwordHistory = parseIntSafe(map[KEY.passwordHistory], 5)
     formState.captchaTtl = parseIntSafe(map[KEY.captchaTtl], 120)
     formState.captchaLen = parseIntSafe(map[KEY.captchaLen], 4)
+    formState.rlPeriod = parseIntSafe(map[KEY.rlPeriod], 60)
+    formState.rlBLogin = parseIntSafe(map[KEY.rlBLogin], 20)
+    formState.rlBCaptcha = parseIntSafe(map[KEY.rlBCaptcha], 60)
+    formState.rlBPubkey = parseIntSafe(map[KEY.rlBPubkey], 60)
+    formState.rlCLogin = parseIntSafe(map[KEY.rlCLogin], 20)
+    formState.rlCCaptcha = parseIntSafe(map[KEY.rlCCaptcha], 60)
+    formState.rlCPubkey = parseIntSafe(map[KEY.rlCPubkey], 60)
   } catch (e: unknown) {
     const err = e as { message?: string }
     message.error(err.message || '加载安全配置失败')
@@ -117,6 +138,13 @@ async function onSave() {
       { config_key: KEY.passwordHistory, config_value: String(formState.passwordHistory) },
       { config_key: KEY.captchaTtl, config_value: String(formState.captchaTtl) },
       { config_key: KEY.captchaLen, config_value: String(formState.captchaLen) },
+      { config_key: KEY.rlPeriod, config_value: String(formState.rlPeriod) },
+      { config_key: KEY.rlBLogin, config_value: String(formState.rlBLogin) },
+      { config_key: KEY.rlBCaptcha, config_value: String(formState.rlBCaptcha) },
+      { config_key: KEY.rlBPubkey, config_value: String(formState.rlBPubkey) },
+      { config_key: KEY.rlCLogin, config_value: String(formState.rlCLogin) },
+      { config_key: KEY.rlCCaptcha, config_value: String(formState.rlCCaptcha) },
+      { config_key: KEY.rlCPubkey, config_value: String(formState.rlCPubkey) },
     ])
     message.success('保存成功')
     await loadData()
@@ -351,6 +379,110 @@ usePageReload(loadData)
                           addon-after="位"
                         />
                         <div class="hint">图形验证码字符数；默认 4 位</div>
+                      </AFormItem>
+                    </ACol>
+                  </ARow>
+                </div>
+              </ATabPane>
+
+              <ATabPane key="ratelimit" tab="限流" force-render>
+                <div class="panel">
+                  <div class="section-title">限流配置</div>
+                  <ARow :gutter="[16, 4]">
+                    <ACol :span="24">
+                      <AFormItem
+                        label="限流周期"
+                        name="rlPeriod"
+                        required
+                        :rules="[{ required: true, message: '请输入限流周期' }]"
+                      >
+                        <AInputNumber
+                          v-model:value="formState.rlPeriod"
+                          :min="1"
+                          :max="3600"
+                          :precision="0"
+                          class="field-control"
+                          addon-after="秒"
+                        />
+                        <div class="hint">B/C 端共用周期窗口；默认 60 秒</div>
+                      </AFormItem>
+                    </ACol>
+                    <ACol :span="24">
+                      <div class="section-title">B 端（管理端）配额</div>
+                    </ACol>
+                    <ACol :span="24">
+                      <AFormItem label="登录/发码/找回配额" name="rlBLogin" required>
+                        <AInputNumber
+                          v-model:value="formState.rlBLogin"
+                          :min="1"
+                          :max="10000"
+                          :precision="0"
+                          class="field-control"
+                          addon-after="次"
+                        />
+                      </AFormItem>
+                    </ACol>
+                    <ACol :span="24">
+                      <AFormItem label="图形验证码配额" name="rlBCaptcha" required>
+                        <AInputNumber
+                          v-model:value="formState.rlBCaptcha"
+                          :min="1"
+                          :max="10000"
+                          :precision="0"
+                          class="field-control"
+                          addon-after="次"
+                        />
+                      </AFormItem>
+                    </ACol>
+                    <ACol :span="24">
+                      <AFormItem label="公钥配额" name="rlBPubkey" required>
+                        <AInputNumber
+                          v-model:value="formState.rlBPubkey"
+                          :min="1"
+                          :max="10000"
+                          :precision="0"
+                          class="field-control"
+                          addon-after="次"
+                        />
+                      </AFormItem>
+                    </ACol>
+                    <ACol :span="24">
+                      <div class="section-title">C 端（门户）配额</div>
+                    </ACol>
+                    <ACol :span="24">
+                      <AFormItem label="登录/注册/发码/找回配额" name="rlCLogin" required>
+                        <AInputNumber
+                          v-model:value="formState.rlCLogin"
+                          :min="1"
+                          :max="10000"
+                          :precision="0"
+                          class="field-control"
+                          addon-after="次"
+                        />
+                      </AFormItem>
+                    </ACol>
+                    <ACol :span="24">
+                      <AFormItem label="图形验证码配额" name="rlCCaptcha" required>
+                        <AInputNumber
+                          v-model:value="formState.rlCCaptcha"
+                          :min="1"
+                          :max="10000"
+                          :precision="0"
+                          class="field-control"
+                          addon-after="次"
+                        />
+                      </AFormItem>
+                    </ACol>
+                    <ACol :span="24">
+                      <AFormItem label="公钥配额" name="rlCPubkey" required>
+                        <AInputNumber
+                          v-model:value="formState.rlCPubkey"
+                          :min="1"
+                          :max="10000"
+                          :precision="0"
+                          class="field-control"
+                          addon-after="次"
+                        />
                       </AFormItem>
                     </ACol>
                   </ARow>

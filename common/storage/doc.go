@@ -2,7 +2,8 @@
 //
 // # 配置切换
 //
-// 通过 yaml Storage.Provider=local|s3 与 AccessMode=private|public 切换。
+// 运营项与密钥（Provider/AccessMode/Local.Root/S3 AK·SK 等）均来自 sys_config，经 Manager 热更新；
+// yaml 仅保留 AllowInsecurePublicURL 本地调试开关。
 // 默认 AccessMode=private。AccessMode=public 时必须配置 https 的 PublicBaseURL
 // （可用 AllowInsecurePublicURL 仅供本地调试）。
 //
@@ -19,8 +20,9 @@
 //	private + local：鉴权后 Open 流式，禁止把 Local.Root 做 Nginx 静态直挂。
 //	private + s3：PresignGet 短 TTL。
 //	public + local：PublicURL 为稳定 HTTP API 直链（无 TTL/签名），形如
-//	  {PublicBaseURL}/api/v1/file/public?key=...
-//	  由后续 file 模块无登录 handler 内部 Open；安全依赖 key 校验与磁盘哈希路径屏蔽，无 PublicRoot。
+//	  {PublicBaseURL}{LocalPublicPathPrefix}?key=...
+//	  默认 Prefix=/api/v1/file/public；system/portal 经 Manager 设为网关路径
+//	  （/api/system|portal/v1/file/public）。由 file 模块无登录 handler 内部 Open。
 //	public + s3：PublicURL 指向 CDN/桶公网域，无签名。
 //
 // # 完整性

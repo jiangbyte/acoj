@@ -3,6 +3,25 @@
 
 package types
 
+type AuditIntegrityCheckReq struct {
+	Limit string `form:"limit,optional"`
+}
+
+type AuditIntegrityCheckResp struct {
+	LoginOk      string `json:"login_ok"`
+	OperOk       string `json:"oper_ok"`
+	LoginChecked string `json:"login_checked"`
+	OperChecked  string `json:"oper_checked"`
+	Message      string `json:"message"`
+}
+
+type AuditLoginExportReq struct {
+	Username    string `form:"username,optional"`
+	Result      string `form:"result,optional"`
+	CreatedFrom string `form:"created_from,optional"` // 2006-01-02 15:04:05
+	CreatedTo   string `form:"created_to,optional"`
+}
+
 type AuditLoginItem struct {
 	Id         string `json:"id"`
 	UserId     string `json:"user_id"`
@@ -21,13 +40,6 @@ type AuditLoginMyPageReq struct {
 	Result   string `form:"result,optional"`
 }
 
-type AuditLoginExportReq struct {
-	Username    string `form:"username,optional"`
-	Result      string `form:"result,optional"`
-	CreatedFrom string `form:"created_from,optional"`
-	CreatedTo   string `form:"created_to,optional"`
-}
-
 type AuditLoginPageReq struct {
 	Page     string `form:"page"`
 	PageSize string `form:"page_size"`
@@ -40,6 +52,14 @@ type AuditLoginPageResp struct {
 	Page     string           `json:"page"`
 	PageSize string           `json:"page_size"`
 	Total    string           `json:"total"`
+}
+
+type AuditOperExportReq struct {
+	Username    string `form:"username,optional"`
+	Module      string `form:"module,optional"`
+	Result      string `form:"result,optional"`
+	CreatedFrom string `form:"created_from,optional"`
+	CreatedTo   string `form:"created_to,optional"`
 }
 
 type AuditOperItem struct {
@@ -57,14 +77,6 @@ type AuditOperItem struct {
 	ResultName string `json:"result_name"`
 	Message    string `json:"message"`
 	CreatedAt  string `json:"created_at"`
-}
-
-type AuditOperExportReq struct {
-	Username    string `form:"username,optional"`
-	Module      string `form:"module,optional"`
-	Result      string `form:"result,optional"`
-	CreatedFrom string `form:"created_from,optional"`
-	CreatedTo   string `form:"created_to,optional"`
 }
 
 type AuditOperMyPageReq struct {
@@ -87,6 +99,19 @@ type AuditOperPageResp struct {
 	Page     string          `json:"page"`
 	PageSize string          `json:"page_size"`
 	Total    string          `json:"total"`
+}
+
+type BindEmailConfirmReq struct {
+	Email   string `json:"email"`
+	OtpCode string `json:"otp_code"`
+	Channel string `json:"channel,optional"`
+}
+
+type BindEmailSendReq struct {
+	Email       string `json:"email"`
+	CaptchaId   string `json:"captcha_id"`
+	CaptchaCode string `json:"captcha_code"`
+	Channel     string `json:"channel,optional"`
 }
 
 type BizUserCreateReq struct {
@@ -304,6 +329,155 @@ type DictTypeUpdateReq struct {
 	Remark string `json:"remark,optional"`
 }
 
+type FileDeleteReq struct {
+	Ids    []string `json:"ids"`
+	Source string   `json:"source"`
+}
+
+type FileDetailReq struct {
+	Id     string `form:"id"`
+	Source string `form:"source"`
+}
+
+type FileDownloadUrlReq struct {
+	Id     string `form:"id"`
+	Source string `form:"source"`
+}
+
+type FileDownloadUrlResp struct {
+	DownloadUrl string `json:"download_url"`
+	ExpiresAt   string `json:"expires_at,optional"`
+}
+
+type FileInfo struct {
+	Id           string `json:"id"`
+	Source       string `json:"source"`
+	ObjectKey    string `json:"object_key"`
+	OriginalName string `json:"original_name"`
+	ContentType  string `json:"content_type"`
+	SizeBytes    string `json:"size_bytes"`
+	MerkleSha256 string `json:"merkle_sha256"`
+	ChunkCount   string `json:"chunk_count"`
+	Provider     string `json:"provider"`
+	AccessMode   string `json:"access_mode"`
+	BizType      string `json:"biz_type"`
+	BizId        string `json:"biz_id"`
+	Url          string `json:"url,optional"`
+	CreatedBy    string `json:"created_by"`
+	UpdatedBy    string `json:"updated_by"`
+	CreatedAt    string `json:"created_at"`
+	UpdatedAt    string `json:"updated_at"`
+}
+
+type FilePageReq struct {
+	Page         string `form:"page"`
+	PageSize     string `form:"page_size"`
+	Source       string `form:"source,optional"`
+	OriginalName string `form:"original_name,optional"`
+	ObjectKey    string `form:"object_key,optional"`
+	BizType      string `form:"biz_type,optional"`
+}
+
+type FilePageResp struct {
+	Items    []FileInfo `json:"items"`
+	Page     string     `json:"page"`
+	PageSize string     `json:"page_size"`
+	Total    string     `json:"total"`
+}
+
+type FilePutPartResp struct {
+	PartNumber string `json:"part_number"`
+	Size       string `json:"size"`
+	Sha256     string `json:"sha256"`
+}
+
+type FileUploadAbortReq struct {
+	ObjectKey string `json:"object_key"`
+	UploadId  string `json:"upload_id"`
+}
+
+type FileUploadCompletePart struct {
+	PartNumber string `json:"part_number"`
+	Size       string `json:"size,optional"`
+	Sha256     string `json:"sha256,optional"`
+	Etag       string `json:"etag,optional"`
+}
+
+type FileUploadCompleteReq struct {
+	ObjectKey    string                   `json:"object_key"`
+	UploadId     string                   `json:"upload_id"`
+	MerkleSha256 string                   `json:"merkle_sha256,optional"`
+	Parts        []FileUploadCompletePart `json:"parts,optional"`
+}
+
+type FileUploadCompleteResp struct {
+	Id           string `json:"id"`
+	ObjectKey    string `json:"object_key"`
+	Size         string `json:"size"`
+	MerkleSha256 string `json:"merkle_sha256"`
+	ChunkCount   string `json:"chunk_count"`
+	Url          string `json:"url,optional"`
+}
+
+type FileUploadInitReq struct {
+	OriginalName string `json:"original_name"`
+	ContentType  string `json:"content_type,optional"`
+	BizType      string `json:"biz_type,optional"`
+	BizId        string `json:"biz_id,optional"`
+}
+
+type FileUploadInitResp struct {
+	UploadId   string `json:"upload_id"`
+	ObjectKey  string `json:"object_key"`
+	Provider   string `json:"provider"`
+	AccessMode string `json:"access_mode"`
+	ChunkSize  string `json:"chunk_size"`
+	MaxParts   string `json:"max_parts"`
+	UploadVia  string `json:"upload_via"`
+	PublicUrl  string `json:"public_url,optional"`
+}
+
+type FileUploadPartItem struct {
+	PartNumber string `json:"part_number"`
+	Size       string `json:"size"`
+	Sha256     string `json:"sha256"`
+}
+
+type FileUploadPartUrlReq struct {
+	ObjectKey   string `json:"object_key"`
+	UploadId    string `json:"upload_id"`
+	PartNumber  string `json:"part_number"`
+	Size        string `json:"size,optional"`
+	ChunkSha256 string `json:"chunk_sha256,optional"`
+}
+
+type FileUploadPartUrlResp struct {
+	UploadUrl string            `json:"upload_url"`
+	Headers   map[string]string `json:"headers,optional"`
+	ExpiresAt string            `json:"expires_at"`
+}
+
+type FileUploadPartsReq struct {
+	ObjectKey string `form:"object_key"`
+	UploadId  string `form:"upload_id"`
+}
+
+type FileUploadPartsResp struct {
+	Items []FileUploadPartItem `json:"items"`
+}
+
+type ForgotResetReq struct {
+	Token       string `json:"token"` // 邮件链接中的一次性令牌，不携带邮箱
+	NewPassword string `json:"new_password"`
+}
+
+type ForgotSendCodeReq struct {
+	Email       string `json:"email"`
+	CaptchaId   string `json:"captcha_id"`
+	CaptchaCode string `json:"captcha_code"`
+	Channel     string `json:"channel,optional"`
+}
+
 type IdResp struct {
 	Id string `json:"id"`
 }
@@ -313,10 +487,14 @@ type IdsReq struct {
 }
 
 type LoginReq struct {
-	Username    string `json:"username"`
-	Password    string `json:"password"`
-	CaptchaId   string `json:"captcha_id"`
-	CaptchaCode string `json:"captcha_code"`
+	LoginType   string `json:"login_type,optional"` // password | email_otp，默认 password
+	Username    string `json:"username,optional"`
+	Password    string `json:"password,optional"`
+	Email       string `json:"email,optional"`
+	OtpCode     string `json:"otp_code,optional"`
+	Channel     string `json:"channel,optional"` // email | sms，默认 email
+	CaptchaId   string `json:"captcha_id,optional"`
+	CaptchaCode string `json:"captcha_code,optional"`
 }
 
 type LoginResp struct {
@@ -329,7 +507,9 @@ type LoginUser struct {
 	Id       string `json:"id"`
 	Username string `json:"username"`
 	Nickname string `json:"nickname"`
+	Avatar   string `json:"avatar"`
 	OrgId    string `json:"org_id"`
+	Email    string `json:"email"`
 }
 
 type NoticeCreateReq struct {
@@ -473,6 +653,14 @@ type PublicKeyResp struct {
 	PublicKey string `json:"public_key"`
 }
 
+type ReauthReq struct {
+	Password string `json:"password"`
+}
+
+type ReauthResp struct {
+	ReauthTicket string `json:"reauth_ticket"`
+}
+
 type ResourceCreateReq struct {
 	ParentId      string `json:"parent_id,optional"`
 	Name          string `json:"name"`
@@ -517,7 +705,7 @@ type ResourceItem struct {
 }
 
 type ResourceListReq struct {
-	ParentId string `form:"parent_id"`
+	ParentId string `form:"parent_id,optional"`
 	Type     string `form:"type,optional"`
 	Name     string `form:"name,optional"`
 	Status   string `form:"status,optional"`
@@ -678,6 +866,13 @@ type SecurityConfigPageReq struct {
 	Status    string `form:"status,optional"`
 }
 
+type SendEmailCodeReq struct {
+	Email       string `json:"email"`
+	CaptchaId   string `json:"captcha_id"`
+	CaptchaCode string `json:"captcha_code"`
+	Channel     string `json:"channel,optional"`
+}
+
 type SessionItem struct {
 	UserId     string `json:"user_id"`
 	Username   string `json:"username"`
@@ -698,7 +893,7 @@ type SessionKickReq struct {
 type SessionPageReq struct {
 	Page     string `form:"page"`
 	PageSize string `form:"page_size"`
-	Realm    string `form:"realm"` // admin | biz
+	Realm    string `form:"realm,optional"` // admin | biz；缺省由逻辑返回业务错误
 	Username string `form:"username,optional"`
 }
 
@@ -762,6 +957,10 @@ type ShortcutUpdateReq struct {
 	Sort       string `json:"sort,optional"`
 }
 
+type UserAvatarUpdateReq struct {
+	Avatar string `json:"avatar"`
+}
+
 type UserBindRolesReq struct {
 	UserId  string   `json:"user_id"`
 	RoleIds []string `json:"role_ids"`
@@ -784,6 +983,7 @@ type UserItem struct {
 	OrgId       string   `json:"org_id"`
 	Username    string   `json:"username"`
 	Nickname    string   `json:"nickname"`
+	Avatar      string   `json:"avatar"`
 	Status      string   `json:"status"`
 	FailCount   string   `json:"fail_count"`
 	LockedUntil string   `json:"locked_until"`

@@ -13,12 +13,14 @@ export type AuthPublicPolicy = {
   minLen: number
   complexity: boolean
   captchaLength: number
+  otpLength: number
 }
 
 export const DEFAULT_AUTH_PUBLIC_POLICY: AuthPublicPolicy = {
   minLen: 8,
   complexity: true,
   captchaLength: 4,
+  otpLength: 6,
 }
 
 export type AuthConfigItem = {
@@ -54,6 +56,7 @@ export function parseAuthPublicPolicy(
       map['captcha.length'],
       DEFAULT_AUTH_PUBLIC_POLICY.captchaLength,
     ),
+    otpLength: parsePositiveInt(map['otp.email_length'], DEFAULT_AUTH_PUBLIC_POLICY.otpLength),
   }
 }
 
@@ -128,6 +131,26 @@ export function validateCaptchaCode(code: string, captchaLength: number): string
   const len = captchaLength > 0 ? captchaLength : DEFAULT_AUTH_PUBLIC_POLICY.captchaLength
   if (!code) return '请输入验证码'
   if (code.length !== len) return `验证码为 ${len} 位`
+  return null
+}
+
+/** 简易邮箱格式校验。 */
+export function validateEmail(email: string): string | null {
+  const v = email.trim()
+  if (!v) return '请输入邮箱'
+  if (v.length > 128) return '邮箱过长'
+  const at = v.lastIndexOf('@')
+  if (at <= 0 || at === v.length - 1 || !v.slice(at + 1).includes('.')) {
+    return '邮箱格式不正确'
+  }
+  return null
+}
+
+/** 邮件 OTP 位数校验。 */
+export function validateOtpCode(code: string, otpLength: number): string | null {
+  const len = otpLength > 0 ? otpLength : DEFAULT_AUTH_PUBLIC_POLICY.otpLength
+  if (!code) return '请输入邮箱验证码'
+  if (code.length !== len) return `邮箱验证码为 ${len} 位`
   return null
 }
 

@@ -91,9 +91,18 @@ func (l *ConfigUpdateLogic) ConfigUpdate(req *types.ConfigUpdateReq) error {
 		if err := validateConfigBounds(row.ConfigKey, row.ValueType, value); err != nil {
 			return err
 		}
+		if err := validateConfigEnums(row.ConfigKey, value); err != nil {
+			return err
+		}
 		row.ConfigValue = value
 		row.UpdatedBy = op
 		toSave = append(toSave, row)
+	}
+	if err := validateStorageAccessMode(l.ctx, l.svcCtx, valueByKey); err != nil {
+		return err
+	}
+	if err := validateStorageProviderSecrets(l.ctx, l.svcCtx, valueByKey); err != nil {
+		return err
 	}
 
 	// 4. 短事务批量落库；事务外失效缓存
@@ -107,7 +116,10 @@ func (l *ConfigUpdateLogic) ConfigUpdate(req *types.ConfigUpdateReq) error {
 	}); err != nil {
 		return err
 	}
-	_ = l.svcCtx.AppConfig.Invalidate(l.ctx)
+	// 5. 推进共享 Redis 配置代际，system/portal 下次读取立即回源
+	if err := l.svcCtx.AppConfig.Invalidate(l.ctx); err != nil {
+		return errorx.New(500, "配置已保存但缓存失效失败，请重试保存")
+	}
 	operlog.SetSummary(l.ctx, "批量更新配置 "+convert.Int64ToString(int64(len(toSave)))+" 项")
 	return nil
 }
@@ -178,6 +190,103 @@ func validateConfigBounds(key, valueType, value string) error {
 	case appcfg.KeyCaptchaLength:
 		if n < 4 || n > 8 {
 			return errorx.New(400, "验证码位数须在 4～8")
+		}
+	case appcfg.KeyOtpEmailTTLSeconds:
+		if n < 60 || n > 1800 {
+			return errorx.New(400, "邮件验证码有效期须在 60～1800 秒")
+		}
+	case appcfg.KeyOtpEmailLength:
+		if n < 4 || n > 8 {
+			return errorx.New(400, "邮件验证码位数须在 4～8")
+		}
+	case appcfg.KeyOtpSendIntervalSeconds:
+		if n < 10 || n > 600 {
+			return errorx.New(400, "发码间隔须在 10～600 秒")
+		}
+	case appcfg.KeyRateLimitPeriodSeconds:
+		if n < 1 || n > 3600 {
+			return errorx.New(400, "限流周期须在 1～3600 秒")
+		}
+	case appcfg.KeyRateLimitBLoginQuota, appcfg.KeyRateLimitBCaptchaQuota, appcfg.KeyRateLimitBPublicKeyQuota,
+		appcfg.KeyRateLimitCLoginQuota, appcfg.KeyRateLimitCCaptchaQuota, appcfg.KeyRateLimitCPublicKeyQuota:
+		if n < 1 || n > 10000 {
+			return errorx.New(400, "限流配额须在 1～10000")
+		}
+	case appcfg.KeyStorageChunkSizeBytes:
+		if n < 1024 || n > 64<<20 {
+			return errorx.New(400, "分片大小须在 1KiB～64MiB")
+		}
+	case appcfg.KeyStorageMaxObjectBytes:
+		if n < 1024 || n > 1<<40 {
+			return errorx.New(400, "对象大小上限不合法")
+		}
+	case appcfg.KeyStorageUploadExpireSeconds:
+		if n < 60 || n > 604800 {
+			return errorx.New(400, "上传过期须在 60～604800 秒")
+		}
+	case appcfg.KeyStorageS3PresignExpireSeconds:
+		if n < 60 || n > 86400 {
+			return errorx.New(400, "预签名过期须在 60～86400 秒")
+		}
+	}
+	return nil
+}
+
+// validateConfigEnums 校验枚举型 string 配置。
+func validateConfigEnums(key, value string) error {
+	switch key {
+	case appcfg.KeyStorageProvider:
+		if value != "local" && value != "s3" {
+			return errorx.New(400, "storage.provider 须为 local 或 s3")
+		}
+	case appcfg.KeyStorageAccessMode:
+		if value != "private" && value != "public" {
+			return errorx.New(400, "storage.access_mode 须为 private 或 public")
+		}
+	}
+	return nil
+}
+
+// validateStorageAccessMode public 时须有 public_base_url（本次提交优先，缺省读库）。
+func validateStorageAccessMode(ctx context.Context, svcCtx *svc.ServiceContext, valueByKey map[string]string) error {
+	mode := svcCtx.AppConfig.GetString(ctx, appcfg.KeyStorageAccessMode, appcfg.DefaultStorageAccessMode)
+	base := svcCtx.AppConfig.GetString(ctx, appcfg.KeyStoragePublicBaseURL, "")
+	if v, ok := valueByKey[appcfg.KeyStorageAccessMode]; ok {
+		mode = v
+	}
+	if v, ok := valueByKey[appcfg.KeyStoragePublicBaseURL]; ok {
+		base = v
+	}
+	if mode == "public" && strings.TrimSpace(base) == "" {
+		return errorx.New(400, "AccessMode=public 时须填写 public_base_url")
+	}
+	return nil
+}
+
+// validateStorageProviderSecrets local 须 Root；s3 须 AK/SK（本次提交优先，缺省读库）。
+func validateStorageProviderSecrets(ctx context.Context, svcCtx *svc.ServiceContext, valueByKey map[string]string) error {
+	provider := svcCtx.AppConfig.GetString(ctx, appcfg.KeyStorageProvider, appcfg.DefaultStorageProvider)
+	root := svcCtx.AppConfig.GetString(ctx, appcfg.KeyStorageLocalRoot, appcfg.DefaultStorageLocalRoot)
+	ak := svcCtx.AppConfig.GetString(ctx, appcfg.KeyStorageS3AccessKey, "")
+	sk := svcCtx.AppConfig.GetString(ctx, appcfg.KeyStorageS3SecretKey, "")
+	if v, ok := valueByKey[appcfg.KeyStorageProvider]; ok {
+		provider = v
+	}
+	if v, ok := valueByKey[appcfg.KeyStorageLocalRoot]; ok {
+		root = v
+	}
+	if v, ok := valueByKey[appcfg.KeyStorageS3AccessKey]; ok {
+		ak = v
+	}
+	if v, ok := valueByKey[appcfg.KeyStorageS3SecretKey]; ok {
+		sk = v
+	}
+	if strings.TrimSpace(root) == "" {
+		return errorx.New(400, "storage.local.root 不能为空")
+	}
+	if provider == "s3" {
+		if strings.TrimSpace(ak) == "" || strings.TrimSpace(sk) == "" {
+			return errorx.New(400, "provider=s3 时须填写 access_key 与 secret_key")
 		}
 	}
 	return nil

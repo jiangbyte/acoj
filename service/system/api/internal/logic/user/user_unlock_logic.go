@@ -29,7 +29,7 @@ func NewUserUnlockLogic(ctx context.Context, svcCtx *svc.ServiceContext) *UserUn
 func (l *UserUnlockLogic) UserUnlock(req *types.UserUnlockReq) error {
 	// 1. 权限与入参
 	uid := authctx.UserId(l.ctx)
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.SystemUserUpdate); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.SystemUserUnlock); err != nil {
 		return err
 	}
 	if req.Id == "" {

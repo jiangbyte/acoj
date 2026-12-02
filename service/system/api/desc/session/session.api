@@ -13,7 +13,7 @@ type SessionStatsResp {
 type SessionPageReq {
 	Page     string `form:"page"`
 	PageSize string `form:"page_size"`
-	Realm    string `form:"realm"` // admin | biz
+	Realm    string `form:"realm,optional"` // admin | biz；缺省由逻辑返回业务错误
 	Username string `form:"username,optional"`
 }
 

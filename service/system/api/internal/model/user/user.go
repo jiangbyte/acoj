@@ -9,6 +9,8 @@ type SysUser struct {
 	Username           string     `gorm:"column:username;size:64;not null;uniqueIndex:uk_sys_user_username" json:"username"`
 	PasswordHash       string     `gorm:"column:password_hash;size:100;not null" json:"-"`
 	Nickname           string     `gorm:"column:nickname;size:64;not null;default:''" json:"nickname"`
+	Avatar             string     `gorm:"column:avatar;size:512;not null;default:''" json:"avatar"`
+	Email              *string    `gorm:"column:email;size:128;uniqueIndex:uk_sys_user_email" json:"email"`
 	Status             int64      `gorm:"column:status;not null;default:1" json:"status"`
 	FailCount          int64      `gorm:"column:fail_count;not null;default:0" json:"fail_count"`
 	LockedUntil        *time.Time `gorm:"column:locked_until" json:"locked_until"`

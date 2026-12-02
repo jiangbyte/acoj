@@ -511,7 +511,7 @@ func (s *localStore) PublicURL(key string) (string, error) {
 	if s.cfg.AccessMode != AccessPublic {
 		return "", ErrNotSupported
 	}
-	return BuildLocalPublicURL(s.cfg.PublicBaseURL, key)
+	return BuildLocalPublicURL(s.cfg.PublicBaseURL, s.cfg.LocalPublicPathPrefix, key)
 }
 
 func (s *localStore) Delete(ctx context.Context, key string) error {

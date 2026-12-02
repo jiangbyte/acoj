@@ -3,3 +3,15 @@ import { http } from '@/lib/http'
 export function fetchMe() {
   return http.get('/api/portal/v1/profile/me') as Promise<any>
 }
+
+/** 更新当前登录用户头像 object_key（独立接口）。 */
+export function updateProfileAvatar(avatar: string) {
+  return http.post('/api/portal/v1/profile/avatar/update', { avatar }) as Promise<any>
+}
+
+/** 公开头像读图 URL。 */
+export function profileAvatarUrl(userId: string, version?: string) {
+  const q = new URLSearchParams({ id: userId })
+  if (version) q.set('v', version)
+  return `/api/portal/v1/profile/avatar?${q.toString()}`
+}

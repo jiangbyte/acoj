@@ -8,13 +8,14 @@ import { useRoute } from 'vue-router'
 
 import { useUserStore } from '@/stores/user'
 
+import EmailPanel from './panels/email-panel.vue'
 import PasswordPanel from './panels/password-panel.vue'
 import PlaceholderPanel from './panels/placeholder-panel.vue'
 import ProfilePanel from './panels/profile-panel.vue'
 
 defineOptions({ name: 'PortalProfile' })
 
-type PanelKey = 'profile' | 'password' | 'message' | 'notice' | 'login-log' | 'oper-log'
+type PanelKey = 'profile' | 'password' | 'email' | 'message' | 'notice' | 'login-log' | 'oper-log'
 
 const route = useRoute()
 const userStore = useUserStore()
@@ -22,6 +23,7 @@ const userStore = useUserStore()
 const menus: { key: PanelKey; label: string; icon: string }[] = [
   { key: 'profile', label: '个人中心', icon: 'user' },
   { key: 'password', label: '修改密码', icon: 'lock' },
+  { key: 'email', label: '绑定邮箱', icon: 'mail' },
   { key: 'message', label: '我的消息', icon: 'mail' },
   { key: 'notice', label: '通知公告', icon: 'volume-notice' },
   { key: 'login-log', label: '登录日志', icon: 'log' },
@@ -64,7 +66,7 @@ const activeMenu = computed(() => menus.find((m) => m.key === activeKey.value))
   <div class="profile-page">
     <AAlert v-if="tip" type="warning" show-icon :message="tip" class="tip" />
 
-    <ACard size="small" :bordered="false" class="profile-sider">
+    <ACard :bordered="false" class="profile-sider">
       <div class="sider-title">个人中心</div>
       <div
         v-for="m in menus"
@@ -73,12 +75,12 @@ const activeMenu = computed(() => menus.find((m) => m.key === activeKey.value))
         :class="{ active: m.key === activeKey }"
         @click="activeKey = m.key"
       >
-        <IconParkUser v-if="m.icon === 'user'" :size="15" />
-        <IconParkLock v-else-if="m.icon === 'lock'" :size="15" />
-        <IconParkMail v-else-if="m.icon === 'mail'" :size="15" />
-        <IconParkVolumeNotice v-else-if="m.icon === 'volume-notice'" :size="15" />
-        <IconParkLog v-else-if="m.icon === 'log'" :size="15" />
-        <IconParkHistory v-else-if="m.icon === 'history'" :size="15" />
+        <IconParkUser v-if="m.icon === 'user'" :size="16" />
+        <IconParkLock v-else-if="m.icon === 'lock'" :size="16" />
+        <IconParkMail v-else-if="m.icon === 'mail'" :size="16" />
+        <IconParkVolumeNotice v-else-if="m.icon === 'volume-notice'" :size="16" />
+        <IconParkLog v-else-if="m.icon === 'log'" :size="16" />
+        <IconParkHistory v-else-if="m.icon === 'history'" :size="16" />
         <span class="sider-label">{{ m.label }}</span>
       </div>
     </ACard>
@@ -89,6 +91,9 @@ const activeMenu = computed(() => menus.find((m) => m.key === activeKey.value))
       </template>
       <template v-else-if="activeKey === 'password'">
         <PasswordPanel />
+      </template>
+      <template v-else-if="activeKey === 'email'">
+        <EmailPanel />
       </template>
       <PlaceholderPanel
         v-else-if="activeKey === 'message'"
@@ -142,8 +147,9 @@ const activeMenu = computed(() => menus.find((m) => m.key === activeKey.value))
 
 .sider-title {
   padding: 6px 10px 10px;
-  font-size: 14px;
+  font-size: var(--ant-font-size-lg, 16px);
   font-weight: 600;
+  color: var(--ant-color-text, rgba(0, 0, 0, 0.88));
 }
 
 .sider-item {
@@ -152,19 +158,19 @@ const activeMenu = computed(() => menus.find((m) => m.key === activeKey.value))
   gap: 8px;
   padding: 8px 10px;
   cursor: pointer;
-  border-radius: var(--app-border-radius, 6px);
-  color: #555;
-  font-size: 13px;
+  border-radius: var(--ant-border-radius, var(--app-border-radius, 6px));
+  color: var(--ant-color-text, rgba(0, 0, 0, 0.88));
+  font-size: var(--ant-font-size, 14px);
+  font-weight: 400;
   user-select: none;
 
   &:hover {
-    background: rgba(0, 0, 0, 0.04);
+    background: var(--ant-color-fill-tertiary, rgba(0, 0, 0, 0.06));
   }
 
   &.active {
     background: var(--ant-color-primary-bg, #e6f4ff);
     color: var(--ant-color-primary, #1677ff);
-    font-weight: 600;
   }
 }
 
