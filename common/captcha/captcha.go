@@ -63,13 +63,16 @@ func (s *Store) Issue(ctx context.Context) (id, b64 string, err error) {
 	}
 	id = hex.EncodeToString(buf)
 
-	// 2. 用浅底 + 空心干扰线的字符驱动绘制（替代老式绿噪点数字样式）
+	// 2. 浅底 + 字符噪点 + 空心/黏液/正弦三类干扰线，提高 OCR 成本且保持可辨认
 	bg := &color.RGBA{R: 248, G: 250, B: 252, A: 255}
+	lineOpts := base64Captcha.OptionShowHollowLine |
+		base64Captcha.OptionShowSlimeLine |
+		base64Captcha.OptionShowSineLine
 	driver := base64Captcha.NewDriverString(
-		40,
-		120,
-		0,
-		base64Captcha.OptionShowHollowLine,
+		48,
+		140,
+		64,
+		lineOpts,
 		length,
 		charSource,
 		bg,

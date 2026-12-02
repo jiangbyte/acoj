@@ -197,7 +197,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="page">
+  <div class="forgot-bg">
     <div class="card">
       <h2>忘记密码</h2>
       <p v-if="!isResetStep" class="hint">输入绑定邮箱与图形验证码，系统将发送一次性重置链接（不含邮箱地址）。</p>
@@ -260,13 +260,17 @@ onUnmounted(() => {
 </template>
 
 <style scoped lang="less">
-.page {
+.forgot-bg {
+  box-sizing: border-box;
   display: flex;
   min-height: 100vh;
+  min-height: 100dvh;
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: #f5f7fb;
+  background-image: url('@/assets/images/login/login-bg.png');
+  background-size: cover;
+  background-position: center;
 }
 .card {
   width: 100%;
@@ -274,7 +278,9 @@ onUnmounted(() => {
   padding: 32px;
   background: #fff;
   border-radius: var(--app-border-radius, 0);
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  box-shadow:
+    0 4px 16px rgba(47, 84, 150, 0.08),
+    0 18px 48px rgba(36, 72, 140, 0.16);
 }
 h2 {
   margin: 0 0 8px;

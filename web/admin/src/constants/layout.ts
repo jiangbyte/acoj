@@ -40,7 +40,7 @@ export const DEFAULT_APP_CONFIG = {
   menuAccordion: true,
   pageTagFlag: true,
   breadcrumbFlag: true,
-  footerFlag: true,
+  footerFlag: false,
   watermarkFlag: true,
   helpDocFlag: false,
   darkMode: false,

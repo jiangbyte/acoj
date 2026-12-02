@@ -28,8 +28,27 @@ const KEY = {
   allowedExtensions: 'storage.allowed_extensions',
 } as const
 
-const DEFAULT_ALLOWED_EXTENSIONS =
-  'jpg,jpeg,png,gif,webp,bmp,pdf,txt,csv,doc,docx,xls,xlsx,ppt,pptx,zip,7z,mp3,mp4'
+const DEFAULT_ALLOWED_EXTENSIONS = [
+  'jpg',
+  'jpeg',
+  'png',
+  'gif',
+  'webp',
+  'bmp',
+  'pdf',
+  'txt',
+  'csv',
+  'doc',
+  'docx',
+  'xls',
+  'xlsx',
+  'ppt',
+  'pptx',
+  'zip',
+  '7z',
+  'mp3',
+  'mp4',
+]
 
 const activeTab = ref('basic')
 const loading = ref(false)
@@ -52,7 +71,7 @@ const formState = reactive({
   s3SecretKey: '',
   s3ForcePath: true,
   s3Presign: 900,
-  allowedExtensions: DEFAULT_ALLOWED_EXTENSIONS,
+  allowedExtensions: [...DEFAULT_ALLOWED_EXTENSIONS] as string[],
 })
 
 function parseBool(v: string | undefined, def = false) {
@@ -63,6 +82,34 @@ function parseBool(v: string | undefined, def = false) {
 function parseIntSafe(v: string | undefined, def: number) {
   const n = Number(v)
   return Number.isFinite(n) ? n : def
+}
+
+/** 规范化扩展名 tag：去空白、去点、小写、去重。 */
+function normalizeExtensionTags(tags: string[]): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const part of tags || []) {
+    const ext = String(part || '')
+      .trim()
+      .toLowerCase()
+      .replace(/^\./, '')
+    if (!ext || seen.has(ext)) continue
+    seen.add(ext)
+    out.push(ext)
+  }
+  return out
+}
+
+/** 配置串 → tag 列表；空则回退默认白名单。 */
+function parseExtensionTags(raw: string | undefined): string[] {
+  if (!raw || !String(raw).trim()) return [...DEFAULT_ALLOWED_EXTENSIONS]
+  const tags = normalizeExtensionTags(String(raw).split(/[,;\s]+/))
+  return tags.length ? tags : [...DEFAULT_ALLOWED_EXTENSIONS]
+}
+
+/** tag 变更时规范化（支持粘贴 jpg,.PNG）。 */
+function onAllowedExtensionsChange(tags: string[]) {
+  formState.allowedExtensions = normalizeExtensionTags(tags || [])
 }
 
 async function loadData() {
@@ -90,7 +137,7 @@ async function loadData() {
     formState.s3SecretKey = map[KEY.s3SecretKey] || ''
     formState.s3ForcePath = parseBool(map[KEY.s3ForcePath], true)
     formState.s3Presign = parseIntSafe(map[KEY.s3Presign], 900)
-    formState.allowedExtensions = map[KEY.allowedExtensions] || DEFAULT_ALLOWED_EXTENSIONS
+    formState.allowedExtensions = parseExtensionTags(map[KEY.allowedExtensions])
   } catch (e: unknown) {
     const err = e as { message?: string }
     message.error(err.message || '加载存储配置失败')
@@ -120,7 +167,11 @@ async function onSave() {
     message.error('provider=s3 时须填写 AccessKey 与 SecretKey')
     return
   }
-  if (!String(formState.allowedExtensions || '').trim()) {
+  const allowedExtValue = (formState.allowedExtensions || [])
+    .map((x) => String(x || '').trim().toLowerCase().replace(/^\./, ''))
+    .filter(Boolean)
+    .join(',')
+  if (!allowedExtValue) {
     message.error('允许上传的文件类型不能为空')
     return
   }
@@ -139,7 +190,7 @@ async function onSave() {
       },
       {
         config_key: KEY.allowedExtensions,
-        config_value: String(formState.allowedExtensions || '').trim(),
+        config_value: allowedExtValue,
       },
       { config_key: KEY.localRoot, config_value: String(formState.localRoot || '') },
       { config_key: KEY.s3Endpoint, config_value: String(formState.s3Endpoint || '') },
@@ -262,18 +313,30 @@ usePageReload(loadData)
                         label="允许上传的文件类型"
                         name="allowedExtensions"
                         required
-                        :rules="[{ required: true, message: '请填写允许的扩展名' }]"
+                        :rules="[
+                          {
+                            type: 'array',
+                            required: true,
+                            min: 1,
+                            message: '请至少添加一个扩展名',
+                          },
+                        ]"
                       >
-                        <ATextarea
-                          v-model:value="formState.allowedExtensions"
-                          class="field-control"
-                          :rows="3"
-                          placeholder="jpg,png,pdf,..."
+                        <ASelect
+                          :value="formState.allowedExtensions"
+                          mode="tags"
+                          :open="false"
+                          class="field-control field-tags"
+                          placeholder="输入扩展名后回车，如 jpg"
+                          :token-separators="[',', ' ', ';']"
+                          :suffix-icon="null"
                           allow-clear
+                          @change="onAllowedExtensionsChange"
                         />
                         <div class="hint">
-                          逗号分隔扩展名（不含点）。空配置服务端回退默认白名单；填 * 表示不限制扩展名（仍拒绝
-                          html/js/svg 等危险 MIME）。头像另限 jpg/png/gif/webp/bmp。
+                          输入扩展名后回车添加（不含点）；可点 × 删除。填单独一个 *
+                          表示不限制扩展名（仍拒绝 html/js/svg 等危险 MIME）。头像另限
+                          jpg/png/gif/webp/bmp。
                         </div>
                       </AFormItem>
                     </ACol>
@@ -462,6 +525,10 @@ usePageReload(loadData)
 .field-control {
   width: 100%;
   max-width: 420px;
+}
+
+.field-tags {
+  max-width: 560px;
 }
 
 .hint {
