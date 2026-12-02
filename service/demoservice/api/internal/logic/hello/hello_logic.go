@@ -6,10 +6,10 @@ package hello
 import (
 	"context"
 
-	"github.com/jiangbyte/light-gozero/common/convert"
-	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/svc"
-	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/types"
+	"github.com/jiangbyte/acoj/common/convert"
+	"github.com/jiangbyte/acoj/common/errorx"
+	"github.com/jiangbyte/acoj/service/demoservice/api/internal/svc"
+	"github.com/jiangbyte/acoj/service/demoservice/api/internal/types"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )

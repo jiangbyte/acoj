@@ -3,9 +3,9 @@ package org
 import (
 	"net/http"
 
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/org"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
+	"github.com/jiangbyte/acoj/service/system/api/internal/logic/org"
+	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
+	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 	"github.com/zeromicro/go-zero/rest/httpx"
 )
 

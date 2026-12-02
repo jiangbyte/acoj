@@ -45,7 +45,7 @@ redis_cli --scan --pattern 'admin:rl:*' | while read -r k; do [[ -n "$k" ]] && r
 redis_cli --scan --pattern 'admin:otp:*' | while read -r k; do [[ -n "$k" ]] && redis_cli DEL "$k" >/dev/null; done || true
 
 echo "== 0. ensure email + patches =="
-mysql_cli light_gozero -e "UPDATE sys_user SET email='$EMAIL' WHERE username='$USER';" >/dev/null
+mysql_cli acoj -e "UPDATE sys_user SET email='$EMAIL' WHERE username='$USER';" >/dev/null
 
 echo "== 1. password login =="
 BOOT="$(login_sys "$USER" "$PASS")"

@@ -1,4 +1,4 @@
-# light-gozero admin
+# acoj admin
 
 Vue 3 + TypeScript + Vite + Tailwind + Pinia + Axios + antdv-next + IconPark。
 

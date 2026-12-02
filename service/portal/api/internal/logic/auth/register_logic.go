@@ -10,12 +10,12 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 
-	"github.com/jiangbyte/light-gozero/common/appcfg"
-	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/passwd"
-	bizuser "github.com/jiangbyte/light-gozero/service/portal/api/internal/model/biz_user"
-	"github.com/jiangbyte/light-gozero/service/portal/api/internal/svc"
-	"github.com/jiangbyte/light-gozero/service/portal/api/internal/types"
+	"github.com/jiangbyte/acoj/common/appcfg"
+	"github.com/jiangbyte/acoj/common/errorx"
+	"github.com/jiangbyte/acoj/common/passwd"
+	bizuser "github.com/jiangbyte/acoj/service/portal/api/internal/model/biz_user"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 )
 
 type RegisterLogic struct {

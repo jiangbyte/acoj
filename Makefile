@@ -1,4 +1,4 @@
-# light-gozero 常用命令
+# acoj 常用命令
 ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 GOPROXY ?= https://goproxy.cn,direct
 export GOPROXY
@@ -61,7 +61,7 @@ smoke-demo-s3: ## 同 smoke-demo（兼容入口）
 	bash $(ROOT)/scripts/smoke_demoservice_file_s3.sh
 
 init-sql: ## 导入自增主键初始化 SQL（默认 docker mysql 容器名 mysql；务必 utf8mb4）
-	docker exec -i mysql mysql -uroot -p'infra123!' --default-character-set=utf8mb4 < $(ROOT)/deploy/sql/light_gozero_init_auto_increment.sql
+	docker exec -i mysql mysql -uroot -p'infra123!' --default-character-set=utf8mb4 < $(ROOT)/deploy/sql/acoj_init_auto_increment.sql
 
 init-submodule: ## 初始化 .cursorrules submodule
 	cd $(ROOT) && git submodule update --init --recursive

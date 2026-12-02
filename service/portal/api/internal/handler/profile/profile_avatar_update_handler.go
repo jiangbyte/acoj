@@ -6,9 +6,9 @@ package profile
 import (
 	"net/http"
 
-	"github.com/jiangbyte/light-gozero/service/portal/api/internal/logic/profile"
-	"github.com/jiangbyte/light-gozero/service/portal/api/internal/svc"
-	"github.com/jiangbyte/light-gozero/service/portal/api/internal/types"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/logic/profile"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 	"github.com/zeromicro/go-zero/rest/httpx"
 )
 

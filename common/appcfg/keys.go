@@ -79,7 +79,7 @@ const (
 	DefaultStorageIntegrityFullHash   = false
 	DefaultStorageLocalRoot           = "./data/storage"
 	DefaultStorageS3Region            = "us-east-1"
-	DefaultStorageS3Bucket            = "light-gozero"
+	DefaultStorageS3Bucket            = "acoj"
 	DefaultStorageS3ForcePathStyle    = true
 	DefaultStorageS3PresignExpireSec  = 900
 	DefaultStorageAllowedExtensions   = "jpg,jpeg,png,gif,webp,bmp,pdf,txt,csv,doc,docx,xls,xlsx,ppt,pptx,zip,7z,mp3,mp4"

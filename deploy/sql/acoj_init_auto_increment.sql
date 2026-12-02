@@ -1,7 +1,7 @@
--- light_gozero 初始化脚本（BIGINT UNSIGNED AUTO_INCREMENT 主键）
+-- acoj 初始化脚本（BIGINT UNSIGNED AUTO_INCREMENT 主键）
 -- 空引用约定：根节点/缺省外键为 0
-CREATE DATABASE IF NOT EXISTS light_gozero DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE light_gozero;
+CREATE DATABASE IF NOT EXISTS acoj DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE acoj;
 
 DROP TABLE IF EXISTS sys_oper_log;
 DROP TABLE IF EXISTS sys_login_log;
@@ -584,7 +584,7 @@ VALUES
 (@btn_file_download_url, @menu_file, '文件下载链接', 'button', 'system:file:download_url', '', '', '', '', '', 1, 0, 0, 5, 1, @sys, @sys);
 
 INSERT INTO sys_notice (id, title, content, type, status, sort, publish_at, remark, created_by, updated_by) VALUES
-(@notice_welcome, '欢迎使用 light-gozero', '本系统已内置组织、用户、角色、资源、字典、配置与通知公告等基础能力，可按业务继续扩展。', 2, 1, 1, NOW(3), '', @sys, @sys),
+(@notice_welcome, '欢迎使用 acoj', '本系统已内置组织、用户、角色、资源、字典、配置与通知公告等基础能力，可按业务继续扩展。', 2, 1, 1, NOW(3), '', @sys, @sys),
 (@notice_maintain, '系统维护通知', '计划于业务低峰期进行例行维护，届时可能短暂中断服务，请提前做好安排。', 1, 1, 2, NOW(3), '', @sys, @sys);
 
 INSERT INTO sys_config (id, config_key, config_value, value_type, group_name, remark, status, created_by, updated_by) VALUES
@@ -622,7 +622,7 @@ INSERT INTO sys_config (id, config_key, config_value, value_type, group_name, re
 (@cfg_st_local_root, 'storage.local.root', './data/storage', 'string', 'storage', '本地存储根目录', 1, @sys, @sys),
 (@cfg_st_s3_ep, 'storage.s3.endpoint', '', 'string', 'storage', 'S3 兼容 Endpoint', 1, @sys, @sys),
 (@cfg_st_s3_region, 'storage.s3.region', 'us-east-1', 'string', 'storage', 'S3 Region', 1, @sys, @sys),
-(@cfg_st_s3_bucket, 'storage.s3.bucket', 'light-gozero', 'string', 'storage', 'S3 Bucket', 1, @sys, @sys),
+(@cfg_st_s3_bucket, 'storage.s3.bucket', 'acoj', 'string', 'storage', 'S3 Bucket', 1, @sys, @sys),
 (@cfg_st_s3_ak, 'storage.s3.access_key', '', 'string', 'storage', 'S3 AccessKey', 1, @sys, @sys),
 (@cfg_st_s3_sk, 'storage.s3.secret_key', '', 'string', 'storage', 'S3 SecretKey', 1, @sys, @sys),
 (@cfg_st_s3_path, 'storage.s3.force_path_style', 'true', 'bool', 'storage', 'S3 是否强制 path-style', 1, @sys, @sys),

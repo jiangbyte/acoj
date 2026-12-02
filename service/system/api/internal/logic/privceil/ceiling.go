@@ -3,11 +3,11 @@ package privceil
 import (
 	"context"
 
-	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/rbac"
-	rolemodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/role"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
+	"github.com/jiangbyte/acoj/common/errorx"
+	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/rbac"
+	rolemodel "github.com/jiangbyte/acoj/service/system/api/internal/model/role"
+	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 )
 
 // 受保护角色编码：禁止非超管分配/删除/抽空。

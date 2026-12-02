@@ -5,10 +5,10 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/convert"
-	"github.com/jiangbyte/light-gozero/common/pageutil"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
+	"github.com/jiangbyte/acoj/common/convert"
+	"github.com/jiangbyte/acoj/common/pageutil"
+	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
+	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
 
 type NoticePublishedPageLogic struct {

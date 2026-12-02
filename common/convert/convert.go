@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/acoj/common/errorx"
 )
 
 // Int64FromString 将入站字符串显式转为 int64。

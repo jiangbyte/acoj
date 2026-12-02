@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/jiangbyte/light-gozero/common/pwdcipher"
+	"github.com/jiangbyte/acoj/common/pwdcipher"
 )
 
 func main() {

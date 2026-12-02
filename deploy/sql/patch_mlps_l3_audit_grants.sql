@@ -2,8 +2,8 @@
 -- 应用侧不提供审计删改接口；库层收权可进一步防篡改。
 --
 -- 示例（请替换 app_user）：
--- REVOKE DELETE, UPDATE ON light_gozero.sys_login_log FROM 'app_user'@'%';
--- REVOKE DELETE, UPDATE ON light_gozero.sys_oper_log FROM 'app_user'@'%';
+-- REVOKE DELETE, UPDATE ON acoj.sys_login_log FROM 'app_user'@'%';
+-- REVOKE DELETE, UPDATE ON acoj.sys_oper_log FROM 'app_user'@'%';
 -- FLUSH PRIVILEGES;
 --
 -- 本文件默认不执行任何变更，仅作部署说明。

@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/jiangbyte/light-gozero/common/appcfg"
+	"github.com/jiangbyte/acoj/common/appcfg"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 

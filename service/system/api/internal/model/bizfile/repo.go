@@ -6,7 +6,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/jiangbyte/light-gozero/common/batchutil"
+	"github.com/jiangbyte/acoj/common/batchutil"
 )
 
 // Repo 门户文件元数据（管理端只读/硬删；上传会话由 portal 维护，此处仅元数据）。

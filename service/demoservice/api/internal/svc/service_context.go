@@ -6,8 +6,8 @@ package svc
 import (
 	"fmt"
 
-	"github.com/jiangbyte/light-gozero/common/storage"
-	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/config"
+	"github.com/jiangbyte/acoj/common/storage"
+	"github.com/jiangbyte/acoj/service/demoservice/api/internal/config"
 )
 
 type ServiceContext struct {

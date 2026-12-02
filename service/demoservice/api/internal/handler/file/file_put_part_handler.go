@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/jiangbyte/light-gozero/common/errorx"
-	filelogic "github.com/jiangbyte/light-gozero/service/demoservice/api/internal/logic/file"
-	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/svc"
+	"github.com/jiangbyte/acoj/common/errorx"
+	filelogic "github.com/jiangbyte/acoj/service/demoservice/api/internal/logic/file"
+	"github.com/jiangbyte/acoj/service/demoservice/api/internal/svc"
 	"github.com/zeromicro/go-zero/rest/httpx"
 )
 

@@ -7,10 +7,10 @@ import (
 	"flag"
 	"fmt"
 
-	"github.com/jiangbyte/light-gozero/common/response"
-	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/config"
-	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/handler"
-	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/svc"
+	"github.com/jiangbyte/acoj/common/response"
+	"github.com/jiangbyte/acoj/service/demoservice/api/internal/config"
+	"github.com/jiangbyte/acoj/service/demoservice/api/internal/handler"
+	"github.com/jiangbyte/acoj/service/demoservice/api/internal/svc"
 
 	"github.com/zeromicro/go-zero/core/conf"
 	"github.com/zeromicro/go-zero/rest"

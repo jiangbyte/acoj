@@ -6,7 +6,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/jiangbyte/light-gozero/common/batchutil"
+	"github.com/jiangbyte/acoj/common/batchutil"
 )
 
 // Repo 角色数据访问。

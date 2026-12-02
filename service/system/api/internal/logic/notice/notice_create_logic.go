@@ -7,15 +7,15 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
-	"github.com/jiangbyte/light-gozero/common/convert"
-	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/operlog"
-	"github.com/jiangbyte/light-gozero/common/perm"
-	noticemodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/notice"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
+	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/convert"
+	"github.com/jiangbyte/acoj/common/errorx"
+	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/operlog"
+	"github.com/jiangbyte/acoj/common/perm"
+	noticemodel "github.com/jiangbyte/acoj/service/system/api/internal/model/notice"
+	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
+	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
 
 type NoticeCreateLogic struct {

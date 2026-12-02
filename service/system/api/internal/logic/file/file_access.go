@@ -3,10 +3,10 @@ package file
 import (
 	"context"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
-	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
+	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/errorx"
+	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 )
 
 // AssertCanAccessOwnedFile 属主可访问；否则须具备全局数据范围（运维覆盖）。

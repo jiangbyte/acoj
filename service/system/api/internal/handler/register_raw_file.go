@@ -3,9 +3,9 @@ package handler
 import (
 	"net/http"
 
-	file "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/file"
-	userhandler "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/user"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
+	file "github.com/jiangbyte/acoj/service/system/api/internal/handler/file"
+	userhandler "github.com/jiangbyte/acoj/service/system/api/internal/handler/user"
+	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 
 	"github.com/zeromicro/go-zero/rest"
 )

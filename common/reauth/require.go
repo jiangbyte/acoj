@@ -4,8 +4,8 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
-	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/errorx"
 )
 
 const HeaderTicket = "X-Reauth-Ticket"

@@ -6,10 +6,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
-	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/reqmeta"
-	"github.com/jiangbyte/light-gozero/common/session"
+	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/errorx"
+	"github.com/jiangbyte/acoj/common/reqmeta"
+	"github.com/jiangbyte/acoj/common/session"
 	"github.com/zeromicro/go-zero/rest/httpx"
 )
 

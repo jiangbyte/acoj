@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/acoj/common/errorx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 )
 

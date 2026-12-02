@@ -20,7 +20,7 @@ Storage:
   S3:
     Endpoint: http://127.0.0.1:9000
     Region: us-east-1
-    Bucket: light-gozero
+    Bucket: acoj
     AccessKey: admin
     SecretKey: infra123!
     ForcePathStyle: true

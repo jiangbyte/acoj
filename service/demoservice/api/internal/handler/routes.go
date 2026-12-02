@@ -6,9 +6,9 @@ package handler
 import (
 	"net/http"
 
-	file "github.com/jiangbyte/light-gozero/service/demoservice/api/internal/handler/file"
-	hello "github.com/jiangbyte/light-gozero/service/demoservice/api/internal/handler/hello"
-	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/svc"
+	file "github.com/jiangbyte/acoj/service/demoservice/api/internal/handler/file"
+	hello "github.com/jiangbyte/acoj/service/demoservice/api/internal/handler/hello"
+	"github.com/jiangbyte/acoj/service/demoservice/api/internal/svc"
 
 	"github.com/zeromicro/go-zero/rest"
 )

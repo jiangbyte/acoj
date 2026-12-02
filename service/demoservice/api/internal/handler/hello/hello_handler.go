@@ -6,9 +6,9 @@ package hello
 import (
 	"net/http"
 
-	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/logic/hello"
-	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/svc"
-	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/types"
+	"github.com/jiangbyte/acoj/service/demoservice/api/internal/logic/hello"
+	"github.com/jiangbyte/acoj/service/demoservice/api/internal/svc"
+	"github.com/jiangbyte/acoj/service/demoservice/api/internal/types"
 	"github.com/zeromicro/go-zero/rest/httpx"
 )
 

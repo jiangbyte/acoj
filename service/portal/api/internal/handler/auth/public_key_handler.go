@@ -6,8 +6,8 @@ package auth
 import (
 	"net/http"
 
-	"github.com/jiangbyte/light-gozero/service/portal/api/internal/logic/auth"
-	"github.com/jiangbyte/light-gozero/service/portal/api/internal/svc"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/logic/auth"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/zeromicro/go-zero/rest/httpx"
 )
 

@@ -5,10 +5,10 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/storage"
-	filelogic "github.com/jiangbyte/light-gozero/service/demoservice/api/internal/logic/file"
-	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/svc"
+	"github.com/jiangbyte/acoj/common/errorx"
+	"github.com/jiangbyte/acoj/common/storage"
+	filelogic "github.com/jiangbyte/acoj/service/demoservice/api/internal/logic/file"
+	"github.com/jiangbyte/acoj/service/demoservice/api/internal/svc"
 	"github.com/zeromicro/go-zero/rest/httpx"
 )
 

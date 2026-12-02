@@ -3,7 +3,7 @@ package config
 import (
 	"strings"
 
-	"github.com/jiangbyte/light-gozero/common/appcfg"
+	"github.com/jiangbyte/acoj/common/appcfg"
 )
 
 // 只读接口脱敏的密钥类配置键。

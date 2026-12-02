@@ -8,17 +8,17 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 
-	"github.com/jiangbyte/light-gozero/common/appcfg"
-	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/otp"
-	"github.com/jiangbyte/light-gozero/common/passwd"
-	"github.com/jiangbyte/light-gozero/common/reqmeta"
-	"github.com/jiangbyte/light-gozero/common/session"
-	"github.com/jiangbyte/light-gozero/service/portal/api/internal/model/audit"
-	bizuser "github.com/jiangbyte/light-gozero/service/portal/api/internal/model/biz_user"
-	"github.com/jiangbyte/light-gozero/service/portal/api/internal/svc"
-	"github.com/jiangbyte/light-gozero/service/portal/api/internal/types"
+	"github.com/jiangbyte/acoj/common/appcfg"
+	"github.com/jiangbyte/acoj/common/errorx"
+	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/otp"
+	"github.com/jiangbyte/acoj/common/passwd"
+	"github.com/jiangbyte/acoj/common/reqmeta"
+	"github.com/jiangbyte/acoj/common/session"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/model/audit"
+	bizuser "github.com/jiangbyte/acoj/service/portal/api/internal/model/biz_user"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 )
 
 type LoginLogic struct {

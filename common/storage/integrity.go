@@ -97,7 +97,7 @@ func MerkleSHA256(chunkSize int64, digests []string) (string, error) {
 	}
 	// 2. canonical: magic | chunkSize(u64be) | count(u32be) | leaf0..leafN
 	h := sha256.New()
-	_, _ = h.Write([]byte("light-gozero/storage/merkle/v1\n"))
+	_, _ = h.Write([]byte("acoj/storage/merkle/v1\n"))
 	var meta [12]byte
 	binary.BigEndian.PutUint64(meta[0:8], uint64(chunkSize))
 	binary.BigEndian.PutUint32(meta[8:12], uint32(len(leaves)))

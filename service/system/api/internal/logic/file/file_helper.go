@@ -11,14 +11,14 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/jiangbyte/light-gozero/common/appcfg"
-	"github.com/jiangbyte/light-gozero/common/convert"
-	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/storage"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/bizfile"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/sysfile"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
+	"github.com/jiangbyte/acoj/common/appcfg"
+	"github.com/jiangbyte/acoj/common/convert"
+	"github.com/jiangbyte/acoj/common/errorx"
+	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/storage"
+	"github.com/jiangbyte/acoj/service/system/api/internal/model/bizfile"
+	"github.com/jiangbyte/acoj/service/system/api/internal/model/sysfile"
+	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
 
 const (

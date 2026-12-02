@@ -6,9 +6,9 @@ package shortcut
 import (
 	"net/http"
 
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/shortcut"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
+	"github.com/jiangbyte/acoj/service/system/api/internal/logic/shortcut"
+	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
+	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 	"github.com/zeromicro/go-zero/rest/httpx"
 )
 

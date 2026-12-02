@@ -1,5 +1,5 @@
 -- 增量：会话管理菜单与权限（已有库执行）
-USE light_gozero;
+USE acoj;
 
 SET @dir_security = (SELECT id FROM sys_resources WHERE type = 'directory' AND path = '/security' LIMIT 1);
 SET @role_id = (SELECT id FROM sys_role WHERE code = 'super_admin' LIMIT 1);

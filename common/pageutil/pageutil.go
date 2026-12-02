@@ -1,8 +1,8 @@
 package pageutil
 
 import (
-	"github.com/jiangbyte/light-gozero/common/convert"
-	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/acoj/common/convert"
+	"github.com/jiangbyte/acoj/common/errorx"
 )
 
 const (

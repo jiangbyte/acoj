@@ -5,8 +5,8 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/service/portal/api/internal/svc"
-	"github.com/jiangbyte/light-gozero/service/portal/api/internal/types"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 )
 
 type CaptchaLogic struct {

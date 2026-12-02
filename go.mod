@@ -1,4 +1,4 @@
-module github.com/jiangbyte/light-gozero
+module github.com/jiangbyte/acoj
 
 go 1.27.4
 

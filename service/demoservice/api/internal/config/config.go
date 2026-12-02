@@ -4,7 +4,7 @@
 package config
 
 import (
-	"github.com/jiangbyte/light-gozero/common/storage"
+	"github.com/jiangbyte/acoj/common/storage"
 	"github.com/zeromicro/go-zero/rest"
 )
 

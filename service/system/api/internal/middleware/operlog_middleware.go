@@ -9,11 +9,11 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/operlog"
-	"github.com/jiangbyte/light-gozero/common/reqmeta"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/audit"
+	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/operlog"
+	"github.com/jiangbyte/acoj/common/reqmeta"
+	"github.com/jiangbyte/acoj/service/system/api/internal/model/audit"
 )
 
 // OperLogWriter 异步/同步落库操作审计。

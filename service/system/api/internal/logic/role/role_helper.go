@@ -1,12 +1,12 @@
 package role
 
 import (
-	"github.com/jiangbyte/light-gozero/common/batchutil"
-	"github.com/jiangbyte/light-gozero/common/convert"
-	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	rolemodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/role"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
+	"github.com/jiangbyte/acoj/common/batchutil"
+	"github.com/jiangbyte/acoj/common/convert"
+	"github.com/jiangbyte/acoj/common/errorx"
+	"github.com/jiangbyte/acoj/common/idconvert"
+	rolemodel "github.com/jiangbyte/acoj/service/system/api/internal/model/role"
+	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
 
 func parseDataScope(raw string, def int64) (int64, error) {

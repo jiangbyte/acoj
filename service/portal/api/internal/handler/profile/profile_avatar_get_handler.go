@@ -7,11 +7,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/storage"
-	filelogic "github.com/jiangbyte/light-gozero/service/portal/api/internal/logic/file"
-	"github.com/jiangbyte/light-gozero/service/portal/api/internal/svc"
+	"github.com/jiangbyte/acoj/common/errorx"
+	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/storage"
+	filelogic "github.com/jiangbyte/acoj/service/portal/api/internal/logic/file"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/zeromicro/go-zero/rest/httpx"
 	"gorm.io/gorm"
 )

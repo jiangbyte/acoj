@@ -4,13 +4,13 @@ import (
 	"context"
 	"strings"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
-	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/perm"
-	sess "github.com/jiangbyte/light-gozero/common/session"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/datascope"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
+	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/errorx"
+	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/perm"
+	sess "github.com/jiangbyte/acoj/common/session"
+	"github.com/jiangbyte/acoj/service/system/api/internal/logic/datascope"
+	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 )
 
 // assertSessionTargetAccess 校验是否可查看/强退目标用户会话。

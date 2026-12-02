@@ -5,7 +5,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/jiangbyte/light-gozero/common/appcfg"
+	"github.com/jiangbyte/acoj/common/appcfg"
 )
 
 // Repo 只读加载系统配置（portal 复用同一张 sys_config）。

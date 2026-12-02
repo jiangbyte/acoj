@@ -1,10 +1,10 @@
 package dict
 
 import (
-	"github.com/jiangbyte/light-gozero/common/convert"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	dictmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/dict"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
+	"github.com/jiangbyte/acoj/common/convert"
+	"github.com/jiangbyte/acoj/common/idconvert"
+	dictmodel "github.com/jiangbyte/acoj/service/system/api/internal/model/dict"
+	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
 
 func toDictInfo(row *dictmodel.SysDict) *types.DictInfo {

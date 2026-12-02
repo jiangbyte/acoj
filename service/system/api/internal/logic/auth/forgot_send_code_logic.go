@@ -8,11 +8,11 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 
-	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/notify"
-	"github.com/jiangbyte/light-gozero/common/otp"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
+	"github.com/jiangbyte/acoj/common/errorx"
+	"github.com/jiangbyte/acoj/common/notify"
+	"github.com/jiangbyte/acoj/common/otp"
+	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
+	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
 
 type ForgotSendCodeLogic struct {

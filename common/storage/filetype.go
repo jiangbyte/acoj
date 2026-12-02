@@ -4,8 +4,8 @@ import (
 	"path"
 	"strings"
 
-	"github.com/jiangbyte/light-gozero/common/appcfg"
-	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/acoj/common/appcfg"
+	"github.com/jiangbyte/acoj/common/errorx"
 )
 
 // 头像仅允许位图类图片（不含 svg，防 XSS）。

@@ -3,8 +3,8 @@ package file
 import (
 	"errors"
 
-	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/storage"
+	"github.com/jiangbyte/acoj/common/errorx"
+	"github.com/jiangbyte/acoj/common/storage"
 )
 
 // MapStorageErr 将存储哨兵错误映射为对外业务错误，避免暴露盘符路径。

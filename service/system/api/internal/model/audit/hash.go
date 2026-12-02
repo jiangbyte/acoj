@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jiangbyte/light-gozero/common/gmhash"
+	"github.com/jiangbyte/acoj/common/gmhash"
 )
 
 func loginCanonical(row *LoginLog) string {

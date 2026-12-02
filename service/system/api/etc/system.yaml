@@ -43,7 +43,7 @@ PwdCipher:
   PrivateKey: c351ebb6ad36d77acffaa929e770d040033d67d454b3aacc543fc957524e5925
 
 Mysql:
-  DataSource: root:infra123!@tcp(127.0.0.1:3306)/light_gozero?charset=utf8mb4&parseTime=true&loc=Local
+  DataSource: root:infra123!@tcp(127.0.0.1:3306)/acoj?charset=utf8mb4&parseTime=true&loc=Local
 
 Redis:
   Host: 127.0.0.1:6379

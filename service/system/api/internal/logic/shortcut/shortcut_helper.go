@@ -4,11 +4,11 @@ import (
 	"path"
 	"strings"
 
-	"github.com/jiangbyte/light-gozero/common/convert"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	resmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/resource"
-	shortcutmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/shortcut"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
+	"github.com/jiangbyte/acoj/common/convert"
+	"github.com/jiangbyte/acoj/common/idconvert"
+	resmodel "github.com/jiangbyte/acoj/service/system/api/internal/model/resource"
+	shortcutmodel "github.com/jiangbyte/acoj/service/system/api/internal/model/shortcut"
+	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
 
 func toShortcutItem(row *shortcutmodel.SysUserShortcut, res *resmodel.SysResource, fullPath string) types.ShortcutItem {

@@ -14,7 +14,7 @@ func TestS3AccessModeAndDirectUpload(t *testing.T) {
 		ChunkSizeBytes: MinS3ChunkSizeBytes,
 		MaxObjectBytes: 32 << 20,
 		S3: S3Config{
-			Bucket:    "light-gozero",
+			Bucket:    "acoj",
 			AccessKey: "ak",
 			SecretKey: "sk",
 			Region:    "us-east-1",

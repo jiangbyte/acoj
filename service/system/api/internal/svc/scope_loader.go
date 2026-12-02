@@ -3,11 +3,11 @@ package svc
 import (
 	"context"
 
-	"github.com/jiangbyte/light-gozero/common/batchutil"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/rbac"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/model"
-	rolemodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/role"
+	"github.com/jiangbyte/acoj/common/batchutil"
+	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/rbac"
+	"github.com/jiangbyte/acoj/service/system/api/internal/model"
+	rolemodel "github.com/jiangbyte/acoj/service/system/api/internal/model/role"
 )
 
 // newScopeLoader 多角色数据范围并集解析。

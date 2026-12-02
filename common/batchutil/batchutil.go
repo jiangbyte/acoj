@@ -1,6 +1,6 @@
 package batchutil
 
-import "github.com/jiangbyte/light-gozero/common/errorx"
+import "github.com/jiangbyte/acoj/common/errorx"
 
 // IN 查询单批上限。
 const InSize = 500

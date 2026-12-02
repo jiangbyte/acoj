@@ -18,7 +18,7 @@ func main() {
 		UsePathStyle: true,
 	})
 	_, err := client.CreateBucket(context.Background(), &s3.CreateBucketInput{
-		Bucket: aws.String("light-gozero"),
+		Bucket: aws.String("acoj"),
 	})
 	if err != nil {
 		fmt.Println("create:", err)

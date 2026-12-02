@@ -6,7 +6,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/jiangbyte/light-gozero/common/batchutil"
+	"github.com/jiangbyte/acoj/common/batchutil"
 )
 
 // Repo 系统文件元数据与上传会话。

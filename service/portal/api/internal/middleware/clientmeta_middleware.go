@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/jiangbyte/light-gozero/common/reqmeta"
+	"github.com/jiangbyte/acoj/common/reqmeta"
 )
 
 // ClientMeta 提取客户端 IP / UA 写入 context（全路由）。

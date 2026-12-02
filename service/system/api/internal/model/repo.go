@@ -5,18 +5,18 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/audit"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/biz_user"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/bizfile"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/config"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/dict"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/notice"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/org"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/resource"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/role"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/shortcut"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/sysfile"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/user"
+	"github.com/jiangbyte/acoj/service/system/api/internal/model/audit"
+	"github.com/jiangbyte/acoj/service/system/api/internal/model/biz_user"
+	"github.com/jiangbyte/acoj/service/system/api/internal/model/bizfile"
+	"github.com/jiangbyte/acoj/service/system/api/internal/model/config"
+	"github.com/jiangbyte/acoj/service/system/api/internal/model/dict"
+	"github.com/jiangbyte/acoj/service/system/api/internal/model/notice"
+	"github.com/jiangbyte/acoj/service/system/api/internal/model/org"
+	"github.com/jiangbyte/acoj/service/system/api/internal/model/resource"
+	"github.com/jiangbyte/acoj/service/system/api/internal/model/role"
+	"github.com/jiangbyte/acoj/service/system/api/internal/model/shortcut"
+	"github.com/jiangbyte/acoj/service/system/api/internal/model/sysfile"
+	"github.com/jiangbyte/acoj/service/system/api/internal/model/user"
 )
 
 // Repo 聚合各域数据访问入口（目录对齐 desc）。

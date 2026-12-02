@@ -1,10 +1,10 @@
 <div align="center">
 
-# light-gozero
+# ACOJ
 
-**基于 go-zero 的国密友好全栈脚手架**
+**基于 [light-gozero](https://github.com/jiangbyte/light-gozero) 的 go-zero 框架基线**
 
-组织与权限 · 登录与审计 · 国密传输 · 可扩展业务服务 · 门户端公开站点
+当前仓库 `main` 先落地认证、RBAC、配置、文件与管理端/门户端能力；OJ 业务后续再扩展。
 
 [![Go](https://img.shields.io/badge/Go-1.27+-00ADD8?logo=go&logoColor=white)](https://go.dev/)
 [![go-zero](https://img.shields.io/badge/go--zero-1.9.2-blue)](https://go-zero.dev/)
@@ -52,21 +52,6 @@
 - 管理端：登录、工作台、个人中心；侧边 / 顶部布局；菜单与按钮权限跟资源树走
 - 扩展：`system` 底座 + `portal` 门户 + `demoservice` 示例；公共能力在 `common/`；前端共享工具在 `web/shared`
 
-## 安全与等保（应用侧 · 三级基线）
-
-**测评边界**：`system`（管理端）+ `portal`（门户）。`demoservice` 仅为扩服务样例，**不纳入**等保测评边界；生产勿对其公网裸暴露。
-
-- 身份鉴别：账密或邮箱验证码一步登录；图形验证码；密码策略/历史/过期/弱口令拒绝；失败锁定（锁定即吊销会话）；忘记密码邮箱找回；个人中心绑定邮箱
-- 会话控制：绝对有效期 + 空闲超时 + 并发上限；可配 IP/UA 绑定；敏感操作需密码二次确认（`X-Reauth-Ticket`）
-- 访问控制：RBAC、数据范围；三员角色种子（`sys_admin` / `sec_admin` / `audit_admin`）；用户解锁
-- 安全审计：登录/操作日志、敏感字段脱敏、CSV 导出、SM3 哈希链与完整性巡检；应用**不提供**审计删改接口
-- 通信保密：敏感字段国密（SM2）密文传输；TLS 由前置网关终止（`TrustProxy` 按部署开启）
-- 入侵防范：公开鉴权/发码/找回限流、请求体积/超时/熔断/卸载、批量上限
-
-部署侧：`deploy/sql/patch_mlps_l3_*.sql`、`scripts/backup_mysql.sh`、`scripts/archive_audit.sh`（默认留存 ≥180 天）、`scripts/e2e_mlps_l3.sh`。商用密码产品证书、国密 TLS、主机加固、集中告警等由环境另行满足。
-
-应用侧基线，不构成测评结论。
-
 ## 技术选型
 
 - 后端：Go 1.27 · [go-zero](https://github.com/zeromicro/go-zero) · GORM / MySQL · Redis · BIGINT 自增主键
@@ -87,13 +72,15 @@
     └── demoservice/     扩服务时的最小样例
 ```
 
+上游框架同步：`git fetch upstream && git merge upstream/main`（remote `upstream` → light-gozero）。
+
 ## 本地体验
 
-本机需要 Go、MySQL、Redis，以及 Node（pnpm）。演示库名 `light_gozero`。
+本机需要 Go、MySQL、Redis，以及 Node（pnpm）。演示库名 `acoj`。
 
 ```bash
-git clone git@github.com:jiangfolio/light-gozero.git
-cd light-gozero
+git clone git@github.com:jiangbyte/acoj.git
+cd acoj
 git submodule update --init --recursive
 
 # 管理端
@@ -119,4 +106,4 @@ CI：推送 / PR 自动扫描与测试，见 [`.github/workflows/ci.yml`](.githu
 
 [Apache License 2.0](LICENSE) · 版权声明见 [NOTICE](NOTICE)
 
-基于 [go-zero](https://github.com/zeromicro/go-zero) · 工程约定参考 [ai-context](https://github.com/zeromicro/ai-context)
+基于 [go-zero](https://github.com/zeromicro/go-zero) · 工程约定参考 [ai-context](https://github.com/zeromicro/ai-context) · 脚手架上游 [light-gozero](https://github.com/jiangbyte/light-gozero)

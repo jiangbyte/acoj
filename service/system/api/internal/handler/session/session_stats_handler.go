@@ -6,8 +6,8 @@ package session
 import (
 	"net/http"
 
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/session"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
+	"github.com/jiangbyte/acoj/service/system/api/internal/logic/session"
+	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/zeromicro/go-zero/rest/httpx"
 )
 
