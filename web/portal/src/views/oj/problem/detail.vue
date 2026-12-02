@@ -30,6 +30,11 @@ const router = useRouter()
 const userStore = useUserStore()
 const id = computed(() => String(route.params.id || ''))
 
+/** Tooltip 挂到 body，避免贴边时撑出父级滚动条导致抖动 */
+function tipPopupContainer() {
+  return document.body
+}
+
 /** 按题目允许语言过滤；空限制时展示全部。 */
 const languageOptions = computed(() => filterLanguageOptions(problem.value?.languages))
 
@@ -690,17 +695,29 @@ onBeforeUnmount(stopPoll)
                     @change="onLanguageChange"
                   />
                   <ASpace :size="6">
-                    <ATooltip title="重置">
+                    <ATooltip
+                      title="重置"
+                      placement="topLeft"
+                      :get-popup-container="tipPopupContainer"
+                    >
                       <AButton type="text" size="small" @click="onReset">
                         <template #icon><IconParkRefresh /></template>
                       </AButton>
                     </ATooltip>
-                    <ATooltip title="复制">
+                    <ATooltip
+                      title="复制"
+                      placement="topLeft"
+                      :get-popup-container="tipPopupContainer"
+                    >
                       <AButton type="text" size="small" @click="copyText(sourceCode)">
                         <template #icon><IconParkCopy /></template>
                       </AButton>
                     </ATooltip>
-                    <ATooltip title="测试提交（仅样例）">
+                    <ATooltip
+                      title="测试提交（仅样例）"
+                      placement="topLeft"
+                      :get-popup-container="tipPopupContainer"
+                    >
                       <AButton
                         type="text"
                         size="small"
@@ -711,7 +728,11 @@ onBeforeUnmount(stopPoll)
                         <template #icon><IconParkPlay /></template>
                       </AButton>
                     </ATooltip>
-                    <ATooltip title="正式提交（全部测例）">
+                    <ATooltip
+                      title="正式提交（全部测例）"
+                      placement="topLeft"
+                      :get-popup-container="tipPopupContainer"
+                    >
                       <AButton
                         type="text"
                         size="small"

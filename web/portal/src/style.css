@@ -16,8 +16,14 @@
     min-height: 100%;
   }
 
+  /* 预留纵向滚动条槽，避免 Tooltip/Dropdown 弹出时出现/消失导致整页抖动 */
+  html {
+    scrollbar-gutter: stable;
+  }
+
   body {
     margin: 0;
+    overflow-x: clip;
     @apply bg-[#f0f2f5];
   }
 
