@@ -696,6 +696,69 @@ func (r *Repo) CountUserFormalStats(ctx context.Context, userId uint64) (submitC
 	return submitCount, acceptCount, nil
 }
 
+// UserAcceptedProblem 用户最近通过题预览行。
+type UserAcceptedProblem struct {
+	ProblemId uint64
+	Language  string
+}
+
+// ListUserRecentAcceptedProblems 按最近 AC 去重取题目预览；limit 有上限，禁止当全量列表。
+func (r *Repo) ListUserRecentAcceptedProblems(ctx context.Context, userId uint64, limit int) ([]UserAcceptedProblem, error) {
+	if userId == 0 {
+		return nil, nil
+	}
+	if limit <= 0 {
+		limit = 6
+	}
+	if limit > 20 {
+		limit = 20
+	}
+
+	// 1. 每题取最近一次正式 AC 的提交 id
+	type aggRow struct {
+		ProblemId uint64 `gorm:"column:problem_id"`
+		LastId    uint64 `gorm:"column:last_id"`
+	}
+	var aggs []aggRow
+	err := r.db.WithContext(ctx).Model(&Submission{}).
+		Select("problem_id, MAX(id) AS last_id").
+		Where("user_id = ? AND submit_kind = ? AND verdict = ?", userId, SubmitKindFormal, VerdictAC).
+		Group("problem_id").
+		Order("last_id DESC").
+		Limit(limit).
+		Scan(&aggs).Error
+	if err != nil || len(aggs) == 0 {
+		return nil, err
+	}
+
+	// 2. 一次 IN 取这些提交的 language，禁止循环单查
+	lastIds := make([]uint64, 0, len(aggs))
+	for _, a := range aggs {
+		lastIds = append(lastIds, a.LastId)
+	}
+	var subs []Submission
+	if err := r.db.WithContext(ctx).
+		Select("id, problem_id, language").
+		Where("id IN ?", lastIds).
+		Find(&subs).Error; err != nil {
+		return nil, err
+	}
+	langByProblem := make(map[uint64]string, len(subs))
+	for _, s := range subs {
+		langByProblem[s.ProblemId] = s.Language
+	}
+
+	// 3. 按最近 AC 顺序组装
+	out := make([]UserAcceptedProblem, 0, len(aggs))
+	for _, a := range aggs {
+		out = append(out, UserAcceptedProblem{
+			ProblemId: a.ProblemId,
+			Language:  langByProblem[a.ProblemId],
+		})
+	}
+	return out, nil
+}
+
 // PageSubmissions 分页提交（可按用户/题目/语言/结果/提交类型过滤；submitKind 为 nil 表示不限）。
 func (r *Repo) PageSubmissions(ctx context.Context, page, pageSize int, userId, problemId *uint64, language, verdict string, submitKind *int64) ([]Submission, int64, error) {
 	// 1. 组装过滤条件

@@ -24,9 +24,7 @@ func NewPortalUserPublicLogic(ctx context.Context, svcCtx *svc.ServiceContext) *
 	return &PortalUserPublicLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-/**
- * 公开用户主页：按用户 ID 查询；只返回昵称/头像/统计，不返回登录名等敏感字段。
- */
+// PortalUserPublic 公开用户主页：按用户 ID 查询；只返回昵称/头像/统计与通过题预览，不返回登录名等敏感字段。
 func (l *PortalUserPublicLogic) PortalUserPublic(req *types.PortalUserPublicReq) (resp *types.PortalUserPublicResp, err error) {
 	// 1. 校验用户 ID
 	uid, err := idconvert.ParseID(req.Id)
@@ -52,6 +50,32 @@ func (l *PortalUserPublicLogic) PortalUserPublic(req *types.PortalUserPublicReq)
 		return nil, err
 	}
 
+	// 4. 最近通过题预览（固定上限，禁止用大 page 当全量列表）
+	accepted, err := l.svcCtx.OjRepo.ListUserRecentAcceptedProblems(l.ctx, u.Id, 6)
+	if err != nil {
+		return nil, err
+	}
+	problemIds := make([]uint64, 0, len(accepted))
+	for _, a := range accepted {
+		problemIds = append(problemIds, a.ProblemId)
+	}
+	problemMap, err := l.svcCtx.OjRepo.MapProblemsBriefByIds(l.ctx, problemIds)
+	if err != nil {
+		return nil, err
+	}
+	acceptedItems := make([]types.PortalUserAcceptedItem, 0, len(accepted))
+	for _, a := range accepted {
+		item := types.PortalUserAcceptedItem{
+			ProblemId: idconvert.FormatID(a.ProblemId),
+			Language:  a.Language,
+		}
+		if p, ok := problemMap[a.ProblemId]; ok {
+			item.ProblemKey = p.ProblemKey
+			item.ProblemTitle = p.Title
+		}
+		acceptedItems = append(acceptedItems, item)
+	}
+
 	created := ""
 	if !u.CreatedAt.IsZero() {
 		created = u.CreatedAt.Format("2006-01-02 15:04:05")
@@ -61,11 +85,12 @@ func (l *PortalUserPublicLogic) PortalUserPublic(req *types.PortalUserPublicReq)
 		nick = "用户"
 	}
 	return &types.PortalUserPublicResp{
-		Id:          idconvert.FormatID(u.Id),
-		Nickname:    nick,
-		Avatar:      u.Avatar,
-		CreatedAt:   created,
-		SubmitCount: strconv.FormatInt(submitCount, 10),
-		AcceptCount: strconv.FormatInt(acceptCount, 10),
+		Id:            idconvert.FormatID(u.Id),
+		Nickname:      nick,
+		Avatar:        u.Avatar,
+		CreatedAt:     created,
+		SubmitCount:   strconv.FormatInt(submitCount, 10),
+		AcceptCount:   strconv.FormatInt(acceptCount, 10),
+		AcceptedItems: acceptedItems,
 	}, nil
 }

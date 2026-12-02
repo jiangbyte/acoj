@@ -5,13 +5,22 @@ type PortalUserPublicReq {
 	Id string `form:"id"`
 }
 
+// 公开主页预览用的通过题（有上限，不是全量列表）
+type PortalUserAcceptedItem {
+	ProblemId    string `json:"problem_id"`
+	ProblemKey   string `json:"problem_key"`
+	ProblemTitle string `json:"problem_title"`
+	Language     string `json:"language"`
+}
+
 type PortalUserPublicResp {
-	Id          string `json:"id"`
-	Nickname    string `json:"nickname"`
-	Avatar      string `json:"avatar"`
-	CreatedAt   string `json:"created_at"`
-	SubmitCount string `json:"submit_count"`
-	AcceptCount string `json:"accept_count"`
+	Id            string                   `json:"id"`
+	Nickname      string                   `json:"nickname"`
+	Avatar        string                   `json:"avatar"`
+	CreatedAt     string                   `json:"created_at"`
+	SubmitCount   string                   `json:"submit_count"`
+	AcceptCount   string                   `json:"accept_count"`
+	AcceptedItems []PortalUserAcceptedItem `json:"accepted_items"`
 }
 
 @server (

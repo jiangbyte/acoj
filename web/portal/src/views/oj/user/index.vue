@@ -12,10 +12,8 @@ import { getUserPublic, publicAvatarUrl } from '@/api/user'
 
 defineOptions({ name: 'PortalUserHome' })
 
-/** 右侧只展示少量最近动态，避免列表占满整页 */
+/** 最近提交仅预览少量行；禁止用大 page_size 当全量列表 */
 const RECENT_LIMIT = 5
-/** 拉取足够多的提交用于通过题去重 */
-const FETCH_SIZE = 100
 
 const route = useRoute()
 const router = useRouter()
@@ -25,7 +23,7 @@ const userId = computed(() => String(route.params.id || '').trim())
 const loading = ref(false)
 const profile = ref<any>(null)
 const total = ref(0)
-const allItems = ref<any[]>([])
+const recentItems = ref<any[]>([])
 const tableLoading = ref(false)
 
 const avatarSrc = computed(() => {
@@ -48,21 +46,8 @@ const joinedDate = computed(() => {
   return raw ? raw.slice(0, 10) : '-'
 })
 
-const recentItems = computed(() => allItems.value.slice(0, RECENT_LIMIT))
-
-/** 从近期提交里去重抽出已通过的题目 */
-const solvedPins = computed(() => {
-  const map = new Map<string, any>()
-  for (const row of allItems.value) {
-    const verdict = normalizeVerdict(row.status, row.verdict)
-    if (verdict !== 'AC') continue
-    const key = String(row.problem_key || row.problem_id || '')
-    if (!key || map.has(key)) continue
-    map.set(key, row)
-    if (map.size >= 6) break
-  }
-  return [...map.values()]
-})
+/** 通过题预览来自公开主页接口的固定上限字段，不再前端用提交分页拼 */
+const solvedPins = computed(() => profile.value?.accepted_items ?? [])
 
 const solvedColumns = [
   { title: '题号', dataIndex: 'problem_key', width: 100 },
@@ -94,7 +79,7 @@ async function loadProfile() {
 
 async function loadSubmissions() {
   if (!profile.value?.id) {
-    allItems.value = []
+    recentItems.value = []
     total.value = 0
     return
   }
@@ -102,10 +87,10 @@ async function loadSubmissions() {
   try {
     const resp = await pageSubmission({
       page: '1',
-      page_size: String(FETCH_SIZE),
+      page_size: String(RECENT_LIMIT),
       user_id: String(profile.value.id),
     })
-    allItems.value = resp.items ?? []
+    recentItems.value = resp.items ?? []
     total.value = Number(resp.total || 0)
   } catch (e: unknown) {
     const err = e as { message?: string }
@@ -190,8 +175,8 @@ onMounted(() => {
               <ATable
                 :columns="solvedColumns"
                 :data-source="solvedPins"
-                :loading="tableLoading"
-                row-key="id"
+                :loading="loading"
+                row-key="problem_id"
                 size="small"
                 :pagination="false"
                 :custom-row="(record: any) => ({ onClick: () => openProblem(record) })"

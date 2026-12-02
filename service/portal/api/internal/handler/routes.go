@@ -165,11 +165,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Path:    "/oj/tag/list",
 				Handler: oj.PortalTagListHandler(serverCtx),
 			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/user/public",
-				Handler: user.PortalUserPublicHandler(serverCtx),
-			},
 		},
 		rest.WithPrefix("/api/v1"),
 	)
@@ -238,6 +233,17 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 			}...,
 		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		[]rest.Route{
+			{
+				Method:  http.MethodGet,
+				Path:    "/user/public",
+				Handler: user.PortalUserPublicHandler(serverCtx),
+			},
+		},
 		rest.WithPrefix("/api/v1"),
 	)
 }

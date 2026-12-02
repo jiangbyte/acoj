@@ -206,8 +206,15 @@ service portal {
 
 	@handler PortalTagList
 	get /oj/tag/list returns (PortalTagListResp)
+}
 
-	// 公开评测状态：仅正式提交，不含源码
+@server (
+	prefix:     /api/v1
+	group:      oj
+	middleware: AuthOptional
+)
+service portal {
+	// 公开评测状态：仅正式提交，不含源码；可选登录以支持 mine
 	@handler PortalSubmissionPage
 	get /oj/submission/page (PortalSubmissionPageReq) returns (PortalSubmissionPageResp)
 }

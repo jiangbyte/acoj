@@ -281,20 +281,7 @@ type PortalSubmissionPageReq struct {
 	UserId    string `form:"user_id,optional"`
 	Language  string `form:"language,optional"`
 	Verdict   string `form:"verdict,optional"`
-	Mine      string `form:"mine,optional"`
-}
-
-type PortalUserPublicReq struct {
-	Id string `form:"id"`
-}
-
-type PortalUserPublicResp struct {
-	Id          string `json:"id"`
-	Nickname    string `json:"nickname"`
-	Avatar      string `json:"avatar"`
-	CreatedAt   string `json:"created_at"`
-	SubmitCount string `json:"submit_count"`
-	AcceptCount string `json:"accept_count"`
+	Mine      string `form:"mine,optional"` // 1=仅当前登录用户
 }
 
 type PortalSubmissionPageResp struct {
@@ -318,6 +305,27 @@ type PortalTagItem struct {
 
 type PortalTagListResp struct {
 	Items []PortalTagItem `json:"items"`
+}
+
+type PortalUserAcceptedItem struct {
+	ProblemId    string `json:"problem_id"`
+	ProblemKey   string `json:"problem_key"`
+	ProblemTitle string `json:"problem_title"`
+	Language     string `json:"language"`
+}
+
+type PortalUserPublicReq struct {
+	Id string `form:"id"`
+}
+
+type PortalUserPublicResp struct {
+	Id            string                   `json:"id"`
+	Nickname      string                   `json:"nickname"`
+	Avatar        string                   `json:"avatar"`
+	CreatedAt     string                   `json:"created_at"`
+	SubmitCount   string                   `json:"submit_count"`
+	AcceptCount   string                   `json:"accept_count"`
+	AcceptedItems []PortalUserAcceptedItem `json:"accepted_items"`
 }
 
 type PortalWorkbenchCaseStat struct {
