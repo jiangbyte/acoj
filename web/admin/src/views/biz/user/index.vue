@@ -406,7 +406,7 @@ usePageReload(loadData)
   height: 100%;
   min-height: 0;
   gap: 10px;
-  padding-bottom: 10px;
+  overflow: hidden;
 }
 
 .muted {

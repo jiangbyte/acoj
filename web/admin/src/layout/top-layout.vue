@@ -18,13 +18,6 @@ const appConfig = useAppConfigStore()
 const showPageTag = computed(() => appConfig.state.pageTagFlag)
 const showBreadcrumb = computed(() => appConfig.state.breadcrumbFlag)
 
-const dueHeight = computed(() => {
-  let due = 48
-  if (showPageTag.value) due += 40
-  if (showBreadcrumb.value) due += 40
-  if (appConfig.state.footerFlag) due += 40
-  return due
-})
 </script>
 
 <template>
@@ -45,7 +38,7 @@ const dueHeight = computed(() => {
       <MenuLocationBreadcrumb />
     </div>
 
-    <ALayoutContent class="top-layout-content" :style="{ height: `calc(100vh - ${dueHeight}px)` }">
+    <ALayoutContent class="top-layout-content">
       <Watermark>
         <PageContent />
       </Watermark>
@@ -61,7 +54,8 @@ const dueHeight = computed(() => {
 @import './styles/layout-variables.less';
 
 .top-layout {
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   background: #f0f2f5;
 }
 
@@ -113,13 +107,13 @@ const dueHeight = computed(() => {
 }
 
 .top-layout-content {
-  /* 定高 + 内部滚动：页面根 h-full 生效，双卡片骨架只在表体内滚动 */
+  /* 定高：禁止外层滚动，由表体 scroll.y 滚动以固定表头 */
+  flex: 1 1 0;
   min-width: 0;
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden;
   background: inherit;
-  padding: 5px 10px 0;
+  padding: 5px 10px 10px;
 }
 
 .top-layout-footer {

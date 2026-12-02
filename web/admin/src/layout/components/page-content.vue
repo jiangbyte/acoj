@@ -14,9 +14,33 @@ const keepAliveIncludes = computed(() => {
 </script>
 
 <template>
-  <router-view v-slot="{ Component }">
-    <keep-alive :include="keepAliveIncludes">
-      <component :is="Component" :key="route.name" />
-    </keep-alive>
-  </router-view>
+  <div class="page-host">
+    <router-view v-slot="{ Component }">
+      <keep-alive :include="keepAliveIncludes">
+        <component :is="Component" :key="route.name" />
+      </keep-alive>
+    </router-view>
+  </div>
 </template>
+
+<style scoped>
+.page-host {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/*
+ * keep-alive 无 DOM；只约束页面根定高与可收缩。
+ * 不强制 flex-direction：列表页 .page 自管 column，分栏页 .page-split 自管 row。
+ */
+.page-host > :deep(*) {
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+  box-sizing: border-box;
+}
+</style>

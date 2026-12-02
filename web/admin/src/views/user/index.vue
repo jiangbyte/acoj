@@ -550,7 +550,7 @@ usePageReload(bootstrap)
   gap: 10px;
   height: 100%;
   min-height: 0;
-  padding-bottom: 10px;
+  overflow: hidden;
 }
 
 .org-pane {
@@ -573,5 +573,6 @@ usePageReload(bootstrap)
   min-width: 0;
   min-height: 0;
   gap: 10px;
+  overflow: hidden;
 }
 </style>

@@ -228,8 +228,8 @@ usePageReload(loadData)
   flex-direction: column;
   height: 100%;
   gap: 10px;
-  padding-bottom: 10px;
   overflow: hidden;
+  min-height: 0;
 }
 
 .empty-tip {

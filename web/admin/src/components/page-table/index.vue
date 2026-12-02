@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useAttrs } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue'
 
 import { tableScrollX, withEllipsisColumns } from '@/lib/table'
 
@@ -7,6 +7,7 @@ import { tableScrollX, withEllipsisColumns } from '@/lib/table'
  * 内容卡片：工具栏（左操作/右工具）+ 表体滚动区 + 独立分页脚部。
  * 卡片高度由页面 flex 布局撑满剩余空间，不随内容变化；只有表体滚动。
  * 表格属性经 attrs 透传；列默认开启 ellipsis，scroll.x 按列宽求和。
+ * 表头固定依赖 ant-table 的 scroll.y（中间层 overflow:hidden 会让 CSS sticky 失效）。
  */
 defineOptions({ inheritAttrs: false })
 
@@ -28,27 +29,79 @@ const emit = defineEmits<{
 
 const attrs = useAttrs()
 const bodyRef = ref<HTMLElement>()
+/** 表体可视高度，写入 ATable scroll.y 以固定表头 */
+const bodyScrollY = ref<number>()
 
-/* 空表禁用 sticky，避免固定列/吸顶在暂无数据时画出多余灰线 */
-const stickyConfig = computed(() => {
-  const rows = attrs.dataSource as unknown[] | undefined
-  if (!rows?.length) return false
-  return {
-    getContainer: () => bodyRef.value as HTMLElement,
+let resizeObserver: ResizeObserver | undefined
+
+/**
+ * 按表体容器高度计算 scroll.y：扣除表头高度，保证表体在卡片内滚动、表头固定。
+ */
+function measureScrollY() {
+  // 1. 无容器或高度未撑开时清空，避免错误的 y 把表格压扁
+  const el = bodyRef.value
+  if (!el) {
+    bodyScrollY.value = undefined
+    return
+  }
+  const containerH = el.clientHeight
+  if (containerH <= 0) {
+    bodyScrollY.value = undefined
+    return
+  }
+  // 2. 读取当前表头高度（有 scroll.y 时在 .ant-table-header，否则在 thead）
+  const header =
+    (el.querySelector('.ant-table-header') as HTMLElement | null) ||
+    (el.querySelector('.ant-table-thead') as HTMLElement | null)
+  const headerH = header?.getBoundingClientRect().height || 39
+  // 3. 预留 2px 避免边框把纵向滚动条顶出容器
+  const nextY = Math.floor(containerH - headerH - 2)
+  bodyScrollY.value = nextY > 40 ? nextY : undefined
+}
+
+onMounted(() => {
+  // 1. 首帧后量一次，等 flex 定高生效
+  void nextTick(() => measureScrollY())
+  // 2. 容器尺寸变化（侧栏折叠、窗口缩放）时重算 scroll.y
+  if (typeof ResizeObserver !== 'undefined' && bodyRef.value) {
+    resizeObserver = new ResizeObserver(() => {
+      measureScrollY()
+    })
+    resizeObserver.observe(bodyRef.value)
   }
 })
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+  resizeObserver = undefined
+})
+
+/* 数据变化后 DOM 可能重排，补测一次高度 */
+watch(
+  () => (attrs.dataSource as unknown[] | undefined)?.length,
+  async () => {
+    await nextTick()
+    measureScrollY()
+  },
+)
 
 /** 文本列默认 ellipsis；操作列 / 显式配置保持原样 */
 const tableColumns = computed(() => withEllipsisColumns(((attrs.columns as any[]) ?? []) as any[]))
 
 /**
- * max-content 会按内容撑开列宽导致省略失效；
- * 改为列宽求和，横向滚动与单行省略同时生效。
+ * 合并横向 scroll.x 与纵向 scroll.y：
+ * max-content 会按内容撑开列宽导致省略失效，改为列宽求和；
+ * y 由容器高度测量，页面未显式传入时使用测量值。
  */
 const tableScroll = computed(() => {
-  const scroll = (attrs.scroll as Record<string, unknown> | undefined) ?? {}
-  if (scroll.x != null && scroll.x !== 'max-content') return scroll
-  return { ...scroll, x: tableScrollX(tableColumns.value) }
+  const scroll = { ...((attrs.scroll as Record<string, unknown> | undefined) ?? {}) }
+  if (scroll.x == null || scroll.x === 'max-content') {
+    scroll.x = tableScrollX(tableColumns.value)
+  }
+  if (scroll.y == null && bodyScrollY.value != null) {
+    scroll.y = bodyScrollY.value
+  }
+  return scroll
 })
 
 /** 去掉已单独处理的 columns/scroll，避免覆盖 */
@@ -91,7 +144,6 @@ const showTotal = (t: number) => `共 ${t} 条`
         v-bind="tableBind"
         :columns="tableColumns"
         :scroll="tableScroll"
-        :sticky="stickyConfig"
         :pagination="false"
         table-layout="fixed"
       >
@@ -123,8 +175,8 @@ const showTotal = (t: number) => `共 ${t} 条`
   flex-direction: column;
   box-sizing: border-box;
   min-height: 0;
-  /* 与内容区底边留出灰底空隙（勿用 padding，否则仍是白底） */
-  margin-bottom: 10px;
+  /* 底边空隙改由布局 content padding / 页面 gap 承担，避免 margin 撑破定高 */
+  margin-bottom: 0;
 
   :deep(.ant-card-body) {
     display: flex;
@@ -169,7 +221,13 @@ const showTotal = (t: number) => `共 ${t} 条`
 .page-table-body {
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  /* scroll.y 由表体内部滚动；外层 hidden 避免双滚动条 */
+  overflow: hidden;
+
+  :deep(.ant-table-cell-fix-left),
+  :deep(.ant-table-cell-fix-right) {
+    z-index: 2;
+  }
 }
 
 .page-table-footer {

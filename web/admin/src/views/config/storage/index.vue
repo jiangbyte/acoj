@@ -493,7 +493,6 @@ usePageReload(loadData)
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  padding-bottom: 10px;
 }
 
 .page-spin {

@@ -26,13 +26,6 @@ const showBreadcrumb = computed(
   () => appConfig.state.breadcrumbFlag && appConfig.state.pageTagLocation !== 'top',
 )
 
-const dueHeight = computed(() => {
-  // 1. 用户行 40；内容上方页签再加 40；页脚再加 40
-  let due = 40
-  if (tagInCenter.value) due += 40
-  if (appConfig.state.footerFlag) due += 40
-  return due
-})
 </script>
 
 <template>
@@ -74,10 +67,7 @@ const dueHeight = computed(() => {
         <PageTag v-if="tagInCenter" />
       </ALayoutHeader>
 
-      <ALayoutContent
-        class="side-layout-content"
-        :style="{ height: `calc(100% - ${dueHeight}px)` }"
-      >
+      <ALayoutContent class="side-layout-content">
         <Watermark>
           <div class="content-inner">
             <PageContent />
@@ -98,7 +88,8 @@ const dueHeight = computed(() => {
 @import './styles/layout-variables.less';
 
 .side-layout {
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
 }
 
 .side-menu {
@@ -180,23 +171,27 @@ const dueHeight = computed(() => {
 }
 
 .side-layout-content {
+  /* flex 子项吃满头/脚之间剩余高度；禁止外层滚动，由表体 scroll.y 滚动 */
   position: relative;
+  flex: 1 1 0;
   min-width: 0;
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden;
   background: inherit;
-  padding: 5px 10px 0;
+  padding: 5px 10px 10px;
 }
 
 .content-inner {
-  /* 定高：页面根 h-full 生效，由页面自己控制内部滚动（双卡片骨架） */
+  /* 定高：页面根 h-full 生效，由页面表体内部滚动，禁止外层滚走表头 */
   box-sizing: border-box;
+  display: flex;
   width: 100%;
   max-width: 100%;
   min-width: 0;
+  min-height: 0;
   height: 100%;
-  overflow-x: hidden;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .side-layout-footer {

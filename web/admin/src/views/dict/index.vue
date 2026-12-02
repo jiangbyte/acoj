@@ -654,7 +654,8 @@ usePageReload(loadData)
   flex-direction: column;
   height: 100%;
   gap: 10px;
-  padding-bottom: 10px;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .item-panel {

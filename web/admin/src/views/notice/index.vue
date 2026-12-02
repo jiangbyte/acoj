@@ -355,5 +355,6 @@ usePageReload(loadData)
   min-height: 0;
   flex-direction: column;
   gap: 10px;
+  overflow: hidden;
 }
 </style>
