@@ -29,10 +29,14 @@ const emit = defineEmits<{
 const attrs = useAttrs()
 const bodyRef = ref<HTMLElement>()
 
-/* 表头吸顶到卡片自己的滚动容器，而非 window */
-const stickyConfig = computed(() => ({
-  getContainer: () => bodyRef.value as HTMLElement,
-}))
+/* 空表禁用 sticky，避免固定列/吸顶在暂无数据时画出多余灰线 */
+const stickyConfig = computed(() => {
+  const rows = attrs.dataSource as unknown[] | undefined
+  if (!rows?.length) return false
+  return {
+    getContainer: () => bodyRef.value as HTMLElement,
+  }
+})
 
 /** 文本列默认 ellipsis；操作列 / 显式配置保持原样 */
 const tableColumns = computed(() => withEllipsisColumns(((attrs.columns as any[]) ?? []) as any[]))
@@ -117,14 +121,19 @@ const showTotal = (t: number) => `共 ${t} 条`
   display: flex;
   flex: 1;
   flex-direction: column;
+  box-sizing: border-box;
   min-height: 0;
+  /* 与内容区底边留出灰底空隙（勿用 padding，否则仍是白底） */
+  margin-bottom: 10px;
 
   :deep(.ant-card-body) {
     display: flex;
     flex: 1;
     flex-direction: column;
+    box-sizing: border-box;
     min-height: 0;
-    padding: 12px;
+    /* 底边内边距：分页与卡片底边有间隙 */
+    padding: 12px 12px 20px;
   }
 
   /* 兜底省略；自定义 bodyCell 请包 EllipsisText */
@@ -166,9 +175,11 @@ const showTotal = (t: number) => `共 ${t} 条`
 .page-table-footer {
   display: flex;
   flex-shrink: 0;
+  align-items: center;
   justify-content: flex-end;
   margin-top: 12px;
   padding-top: 12px;
+  padding-bottom: 4px;
   border-top: 1px solid var(--ant-color-split, #f0f0f0);
 }
 </style>
