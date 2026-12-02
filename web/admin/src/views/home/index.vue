@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 工作台：KPI + 登录趋势与审计动态（栅格等高）+ 个人快捷入口（只存资源 ID）。
+ * 工作台：按 RBAC 权限显隐 KPI / 审计卡片；快捷入口为登录用户个人能力。
  */
 import { message, Modal } from 'antdv-next'
 import dayjs from 'dayjs'
@@ -39,6 +39,30 @@ type ShortcutRow = {
   sort: string
 }
 
+type KpiKey = 'user' | 'org' | 'role' | 'resource'
+
+/** 各 KPI 卡片所需权限（与三员剧本资源码对齐） */
+const KPI_PERMS: Record<KpiKey, string> = {
+  user: 'system:user:page',
+  org: 'system:org:tree',
+  role: 'system:role:page',
+  resource: 'system:resource:tree',
+}
+
+const KPI_DEFS: KpiItem[] = [
+  { key: 'user', label: '用户', value: '-', hint: '加载中', icon: 'user', tone: '#1677ff' },
+  { key: 'org', label: '组织', value: '-', hint: '加载中', icon: 'peoples', tone: '#13c2c2' },
+  { key: 'role', label: '角色', value: '-', hint: '加载中', icon: 'protect', tone: '#52c41a' },
+  {
+    key: 'resource',
+    label: '菜单资源',
+    value: '-',
+    hint: '加载中',
+    icon: 'all-application',
+    tone: '#fa8c16',
+  },
+]
+
 const router = useRouter()
 const userStore = useUserStore()
 const permissionStore = usePermissionStore()
@@ -60,24 +84,46 @@ const greeting = computed(() => {
 
 const dateText = computed(() => now.value.format('YYYY-MM-DD HH:mm'))
 
-const kpis = ref<KpiItem[]>([
-  { key: 'user', label: '用户', value: '-', hint: '加载中', icon: 'user', tone: '#1677ff' },
-  { key: 'org', label: '组织', value: '-', hint: '加载中', icon: 'peoples', tone: '#13c2c2' },
-  { key: 'role', label: '角色', value: '-', hint: '加载中', icon: 'protect', tone: '#52c41a' },
-  {
-    key: 'resource',
-    label: '菜单资源',
-    value: '-',
-    hint: '加载中',
-    icon: 'all-application',
-    tone: '#fa8c16',
-  },
-])
+/** 卡片显隐：有对应权限才展示，避免无权限空白壳 */
+const canUserKpi = computed(() => permissionStore.hasPerm(KPI_PERMS.user))
+const canOrgKpi = computed(() => permissionStore.hasPerm(KPI_PERMS.org))
+const canRoleKpi = computed(() => permissionStore.hasPerm(KPI_PERMS.role))
+const canResourceKpi = computed(() => permissionStore.hasPerm(KPI_PERMS.resource))
+const canKpiSection = computed(
+  () => canUserKpi.value || canOrgKpi.value || canRoleKpi.value || canResourceKpi.value,
+)
+const canLoginAudit = computed(() => permissionStore.hasPerm('system:audit:login_page'))
+const canOperAudit = computed(() => permissionStore.hasPerm('system:audit:oper_page'))
+const canAuditSection = computed(() => canLoginAudit.value || canOperAudit.value)
+
+const kpis = ref<KpiItem[]>(KPI_DEFS.map((x) => ({ ...x })))
+const visibleKpis = computed(() =>
+  kpis.value.filter((item) => permissionStore.hasPerm(KPI_PERMS[item.key as KpiKey])),
+)
+const kpiCountClass = computed(() => `kpi-row--${Math.min(Math.max(visibleKpis.value.length, 1), 4)}`)
+const mainGridCount = computed(() => {
+  let n = 0
+  if (canLoginAudit.value) n += 2
+  if (canOperAudit.value) n += 1
+  return n
+})
+const mainGridClass = computed(() => `main-grid--${mainGridCount.value}`)
+
 const recentLogins = ref<FeedItem[]>([])
 const recentOpers = ref<FeedItem[]>([])
 const loginTrend = ref<LoginTrend>(emptyLoginTrend())
 const loginTrendOption = computed(() => buildLoginTrendOption(loginTrend.value))
 const overviewLoading = ref(false)
+
+/** 有权限才请求；失败返回 null，不抛到外层 */
+async function fetchIfAllowed<T>(allowed: boolean, factory: () => Promise<T>): Promise<T | null> {
+  if (!allowed) return null
+  try {
+    return await factory()
+  } catch {
+    return null
+  }
+}
 
 /** 菜单资源树：目录不可选，仅菜单可选 */
 const menuSelectTree = computed(() => buildMenuSelectTree(permissionStore.menuTree || []))
@@ -177,37 +223,32 @@ const loginResultLabel: Record<string, string> = {
   logout: '退出登录',
 }
 
-/** 拉取 KPI / 趋势 / 最近动态（单项失败不阻断其余） */
+/** 按权限拉取 KPI / 趋势 / 最近动态；无权限的卡片不请求、不展示 */
 async function loadOverview() {
   overviewLoading.value = true
   try {
-    // 1. 并行请求用户/启用用户/组织树/角色/资源树/审计
-    const settled = await Promise.allSettled([
-      pageUser({ page: '1', page_size: '1' }),
-      pageUser({ page: '1', page_size: '1', status: '1' }),
-      treeOrg(),
-      pageRole({ page: '1', page_size: '1' }),
-      treeResource(),
-      pageAuditLogin({ page: '1', page_size: '200' }),
-      pageAuditLogin({ page: '1', page_size: '5' }),
-      pageAuditOper({ page: '1', page_size: '5' }),
+    // 1. 仅对当前角色有权限的模块发请求，避免无权限 403 噪音
+    const [
+      userPage,
+      enabledPage,
+      orgTree,
+      rolePage,
+      resTree,
+      loginTrendPage,
+      loginFeedPage,
+      operFeedPage,
+    ] = await Promise.all([
+      fetchIfAllowed(canUserKpi.value, () => pageUser({ page: '1', page_size: '1' })),
+      fetchIfAllowed(canUserKpi.value, () => pageUser({ page: '1', page_size: '1', status: '1' })),
+      fetchIfAllowed(canOrgKpi.value, () => treeOrg()),
+      fetchIfAllowed(canRoleKpi.value, () => pageRole({ page: '1', page_size: '1' })),
+      fetchIfAllowed(canResourceKpi.value, () => treeResource()),
+      fetchIfAllowed(canLoginAudit.value, () => pageAuditLogin({ page: '1', page_size: '200' })),
+      fetchIfAllowed(canLoginAudit.value, () => pageAuditLogin({ page: '1', page_size: '5' })),
+      fetchIfAllowed(canOperAudit.value, () => pageAuditOper({ page: '1', page_size: '5' })),
     ])
 
-    const val = <T,>(i: number): T | null =>
-      settled[i]?.status === 'fulfilled'
-        ? ((settled[i] as PromiseFulfilledResult<T>).value as T)
-        : null
-
-    const userPage = val<any>(0)
-    const enabledPage = val<any>(1)
-    const orgTree = val<any>(2)
-    const rolePage = val<any>(3)
-    const resTree = val<any>(4)
-    const loginTrendPage = val<any>(5)
-    const loginFeedPage = val<any>(6)
-    const operFeedPage = val<any>(7)
-
-    // 2. 回填 KPI
+    // 2. 回填有权限的 KPI；无权限项保留占位但不渲染
     const orgItems = orgTree?.items ?? []
     const resItems = resTree?.items ?? []
     kpis.value = [
@@ -245,26 +286,30 @@ async function loadOverview() {
       },
     ]
 
-    // 3. 趋势与动态（无审计权限时保持空/零）
+    // 3. 审计区：无登录审计权限则清空趋势与最近登录；无操作审计则清空最近操作
     loginTrend.value = loginTrendPage
       ? aggregateLoginTrend(loginTrendPage.items ?? [])
       : emptyLoginTrend()
 
-    recentLogins.value = (loginFeedPage?.items ?? []).map((row: any) => ({
-      id: String(row.id),
-      title: `${row.username || '-'} ${loginResultLabel[row.result] || row.result_name || row.result || ''}`,
-      meta: [row.ip, row.message].filter(Boolean).join(' · ') || '-',
-      time: row.created_at ? dayjs(row.created_at).format('HH:mm') : '',
-      ok: row.result === 'success' || row.result === 'logout',
-    }))
+    recentLogins.value = canLoginAudit.value
+      ? (loginFeedPage?.items ?? []).map((row: any) => ({
+          id: String(row.id),
+          title: `${row.username || '-'} ${loginResultLabel[row.result] || row.result_name || row.result || ''}`,
+          meta: [row.ip, row.message].filter(Boolean).join(' · ') || '-',
+          time: row.created_at ? dayjs(row.created_at).format('HH:mm') : '',
+          ok: row.result === 'success' || row.result === 'logout',
+        }))
+      : []
 
-    recentOpers.value = (operFeedPage?.items ?? []).map((row: any) => ({
-      id: String(row.id),
-      title: [row.module, row.action].filter(Boolean).join(' / ') || row.path || '操作',
-      meta: row.message || row.path || '-',
-      time: row.created_at ? dayjs(row.created_at).format('HH:mm') : '',
-      ok: row.result === 'success',
-    }))
+    recentOpers.value = canOperAudit.value
+      ? (operFeedPage?.items ?? []).map((row: any) => ({
+          id: String(row.id),
+          title: [row.module, row.action].filter(Boolean).join(' / ') || row.path || '操作',
+          meta: row.message || row.path || '-',
+          time: row.created_at ? dayjs(row.created_at).format('HH:mm') : '',
+          ok: row.result === 'success',
+        }))
+      : []
   } finally {
     overviewLoading.value = false
   }
@@ -400,9 +445,14 @@ onBeforeUnmount(() => {
       <div class="hero-side">{{ dateText }}</div>
     </section>
 
-    <!-- 快捷入口占左 2 格；4 个统计以 2×2 占右 2 格 -->
-    <section class="quick-row">
-      <ACard variant="borderless" class="panel shortcut-panel" :bordered="false">
+    <!-- 快捷入口常驻；KPI 按权限拼右侧，无 KPI 时快捷入口拉满 -->
+    <section class="quick-row" :class="{ 'shortcut-only': !canKpiSection }">
+      <ACard
+        variant="borderless"
+        class="panel shortcut-panel"
+        :class="{ 'span-full': !canKpiSection }"
+        :bordered="false"
+      >
         <template #title>快捷入口</template>
         <template #extra>
           <ATooltip title="刷新" :mouse-enter-delay="0.3">
@@ -455,8 +505,12 @@ onBeforeUnmount(() => {
         </ASpin>
       </ACard>
 
-      <section class="kpi-row" :class="{ 'is-loading': overviewLoading }">
-        <div v-for="item in kpis" :key="item.key" class="kpi-card">
+      <section
+        v-if="canKpiSection"
+        class="kpi-row"
+        :class="[kpiCountClass, { 'is-loading': overviewLoading }]"
+      >
+        <div v-for="item in visibleKpis" :key="item.key" class="kpi-card">
           <div class="kpi-icon" :style="{ color: item.tone, background: `${item.tone}14` }">
             <MenuIcon :name="item.icon" :size="22" />
           </div>
@@ -469,9 +523,10 @@ onBeforeUnmount(() => {
       </section>
     </section>
 
-    <!-- CSS Grid：minmax(0,fr) 避免撑出横向滚动；三模块一行、等高 -->
-    <section class="main-grid">
+    <!-- 审计区按登录/操作权限拆卡片；数量变化时改栅格列数 -->
+    <section v-if="canAuditSection" class="main-grid" :class="mainGridClass">
       <ACard
+        v-if="canLoginAudit"
         variant="borderless"
         class="panel panel-fill"
         :bordered="false"
@@ -479,7 +534,12 @@ onBeforeUnmount(() => {
       >
         <VChart class="chart" :option="loginTrendOption" autoresize />
       </ACard>
-      <ACard variant="borderless" class="panel panel-fill" :bordered="false">
+      <ACard
+        v-if="canLoginAudit"
+        variant="borderless"
+        class="panel panel-fill"
+        :bordered="false"
+      >
         <template #title>最近登录</template>
         <template #extra>
           <AButton type="link" size="small" @click="go('/security/login-log')">查看</AButton>
@@ -496,7 +556,12 @@ onBeforeUnmount(() => {
         </ul>
         <AEmpty v-else description="暂无登录记录" :image-style="{ height: '48px' }" />
       </ACard>
-      <ACard variant="borderless" class="panel panel-fill" :bordered="false">
+      <ACard
+        v-if="canOperAudit"
+        variant="borderless"
+        class="panel panel-fill"
+        :bordered="false"
+      >
         <template #title>最近操作</template>
         <template #extra>
           <AButton type="link" size="small" @click="go('/security/oper-log')">查看</AButton>
@@ -605,7 +670,7 @@ onBeforeUnmount(() => {
   font-variant-numeric: tabular-nums;
 }
 
-/* 快捷入口 + 统计一行：4 格网格，左 2 格给快捷入口，右 2 格给 2×2 统计 */
+/* 快捷入口 + 统计一行：有 KPI 时 4 格；无 KPI 时快捷入口通栏 */
 .quick-row {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -616,8 +681,16 @@ onBeforeUnmount(() => {
   align-items: stretch;
 }
 
+.quick-row.shortcut-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .shortcut-panel {
   grid-column: span 2;
+}
+
+.shortcut-panel.span-full {
+  grid-column: 1 / -1;
 }
 
 .kpi-row {
@@ -627,8 +700,18 @@ onBeforeUnmount(() => {
   gap: 12px;
 }
 
+.kpi-row--1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.kpi-row--2,
+.kpi-row--3,
+.kpi-row--4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 @media (max-width: 1200px) {
-  .quick-row {
+  .quick-row:not(.shortcut-only) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -636,10 +719,17 @@ onBeforeUnmount(() => {
   .kpi-row {
     grid-column: span 2;
   }
+
+  .shortcut-panel.span-full {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 576px) {
-  .kpi-row {
+  .kpi-row,
+  .kpi-row--2,
+  .kpi-row--3,
+  .kpi-row--4 {
     grid-template-columns: 1fr;
   }
 
@@ -694,8 +784,6 @@ onBeforeUnmount(() => {
 
 .main-grid {
   display: grid;
-  /* 图表 + 两个动态列表一行排列；minmax(0,fr) 防止撑出横向滚动 */
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
   width: 100%;
   max-width: 100%;
@@ -703,8 +791,24 @@ onBeforeUnmount(() => {
   align-items: stretch;
 }
 
+/* 按可见审计卡片数切换列宽，避免空位 */
+.main-grid--1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.main-grid--2 {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.main-grid--3 {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+
 @media (max-width: 1200px) {
-  .main-grid {
+  .main-grid,
+  .main-grid--1,
+  .main-grid--2,
+  .main-grid--3 {
     grid-template-columns: minmax(0, 1fr);
   }
 }
