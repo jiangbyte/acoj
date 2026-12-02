@@ -256,6 +256,8 @@ type PortalSubmissionDetailResp struct {
 
 type PortalSubmissionInfo struct {
 	Id           string `json:"id"`
+	UserId       string `json:"user_id"`
+	Nickname     string `json:"nickname"`
 	ProblemId    string `json:"problem_id"`
 	ProblemKey   string `json:"problem_key"`
 	ProblemTitle string `json:"problem_title"`
@@ -275,10 +277,24 @@ type PortalSubmissionInfo struct {
 type PortalSubmissionPageReq struct {
 	Page      string `form:"page"`
 	PageSize  string `form:"page_size"`
-	ProblemId string `form:"problem_id,optional"` // 题目主键，工作台历史必传
+	ProblemId string `form:"problem_id,optional"`
+	UserId    string `form:"user_id,optional"`
 	Language  string `form:"language,optional"`
 	Verdict   string `form:"verdict,optional"`
-	Mine      string `form:"mine,optional"` // 兼容旧前端；后端忽略，始终按登录用户过滤
+	Mine      string `form:"mine,optional"`
+}
+
+type PortalUserPublicReq struct {
+	Id string `form:"id"`
+}
+
+type PortalUserPublicResp struct {
+	Id          string `json:"id"`
+	Nickname    string `json:"nickname"`
+	Avatar      string `json:"avatar"`
+	CreatedAt   string `json:"created_at"`
+	SubmitCount string `json:"submit_count"`
+	AcceptCount string `json:"accept_count"`
 }
 
 type PortalSubmissionPageResp struct {
@@ -361,6 +377,10 @@ type PortalWorkbenchResultResp struct {
 
 type ProfileAvatarUpdateReq struct {
 	Avatar string `json:"avatar"`
+}
+
+type ProfileUpdateReq struct {
+	Nickname string `json:"nickname"`
 }
 
 type PublicKeyResp struct {

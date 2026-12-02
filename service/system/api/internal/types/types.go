@@ -812,6 +812,22 @@ type ProblemUpdateReq struct {
 	Samples         []ProblemSampleItem `json:"samples,optional"`
 }
 
+type ProfileMeResp struct {
+	Id        string `json:"id"`
+	OrgId     string `json:"org_id"`
+	OrgName   string `json:"org_name"`
+	Username  string `json:"username"`
+	Nickname  string `json:"nickname"`
+	Avatar    string `json:"avatar"`
+	Status    string `json:"status"`
+	CreatedAt string `json:"created_at"`
+	UpdatedAt string `json:"updated_at"`
+}
+
+type ProfileUpdateReq struct {
+	Nickname string `json:"nickname"`
+}
+
 type PublicKeyResp struct {
 	PublicKey string `json:"public_key"`
 }

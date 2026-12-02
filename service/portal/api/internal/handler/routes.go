@@ -11,6 +11,7 @@ import (
 	file "github.com/jiangbyte/acoj/service/portal/api/internal/handler/file"
 	oj "github.com/jiangbyte/acoj/service/portal/api/internal/handler/oj"
 	profile "github.com/jiangbyte/acoj/service/portal/api/internal/handler/profile"
+	user "github.com/jiangbyte/acoj/service/portal/api/internal/handler/user"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 
 	"github.com/zeromicro/go-zero/rest"
@@ -164,7 +165,26 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Path:    "/oj/tag/list",
 				Handler: oj.PortalTagListHandler(serverCtx),
 			},
+			{
+				Method:  http.MethodGet,
+				Path:    "/user/public",
+				Handler: user.PortalUserPublicHandler(serverCtx),
+			},
 		},
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.AuthOptional},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/submission/page",
+					Handler: oj.PortalSubmissionPageHandler(serverCtx),
+				},
+			}...,
+		),
 		rest.WithPrefix("/api/v1"),
 	)
 
@@ -181,11 +201,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodGet,
 					Path:    "/oj/submission/detail",
 					Handler: oj.PortalSubmissionDetailHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/oj/submission/page",
-					Handler: oj.PortalSubmissionPageHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodGet,
@@ -215,6 +230,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodGet,
 					Path:    "/profile/me",
 					Handler: profile.MeHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/profile/update",
+					Handler: profile.ProfileUpdateHandler(serverCtx),
 				},
 			}...,
 		),

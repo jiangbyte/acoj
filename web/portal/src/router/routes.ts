@@ -62,6 +62,12 @@ export const constantRoutes: RouteRecordRaw[] = [
         meta: { title: '提交详情' },
       },
       {
+        path: 'user/:id',
+        name: 'UserHome',
+        component: () => import('@/views/oj/user/index.vue'),
+        meta: { title: '用户主页', public: true },
+      },
+      {
         path: 'profile',
         name: 'Profile',
         component: () => import('@/views/profile/index.vue'),

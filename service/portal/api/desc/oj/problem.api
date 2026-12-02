@@ -77,6 +77,8 @@ type PortalSubmitReq {
 
 type PortalSubmissionInfo {
 	Id           string `json:"id"`
+	UserId       string `json:"user_id"`
+	Nickname     string `json:"nickname"`
 	ProblemId    string `json:"problem_id"`
 	ProblemKey   string `json:"problem_key"`
 	ProblemTitle string `json:"problem_title"`
@@ -106,14 +108,15 @@ type PortalSubmissionDetailResp {
 	Cases      []PortalSubmissionCase `json:"cases"`
 }
 
-// 门户提交分页：鉴权后强制仅返回当前用户；problem_id 用于本题历史。
+// 门户提交分页：公开正式提交列表；mine=1 且已登录时仅本人；可按 user_id 筛用户主页。
 type PortalSubmissionPageReq {
 	Page      string `form:"page"`
 	PageSize  string `form:"page_size"`
-	ProblemId string `form:"problem_id,optional"` // 题目主键，工作台历史必传
+	ProblemId string `form:"problem_id,optional"`
+	UserId    string `form:"user_id,optional"`
 	Language  string `form:"language,optional"`
 	Verdict   string `form:"verdict,optional"`
-	Mine      string `form:"mine,optional"` // 兼容旧前端；后端忽略，始终按登录用户过滤
+	Mine      string `form:"mine,optional"` // 1=仅当前登录用户
 }
 
 type PortalSubmissionPageResp {
@@ -203,6 +206,10 @@ service portal {
 
 	@handler PortalTagList
 	get /oj/tag/list returns (PortalTagListResp)
+
+	// 公开评测状态：仅正式提交，不含源码
+	@handler PortalSubmissionPage
+	get /oj/submission/page (PortalSubmissionPageReq) returns (PortalSubmissionPageResp)
 }
 
 @server (
@@ -214,9 +221,7 @@ service portal {
 	@handler PortalSubmit
 	post /oj/submission/create (PortalSubmitReq) returns (IdResp)
 
-	@handler PortalSubmissionPage
-	get /oj/submission/page (PortalSubmissionPageReq) returns (PortalSubmissionPageResp)
-
+	// 正式提交详情：登录可看他人结果；源码仅本人可见
 	@handler PortalSubmissionDetail
 	get /oj/submission/detail (PortalSubmissionDetailReq) returns (PortalSubmissionDetailResp)
 

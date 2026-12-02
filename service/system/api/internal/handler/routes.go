@@ -15,6 +15,7 @@ import (
 	notice "github.com/jiangbyte/acoj/service/system/api/internal/handler/notice"
 	oj "github.com/jiangbyte/acoj/service/system/api/internal/handler/oj"
 	org "github.com/jiangbyte/acoj/service/system/api/internal/handler/org"
+	profile "github.com/jiangbyte/acoj/service/system/api/internal/handler/profile"
 	resource "github.com/jiangbyte/acoj/service/system/api/internal/handler/resource"
 	role "github.com/jiangbyte/acoj/service/system/api/internal/handler/role"
 	session "github.com/jiangbyte/acoj/service/system/api/internal/handler/session"
@@ -722,6 +723,25 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodPost,
 					Path:    "/shortcut/update",
 					Handler: shortcut.ShortcutUpdateHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/profile/me",
+					Handler: profile.ProfileMeHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/profile/update",
+					Handler: profile.ProfileUpdateHandler(serverCtx),
 				},
 			}...,
 		),

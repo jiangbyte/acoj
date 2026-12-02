@@ -136,8 +136,19 @@ onBeforeUnmount(() => {
             >
               {{ submission.problem_key }} {{ submission.problem_title }}
             </AButton>
-            <div v-if="submission.created_at" class="detail-time">
-              提交于 {{ submission.created_at }}
+            <div class="detail-time">
+              <template v-if="submission.user_id">
+                由
+                <a
+                  class="user-link"
+                  @click.prevent="router.push(`/user/${submission.user_id}`)"
+                >
+                  {{ submission.nickname || '用户' }}
+                </a>
+                提交
+              </template>
+              <template v-else>由 {{ submission.nickname || '未知用户' }} 提交</template>
+              <template v-if="submission.created_at"> · {{ submission.created_at }}</template>
             </div>
           </div>
           <ASpace :size="8">
@@ -236,7 +247,7 @@ onBeforeUnmount(() => {
             <pre v-if="submission.source_code" class="result-code">{{
               submission.source_code
             }}</pre>
-            <div v-else class="result-empty code-empty">暂无源码</div>
+            <div v-else class="result-empty code-empty">源码仅提交者本人可见</div>
           </ACard>
         </div>
       </template>
@@ -263,6 +274,13 @@ onBeforeUnmount(() => {
   height: auto;
   font-size: 16px;
   font-weight: 600;
+}
+.user-link {
+  color: #1677ff;
+  font-weight: 500;
+}
+.user-link:hover {
+  text-decoration: underline;
 }
 .detail-time {
   margin-top: 4px;

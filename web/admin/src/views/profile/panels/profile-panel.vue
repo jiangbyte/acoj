@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
- * 个人中心-基本资料：昵称可编辑；头像裁剪后走独立 avatar/update。
+ * 个人中心-基本资料：昵称走自助 profile；头像走独立 avatar/update。
  */
 import { uploadMultipartFile } from '@light/shared/file-upload'
 import { message } from 'antdv-next'
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 
-import { treeOrg } from '@/api/system/org'
-import { getUserDetail, updateUser, updateUserAvatar, userAvatarUrl } from '@/api/system/user'
+import { fetchProfileMe, updateProfile } from '@/api/system/profile'
+import { updateUserAvatar, userAvatarUrl } from '@/api/system/user'
 import AvatarCropper from '@/components/avatar-cropper/index.vue'
 import { http } from '@/lib/http'
 import { getToken, setUserInfo } from '@/lib/auth-token'
@@ -38,30 +38,18 @@ const avatarSrc = computed(() => {
   return userAvatarUrl(uid, avatarKey.value)
 })
 
-/** 在组织树里按 id 递归找名称 */
-function findOrgName(nodes: any[], id: string): string {
-  for (const n of nodes || []) {
-    if (n?.id === id) return n?.name || ''
-    const hit = findOrgName(n?.children, id)
-    if (hit) return hit
-  }
-  return ''
-}
-
 async function loadData() {
-  const uid = userStore.userInfo?.id
-  if (!uid) return
+  if (!userStore.userInfo?.id) return
   loading.value = true
   try {
-    // 1. 拉用户详情与组织树（并行）
-    const [detail, orgTree] = await Promise.all([getUserDetail(uid), treeOrg()])
-    // 2. 回填表单；组织只展示名称
+    // 自助 /profile/me：不依赖用户管理 / org 树权限
+    const detail = await fetchProfileMe()
     formState.username = detail?.username || ''
     formState.nickname = detail?.nickname || ''
     formState.status = detail?.status || ''
     formState.createdAt = detail?.created_at || ''
     formState.updatedAt = detail?.updated_at || ''
-    formState.orgName = findOrgName(orgTree?.items ?? orgTree ?? [], detail?.org_id) || '-'
+    formState.orgName = detail?.org_name || '-'
     avatarKey.value = detail?.avatar || userStore.userInfo?.avatar || ''
   } catch (e: unknown) {
     const err = e as { message?: string }
@@ -72,17 +60,20 @@ async function loadData() {
 }
 
 async function onSave() {
-  const uid = userStore.userInfo?.id
-  if (!uid) return
+  if (!userStore.userInfo?.id) return
   await formRef.value?.validate()
   saving.value = true
   try {
-    await updateUser({ id: uid, nickname: formState.nickname.trim() })
+    const nickname = formState.nickname.trim()
+    await updateProfile({ nickname })
     if (userStore.userInfo) {
-      userStore.userInfo.nickname = formState.nickname.trim()
+      userStore.userInfo.nickname = nickname
       setUserInfo(userStore.userInfo)
     }
     message.success('已保存')
+  } catch (e: unknown) {
+    const err = e as { message?: string }
+    message.error(err.message || '保存失败')
   } finally {
     saving.value = false
   }

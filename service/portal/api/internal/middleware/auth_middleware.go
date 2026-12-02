@@ -41,17 +41,34 @@ func (m *AuthMiddleware) SetBindUAProvider(fn BoolProvider) { m.bindUAFn = fn }
 
 // Handle 校验 portal token、biz_user 启用/锁定、会话绑定，并拦截强制改密非白名单请求。
 func (m *AuthMiddleware) Handle(next http.HandlerFunc) http.HandlerFunc {
+	return m.handle(next, true)
+}
+
+// HandleOptional 有合法 token 则写入 authctx；无 token / 非法则当游客放行（用于公开评测列表 mine 过滤）。
+func (m *AuthMiddleware) HandleOptional(next http.HandlerFunc) http.HandlerFunc {
+	return m.handle(next, false)
+}
+
+func (m *AuthMiddleware) handle(next http.HandlerFunc, required bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		// 1. 读取原始 Authorization，拒绝 Bearer 前缀
 		raw := strings.TrimSpace(r.Header.Get("Authorization"))
 		if raw == "" || strings.HasPrefix(raw, "Bearer ") || strings.HasPrefix(strings.ToLower(raw), "bearer ") {
-			httpx.ErrorCtx(r.Context(), w, errorx.New(401, "未登录或登录已失效"))
+			if required {
+				httpx.ErrorCtx(r.Context(), w, errorx.New(401, "未登录或登录已失效"))
+				return
+			}
+			next(w, r)
 			return
 		}
 		// 2. Redis 查 portal 会话
 		info, err := m.store.Get(r.Context(), raw)
 		if err != nil || info == nil {
-			httpx.ErrorCtx(r.Context(), w, errorx.New(401, "未登录或登录已失效"))
+			if required {
+				httpx.ErrorCtx(r.Context(), w, errorx.New(401, "未登录或登录已失效"))
+				return
+			}
+			next(w, r)
 			return
 		}
 		// 3. 校验 biz_user 仍启用且未锁定
@@ -61,18 +78,26 @@ func (m *AuthMiddleware) Handle(next http.HandlerFunc) http.HandlerFunc {
 			locked := access.LockedUntil != nil && access.LockedUntil.After(now)
 			if err != nil || access.Status != 1 || locked {
 				_ = m.store.Delete(r.Context(), raw, info.UserId)
-				httpx.ErrorCtx(r.Context(), w, errorx.New(401, "未登录或登录已失效"))
+				if required {
+					httpx.ErrorCtx(r.Context(), w, errorx.New(401, "未登录或登录已失效"))
+					return
+				}
+				next(w, r)
 				return
 			}
 		}
 		// 4. 会话 IP/UA 绑定
 		if !m.checkBinding(r, info) {
 			_ = m.store.Delete(r.Context(), raw, info.UserId)
-			httpx.ErrorCtx(r.Context(), w, errorx.New(401, "会话环境变更，请重新登录"))
+			if required {
+				httpx.ErrorCtx(r.Context(), w, errorx.New(401, "会话环境变更，请重新登录"))
+				return
+			}
+			next(w, r)
 			return
 		}
-		// 5. 强制改密白名单
-		if info.MustChangePassword && !allowWhenMustChange(r.URL.Path) {
+		// 5. 强制改密：可选鉴权场景不拦公开读；强制鉴权仍白名单
+		if required && info.MustChangePassword && !allowWhenMustChange(r.URL.Path) {
 			httpx.ErrorCtx(r.Context(), w, errorx.New(403, "请先修改密码"))
 			return
 		}

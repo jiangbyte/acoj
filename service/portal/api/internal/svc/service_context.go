@@ -35,6 +35,7 @@ import (
 type ServiceContext struct {
 	Config        config.Config
 	Auth          rest.Middleware
+	AuthOptional  rest.Middleware
 	OperLog       rest.Middleware
 	RateLimit     rest.Middleware
 	SessionStore  *session.Store
@@ -176,6 +177,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	return &ServiceContext{
 		Config:        c,
 		Auth:          authMw.Handle,
+		AuthOptional:  authMw.HandleOptional,
 		OperLog:       operMw.Handle,
 		RateLimit:     rateMw.Handle,
 		SessionStore:  store,

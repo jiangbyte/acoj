@@ -222,7 +222,7 @@ onMounted(() => {
       <div class="login-welcome">
         <div class="welcome-copy">
           <p class="welcome-title">欢迎登录 ACOJ</p>
-          <p class="welcome-sub">轻量 · 简洁 · 安全的业务门户</p>
+          <p class="welcome-sub">轻量在线评测 · 刷题与训练</p>
         </div>
       </div>
       <div class="login-form-pane">

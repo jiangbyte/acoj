@@ -50,6 +50,7 @@ declare module 'vue' {
     ATypographyTitle: typeof import('antdv-next')['TypographyTitle']
     AvatarCropper: typeof import('./components/avatar-cropper/index.vue')['default']
     IconParkBack: typeof import('~icons/icon-park-outline/back')['default']
+    IconParkCalendar: typeof import('~icons/icon-park-outline/calendar')['default']
     IconParkCode: typeof import('~icons/icon-park-outline/code')['default']
     IconParkCopy: typeof import('~icons/icon-park-outline/copy')['default']
     IconParkDown: typeof import('~icons/icon-park-outline/down')['default']

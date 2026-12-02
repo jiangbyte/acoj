@@ -1,0 +1,24 @@
+syntax = "v1"
+
+// 公开用户主页：按用户 ID 查询；不含登录名/邮箱等敏感字段。
+type PortalUserPublicReq {
+	Id string `form:"id"`
+}
+
+type PortalUserPublicResp {
+	Id          string `json:"id"`
+	Nickname    string `json:"nickname"`
+	Avatar      string `json:"avatar"`
+	CreatedAt   string `json:"created_at"`
+	SubmitCount string `json:"submit_count"`
+	AcceptCount string `json:"accept_count"`
+}
+
+@server (
+	prefix: /api/v1
+	group:  user
+)
+service portal {
+	@handler PortalUserPublic
+	get /user/public (PortalUserPublicReq) returns (PortalUserPublicResp)
+}

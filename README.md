@@ -2,9 +2,9 @@
 
 # ACOJ
 
-**基于 [light-gozero](https://github.com/jiangbyte/light-gozero) 的 go-zero 框架基线**
+**轻量在线评测（Online Judge）**
 
-当前仓库含认证、RBAC、配置、文件、管理端/门户端，以及 OJ 题库 / 提交 / 对接 light-sandbox 判题。
+题库管理 · 在线提交 · 沙箱判题 · 评测复盘。管理端运营题目与测例，门户端面向选手刷题训练。
 
 [![Go](https://img.shields.io/badge/Go-1.27+-00ADD8?logo=go&logoColor=white)](https://go.dev/)
 [![go-zero](https://img.shields.io/badge/go--zero-1.9.2-blue)](https://go-zero.dev/)
@@ -40,39 +40,33 @@
 |:---:|:---:|
 | ![门户首页](docs/screenshots/portal-home.png) | ![个人中心](docs/screenshots/portal-profile.png) |
 
-## 开箱能力
+## 能力概览
 
-- 账号与登录：账密/邮箱验证码、忘记密码、验证码、失败锁定、密码策略、空闲超时、并发会话上限、会话踢出；传输国密密文，存储 bcrypt；Redis 不透明 Token
-- 组织与权限：资源树（目录 / 菜单 / 按钮）、RBAC、数据范围
-- 系统管理：组织、用户、角色、资源、字典、动态配置、通知公告
-- 门户端：公开站点 + 自助注册 + 个人中心；独立 `biz_user` 体系；题库 / 提交 / Status
-- OJ：`system` 运营题库/测例/导入/同步；`portal` 用户题库浏览/提交/Status，并内置判题 worker 对接 light-sandbox
-- 通知公告：管理端 CRUD；登录用户可读已发布列表与详情
-- 审计：登录日志、操作日志、中文摘要、敏感字段脱敏、CSV 导出
-- 运行时防护：公开接口限流（含门户注册）；请求体积 / 超时 / 熔断 / 卸载；批量上限
-- 管理端：登录、工作台、个人中心、OJ 题目/测例/提交审计；侧边 / 顶部布局；菜单与按钮权限跟资源树走
-- 运行拓扑：`system`（运营）+ `portal`（用户业务）+ `light-sandbox`；公共能力在 `common/`；前端共享在 `web/shared`
+- **题库**：分类 / 标签 / 难度筛选；Markdown / HTML 题面；样例与测例管理；支持 FPS / Hydro 等导入
+- **提交与评测**：多语言提交（C++ / Go / Python 等）；多测点计时计内存；Pending → AC / WA / TLE / MLE / RE / CE / SE
+- **评测状态**：按题目、语言、结果筛选；查看源码与测点摘要；管理端可重测
+- **沙箱**：对接 light-sandbox，测例落盘 `TestCaseRoot`，输出共享 `OutputRoot`
+- **账号**：门户 `biz_user` 自助注册；管理端 RBAC、组织、会话与审计
+- **运维**：字典 / 动态配置 / 通知公告；登录与操作日志；公开接口限流
 
 ## 技术选型
 
 - 后端：Go 1.27 · [go-zero](https://github.com/zeromicro/go-zero) · GORM / MySQL · Redis · BIGINT 自增主键
 - 前端：Vue 3 · TypeScript · Vite · Pinia · [antdv-next](https://antdv-next.com/)（管理端 + 门户端，pnpm workspace）
-- 约定：[zeromicro/ai-context](https://github.com/zeromicro/ai-context)（`.api` → goctl → logic）
+- 约定：`.api` → goctl → logic（参考 [ai-context](https://github.com/zeromicro/ai-context)）
 
 ```text
 .
-├── common/              跨服务公共能力
-├── deploy/sql/          初始化库表（含种子账号）
+├── common/              跨服务公共能力（含 oj / sandbox）
+├── deploy/sql/          初始化库表与 OJ 补丁、演示数据
 ├── web/
-│   ├── admin/           管理端
-│   ├── portal/          门户端（公开站点 + 个人中心）
-│   └── shared/          前端共享工具（http、auth-token、sm2 等）
+│   ├── admin/           管理端（题目 / 测例 / 提交 / 系统管理）
+│   ├── portal/          门户端（题库 / 评测 / 个人中心）
+│   └── shared/          共享组件（CodeEditor、Markdown、语言选项等）
 └── service/
-    ├── system/          运营管理系统（账号权限、题库测例管理/导入/同步）
-    └── portal/          用户业务侧（注册登录、题库、提交、内置判题）
+    ├── system/          运营侧（账号权限、题库测例管理 / 导入 / 同步）
+    └── portal/          用户侧（注册登录、题库、提交、内置判题 worker）
 ```
-
-上游框架同步：`git fetch upstream && git merge upstream/main`（remote `upstream` → light-gozero）。
 
 ## 本地体验
 
@@ -117,4 +111,4 @@ CI：推送 / PR 自动扫描与测试，见 [`.github/workflows/ci.yml`](.githu
 
 [Apache License 2.0](LICENSE) · 版权声明见 [NOTICE](NOTICE)
 
-基于 [go-zero](https://github.com/zeromicro/go-zero) · 工程约定参考 [ai-context](https://github.com/zeromicro/ai-context) · 脚手架上游 [light-gozero](https://github.com/jiangbyte/light-gozero)
+基于 [go-zero](https://github.com/zeromicro/go-zero) · 工程约定参考 [ai-context](https://github.com/zeromicro/ai-context)

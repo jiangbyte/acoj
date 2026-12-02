@@ -218,7 +218,7 @@ onMounted(() => {
       <div class="login-welcome">
         <div class="welcome-copy">
           <p class="welcome-title">欢迎登录 ACOJ</p>
-          <p class="welcome-sub">轻量 · 简洁 · 安全的管理后台</p>
+          <p class="welcome-sub">OJ 运营 · 题库测例与提交管理</p>
         </div>
       </div>
       <div class="login-form-pane">

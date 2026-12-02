@@ -27,21 +27,32 @@ func NewPortalSubmissionPageLogic(ctx context.Context, svcCtx *svc.ServiceContex
 }
 
 /**
- * 门户「评测状态」分页：强制仅本人正式提交；样例测试不展示。
+ * 门户「评测状态」分页：公开正式提交；可选 mine / user_id / 题目过滤；不含源码。
  */
 func (l *PortalSubmissionPageLogic) PortalSubmissionPage(req *types.PortalSubmissionPageReq) (resp *types.PortalSubmissionPageResp, err error) {
-	// 1. 登录校验：门户提交列表永远只看当前用户（忽略 mine 入参，防止越权窥探他人）
-	uid, err := idconvert.ParseID(authctx.UserId(l.ctx))
-	if err != nil || uid == 0 {
-		return nil, errorx.New(401, "请先登录")
-	}
+	// 1. 分页参数
 	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, err
 	}
 
-	// 2. 解析题目过滤；传了但非法则直接 400，避免静默退化成「全量本人提交」
-	userId := &uid
+	// 2. 解析用户过滤：mine 优先；否则可用 user_id 看指定用户公开记录
+	var userId *uint64
+	if strings.TrimSpace(req.Mine) == "1" {
+		uid, e := idconvert.ParseID(authctx.UserId(l.ctx))
+		if e != nil || uid == 0 {
+			return nil, errorx.New(401, "请先登录")
+		}
+		userId = &uid
+	} else if s := strings.TrimSpace(req.UserId); s != "" {
+		v, e := idconvert.ParseID(s)
+		if e != nil || v == 0 {
+			return nil, errorx.New(400, "用户 ID 无效")
+		}
+		userId = &v
+	}
+
+	// 3. 题目过滤（非法直接 400）
 	var problemId *uint64
 	if s := strings.TrimSpace(req.ProblemId); s != "" {
 		v, e := idconvert.ParseID(s)
@@ -51,29 +62,35 @@ func (l *PortalSubmissionPageLogic) PortalSubmissionPage(req *types.PortalSubmis
 		problemId = &v
 	}
 
-	// 3. 仅正式提交；可选语言筛选；仓储已排除 source_code
+	// 4. 仅正式提交；仓储已排除 source_code
 	kind := ojmodel.SubmitKindFormal
 	rows, total, err := l.svcCtx.OjRepo.PageSubmissions(l.ctx, page, pageSize, userId, problemId, req.Language, req.Verdict, &kind)
 	if err != nil {
 		return nil, err
 	}
 
-	// 4. 批量补题号/标题，禁止循环内单条查题目
+	// 5. 批量补题目与用户公开信息，禁止循环内单查
 	problemIds := make([]uint64, 0, len(rows))
+	userIds := make([]uint64, 0, len(rows))
 	for _, r := range rows {
 		problemIds = append(problemIds, r.ProblemId)
+		userIds = append(userIds, r.UserId)
 	}
 	problemMap, err := l.svcCtx.OjRepo.MapProblemsBriefByIds(l.ctx, problemIds)
 	if err != nil {
 		return nil, err
 	}
+	userMap, err := l.svcCtx.BizUser.MapPublicBriefByIds(l.ctx, userIds)
+	if err != nil {
+		return nil, err
+	}
 
-	// 5. 组装响应
+	// 6. 组装响应（禁用账号不暴露用户名，显示占位）
 	items := make([]types.PortalSubmissionInfo, 0, len(rows))
 	for _, r := range rows {
 		item := types.PortalSubmissionInfo{
 			Id:           idconvert.FormatID(r.Id),
-			ProblemId:    idconvert.FormatID(r.ProblemId),
+			UserId:       idconvert.FormatID(r.UserId),
 			Language:     r.Language,
 			SubmitKind:   formatSubmitKind(r.SubmitKind),
 			Status:       formatSubmissionStatus(r.Status),
@@ -87,6 +104,15 @@ func (l *PortalSubmissionPageLogic) PortalSubmissionPage(req *types.PortalSubmis
 		}
 		if p, ok := problemMap[r.ProblemId]; ok {
 			item.ProblemKey, item.ProblemTitle = p.ProblemKey, p.Title
+		}
+		if u, ok := userMap[r.UserId]; ok && u.Status == 1 {
+			item.Nickname = u.Nickname
+			if item.Nickname == "" {
+				item.Nickname = "用户"
+			}
+		} else {
+			item.Nickname = "已注销"
+			item.UserId = ""
 		}
 		items = append(items, item)
 	}

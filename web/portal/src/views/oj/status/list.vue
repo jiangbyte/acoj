@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 评测状态列表：筛选 + 表格（仅正式提交，无统计卡片）。
+ * 评测状态列表：公开正式提交；筛选 + 提交用户可进主页。
  */
 import { LANGUAGE_OPTIONS } from '@light/shared/oj/languages'
 import { normalizeVerdict, verdictColor, verdictLabel } from '@light/shared/oj/verdict'
@@ -43,6 +43,7 @@ const items = ref<any[]>([])
 
 const columns = [
   { title: 'ID', dataIndex: 'id', width: 90 },
+  { title: '用户', dataIndex: 'nickname', width: 120 },
   { title: '题号', dataIndex: 'problem_key', width: 110 },
   { title: '标题', dataIndex: 'problem_title' },
   { title: '结果', dataIndex: 'verdict', width: 140 },
@@ -53,9 +54,10 @@ const columns = [
 ]
 
 async function loadData() {
-  if (!userStore.isLogin) {
+  if (query.mine && !userStore.isLogin) {
     items.value = []
     total.value = 0
+    message.info('登录后可查看自己的提交')
     return
   }
   loading.value = true
@@ -85,6 +87,7 @@ function syncFromRoute() {
   query.language = route.query.language ? String(route.query.language) : undefined
 }
 
+/** 写回 URL 并重新拉取，保证刷新/分享筛选条件可还原。 */
 function onSearch() {
   pageNum.value = 1
   router.replace({
@@ -109,6 +112,15 @@ function openDetail(record: any) {
   router.push(`/status/${record.id}`)
 }
 
+function openUser(record: any) {
+  if (!record?.user_id) return
+  router.push(`/user/${record.user_id}`)
+}
+
+function userLabel(record: any) {
+  return record.nickname || '用户'
+}
+
 watch(
   () => route.fullPath,
   () => {
@@ -119,103 +131,151 @@ watch(
 
 onMounted(() => {
   syncFromRoute()
-  if (!userStore.isLogin) {
-    message.info('登录后可查看提交记录')
-  }
   loadData()
 })
 </script>
 
 <template>
   <div class="oj-page">
-    <h1 class="title">评测状态</h1>
+    <div class="layout">
+      <div class="main">
+        <ACard :bordered="true">
+          <div class="toolbar">
+            <AInput
+              v-model:value="query.problem_id"
+              placeholder="题目 ID"
+              allow-clear
+              style="width: 160px"
+              @press-enter="onSearch"
+            />
+            <ASelect
+              v-model:value="query.language"
+              allow-clear
+              placeholder="语言"
+              style="width: 140px"
+              :options="languageOptions"
+              @change="onSearch"
+            />
+            <ASelect
+              v-model:value="query.verdict"
+              allow-clear
+              placeholder="结果"
+              style="width: 140px"
+              :options="verdictOptions"
+              @change="onSearch"
+            />
+            <ACheckbox v-model:checked="query.mine" @change="onSearch">只看我的</ACheckbox>
+            <AButton type="primary" @click="onSearch">筛选</AButton>
+            <AButton v-if="!userStore.isLogin" @click="router.push('/login')">去登录</AButton>
+          </div>
 
-    <div class="toolbar">
-      <AInput
-        v-model:value="query.problem_id"
-        placeholder="题目 ID"
-        allow-clear
-        style="width: 160px"
-      />
-      <ASelect
-        v-model:value="query.language"
-        allow-clear
-        placeholder="语言"
-        style="width: 120px"
-        :options="languageOptions"
-      />
-      <ASelect
-        v-model:value="query.verdict"
-        allow-clear
-        placeholder="结果"
-        style="width: 140px"
-        :options="verdictOptions"
-      />
-      <ACheckbox v-model:checked="query.mine">只看我的</ACheckbox>
-      <AButton type="primary" @click="onSearch">筛选</AButton>
-      <AButton v-if="!userStore.isLogin" @click="router.push('/login')">去登录</AButton>
-    </div>
+          <ATable
+            :columns="columns"
+            :data-source="items"
+            :loading="loading"
+            row-key="id"
+            size="middle"
+            :pagination="false"
+            :scroll="{ x: 1000 }"
+            class="status-table"
+            :custom-row="(record: any) => ({ onClick: () => openDetail(record) })"
+          >
+            <template #bodyCell="{ column, record }">
+              <template v-if="column.dataIndex === 'id'">
+                <a class="title-link" @click.prevent="openDetail(record)">{{ record.id }}</a>
+              </template>
+              <template v-else-if="column.dataIndex === 'nickname'">
+                <a
+                  v-if="record.user_id"
+                  class="title-link"
+                  @click.prevent.stop="openUser(record)"
+                >
+                  {{ userLabel(record) }}
+                </a>
+                <span v-else>{{ userLabel(record) }}</span>
+              </template>
+              <template v-else-if="column.dataIndex === 'problem_key'">
+                <a
+                  class="title-link"
+                  @click.prevent.stop="router.push(`/problems/${record.problem_id}`)"
+                >
+                  {{ record.problem_key }}
+                </a>
+              </template>
+              <template v-else-if="column.dataIndex === 'problem_title'">
+                <a
+                  class="title-link"
+                  @click.prevent.stop="router.push(`/problems/${record.problem_id}`)"
+                >
+                  {{ record.problem_title || '-' }}
+                </a>
+              </template>
+              <template v-else-if="column.dataIndex === 'verdict'">
+                <ATag :color="verdictColor(normalizeVerdict(record.status, record.verdict))">
+                  {{ verdictLabel(normalizeVerdict(record.status, record.verdict)) }}
+                </ATag>
+              </template>
+              <template v-else-if="column.dataIndex === 'time_ms'">{{ record.time_ms }} ms</template>
+              <template v-else-if="column.dataIndex === 'memory_kb'">
+                {{ record.memory_kb }} KB
+              </template>
+            </template>
+          </ATable>
 
-    <ATable
-      :columns="columns"
-      :data-source="items"
-      :loading="loading"
-      row-key="id"
-      size="middle"
-      :pagination="false"
-      :scroll="{ x: 900 }"
-    >
-      <template #bodyCell="{ column, record }">
-        <template v-if="column.dataIndex === 'id'">
-          <a @click.prevent="openDetail(record)">{{ record.id }}</a>
-        </template>
-        <template v-else-if="column.dataIndex === 'problem_key'">
-          <a @click.prevent="router.push(`/problems/${record.problem_id}`)">
-            {{ record.problem_key }}
-          </a>
-        </template>
-        <template v-else-if="column.dataIndex === 'verdict'">
-          <ATag :color="verdictColor(normalizeVerdict(record.status, record.verdict))">
-            {{ verdictLabel(normalizeVerdict(record.status, record.verdict)) }}
-          </ATag>
-        </template>
-        <template v-else-if="column.dataIndex === 'time_ms'">{{ record.time_ms }} ms</template>
-        <template v-else-if="column.dataIndex === 'memory_kb'">{{ record.memory_kb }} KB</template>
-      </template>
-    </ATable>
-
-    <div class="pager">
-      <APagination
-        v-model:current="pageNum"
-        v-model:page-size="pageSize"
-        :total="total"
-        show-size-changer
-        @change="onPageChange"
-      />
+          <div class="pager">
+            <APagination
+              v-model:current="pageNum"
+              v-model:page-size="pageSize"
+              :total="total"
+              show-size-changer
+              @change="onPageChange"
+            />
+          </div>
+        </ACard>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
 .oj-page {
-  max-width: 1100px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 24px 16px 48px;
 }
-.title {
-  margin: 0 0 16px;
-  font-size: 24px;
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
 }
 .toolbar {
   display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 12px;
   margin-bottom: 16px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
+}
+.title-link {
+  color: inherit;
+  font-weight: 500;
+}
+.title-link:hover {
+  color: #1677ff;
 }
 .pager {
   display: flex;
   justify-content: flex-end;
   margin-top: 16px;
+}
+.status-table :deep(.ant-table-row) {
+  cursor: pointer;
 }
 </style>

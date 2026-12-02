@@ -678,6 +678,24 @@ func (r *Repo) SaveSubmission(ctx context.Context, row *Submission) error {
 // 提交列表字段：显式列清单，避免把 source_code 大字段拉进分页结果。
 const submissionPageColumns = "id, user_id, problem_id, language, submit_kind, status, verdict, time_ms, memory_kb, pass_count, total_count, judge_message, created_at, updated_at"
 
+// CountUserFormalStats 统计用户正式提交数与 AC 数（公开主页用）。
+func (r *Repo) CountUserFormalStats(ctx context.Context, userId uint64) (submitCount, acceptCount int64, err error) {
+	if userId == 0 {
+		return 0, 0, nil
+	}
+	db := r.db.WithContext(ctx).Model(&Submission{}).
+		Where("user_id = ? AND submit_kind = ?", userId, SubmitKindFormal)
+	if err = db.Count(&submitCount).Error; err != nil {
+		return 0, 0, err
+	}
+	if err = r.db.WithContext(ctx).Model(&Submission{}).
+		Where("user_id = ? AND submit_kind = ? AND verdict = ?", userId, SubmitKindFormal, "AC").
+		Count(&acceptCount).Error; err != nil {
+		return 0, 0, err
+	}
+	return submitCount, acceptCount, nil
+}
+
 // PageSubmissions 分页提交（可按用户/题目/语言/结果/提交类型过滤；submitKind 为 nil 表示不限）。
 func (r *Repo) PageSubmissions(ctx context.Context, page, pageSize int, userId, problemId *uint64, language, verdict string, submitKind *int64) ([]Submission, int64, error) {
 	// 1. 组装过滤条件

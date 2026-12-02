@@ -26,6 +26,19 @@ func (r *Repo) FindByUsername(ctx context.Context, username string) (*BizUser, e
 	return &u, nil
 }
 
+// FindPublicById 公开主页查询：只取脱敏字段（不含登录名）。
+func (r *Repo) FindPublicById(ctx context.Context, id uint64) (*BizUser, error) {
+	var u BizUser
+	err := r.withCtx(ctx).
+		Select("id, nickname, avatar, status, created_at").
+		Where("id = ?", id).
+		First(&u).Error
+	if err != nil {
+		return nil, err
+	}
+	return &u, nil
+}
+
 // FindByEmail 按绑定邮箱精确查找。
 func (r *Repo) FindByEmail(ctx context.Context, email string) (*BizUser, error) {
 	var u BizUser
@@ -57,6 +70,26 @@ func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]BizUser, error) {
 			return nil, err
 		}
 		out = append(out, rows...)
+	}
+	return out, nil
+}
+
+// MapPublicBriefByIds 批量取公开展示字段（不含密码/邮箱等敏感列）。
+func (r *Repo) MapPublicBriefByIds(ctx context.Context, ids []uint64) (map[uint64]BizUser, error) {
+	ids = batchutil.UniqueUint64s(ids)
+	out := make(map[uint64]BizUser, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	const cols = "id, nickname, avatar, status, created_at"
+	for _, part := range batchutil.Chunk(ids, batchutil.InSize) {
+		var rows []BizUser
+		if err := r.withCtx(ctx).Select(cols).Where("id IN ?", part).Find(&rows).Error; err != nil {
+			return nil, err
+		}
+		for _, u := range rows {
+			out[u.Id] = u
+		}
 	}
 	return out, nil
 }

@@ -1,27 +1,11 @@
-<script setup lang="ts">
-import { useRouter } from 'vue-router'
-
-const router = useRouter()
-
-function go(path: string) {
-  router.push(path)
-}
-</script>
-
 <template>
   <footer class="portal-footer">
     <div class="footer-inner">
       <div class="footer-brand">
         <div class="footer-logo">ACOJ</div>
-        <p class="footer-desc">基于 go-zero 的一站式前后端分离快速开发平台</p>
+        <p class="footer-desc">专注刷题与训练的在线评测平台</p>
       </div>
       <div class="footer-links">
-        <div class="footer-col">
-          <div class="footer-col-title">导航</div>
-          <button type="button" class="footer-link" @click="go('/home')">首页</button>
-          <button type="button" class="footer-link" @click="go('/problems')">题库</button>
-          <button type="button" class="footer-link" @click="go('/status')">评测</button>
-        </div>
         <div class="footer-col">
           <div class="footer-col-title">支持</div>
           <a
@@ -34,8 +18,7 @@ function go(path: string) {
         </div>
         <div class="footer-col">
           <div class="footer-col-title">联系</div>
-          <span class="footer-text">邮箱：admin@example.com</span>
-          <span class="footer-text">QQ：123456789</span>
+          <a class="footer-link" href="mailto:jiangbytebiz@163.com">邮箱：jiangbytebiz@163.com</a>
         </div>
       </div>
     </div>

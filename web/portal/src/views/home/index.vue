@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
- * 门户首页：小诺风格官网落地页。
- * Hero + 多个交错 section（左图右文 / 左文右图）+ 公告/信息。
+ * 门户首页：OJ 产品落地页。
+ * Hero + 交错 section（题库 / 评测 / 训练）+ 快捷入口。
  */
 import { useRouter } from 'vue-router'
 
-import imgHome from '@/assets/images/home/home.png'
-import imgRole from '@/assets/images/home/role.png'
-import imgUser from '@/assets/images/home/user.png'
+import imgProblems from '@/assets/images/home/problems.jpg'
+import imgStatusDetail from '@/assets/images/home/status-detail.jpg'
+import imgSubmit from '@/assets/images/home/submit.jpg'
 
 defineOptions({ name: 'PortalHome' })
 
@@ -15,29 +15,29 @@ const router = useRouter()
 
 const sections = [
   {
-    key: 'secure',
-    title: '安全可靠',
-    subtitle: '国密加密、会话管理、操作审计',
-    desc: '内置 SM2 国密加解密，保障前后端数据传输安全；支持登录锁定、强制改密、操作留痕等企业级安全能力。',
-    image: imgHome,
+    key: 'problems',
+    title: '丰富题库',
+    subtitle: '分类 · 标签 · 难度筛选',
+    desc: '按分类与标签浏览题目，题面支持 Markdown / HTML；样例清晰，难度从入门到 NOI 分级，方便按目标刷题。',
+    image: imgProblems,
     tone: '#1677ff',
     reverse: false,
   },
   {
-    key: 'fast',
-    title: '极速响应',
-    subtitle: 'go-zero 微服务架构',
-    desc: '基于 go-zero 高性能微服务框架，接口毫秒级响应；支持水平扩展，轻松应对高并发场景。',
-    image: imgUser,
+    key: 'judge',
+    title: '在线提交',
+    subtitle: '多语言编辑器 · 沙箱评测',
+    desc: '左右分栏读题与写代码，支持 C++ / Go / Python 等；测点独立计时计内存，提交后即可查看结果。',
+    image: imgSubmit,
     tone: '#13c2c2',
     reverse: true,
   },
   {
-    key: 'simple',
-    title: '简单易用',
-    subtitle: '现代化 UI、移动端自适应',
-    desc: '简洁大气的界面设计，注重每一行代码细节；支持多端访问，开箱即用，降低学习成本。',
-    image: imgRole,
+    key: 'practice',
+    title: '评测详情',
+    subtitle: '结果 · 资源占用 · 源码复盘',
+    desc: '查看 Accepted / WA 等结论、时间内存与测点统计，对照源码复盘；也能回到题面继续改。',
+    image: imgStatusDetail,
     tone: '#52c41a',
     reverse: false,
   },
@@ -50,30 +50,28 @@ function go(path: string) {
 
 <template>
   <div class="home-page">
-    <!-- Hero：白底全宽 -->
     <section class="hero-band">
       <div class="hero">
         <div class="hero-badge">
           <IconParkFire :size="14" style="margin-right: 4px" />
-          企业级微服务门户
+          在线评测
         </div>
         <h1 class="hero-title">ACOJ</h1>
-        <h2 class="hero-subtitle">基于 go-zero 的一站式前后端分离快速开发平台</h2>
+        <h2 class="hero-subtitle">选一道题，写完就交，马上出结果</h2>
         <p class="hero-desc">
-          内置 SM2 国密加密、会话管理、操作审计等企业级安全能力，<br />
-          支持多租户、多应用统一认证，助力业务快速上线。
+          从入门到提高，按分类和标签找题；提交后立刻看到对错与耗时。<br />
+          先随便看看也行，注册登录后就可以开始刷题了。
         </p>
         <div class="hero-actions">
-          <AButton type="primary" size="large" @click="go('/login')">
+          <AButton type="primary" size="large" @click="go('/problems')">
             <template #icon><IconParkRight :size="16" /></template>
-            登录
+            开始刷题
           </AButton>
-          <AButton size="large" @click="go('/register')">注册</AButton>
+          <AButton size="large" @click="go('/register')">注册账号</AButton>
         </div>
       </div>
     </section>
 
-    <!-- 交错 Section：奇数白底、偶数透出 body 灰底 -->
     <section
       v-for="(item, index) in sections"
       :key="item.key"
@@ -109,7 +107,6 @@ function go(path: string) {
   overflow-x: clip;
 }
 
-/* 全宽色带：避免 100vw 导致横向滚动 */
 .hero-band {
   width: 100%;
   background: #fff;
@@ -123,7 +120,6 @@ function go(path: string) {
   }
 }
 
-/* Hero */
 .hero {
   display: flex;
   box-sizing: border-box;
@@ -187,7 +183,6 @@ function go(path: string) {
   }
 }
 
-/* 交错 Section 内容区 */
 .feature-section {
   display: grid;
   box-sizing: border-box;
@@ -265,7 +260,6 @@ function go(path: string) {
   max-width: 480px;
 }
 
-/* 响应式 */
 @media (max-width: 900px) {
   .feature-section {
     grid-template-columns: 1fr;

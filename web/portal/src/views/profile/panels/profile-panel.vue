@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
- * 个人中心-基本资料：昵称本地展示；头像裁剪后走独立 avatar/update。
+ * 个人中心-基本资料：昵称走 profile/update；头像走独立 avatar/update。
  */
 import { statusLabel } from '@light/shared/constants/status'
 import { uploadMultipartFile } from '@light/shared/file-upload'
 import { message } from 'antdv-next'
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 
-import { fetchMe, profileAvatarUrl, updateProfileAvatar } from '@/api/profile'
+import { fetchMe, profileAvatarUrl, updateProfile, updateProfileAvatar } from '@/api/profile'
 import AvatarCropper from '@/components/avatar-cropper/index.vue'
 import { getToken, setUserInfo } from '@/lib/auth-token'
 import { http } from '@/lib/http'
@@ -65,12 +65,16 @@ async function onSave() {
   await formRef.value?.validate()
   saving.value = true
   try {
-    // 昵称更新接口未接入；与头像接口解耦，仅本地同步展示
-    message.info('昵称保存接口暂未接入')
+    const nickname = formState.nickname.trim()
+    await updateProfile({ nickname })
     if (userStore.userInfo) {
-      userStore.userInfo.nickname = formState.nickname.trim()
+      userStore.userInfo.nickname = nickname
       setUserInfo(userStore.userInfo)
     }
+    message.success('已保存')
+  } catch (e: unknown) {
+    const err = e as { message?: string }
+    message.error(err.message || '保存失败')
   } finally {
     saving.value = false
   }

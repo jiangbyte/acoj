@@ -11,6 +11,10 @@ type MeResp {
 	UpdatedAt string `json:"updated_at"`
 }
 
+type ProfileUpdateReq {
+	Nickname string `json:"nickname"`
+}
+
 type ProfileAvatarUpdateReq {
 	Avatar string `json:"avatar"`
 }
@@ -23,6 +27,9 @@ type ProfileAvatarUpdateReq {
 service portal {
 	@handler Me
 	get /profile/me returns (MeResp)
+
+	@handler ProfileUpdate
+	post /profile/update (ProfileUpdateReq)
 
 	@handler ProfileAvatarUpdate
 	post /profile/avatar/update (ProfileAvatarUpdateReq)

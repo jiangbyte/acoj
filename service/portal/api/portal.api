@@ -14,5 +14,6 @@ import (
 	"desc/config/config.api"
 	"desc/file/file.api"
 	"desc/oj/problem.api"
+	"desc/user/user.api"
 )
 
