@@ -28,4 +28,18 @@ type Config struct {
 		Password string `json:",optional,env=PORTAL_MAIL_PASSWORD"`
 		From     string `json:",optional,env=PORTAL_MAIL_FROM"`
 	} `json:",optional"`
+	// Oj 业务侧判题：测例目录 + 沙箱输出目录。
+	Oj struct {
+		TestCaseRoot   string `json:",optional,env=PORTAL_OJ_TESTCASE_ROOT"`
+		OutputRoot     string `json:",optional,env=PORTAL_OJ_OUTPUT_ROOT"`
+		PollIntervalMs int    `json:",default=1500,env=PORTAL_OJ_POLL_INTERVAL_MS"`
+	} `json:",optional"`
+	// Sandbox light-sandbox（门户提交后的判题调用）。
+	Sandbox struct {
+		BaseURL     string `json:",optional,env=PORTAL_SANDBOX_BASE_URL"`
+		AccessKey   string `json:",optional,env=PORTAL_SANDBOX_ACCESS_KEY"`
+		Secret      string `json:",optional,env=PORTAL_SANDBOX_SECRET"`
+		AuthEnabled bool   `json:",optional,env=PORTAL_SANDBOX_AUTH_ENABLED"`
+		TimeoutMs   int    `json:",default=120000,env=PORTAL_SANDBOX_TIMEOUT_MS"`
+	} `json:",optional"`
 }

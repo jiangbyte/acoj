@@ -52,3 +52,7 @@ Redis:
 
 # 限流与存储（含 Local.Root / S3 密钥）均在 sys_config
 # Storage.AllowInsecurePublicURL 仅本地调试可选，默认 false
+
+Oj:
+  # 运营管理端同步测例；与 portal / light-sandbox 共享目录
+  TestCaseRoot: /home/jiang/workspace/projects/mine/acoj-main/data/acoj/cases

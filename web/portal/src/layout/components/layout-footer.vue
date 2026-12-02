@@ -17,15 +17,13 @@ function go(path: string) {
       </div>
       <div class="footer-links">
         <div class="footer-col">
-          <div class="footer-col-title">产品</div>
+          <div class="footer-col-title">导航</div>
           <button type="button" class="footer-link" @click="go('/home')">首页</button>
-          <button type="button" class="footer-link" @click="go('/product')">产品</button>
-          <button type="button" class="footer-link" @click="go('/solution')">解决方案</button>
+          <button type="button" class="footer-link" @click="go('/problems')">题库</button>
+          <button type="button" class="footer-link" @click="go('/status')">评测</button>
         </div>
         <div class="footer-col">
           <div class="footer-col-title">支持</div>
-          <button type="button" class="footer-link" @click="go('/docs')">文档</button>
-          <button type="button" class="footer-link" @click="go('/about')">关于我们</button>
           <a
             class="footer-link"
             href="https://github.com/jiangbyte/acoj"

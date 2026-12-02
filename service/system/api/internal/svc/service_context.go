@@ -9,6 +9,8 @@ import (
 	"github.com/jiangbyte/acoj/common/captcha"
 	"github.com/jiangbyte/acoj/common/idconvert"
 	"github.com/jiangbyte/acoj/common/notify"
+	ojmodel "github.com/jiangbyte/acoj/common/oj"
+	"github.com/jiangbyte/acoj/common/oj/casesync"
 	"github.com/jiangbyte/acoj/common/otp"
 	"github.com/jiangbyte/acoj/common/pwdcipher"
 	"github.com/jiangbyte/acoj/common/rbac"
@@ -42,6 +44,8 @@ type ServiceContext struct {
 	PwdCipher     *pwdcipher.Cipher
 	RbacGuard     *rbac.Guard
 	Repo          *model.Repo
+	OjRepo        *ojmodel.Repo
+	CaseSyncer    *casesync.Syncer
 	FileStore     *storage.Manager
 	stopStorageGC func()
 }
@@ -154,6 +158,14 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	}
 	stopGC := fileStore.StartExpiredGC(15 * time.Minute)
 
+	ojRepo := ojmodel.NewRepo(db)
+	testCaseRoot := c.Oj.TestCaseRoot
+	if testCaseRoot == "" {
+		testCaseRoot = "./data/acoj/cases"
+	}
+	st, _ := fileStore.Get(context.Background())
+	caseSyncer := &casesync.Syncer{Repo: ojRepo, Store: st, TestCaseRoot: testCaseRoot}
+
 	return &ServiceContext{
 		Config:        c,
 		Auth:          authMw.Handle,
@@ -169,6 +181,8 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		PwdCipher:     pwdc,
 		RbacGuard:     guard,
 		Repo:          repo,
+		OjRepo:        ojRepo,
+		CaseSyncer:    caseSyncer,
 		FileStore:     fileStore,
 		stopStorageGC: stopGC,
 	}

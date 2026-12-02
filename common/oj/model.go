@@ -1,0 +1,224 @@
+package oj
+
+import "time"
+
+// 题目状态。
+const (
+	ProblemStatusDraft     int64 = 0
+	ProblemStatusPublished int64 = 1
+	ProblemStatusOffline   int64 = 2
+)
+
+// 提交状态。
+const (
+	SubmissionPending int64 = 0
+	SubmissionJudging int64 = 1
+	SubmissionDone    int64 = 2
+)
+
+// 提交类型：正式测例 / 仅样例测试 / 管理端调试（正式测例但不计公开统计）。
+const (
+	SubmitKindFormal int64 = 0
+	SubmitKindSample int64 = 1
+	SubmitKindDebug  int64 = 2
+)
+
+// 沙箱支持的语言集合。
+var SupportedLanguages = []string{"c", "cpp", "go"}
+
+// Verdict 字符串（前后端统一）。
+const (
+	VerdictPending = "Pending"
+	VerdictAC      = "AC"
+	VerdictWA      = "WA"
+	VerdictTLE     = "TLE"
+	VerdictMLE     = "MLE"
+	VerdictOLE     = "OLE"
+	VerdictRE      = "RE"
+	VerdictCE      = "CE"
+	VerdictSE      = "SE"
+)
+
+// Problem 题目主表。
+type Problem struct {
+	Id               uint64     `gorm:"column:id;primaryKey;autoIncrement"`
+	ProblemKey       string     `gorm:"column:problem_key;size:64;not null;default:''"`
+	Title            string     `gorm:"column:title;size:200;not null;default:''"`
+	StatementFormat  string     `gorm:"column:statement_format;size:16;not null;default:markdown"`
+	Description      string     `gorm:"column:description;type:mediumtext;not null"`
+	InputDesc        string     `gorm:"column:input_desc;type:mediumtext;not null"`
+	OutputDesc       string     `gorm:"column:output_desc;type:mediumtext;not null"`
+	Hint             string     `gorm:"column:hint;type:mediumtext;not null"`
+	TimeLimitMs      int64      `gorm:"column:time_limit_ms;not null;default:1000"`
+	MemoryLimitMb    int64      `gorm:"column:memory_limit_mb;not null;default:256"`
+	OutputLimitKb    int64      `gorm:"column:output_limit_kb;not null;default:16384"`
+	Difficulty       int64      `gorm:"column:difficulty;not null;default:1"`
+	Source           string     `gorm:"column:source;size:255;not null;default:''"`
+	CategoryId       uint64     `gorm:"column:category_id;not null;default:0"`
+	AllowedLanguages string     `gorm:"column:allowed_languages;size:64;not null;default:''"` // 空=全部；如 c,cpp,go
+	Status           int64      `gorm:"column:status;not null;default:0"`
+	SpjMode          string     `gorm:"column:spj_mode;size:16;not null;default:none"`
+	CheckerObjectKey string     `gorm:"column:checker_object_key;size:512;not null;default:''"`
+	SyncVersion      uint64     `gorm:"column:sync_version;not null;default:0"`
+	SyncedAt         *time.Time `gorm:"column:synced_at"`
+	SubmitCount      int64      `gorm:"column:submit_count;not null;default:0"`
+	AcceptCount      int64      `gorm:"column:accept_count;not null;default:0"`
+	CreatedBy        uint64     `gorm:"column:created_by;not null;default:0"`
+	UpdatedBy        uint64     `gorm:"column:updated_by;not null;default:0"`
+	CreatedAt        time.Time  `gorm:"column:created_at"`
+	UpdatedAt        time.Time  `gorm:"column:updated_at"`
+}
+
+func (Problem) TableName() string { return "oj_problem" }
+
+// Sample 样例。
+type Sample struct {
+	Id         uint64    `gorm:"column:id;primaryKey;autoIncrement"`
+	ProblemId  uint64    `gorm:"column:problem_id;not null;default:0"`
+	InputText  string    `gorm:"column:input_text;type:mediumtext;not null"`
+	OutputText string    `gorm:"column:output_text;type:mediumtext;not null"`
+	Sort       int64     `gorm:"column:sort;not null;default:0"`
+	CreatedAt  time.Time `gorm:"column:created_at"`
+	UpdatedAt  time.Time `gorm:"column:updated_at"`
+}
+
+func (Sample) TableName() string { return "oj_problem_sample" }
+
+// Testcase 正式测例元数据。
+type Testcase struct {
+	Id               uint64    `gorm:"column:id;primaryKey;autoIncrement"`
+	ProblemId        uint64    `gorm:"column:problem_id;not null;default:0"`
+	CaseKey          string    `gorm:"column:case_key;size:64;not null;default:''"`
+	Sort             int64     `gorm:"column:sort;not null;default:0"`
+	Score            int64     `gorm:"column:score;not null;default:0"`
+	Enabled          int64     `gorm:"column:enabled;not null;default:1"`
+	InputObjectKey   string    `gorm:"column:input_object_key;size:512;not null;default:''"`
+	OutputObjectKey  string    `gorm:"column:output_object_key;size:512;not null;default:''"`
+	InputSize        uint64    `gorm:"column:input_size;not null;default:0"`
+	OutputSize       uint64    `gorm:"column:output_size;not null;default:0"`
+	InputSha256      string    `gorm:"column:input_sha256;size:64;not null;default:''"`
+	OutputSha256     string    `gorm:"column:output_sha256;size:64;not null;default:''"`
+	CreatedAt        time.Time `gorm:"column:created_at"`
+	UpdatedAt        time.Time `gorm:"column:updated_at"`
+}
+
+func (Testcase) TableName() string { return "oj_problem_testcase" }
+
+// Category 题目分类。
+type Category struct {
+	Id        uint64    `gorm:"column:id;primaryKey;autoIncrement"`
+	Name      string    `gorm:"column:name;size:64;not null;default:''"`
+	Sort      int64     `gorm:"column:sort;not null;default:0"`
+	CreatedAt time.Time `gorm:"column:created_at"`
+	UpdatedAt time.Time `gorm:"column:updated_at"`
+}
+
+func (Category) TableName() string { return "oj_category" }
+
+// Tag 标签。
+type Tag struct {
+	Id        uint64    `gorm:"column:id;primaryKey;autoIncrement"`
+	Name      string    `gorm:"column:name;size:64;not null;default:''"`
+	CreatedAt time.Time `gorm:"column:created_at"`
+}
+
+func (Tag) TableName() string { return "oj_tag" }
+
+// ProblemTag 关联。
+type ProblemTag struct {
+	Id        uint64    `gorm:"column:id;primaryKey;autoIncrement"`
+	ProblemId uint64    `gorm:"column:problem_id;not null;default:0"`
+	TagId     uint64    `gorm:"column:tag_id;not null;default:0"`
+	CreatedAt time.Time `gorm:"column:created_at"`
+}
+
+func (ProblemTag) TableName() string { return "rel_problem_tag" }
+
+// ImportJob 导入任务。
+type ImportJob struct {
+	Id           uint64    `gorm:"column:id;primaryKey;autoIncrement"`
+	Format       string    `gorm:"column:format;size:16;not null;default:''"`
+	Status       int64     `gorm:"column:status;not null;default:0"`
+	SuccessCount int64     `gorm:"column:success_count;not null;default:0"`
+	FailCount    int64     `gorm:"column:fail_count;not null;default:0"`
+	Message      string    `gorm:"column:message;size:1000;not null;default:''"`
+	DetailJSON   string    `gorm:"column:detail_json;type:mediumtext;not null"`
+	CreatedBy    uint64    `gorm:"column:created_by;not null;default:0"`
+	CreatedAt    time.Time `gorm:"column:created_at"`
+	UpdatedAt    time.Time `gorm:"column:updated_at"`
+}
+
+func (ImportJob) TableName() string { return "oj_import_job" }
+
+// Submission 提交。
+type Submission struct {
+	Id           uint64    `gorm:"column:id;primaryKey;autoIncrement"`
+	UserId       uint64    `gorm:"column:user_id;not null;default:0"`
+	ProblemId    uint64    `gorm:"column:problem_id;not null;default:0"`
+	Language     string    `gorm:"column:language;size:16;not null;default:''"`
+	SubmitKind   int64     `gorm:"column:submit_kind;not null;default:0"` // 0正式 1样例测试
+	SourceCode   string    `gorm:"column:source_code;type:mediumtext;not null"`
+	Status       int64     `gorm:"column:status;not null;default:0"`
+	Verdict      string    `gorm:"column:verdict;size:32;not null;default:Pending"`
+	TimeMs       int64     `gorm:"column:time_ms;not null;default:0"`
+	MemoryKb     int64     `gorm:"column:memory_kb;not null;default:0"`
+	PassCount    int64     `gorm:"column:pass_count;not null;default:0"`
+	TotalCount   int64     `gorm:"column:total_count;not null;default:0"`
+	JudgeMessage string    `gorm:"column:judge_message;size:1000;not null;default:''"`
+	CreatedAt    time.Time `gorm:"column:created_at"`
+	UpdatedAt    time.Time `gorm:"column:updated_at"`
+}
+
+func (Submission) TableName() string { return "oj_submission" }
+
+// SubmissionCase 分点结果。
+type SubmissionCase struct {
+	Id           uint64 `gorm:"column:id;primaryKey;autoIncrement"`
+	SubmissionId uint64 `gorm:"column:submission_id;not null;default:0"`
+	CaseKey      string `gorm:"column:case_key;size:64;not null;default:''"`
+	Verdict      string `gorm:"column:verdict;size:32;not null;default:''"`
+	TimeMs       int64  `gorm:"column:time_ms;not null;default:0"`
+	MemoryKb     int64  `gorm:"column:memory_kb;not null;default:0"`
+	Message      string `gorm:"column:message;size:500;not null;default:''"`
+}
+
+func (SubmissionCase) TableName() string { return "oj_submission_case" }
+
+// JudgeTask 沙箱任务映射。
+type JudgeTask struct {
+	Id            uint64    `gorm:"column:id;primaryKey;autoIncrement"`
+	SubmissionId  uint64    `gorm:"column:submission_id;not null;default:0"`
+	SandboxTaskId string    `gorm:"column:sandbox_task_id;size:64;not null;default:''"`
+	State         string    `gorm:"column:state;size:16;not null;default:pending"`
+	OutputDir     string    `gorm:"column:output_dir;size:255;not null;default:''"`
+	CasesFile     string    `gorm:"column:cases_file;size:255;not null;default:''"`
+	Message       string    `gorm:"column:message;size:1000;not null;default:''"`
+	CreatedAt     time.Time `gorm:"column:created_at"`
+	UpdatedAt     time.Time `gorm:"column:updated_at"`
+}
+
+func (JudgeTask) TableName() string { return "oj_judge_task" }
+
+// CaseDirRel 沙箱 test_case_dir 相对路径（正式测例）。
+func CaseDirRel(problemId uint64) string {
+	return "p/" + formatUint(problemId)
+}
+
+// SampleCaseDirRel 样例测试临时测例目录（按提交隔离）。
+func SampleCaseDirRel(submissionId uint64) string {
+	return "sample/" + formatUint(submissionId)
+}
+
+func formatUint(v uint64) string {
+	if v == 0 {
+		return "0"
+	}
+	var b [20]byte
+	i := len(b)
+	for v > 0 {
+		i--
+		b[i] = byte('0' + v%10)
+		v /= 10
+	}
+	return string(b[i:])
+}

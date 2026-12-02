@@ -550,7 +550,7 @@ usePageReload(bootstrap)
   gap: 10px;
   height: 100%;
   min-height: 0;
-  padding-bottom: 10px;
+  overflow: hidden;
 }
 
 .org-pane {
@@ -572,6 +572,7 @@ usePageReload(bootstrap)
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  overflow: hidden;
   gap: 10px;
 }
 </style>

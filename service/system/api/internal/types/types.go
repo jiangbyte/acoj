@@ -168,6 +168,48 @@ type CaptchaResp struct {
 	CaptchaImage string `json:"captcha_image"`
 }
 
+type CategoryCreateReq struct {
+	Name string `json:"name"`
+	Sort string `json:"sort,optional"`
+}
+
+type CategoryInfo struct {
+	Id        string `json:"id"`
+	Name      string `json:"name"`
+	Sort      string `json:"sort"`
+	RefCount  string `json:"ref_count"`
+	CreatedAt string `json:"created_at"`
+	UpdatedAt string `json:"updated_at"`
+}
+
+type CategoryOption struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type CategoryOptionsResp struct {
+	Items []CategoryOption `json:"items"`
+}
+
+type CategoryPageReq struct {
+	Page     string `form:"page"`
+	PageSize string `form:"page_size"`
+	Name     string `form:"name,optional"`
+}
+
+type CategoryPageResp struct {
+	Items    []CategoryInfo `json:"items"`
+	Page     string         `json:"page"`
+	PageSize string         `json:"page_size"`
+	Total    string         `json:"total"`
+}
+
+type CategoryUpdateReq struct {
+	Id   string `json:"id"`
+	Name string `json:"name,optional"`
+	Sort string `json:"sort,optional"`
+}
+
 type ChangePasswordReq struct {
 	OldPassword string `json:"old_password"`
 	NewPassword string `json:"new_password"`
@@ -649,6 +691,127 @@ type OrgUpdateReq struct {
 	Status   string `json:"status,optional"`
 }
 
+type ProblemCreateReq struct {
+	ProblemKey      string              `json:"problem_key,optional"`
+	Title           string              `json:"title"`
+	StatementFormat string              `json:"statement_format,optional"`
+	Description     string              `json:"description,optional"`
+	InputDesc       string              `json:"input_desc,optional"`
+	OutputDesc      string              `json:"output_desc,optional"`
+	Hint            string              `json:"hint,optional"`
+	TimeLimitMs     string              `json:"time_limit_ms,optional"`
+	MemoryLimitMb   string              `json:"memory_limit_mb,optional"`
+	OutputLimitKb   string              `json:"output_limit_kb,optional"`
+	Difficulty      string              `json:"difficulty,optional"`
+	Source          string              `json:"source,optional"`
+	CategoryId      string              `json:"category_id,optional"`
+	Languages       []string            `json:"languages,optional"`
+	Status          string              `json:"status,optional"`
+	Tags            []string            `json:"tags,optional"`
+	Samples         []ProblemSampleItem `json:"samples,optional"`
+}
+
+type ProblemDebugResultReq struct {
+	Id string `form:"id"`
+}
+
+type ProblemDebugSubmitReq struct {
+	ProblemId  string `json:"problem_id"`
+	Language   string `json:"language"`
+	SourceCode string `json:"source_code"`
+	SubmitKind string `json:"submit_kind,optional"`
+}
+
+type ProblemDetailReq struct {
+	Id string `form:"id"`
+}
+
+type ProblemImportReq struct {
+	Format string `json:"format,optional"` // auto|fps|hydro
+}
+
+type ProblemImportResp struct {
+	JobId        string `json:"job_id"`
+	SuccessCount string `json:"success_count"`
+	FailCount    string `json:"fail_count"`
+	Message      string `json:"message"`
+}
+
+type ProblemInfo struct {
+	Id              string              `json:"id"`
+	ProblemKey      string              `json:"problem_key"`
+	Title           string              `json:"title"`
+	StatementFormat string              `json:"statement_format"`
+	Description     string              `json:"description"`
+	InputDesc       string              `json:"input_desc"`
+	OutputDesc      string              `json:"output_desc"`
+	Hint            string              `json:"hint"`
+	TimeLimitMs     string              `json:"time_limit_ms"`
+	MemoryLimitMb   string              `json:"memory_limit_mb"`
+	OutputLimitKb   string              `json:"output_limit_kb"`
+	Difficulty      string              `json:"difficulty"`
+	Source          string              `json:"source"`
+	CategoryId      string              `json:"category_id"`
+	CategoryName    string              `json:"category_name"`
+	Languages       []string            `json:"languages"`
+	Status          string              `json:"status"`
+	SpjMode         string              `json:"spj_mode"`
+	SyncVersion     string              `json:"sync_version"`
+	SyncedAt        string              `json:"synced_at"`
+	TestcaseCount   string              `json:"testcase_count"`
+	SubmitCount     string              `json:"submit_count"`
+	AcceptCount     string              `json:"accept_count"`
+	Tags            []string            `json:"tags"`
+	Samples         []ProblemSampleItem `json:"samples"`
+	CreatedAt       string              `json:"created_at"`
+	UpdatedAt       string              `json:"updated_at"`
+}
+
+type ProblemPageReq struct {
+	Page       string `form:"page"`
+	PageSize   string `form:"page_size"`
+	Title      string `form:"title,optional"`
+	ProblemKey string `form:"problem_key,optional"`
+	Status     string `form:"status,optional"`
+	Difficulty string `form:"difficulty,optional"`
+	CategoryId string `form:"category_id,optional"`
+	Tag        string `form:"tag,optional"`
+}
+
+type ProblemPageResp struct {
+	Items    []ProblemInfo `json:"items"`
+	Page     string        `json:"page"`
+	PageSize string        `json:"page_size"`
+	Total    string        `json:"total"`
+}
+
+type ProblemSampleItem struct {
+	InputText  string `json:"input_text"`
+	OutputText string `json:"output_text"`
+	Sort       string `json:"sort,optional"`
+}
+
+type ProblemUpdateReq struct {
+	Id              string              `json:"id"`
+	ProblemKey      string              `json:"problem_key,optional"`
+	Title           string              `json:"title,optional"`
+	StatementFormat string              `json:"statement_format,optional"`
+	Description     string              `json:"description,optional"`
+	InputDesc       string              `json:"input_desc,optional"`
+	OutputDesc      string              `json:"output_desc,optional"`
+	Hint            string              `json:"hint,optional"`
+	TimeLimitMs     string              `json:"time_limit_ms,optional"`
+	MemoryLimitMb   string              `json:"memory_limit_mb,optional"`
+	OutputLimitKb   string              `json:"output_limit_kb,optional"`
+	Difficulty      string              `json:"difficulty,optional"`
+	Source          string              `json:"source,optional"`
+	CategoryId      string              `json:"category_id,optional"`
+	Languages       []string            `json:"languages,optional"`
+	Status          string              `json:"status,optional"`
+	Tags            []string            `json:"tags,optional"`
+	Samples         []ProblemSampleItem `json:"samples,optional"`
+}
+
 type PublicKeyResp struct {
 	PublicKey string `json:"public_key"`
 }
@@ -955,6 +1118,174 @@ type ShortcutUpdateReq struct {
 	Id         string `json:"id"`
 	ResourceId string `json:"resource_id,optional"`
 	Sort       string `json:"sort,optional"`
+}
+
+type SubmissionCaseInfo struct {
+	CaseKey  string `json:"case_key"`
+	Verdict  string `json:"verdict"`
+	TimeMs   string `json:"time_ms"`
+	MemoryKb string `json:"memory_kb"`
+	Message  string `json:"message"`
+}
+
+type SubmissionDetailReq struct {
+	Id string `form:"id"`
+}
+
+type SubmissionDetailResp struct {
+	Submission SubmissionInfo       `json:"submission"`
+	Cases      []SubmissionCaseInfo `json:"cases"`
+}
+
+type SubmissionInfo struct {
+	Id           string `json:"id"`
+	UserId       string `json:"user_id"`
+	ProblemId    string `json:"problem_id"`
+	ProblemKey   string `json:"problem_key"`
+	ProblemTitle string `json:"problem_title"`
+	Language     string `json:"language"`
+	SubmitKind   string `json:"submit_kind"`
+	Status       string `json:"status"`
+	Verdict      string `json:"verdict"`
+	TimeMs       string `json:"time_ms"`
+	MemoryKb     string `json:"memory_kb"`
+	PassCount    string `json:"pass_count"`
+	TotalCount   string `json:"total_count"`
+	JudgeMessage string `json:"judge_message"`
+	SourceCode   string `json:"source_code,optional"`
+	CreatedAt    string `json:"created_at"`
+	UpdatedAt    string `json:"updated_at"`
+}
+
+type SubmissionPageReq struct {
+	Page       string `form:"page"`
+	PageSize   string `form:"page_size"`
+	UserId     string `form:"user_id,optional"`
+	ProblemId  string `form:"problem_id,optional"`
+	Language   string `form:"language,optional"`
+	Verdict    string `form:"verdict,optional"`
+	SubmitKind string `form:"submit_kind,optional"` // formal|sample|debug，空=全部
+}
+
+type SubmissionPageResp struct {
+	Items    []SubmissionInfo `json:"items"`
+	Page     string           `json:"page"`
+	PageSize string           `json:"page_size"`
+	Total    string           `json:"total"`
+}
+
+type TagCreateReq struct {
+	Name string `json:"name"`
+}
+
+type TagInfo struct {
+	Id        string `json:"id"`
+	Name      string `json:"name"`
+	RefCount  string `json:"ref_count"`
+	CreatedAt string `json:"created_at"`
+}
+
+type TagOption struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type TagOptionsResp struct {
+	Items []TagOption `json:"items"`
+}
+
+type TagPageReq struct {
+	Page     string `form:"page"`
+	PageSize string `form:"page_size"`
+	Name     string `form:"name,optional"`
+}
+
+type TagPageResp struct {
+	Items    []TagInfo `json:"items"`
+	Page     string    `json:"page"`
+	PageSize string    `json:"page_size"`
+	Total    string    `json:"total"`
+}
+
+type TagUpdateReq struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type TestcaseDeleteReq struct {
+	Id string `json:"id"`
+}
+
+type TestcaseDetail struct {
+	Id        string `json:"id"`
+	ProblemId string `json:"problem_id"`
+	CaseKey   string `json:"case_key"`
+	Sort      string `json:"sort"`
+	Score     string `json:"score"`
+	Enabled   string `json:"enabled"`
+	Input     string `json:"input"`
+	Output    string `json:"output"`
+	Truncated string `json:"truncated"` // 1=内容超限被截断
+}
+
+type TestcaseDetailReq struct {
+	Id string `form:"id"`
+}
+
+type TestcaseInfo struct {
+	Id           string `json:"id"`
+	ProblemId    string `json:"problem_id"`
+	CaseKey      string `json:"case_key"`
+	Sort         string `json:"sort"`
+	Score        string `json:"score"`
+	Enabled      string `json:"enabled"`
+	InputSize    string `json:"input_size"`
+	OutputSize   string `json:"output_size"`
+	InputSha256  string `json:"input_sha256"`
+	OutputSha256 string `json:"output_sha256"`
+	UpdatedAt    string `json:"updated_at"`
+}
+
+type TestcasePageReq struct {
+	ProblemId string `form:"problem_id"`
+	Page      string `form:"page"`
+	PageSize  string `form:"page_size"`
+}
+
+type TestcasePageResp struct {
+	Items    []TestcaseInfo `json:"items"`
+	Page     string         `json:"page"`
+	PageSize string         `json:"page_size"`
+	Total    string         `json:"total"`
+}
+
+type TestcaseSyncReq struct {
+	ProblemId string `json:"problem_id"`
+}
+
+type TestcaseUpdateReq struct {
+	Id      string `json:"id"`
+	CaseKey string `json:"case_key,optional"`
+	Sort    string `json:"sort,optional"`
+	Score   string `json:"score,optional"`
+	Enabled string `json:"enabled,optional"`
+	Input   string `json:"input,optional"`
+	Output  string `json:"output,optional"`
+}
+
+type TestcaseUploadReq struct {
+	ProblemId string `json:"problem_id"`
+	CaseKey   string `json:"case_key,optional"`
+	Sort      string `json:"sort,optional"`
+	Score     string `json:"score,optional"`
+	Input     string `json:"input"`
+	Output    string `json:"output"`
+}
+
+type TestcaseZipUploadResp struct {
+	SuccessCount string `json:"success_count"`
+	SkipCount    string `json:"skip_count"`
+	Message      string `json:"message"`
 }
 
 type UserAvatarUpdateReq struct {

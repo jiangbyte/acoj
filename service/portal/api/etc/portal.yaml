@@ -50,3 +50,17 @@ Redis:
   Host: 127.0.0.1:6379
   Type: node
   Pass: infra123!
+
+# 业务侧判题：与 system 测例同步目录、light-sandbox 挂载一致
+Oj:
+  TestCaseRoot: /home/jiang/workspace/projects/mine/acoj-main/data/acoj/cases
+  OutputRoot: /home/jiang/workspace/projects/mine/acoj-main/data/acoj/outputs
+  PollIntervalMs: 1500
+
+Sandbox:
+  # 与 light-sandbox etc/sandbox.yaml Auth.AccessKeys 对齐（镜像默认 Auth.Enabled=true）
+  BaseURL: http://127.0.0.1:18888
+  AccessKey: demo
+  Secret: change-me
+  AuthEnabled: true
+  TimeoutMs: 120000

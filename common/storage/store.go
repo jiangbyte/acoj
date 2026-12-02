@@ -22,7 +22,7 @@ const (
 	DefaultPresignExpireSec  = 900
 	DefaultMaxPartsCap       = 10000
 	MinS3ChunkSizeBytes      = 5 << 20 // S3 非最后分片下限
-	// LocalPublicAPIPathPrefix 默认 demoservice 路径；生产 system/portal 经 Manager 覆盖为网关前缀。
+	// LocalPublicAPIPathPrefix 默认本地公共下载路径；system/portal 经 Manager 覆盖为网关前缀。
 	LocalPublicAPIPathPrefix = "/api/v1/file/public"
 )
 

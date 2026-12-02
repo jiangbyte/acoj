@@ -14,7 +14,6 @@ export default defineConfig(({ mode }) => {
   const host = env.VITE_DEV_HOST || '127.0.0.1'
   const port = Number(env.VITE_DEV_PORT) || 8081
   const proxySystem = env.VITE_PROXY_SYSTEM || 'http://127.0.0.1:8888'
-  const proxyDemo = env.VITE_PROXY_DEMO || 'http://127.0.0.1:8889'
 
   return {
     plugins: [
@@ -54,10 +53,11 @@ export default defineConfig(({ mode }) => {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
       // 与 @light/shared 共用同一份，避免重复打包
-      dedupe: ['axios', 'sm-crypto'],
+      dedupe: ['axios', 'sm-crypto', 'vue', 'md-editor-v3', 'dompurify'],
     },
     optimizeDeps: {
       exclude: ['@light/shared'],
+      include: ['md-editor-v3', 'dompurify'],
     },
     server: {
       fs: {
@@ -71,12 +71,6 @@ export default defineConfig(({ mode }) => {
           target: proxySystem,
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/api\/system/, '/api'),
-        },
-        // /api/demo/v1/... → demoservice /api/v1/...
-        '/api/demo': {
-          target: proxyDemo,
-          changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/api\/demo/, '/api'),
         },
       },
     },

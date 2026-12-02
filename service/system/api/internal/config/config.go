@@ -31,4 +31,8 @@ type Config struct {
 		Password string `json:",optional,env=SYSTEM_MAIL_PASSWORD"`
 		From     string `json:",optional,env=SYSTEM_MAIL_FROM"`
 	} `json:",optional"`
+	// Oj 运营侧测例同步到沙箱 TestCaseRoot（判题在 portal）。
+	Oj struct {
+		TestCaseRoot string `json:",optional,env=SYSTEM_OJ_TESTCASE_ROOT"`
+	} `json:",optional"`
 }

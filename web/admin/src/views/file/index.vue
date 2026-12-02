@@ -450,9 +450,10 @@ usePageReload(loadData)
 <style scoped>
 .page {
   display: flex;
+  flex-direction: column;
   height: 100%;
   min-height: 0;
-  flex-direction: column;
+  overflow: hidden;
   gap: 10px;
 }
 

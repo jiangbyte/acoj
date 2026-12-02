@@ -13,6 +13,7 @@ import (
 	dict "github.com/jiangbyte/acoj/service/system/api/internal/handler/dict"
 	file "github.com/jiangbyte/acoj/service/system/api/internal/handler/file"
 	notice "github.com/jiangbyte/acoj/service/system/api/internal/handler/notice"
+	oj "github.com/jiangbyte/acoj/service/system/api/internal/handler/oj"
 	org "github.com/jiangbyte/acoj/service/system/api/internal/handler/org"
 	resource "github.com/jiangbyte/acoj/service/system/api/internal/handler/resource"
 	role "github.com/jiangbyte/acoj/service/system/api/internal/handler/role"
@@ -378,6 +379,163 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodPost,
 					Path:    "/notice/update",
 					Handler: notice.NoticeUpdateHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
+			[]rest.Route{
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/category/create",
+					Handler: oj.CategoryCreateHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/category/delete",
+					Handler: oj.CategoryDeleteHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/category/options",
+					Handler: oj.CategoryOptionsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/category/page",
+					Handler: oj.CategoryPageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/category/update",
+					Handler: oj.CategoryUpdateHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
+			[]rest.Route{
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/tag/create",
+					Handler: oj.TagCreateHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/tag/delete",
+					Handler: oj.TagDeleteHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/tag/options",
+					Handler: oj.TagOptionsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/tag/page",
+					Handler: oj.TagPageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/tag/update",
+					Handler: oj.TagUpdateHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
+			[]rest.Route{
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/problem/create",
+					Handler: oj.ProblemCreateHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/problem/debug-result",
+					Handler: oj.ProblemDebugResultHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/problem/debug-submit",
+					Handler: oj.ProblemDebugSubmitHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/problem/delete",
+					Handler: oj.ProblemDeleteHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/problem/detail",
+					Handler: oj.ProblemDetailHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/problem/page",
+					Handler: oj.ProblemPageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/problem/update",
+					Handler: oj.ProblemUpdateHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/submission/detail",
+					Handler: oj.SubmissionDetailHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/submission/page",
+					Handler: oj.SubmissionPageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/submission/rejudge",
+					Handler: oj.SubmissionRejudgeHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/testcase/delete",
+					Handler: oj.TestcaseDeleteHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/testcase/detail",
+					Handler: oj.TestcaseDetailHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/testcase/page",
+					Handler: oj.TestcasePageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/testcase/sync",
+					Handler: oj.TestcaseSyncHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/testcase/update",
+					Handler: oj.TestcaseUpdateHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/testcase/upload",
+					Handler: oj.TestcaseUploadHandler(serverCtx),
 				},
 			}...,
 		),

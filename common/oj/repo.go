@@ -1,0 +1,813 @@
+package oj
+
+import (
+	"context"
+	"strings"
+
+	"github.com/jiangbyte/acoj/common/batchutil"
+	"github.com/jiangbyte/acoj/common/errorx"
+	"gorm.io/gorm"
+)
+
+// Repo OJ 数据访问。
+type Repo struct {
+	db *gorm.DB
+}
+
+func NewRepo(db *gorm.DB) *Repo { return &Repo{db: db} }
+
+func (r *Repo) DB() *gorm.DB { return r.db }
+
+func (r *Repo) WithDB(db *gorm.DB) *Repo { return &Repo{db: db} }
+
+// CreateProblem 创建题目。
+func (r *Repo) CreateProblem(ctx context.Context, row *Problem) error {
+	return r.db.WithContext(ctx).Create(row).Error
+}
+
+// SaveProblem 保存题目。
+func (r *Repo) SaveProblem(ctx context.Context, row *Problem) error {
+	return r.db.WithContext(ctx).Save(row).Error
+}
+
+// FindProblemById 按主键查题目。
+func (r *Repo) FindProblemById(ctx context.Context, id uint64) (*Problem, error) {
+	var row Problem
+	err := r.db.WithContext(ctx).Where("id = ?", id).First(&row).Error
+	if err == gorm.ErrRecordNotFound {
+		return nil, nil
+	}
+	return &row, err
+}
+
+// FindProblemByKey 按题号查。
+func (r *Repo) FindProblemByKey(ctx context.Context, key string) (*Problem, error) {
+	var row Problem
+	err := r.db.WithContext(ctx).Where("problem_key = ?", key).First(&row).Error
+	if err == gorm.ErrRecordNotFound {
+		return nil, nil
+	}
+	return &row, err
+}
+
+// MapProblemsBriefByIds 按 ID 批量取题号/标题，供提交列表组装（禁止循环单查）。
+func (r *Repo) MapProblemsBriefByIds(ctx context.Context, ids []uint64) (map[uint64]Problem, error) {
+	out := make(map[uint64]Problem, len(ids))
+	ids = batchutil.UniqueUint64s(ids)
+	if len(ids) == 0 {
+		return out, nil
+	}
+	// 1. 按 500 一批 IN 查询，只取列表需要的字段
+	for _, batch := range batchutil.Chunk(ids, batchutil.InSize) {
+		var rows []Problem
+		if err := r.db.WithContext(ctx).
+			Select("id, problem_key, title").
+			Where("id IN ?", batch).
+			Find(&rows).Error; err != nil {
+			return nil, err
+		}
+		for i := range rows {
+			out[rows[i].Id] = rows[i]
+		}
+	}
+	return out, nil
+}
+
+// DeleteProblem 删除题目及相关样例/测例/标签。
+func (r *Repo) DeleteProblem(ctx context.Context, id uint64) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("problem_id = ?", id).Delete(&Sample{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("problem_id = ?", id).Delete(&Testcase{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("problem_id = ?", id).Delete(&ProblemTag{}).Error; err != nil {
+			return err
+		}
+		return tx.Where("id = ?", id).Delete(&Problem{}).Error
+	})
+}
+
+// ProblemPageFilter 题目分页可选过滤条件。
+type ProblemPageFilter struct {
+	Title         string
+	ProblemKey    string
+	Status        *int64
+	Difficulty    *int64
+	CategoryId    *uint64
+	TagName       string
+	PublishedOnly bool
+}
+
+// PageProblems 分页查题目（支持分类/标签过滤）。
+func (r *Repo) PageProblems(ctx context.Context, page, pageSize int, f ProblemPageFilter) ([]Problem, int64, error) {
+	// 1. 组装主表过滤；标签按名走 EXISTS，避免先拉全量再内存筛
+	q := r.db.WithContext(ctx).Model(&Problem{})
+	if f.PublishedOnly {
+		q = q.Where("status = ?", ProblemStatusPublished)
+	}
+	if title := strings.TrimSpace(f.Title); title != "" {
+		q = q.Where("title LIKE ?", "%"+title+"%")
+	}
+	if problemKey := strings.TrimSpace(f.ProblemKey); problemKey != "" {
+		q = q.Where("problem_key LIKE ?", "%"+problemKey+"%")
+	}
+	if f.Status != nil {
+		q = q.Where("status = ?", *f.Status)
+	}
+	if f.Difficulty != nil {
+		q = q.Where("difficulty = ?", *f.Difficulty)
+	}
+	if f.CategoryId != nil {
+		q = q.Where("category_id = ?", *f.CategoryId)
+	}
+	if tag := strings.TrimSpace(f.TagName); tag != "" {
+		q = q.Where(`EXISTS (
+			SELECT 1 FROM rel_problem_tag r
+			JOIN oj_tag t ON t.id = r.tag_id
+			WHERE r.problem_id = oj_problem.id AND t.name = ?
+		)`, tag)
+	}
+	// 2. 先 count 再分页取列表
+	var total int64
+	if err := q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	var rows []Problem
+	err := q.Order("id DESC").Offset((page - 1) * pageSize).Limit(pageSize).Find(&rows).Error
+	return rows, total, err
+}
+
+// ReplaceSamples 替换样例。
+func (r *Repo) ReplaceSamples(ctx context.Context, problemId uint64, samples []Sample) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("problem_id = ?", problemId).Delete(&Sample{}).Error; err != nil {
+			return err
+		}
+		if len(samples) == 0 {
+			return nil
+		}
+		for i := range samples {
+			samples[i].ProblemId = problemId
+		}
+		for _, batch := range batchutil.Chunk(samples, 100) {
+			if err := tx.Create(&batch).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// ListSamples 列出样例。
+func (r *Repo) ListSamples(ctx context.Context, problemId uint64) ([]Sample, error) {
+	var rows []Sample
+	err := r.db.WithContext(ctx).Where("problem_id = ?", problemId).Order("sort ASC, id ASC").Find(&rows).Error
+	return rows, err
+}
+
+// ListTestcases 列出测例。
+func (r *Repo) ListTestcases(ctx context.Context, problemId uint64, enabledOnly bool) ([]Testcase, error) {
+	q := r.db.WithContext(ctx).Where("problem_id = ?", problemId)
+	if enabledOnly {
+		q = q.Where("enabled = ?", 1)
+	}
+	var rows []Testcase
+	err := q.Order("sort ASC, id ASC").Find(&rows).Error
+	return rows, err
+}
+
+// CountTestcases 统计测例数。
+func (r *Repo) CountTestcases(ctx context.Context, problemIds []uint64) (map[uint64]int64, error) {
+	out := map[uint64]int64{}
+	if len(problemIds) == 0 {
+		return out, nil
+	}
+	type row struct {
+		ProblemId uint64
+		Cnt       int64
+	}
+	for _, batch := range batchutil.Chunk(problemIds, batchutil.InSize) {
+		var rows []row
+		if err := r.db.WithContext(ctx).Model(&Testcase{}).
+			Select("problem_id, COUNT(*) AS cnt").
+			Where("problem_id IN ?", batch).
+			Group("problem_id").
+			Scan(&rows).Error; err != nil {
+			return nil, err
+		}
+		for _, x := range rows {
+			out[x.ProblemId] = x.Cnt
+		}
+	}
+	return out, nil
+}
+
+// SaveTestcase 保存测例。
+func (r *Repo) SaveTestcase(ctx context.Context, row *Testcase) error {
+	return r.db.WithContext(ctx).Save(row).Error
+}
+
+// CreateTestcase 创建测例。
+func (r *Repo) CreateTestcase(ctx context.Context, row *Testcase) error {
+	return r.db.WithContext(ctx).Create(row).Error
+}
+
+// FindTestcase 查测例。
+func (r *Repo) FindTestcase(ctx context.Context, id uint64) (*Testcase, error) {
+	var row Testcase
+	err := r.db.WithContext(ctx).Where("id = ?", id).First(&row).Error
+	if err == gorm.ErrRecordNotFound {
+		return nil, nil
+	}
+	return &row, err
+}
+
+// DeleteTestcase 删除测例。
+func (r *Repo) DeleteTestcase(ctx context.Context, id uint64) error {
+	return r.db.WithContext(ctx).Where("id = ?", id).Delete(&Testcase{}).Error
+}
+
+// BumpSyncVersion 递增同步版本。
+func (r *Repo) BumpSyncVersion(ctx context.Context, problemId uint64) error {
+	return r.db.WithContext(ctx).Model(&Problem{}).Where("id = ?", problemId).
+		UpdateColumn("sync_version", gorm.Expr("sync_version + 1")).Error
+}
+
+// PageCategories 分页查分类，并附带引用题目数。
+func (r *Repo) PageCategories(ctx context.Context, page, pageSize int, name string) ([]Category, map[uint64]int64, int64, error) {
+	// 1. 按名模糊过滤并分页
+	q := r.db.WithContext(ctx).Model(&Category{})
+	if name = strings.TrimSpace(name); name != "" {
+		q = q.Where("name LIKE ?", "%"+name+"%")
+	}
+	var total int64
+	if err := q.Count(&total).Error; err != nil {
+		return nil, nil, 0, err
+	}
+	var rows []Category
+	if err := q.Order("sort ASC, id ASC").Offset((page - 1) * pageSize).Limit(pageSize).Find(&rows).Error; err != nil {
+		return nil, nil, 0, err
+	}
+	// 2. 批量统计当前页分类被题目引用次数
+	refCounts := make(map[uint64]int64, len(rows))
+	ids := make([]uint64, 0, len(rows))
+	for _, row := range rows {
+		ids = append(ids, row.Id)
+	}
+	if len(ids) > 0 {
+		type agg struct {
+			CategoryId uint64 `gorm:"column:category_id"`
+			Cnt        int64  `gorm:"column:cnt"`
+		}
+		var aggs []agg
+		if err := r.db.WithContext(ctx).Model(&Problem{}).
+			Select("category_id, COUNT(*) AS cnt").
+			Where("category_id IN ?", ids).
+			Group("category_id").
+			Find(&aggs).Error; err != nil {
+			return nil, nil, 0, err
+		}
+		for _, a := range aggs {
+			refCounts[a.CategoryId] = a.Cnt
+		}
+	}
+	return rows, refCounts, total, nil
+}
+
+// CreateCategory 创建分类。
+func (r *Repo) CreateCategory(ctx context.Context, row *Category) error {
+	return r.db.WithContext(ctx).Create(row).Error
+}
+
+// SaveCategory 保存分类。
+func (r *Repo) SaveCategory(ctx context.Context, row *Category) error {
+	return r.db.WithContext(ctx).Save(row).Error
+}
+
+// FindCategoryById 按主键查分类。
+func (r *Repo) FindCategoryById(ctx context.Context, id uint64) (*Category, error) {
+	var row Category
+	err := r.db.WithContext(ctx).Where("id = ?", id).First(&row).Error
+	if err == gorm.ErrRecordNotFound {
+		return nil, nil
+	}
+	return &row, err
+}
+
+// FindCategoryByName 按名查分类。
+func (r *Repo) FindCategoryByName(ctx context.Context, name string) (*Category, error) {
+	var row Category
+	err := r.db.WithContext(ctx).Where("name = ?", name).First(&row).Error
+	if err == gorm.ErrRecordNotFound {
+		return nil, nil
+	}
+	return &row, err
+}
+
+// CountProblemsByCategory 统计引用某分类的题目数。
+func (r *Repo) CountProblemsByCategory(ctx context.Context, categoryId uint64) (int64, error) {
+	var n int64
+	err := r.db.WithContext(ctx).Model(&Problem{}).Where("category_id = ?", categoryId).Count(&n).Error
+	return n, err
+}
+
+// CountProblemsByCategoryIds 批量统计各分类被题目引用次数。
+func (r *Repo) CountProblemsByCategoryIds(ctx context.Context, ids []uint64) (map[uint64]int64, error) {
+	out := make(map[uint64]int64, len(ids))
+	ids = batchutil.UniqueUint64s(ids)
+	if len(ids) == 0 {
+		return out, nil
+	}
+	type agg struct {
+		CategoryId uint64 `gorm:"column:category_id"`
+		Cnt        int64  `gorm:"column:cnt"`
+	}
+	for _, batch := range batchutil.Chunk(ids, batchutil.InSize) {
+		var aggs []agg
+		if err := r.db.WithContext(ctx).Model(&Problem{}).
+			Select("category_id, COUNT(*) AS cnt").
+			Where("category_id IN ?", batch).
+			Group("category_id").
+			Find(&aggs).Error; err != nil {
+			return nil, err
+		}
+		for _, a := range aggs {
+			out[a.CategoryId] = a.Cnt
+		}
+	}
+	return out, nil
+}
+
+// DeleteCategory 删除分类（调用方需先确认无题目引用）。
+func (r *Repo) DeleteCategory(ctx context.Context, id uint64) error {
+	return r.db.WithContext(ctx).Where("id = ?", id).Delete(&Category{}).Error
+}
+
+// DeleteCategories 批量删除分类（调用方需先确认无题目引用）。
+func (r *Repo) DeleteCategories(ctx context.Context, ids []uint64) error {
+	ids = batchutil.UniqueUint64s(ids)
+	if len(ids) == 0 {
+		return nil
+	}
+	for _, batch := range batchutil.Chunk(ids, batchutil.InSize) {
+		if err := r.db.WithContext(ctx).Where("id IN ?", batch).Delete(&Category{}).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// MapCategoryNamesByIds 按 ID 批量取分类名。
+func (r *Repo) MapCategoryNamesByIds(ctx context.Context, ids []uint64) (map[uint64]string, error) {
+	out := make(map[uint64]string, len(ids))
+	ids = batchutil.UniqueUint64s(ids)
+	if len(ids) == 0 {
+		return out, nil
+	}
+	for _, batch := range batchutil.Chunk(ids, batchutil.InSize) {
+		var rows []Category
+		if err := r.db.WithContext(ctx).Select("id, name").Where("id IN ?", batch).Find(&rows).Error; err != nil {
+			return nil, err
+		}
+		for i := range rows {
+			out[rows[i].Id] = rows[i].Name
+		}
+	}
+	return out, nil
+}
+
+// ListCategories 全量分类（门户筛选用，按 sort）。
+func (r *Repo) ListCategories(ctx context.Context) ([]Category, error) {
+	var rows []Category
+	err := r.db.WithContext(ctx).Order("sort ASC, id ASC").Find(&rows).Error
+	return rows, err
+}
+
+// PageTags 分页查标签，并附带引用题目数。
+func (r *Repo) PageTags(ctx context.Context, page, pageSize int, name string) ([]Tag, map[uint64]int64, int64, error) {
+	// 1. 按名模糊过滤并分页
+	q := r.db.WithContext(ctx).Model(&Tag{})
+	if name = strings.TrimSpace(name); name != "" {
+		q = q.Where("name LIKE ?", "%"+name+"%")
+	}
+	var total int64
+	if err := q.Count(&total).Error; err != nil {
+		return nil, nil, 0, err
+	}
+	var rows []Tag
+	if err := q.Order("id ASC").Offset((page - 1) * pageSize).Limit(pageSize).Find(&rows).Error; err != nil {
+		return nil, nil, 0, err
+	}
+	// 2. 批量统计当前页标签被题目引用次数
+	refCounts := make(map[uint64]int64, len(rows))
+	ids := make([]uint64, 0, len(rows))
+	for _, row := range rows {
+		ids = append(ids, row.Id)
+	}
+	if len(ids) > 0 {
+		type agg struct {
+			TagId uint64 `gorm:"column:tag_id"`
+			Cnt   int64  `gorm:"column:cnt"`
+		}
+		var aggs []agg
+		if err := r.db.WithContext(ctx).Model(&ProblemTag{}).
+			Select("tag_id, COUNT(*) AS cnt").
+			Where("tag_id IN ?", ids).
+			Group("tag_id").
+			Find(&aggs).Error; err != nil {
+			return nil, nil, 0, err
+		}
+		for _, a := range aggs {
+			refCounts[a.TagId] = a.Cnt
+		}
+	}
+	return rows, refCounts, total, nil
+}
+
+// CreateTag 创建标签。
+func (r *Repo) CreateTag(ctx context.Context, row *Tag) error {
+	return r.db.WithContext(ctx).Create(row).Error
+}
+
+// SaveTag 保存标签。
+func (r *Repo) SaveTag(ctx context.Context, row *Tag) error {
+	return r.db.WithContext(ctx).Save(row).Error
+}
+
+// FindTagById 按主键查标签。
+func (r *Repo) FindTagById(ctx context.Context, id uint64) (*Tag, error) {
+	var row Tag
+	err := r.db.WithContext(ctx).Where("id = ?", id).First(&row).Error
+	if err == gorm.ErrRecordNotFound {
+		return nil, nil
+	}
+	return &row, err
+}
+
+// FindTagByName 按名查标签。
+func (r *Repo) FindTagByName(ctx context.Context, name string) (*Tag, error) {
+	var row Tag
+	err := r.db.WithContext(ctx).Where("name = ?", name).First(&row).Error
+	if err == gorm.ErrRecordNotFound {
+		return nil, nil
+	}
+	return &row, err
+}
+
+// CountProblemTagsByTag 统计引用某标签的题目数。
+func (r *Repo) CountProblemTagsByTag(ctx context.Context, tagId uint64) (int64, error) {
+	var n int64
+	err := r.db.WithContext(ctx).Model(&ProblemTag{}).Where("tag_id = ?", tagId).Count(&n).Error
+	return n, err
+}
+
+// CountProblemTagsByTagIds 批量统计各标签被题目引用次数。
+func (r *Repo) CountProblemTagsByTagIds(ctx context.Context, ids []uint64) (map[uint64]int64, error) {
+	out := make(map[uint64]int64, len(ids))
+	ids = batchutil.UniqueUint64s(ids)
+	if len(ids) == 0 {
+		return out, nil
+	}
+	type agg struct {
+		TagId uint64 `gorm:"column:tag_id"`
+		Cnt   int64  `gorm:"column:cnt"`
+	}
+	for _, batch := range batchutil.Chunk(ids, batchutil.InSize) {
+		var aggs []agg
+		if err := r.db.WithContext(ctx).Model(&ProblemTag{}).
+			Select("tag_id, COUNT(*) AS cnt").
+			Where("tag_id IN ?", batch).
+			Group("tag_id").
+			Find(&aggs).Error; err != nil {
+			return nil, err
+		}
+		for _, a := range aggs {
+			out[a.TagId] = a.Cnt
+		}
+	}
+	return out, nil
+}
+
+// MapTagNamesByIds 按 ID 批量取标签名。
+func (r *Repo) MapTagNamesByIds(ctx context.Context, ids []uint64) (map[uint64]string, error) {
+	out := make(map[uint64]string, len(ids))
+	ids = batchutil.UniqueUint64s(ids)
+	if len(ids) == 0 {
+		return out, nil
+	}
+	for _, batch := range batchutil.Chunk(ids, batchutil.InSize) {
+		var rows []Tag
+		if err := r.db.WithContext(ctx).Select("id, name").Where("id IN ?", batch).Find(&rows).Error; err != nil {
+			return nil, err
+		}
+		for i := range rows {
+			out[rows[i].Id] = rows[i].Name
+		}
+	}
+	return out, nil
+}
+
+// DeleteTag 删除无引用标签（调用方需先确认无题目引用）。
+func (r *Repo) DeleteTag(ctx context.Context, id uint64) error {
+	return r.db.WithContext(ctx).Where("id = ?", id).Delete(&Tag{}).Error
+}
+
+// DeleteTags 批量删除无引用标签。
+func (r *Repo) DeleteTags(ctx context.Context, ids []uint64) error {
+	ids = batchutil.UniqueUint64s(ids)
+	if len(ids) == 0 {
+		return nil
+	}
+	for _, batch := range batchutil.Chunk(ids, batchutil.InSize) {
+		if err := r.db.WithContext(ctx).Where("id IN ?", batch).Delete(&Tag{}).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+/**
+ * 管理端重测：正式 AC 回退通过数，清空分点并重置为 pending。
+ */
+func (r *Repo) ResetSubmissionForRejudge(ctx context.Context, id uint64) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var row Submission
+		if err := tx.Where("id = ?", id).First(&row).Error; err != nil {
+			if err == gorm.ErrRecordNotFound {
+				return errorx.New(404, "提交不存在")
+			}
+			return err
+		}
+		// 正式提交且已 AC：回退 accept，避免重测后再 AC 时重复 +1
+		if row.SubmitKind == SubmitKindFormal && row.Verdict == VerdictAC {
+			if err := tx.Model(&Problem{}).Where("id = ?", row.ProblemId).
+				UpdateColumn("accept_count", gorm.Expr("CASE WHEN accept_count > 0 THEN accept_count - 1 ELSE 0 END")).Error; err != nil {
+				return err
+			}
+		}
+		if err := tx.Where("submission_id = ?", id).Delete(&SubmissionCase{}).Error; err != nil {
+			return err
+		}
+		updates := map[string]any{
+			"status":        SubmissionPending,
+			"verdict":       VerdictPending,
+			"time_ms":       0,
+			"memory_kb":     0,
+			"pass_count":    0,
+			"total_count":   0,
+			"judge_message": "",
+		}
+		return tx.Model(&Submission{}).Where("id = ?", id).Updates(updates).Error
+	})
+}
+
+// ListTags 全量标签（门户/后台筛选用）。
+func (r *Repo) ListTags(ctx context.Context) ([]Tag, error) {
+	var rows []Tag
+	err := r.db.WithContext(ctx).Order("id ASC").Find(&rows).Error
+	return rows, err
+}
+
+// EnsureTags 按名确保标签存在并返回 ID。
+func (r *Repo) EnsureTags(ctx context.Context, names []string) ([]uint64, error) {
+	ids := make([]uint64, 0, len(names))
+	for _, name := range names {
+		name = strings.TrimSpace(name)
+		if name == "" {
+			continue
+		}
+		var tag Tag
+		err := r.db.WithContext(ctx).Where("name = ?", name).First(&tag).Error
+		if err == gorm.ErrRecordNotFound {
+			tag = Tag{Name: name}
+			if err := r.db.WithContext(ctx).Create(&tag).Error; err != nil {
+				return nil, err
+			}
+		} else if err != nil {
+			return nil, err
+		}
+		ids = append(ids, tag.Id)
+	}
+	return ids, nil
+}
+
+// ReplaceProblemTags 替换题目标签。
+func (r *Repo) ReplaceProblemTags(ctx context.Context, problemId uint64, tagIds []uint64) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("problem_id = ?", problemId).Delete(&ProblemTag{}).Error; err != nil {
+			return err
+		}
+		if len(tagIds) == 0 {
+			return nil
+		}
+		rows := make([]ProblemTag, 0, len(tagIds))
+		for _, tid := range tagIds {
+			rows = append(rows, ProblemTag{ProblemId: problemId, TagId: tid})
+		}
+		for _, batch := range batchutil.Chunk(rows, 100) {
+			if err := tx.Create(&batch).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// ListTagNames 题目的标签名。
+func (r *Repo) ListTagNames(ctx context.Context, problemId uint64) ([]string, error) {
+	var names []string
+	err := r.db.WithContext(ctx).Table("oj_tag t").
+		Select("t.name").
+		Joins("JOIN rel_problem_tag r ON r.tag_id = t.id").
+		Where("r.problem_id = ?", problemId).
+		Order("t.id ASC").
+		Pluck("t.name", &names).Error
+	return names, err
+}
+
+// CreateSubmission 创建提交。
+func (r *Repo) CreateSubmission(ctx context.Context, row *Submission) error {
+	return r.db.WithContext(ctx).Create(row).Error
+}
+
+// FindSubmission 查提交（含源码，详情场景）。
+func (r *Repo) FindSubmission(ctx context.Context, id uint64) (*Submission, error) {
+	var row Submission
+	err := r.db.WithContext(ctx).Where("id = ?", id).First(&row).Error
+	if err == gorm.ErrRecordNotFound {
+		return nil, nil
+	}
+	return &row, err
+}
+
+// FindSubmissionBrief 查提交摘要（不含源码，工作台结果轮询用）。
+func (r *Repo) FindSubmissionBrief(ctx context.Context, id uint64) (*Submission, error) {
+	var row Submission
+	err := r.db.WithContext(ctx).Select(submissionPageColumns).Where("id = ?", id).First(&row).Error
+	if err == gorm.ErrRecordNotFound {
+		return nil, nil
+	}
+	return &row, err
+}
+
+// ListSubmissionVerdicts 仅取测点 verdict，供服务端聚合统计。
+func (r *Repo) ListSubmissionVerdicts(ctx context.Context, submissionId uint64) ([]string, error) {
+	var rows []SubmissionCase
+	err := r.db.WithContext(ctx).
+		Select("verdict").
+		Where("submission_id = ?", submissionId).
+		Order("id ASC").
+		Find(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	out := make([]string, 0, len(rows))
+	for _, c := range rows {
+		out = append(out, c.Verdict)
+	}
+	return out, nil
+}
+
+// SaveSubmission 保存提交。
+func (r *Repo) SaveSubmission(ctx context.Context, row *Submission) error {
+	return r.db.WithContext(ctx).Save(row).Error
+}
+
+// 提交列表字段：显式列清单，避免把 source_code 大字段拉进分页结果。
+const submissionPageColumns = "id, user_id, problem_id, language, submit_kind, status, verdict, time_ms, memory_kb, pass_count, total_count, judge_message, created_at, updated_at"
+
+// PageSubmissions 分页提交（可按用户/题目/语言/结果/提交类型过滤；submitKind 为 nil 表示不限）。
+func (r *Repo) PageSubmissions(ctx context.Context, page, pageSize int, userId, problemId *uint64, language, verdict string, submitKind *int64) ([]Submission, int64, error) {
+	// 1. 组装过滤条件
+	q := r.db.WithContext(ctx).Model(&Submission{})
+	if userId != nil {
+		q = q.Where("user_id = ?", *userId)
+	}
+	if problemId != nil {
+		q = q.Where("problem_id = ?", *problemId)
+	}
+	if language = strings.TrimSpace(language); language != "" {
+		q = q.Where("language = ?", language)
+	}
+	if verdict = strings.TrimSpace(verdict); verdict != "" {
+		q = q.Where("verdict = ?", verdict)
+	}
+	if submitKind != nil {
+		q = q.Where("submit_kind = ?", *submitKind)
+	}
+	// 2. 先 count 再分页取列表（不含源码）
+	var total int64
+	if err := q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	var rows []Submission
+	err := q.Select(submissionPageColumns).
+		Order("id DESC").
+		Offset((page - 1) * pageSize).
+		Limit(pageSize).
+		Find(&rows).Error
+	return rows, total, err
+}
+
+// ReplaceSubmissionCases 替换分点结果。
+func (r *Repo) ReplaceSubmissionCases(ctx context.Context, submissionId uint64, cases []SubmissionCase) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("submission_id = ?", submissionId).Delete(&SubmissionCase{}).Error; err != nil {
+			return err
+		}
+		if len(cases) == 0 {
+			return nil
+		}
+		for i := range cases {
+			cases[i].SubmissionId = submissionId
+		}
+		for _, batch := range batchutil.Chunk(cases, 100) {
+			if err := tx.Create(&batch).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// ListSubmissionCases 列出分点。
+func (r *Repo) ListSubmissionCases(ctx context.Context, submissionId uint64) ([]SubmissionCase, error) {
+	var rows []SubmissionCase
+	err := r.db.WithContext(ctx).Where("submission_id = ?", submissionId).Order("id ASC").Find(&rows).Error
+	return rows, err
+}
+
+// CreateJudgeTask 创建判题任务。
+func (r *Repo) CreateJudgeTask(ctx context.Context, row *JudgeTask) error {
+	return r.db.WithContext(ctx).Create(row).Error
+}
+
+// FindJudgeTaskBySandboxId 按沙箱任务 ID 查。
+func (r *Repo) FindJudgeTaskBySandboxId(ctx context.Context, sandboxTaskId string) (*JudgeTask, error) {
+	var row JudgeTask
+	err := r.db.WithContext(ctx).Where("sandbox_task_id = ?", sandboxTaskId).First(&row).Error
+	if err == gorm.ErrRecordNotFound {
+		return nil, nil
+	}
+	return &row, err
+}
+
+// SaveJudgeTask 保存判题任务。
+func (r *Repo) SaveJudgeTask(ctx context.Context, row *JudgeTask) error {
+	return r.db.WithContext(ctx).Save(row).Error
+}
+
+// CreateImportJob 创建导入任务。
+func (r *Repo) CreateImportJob(ctx context.Context, row *ImportJob) error {
+	return r.db.WithContext(ctx).Create(row).Error
+}
+
+// SaveImportJob 保存导入任务。
+func (r *Repo) SaveImportJob(ctx context.Context, row *ImportJob) error {
+	return r.db.WithContext(ctx).Save(row).Error
+}
+
+// IncrProblemStats 更新提交/通过计数。
+func (r *Repo) IncrProblemStats(ctx context.Context, problemId uint64, accepted bool) error {
+	updates := map[string]any{"submit_count": gorm.Expr("submit_count + 1")}
+	if accepted {
+		updates["accept_count"] = gorm.Expr("accept_count + 1")
+	}
+	return r.db.WithContext(ctx).Model(&Problem{}).Where("id = ?", problemId).Updates(updates).Error
+}
+
+// IncrAcceptCount 仅累加通过数（提交数由 CreateSubmission 路径单独 +1）。
+func (r *Repo) IncrAcceptCount(ctx context.Context, problemId uint64) error {
+	return r.db.WithContext(ctx).Model(&Problem{}).Where("id = ?", problemId).
+		UpdateColumn("accept_count", gorm.Expr("accept_count + 1")).Error
+}
+
+// ClaimPendingSubmission 抢占一条 pending 提交。
+func (r *Repo) ClaimPendingSubmission(ctx context.Context) (*Submission, error) {
+	var row Submission
+	err := r.db.WithContext(ctx).Where("status = ?", SubmissionPending).Order("id ASC").First(&row).Error
+	if err == gorm.ErrRecordNotFound {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	res := r.db.WithContext(ctx).Model(&Submission{}).
+		Where("id = ? AND status = ?", row.Id, SubmissionPending).
+		Updates(map[string]any{"status": SubmissionJudging, "verdict": VerdictPending})
+	if res.Error != nil {
+		return nil, res.Error
+	}
+	if res.RowsAffected == 0 {
+		return nil, nil
+	}
+	row.Status = SubmissionJudging
+	return &row, nil
+}
+
+// ErrNotFound 便捷错误。
+func ErrNotFound(msg string) error {
+	return errorx.New(404, msg)
+}

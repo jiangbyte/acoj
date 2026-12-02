@@ -32,6 +32,24 @@ export const constantRoutes: RouteRecordRaw[] = [
         component: () => import('@/views/profile/index.vue'),
         meta: { title: '个人中心' },
       },
+      {
+        path: 'oj/problem/edit',
+        name: 'OjProblemEdit',
+        component: () => import('@/views/oj/problem/edit.vue'),
+        meta: { title: '编辑题目', hidden: true },
+      },
+      {
+        path: 'oj/problem/testcase',
+        name: 'OjProblemTestcase',
+        component: () => import('@/views/oj/problem/testcase.vue'),
+        meta: { title: '测例管理', hidden: true },
+      },
+      {
+        path: 'oj/problem/debug',
+        name: 'OjProblemDebug',
+        component: () => import('@/views/oj/problem/debug.vue'),
+        meta: { title: '调试自测', hidden: true },
+      },
     ],
   },
   {

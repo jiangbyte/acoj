@@ -179,6 +179,186 @@ type MeResp struct {
 	UpdatedAt string `json:"updated_at"`
 }
 
+type PortalCategoryItem struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+	Sort string `json:"sort"`
+}
+
+type PortalCategoryListResp struct {
+	Items []PortalCategoryItem `json:"items"`
+}
+
+type PortalProblemDetailReq struct {
+	Id string `form:"id"`
+}
+
+type PortalProblemInfo struct {
+	Id              string                `json:"id"`
+	ProblemKey      string                `json:"problem_key"`
+	Title           string                `json:"title"`
+	StatementFormat string                `json:"statement_format"`
+	Description     string                `json:"description"`
+	InputDesc       string                `json:"input_desc"`
+	OutputDesc      string                `json:"output_desc"`
+	Hint            string                `json:"hint"`
+	TimeLimitMs     string                `json:"time_limit_ms"`
+	MemoryLimitMb   string                `json:"memory_limit_mb"`
+	Difficulty      string                `json:"difficulty"`
+	Source          string                `json:"source"`
+	CategoryId      string                `json:"category_id"`
+	CategoryName    string                `json:"category_name"`
+	Languages       []string              `json:"languages"`
+	Tags            []string              `json:"tags"`
+	Samples         []PortalProblemSample `json:"samples"`
+	SubmitCount     string                `json:"submit_count"`
+	AcceptCount     string                `json:"accept_count"`
+}
+
+type PortalProblemPageReq struct {
+	Page       string `form:"page"`
+	PageSize   string `form:"page_size"`
+	Title      string `form:"title,optional"`
+	ProblemKey string `form:"problem_key,optional"`
+	Difficulty string `form:"difficulty,optional"`
+	CategoryId string `form:"category_id,optional"`
+	Tag        string `form:"tag,optional"`
+}
+
+type PortalProblemPageResp struct {
+	Items    []PortalProblemInfo `json:"items"`
+	Page     string              `json:"page"`
+	PageSize string              `json:"page_size"`
+	Total    string              `json:"total"`
+}
+
+type PortalProblemSample struct {
+	InputText  string `json:"input_text"`
+	OutputText string `json:"output_text"`
+}
+
+type PortalSubmissionCase struct {
+	CaseKey  string `json:"case_key"`
+	Verdict  string `json:"verdict"`
+	TimeMs   string `json:"time_ms"`
+	MemoryKb string `json:"memory_kb"`
+	Message  string `json:"message"`
+}
+
+type PortalSubmissionDetailReq struct {
+	Id string `form:"id"`
+}
+
+type PortalSubmissionDetailResp struct {
+	Submission PortalSubmissionInfo   `json:"submission"`
+	Cases      []PortalSubmissionCase `json:"cases"`
+}
+
+type PortalSubmissionInfo struct {
+	Id           string `json:"id"`
+	ProblemId    string `json:"problem_id"`
+	ProblemKey   string `json:"problem_key"`
+	ProblemTitle string `json:"problem_title"`
+	Language     string `json:"language"`
+	SubmitKind   string `json:"submit_kind"`
+	Status       string `json:"status"`
+	Verdict      string `json:"verdict"`
+	TimeMs       string `json:"time_ms"`
+	MemoryKb     string `json:"memory_kb"`
+	PassCount    string `json:"pass_count"`
+	TotalCount   string `json:"total_count"`
+	JudgeMessage string `json:"judge_message"`
+	SourceCode   string `json:"source_code,optional"`
+	CreatedAt    string `json:"created_at"`
+}
+
+type PortalSubmissionPageReq struct {
+	Page      string `form:"page"`
+	PageSize  string `form:"page_size"`
+	ProblemId string `form:"problem_id,optional"` // 题目主键，工作台历史必传
+	Language  string `form:"language,optional"`
+	Verdict   string `form:"verdict,optional"`
+	Mine      string `form:"mine,optional"` // 兼容旧前端；后端忽略，始终按登录用户过滤
+}
+
+type PortalSubmissionPageResp struct {
+	Items    []PortalSubmissionInfo `json:"items"`
+	Page     string                 `json:"page"`
+	PageSize string                 `json:"page_size"`
+	Total    string                 `json:"total"`
+}
+
+type PortalSubmitReq struct {
+	ProblemId  string `json:"problem_id"`
+	Language   string `json:"language"`
+	SourceCode string `json:"source_code"`
+	SubmitKind string `json:"submit_kind,optional"`
+}
+
+type PortalTagItem struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type PortalTagListResp struct {
+	Items []PortalTagItem `json:"items"`
+}
+
+type PortalWorkbenchCaseStat struct {
+	Verdict string `json:"verdict"`
+	Count   string `json:"count"`
+}
+
+type PortalWorkbenchHistoryItem struct {
+	Id         string `json:"id"`
+	Language   string `json:"language"`
+	SubmitKind string `json:"submit_kind"`
+	Status     string `json:"status"`
+	Verdict    string `json:"verdict"`
+	TimeMs     string `json:"time_ms"`
+	MemoryKb   string `json:"memory_kb"`
+	PassCount  string `json:"pass_count"`
+	TotalCount string `json:"total_count"`
+	CreatedAt  string `json:"created_at"`
+}
+
+type PortalWorkbenchHistoryReq struct {
+	ProblemId string `form:"problem_id"`
+	Page      string `form:"page"`
+	PageSize  string `form:"page_size"`
+}
+
+type PortalWorkbenchHistoryResp struct {
+	Items    []PortalWorkbenchHistoryItem `json:"items"`
+	Page     string                       `json:"page"`
+	PageSize string                       `json:"page_size"`
+	Total    string                       `json:"total"`
+}
+
+type PortalWorkbenchResult struct {
+	Id           string `json:"id"`
+	Language     string `json:"language"`
+	SubmitKind   string `json:"submit_kind"`
+	Status       string `json:"status"`
+	Verdict      string `json:"verdict"`
+	TimeMs       string `json:"time_ms"`
+	MemoryKb     string `json:"memory_kb"`
+	PassCount    string `json:"pass_count"`
+	TotalCount   string `json:"total_count"`
+	JudgeMessage string `json:"judge_message"`
+	SourceCode   string `json:"source_code"`
+	CreatedAt    string `json:"created_at"`
+}
+
+type PortalWorkbenchResultReq struct {
+	Id string `form:"id"`
+}
+
+type PortalWorkbenchResultResp struct {
+	Result    PortalWorkbenchResult     `json:"result"`
+	CaseStats []PortalWorkbenchCaseStat `json:"case_stats"`
+}
+
 type ProfileAvatarUpdateReq struct {
 	Avatar string `json:"avatar"`
 }

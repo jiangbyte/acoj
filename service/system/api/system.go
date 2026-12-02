@@ -3,6 +3,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"os"
 
 	"github.com/jiangbyte/acoj/common/response"
 	"github.com/jiangbyte/acoj/service/system/api/internal/config"
@@ -25,6 +26,10 @@ func main() {
 	// 1. 注册统一响应包络（含业务错误与路由 404/405）
 	response.Setup()
 
+	if c.Oj.TestCaseRoot != "" {
+		_ = os.MkdirAll(c.Oj.TestCaseRoot, 0o755)
+	}
+
 	server := rest.MustNewServer(c.RestConf, response.RestOptions()...)
 	defer server.Stop()
 
@@ -40,6 +45,7 @@ func main() {
 	handler.RegisterHandlers(server, ctx)
 	handler.RegisterAuditExportHandlers(server, ctx)
 	handler.RegisterRawFileHandlers(server, ctx)
+	handler.RegisterOjImportHandlers(server, ctx)
 
 	fmt.Printf("Starting server at %s:%d...\n", c.Host, c.Port)
 	server.Start()

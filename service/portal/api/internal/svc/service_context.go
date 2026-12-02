@@ -3,6 +3,7 @@ package svc
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jiangbyte/acoj/common/appcfg"
@@ -13,6 +14,9 @@ import (
 	"github.com/jiangbyte/acoj/common/pwdcipher"
 	"github.com/jiangbyte/acoj/common/reauth"
 	"github.com/jiangbyte/acoj/common/session"
+	"github.com/jiangbyte/acoj/common/oj"
+	"github.com/jiangbyte/acoj/common/oj/casesync"
+	"github.com/jiangbyte/acoj/common/sandbox"
 	"github.com/jiangbyte/acoj/common/storage"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/config"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/middleware"
@@ -44,6 +48,9 @@ type ServiceContext struct {
 	BizUser       *bizuser.Repo
 	BizFile       *bizfile.Repo
 	Audit         *audit.Repo
+	OjRepo        *oj.Repo
+	CaseSyncer    *casesync.Syncer
+	Sandbox       *sandbox.Client
 	FileStore     *storage.Manager
 	stopStorageGC func()
 }
@@ -64,6 +71,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	}
 	rdb := redis.MustNewRedis(c.Redis)
 	bizRepo := bizuser.NewRepo(db)
+	ojRepo := oj.NewRepo(db)
 	cfgRepo := sysconfig.NewRepo(db)
 	auditRepo := audit.NewRepo(db)
 
@@ -147,6 +155,24 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	stopGC := fileStore.StartExpiredGC(15 * time.Minute)
 	bizFileRepo := bizfile.NewRepo(db)
 
+	testCaseRoot := c.Oj.TestCaseRoot
+	if testCaseRoot == "" {
+		testCaseRoot = "./data/acoj/cases"
+	}
+	st, _ := fileStore.Get(context.Background())
+	caseSyncer := &casesync.Syncer{Repo: ojRepo, Store: st, TestCaseRoot: testCaseRoot}
+
+	var sbClient *sandbox.Client
+	if strings.TrimSpace(c.Sandbox.BaseURL) != "" {
+		sbClient = sandbox.NewClient(sandbox.Config{
+			BaseURL:   c.Sandbox.BaseURL,
+			AccessKey: c.Sandbox.AccessKey,
+			Secret:    c.Sandbox.Secret,
+			Enabled:   c.Sandbox.AuthEnabled,
+			Timeout:   time.Duration(c.Sandbox.TimeoutMs) * time.Millisecond,
+		})
+	}
+
 	return &ServiceContext{
 		Config:        c,
 		Auth:          authMw.Handle,
@@ -163,6 +189,9 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		BizUser:       bizRepo,
 		BizFile:       bizFileRepo,
 		Audit:         auditRepo,
+		OjRepo:        ojRepo,
+		CaseSyncer:    caseSyncer,
+		Sandbox:       sbClient,
 		FileStore:     fileStore,
 		stopStorageGC: stopGC,
 	}

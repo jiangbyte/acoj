@@ -115,3 +115,7 @@ coverage.out
 .claude/
 .docker/
 docker-compose.override.yml
+
+# Local built service binaries (repo root)
+/acoj-portal
+/acoj-system

@@ -9,6 +9,7 @@ import (
 	auth "github.com/jiangbyte/acoj/service/portal/api/internal/handler/auth"
 	config "github.com/jiangbyte/acoj/service/portal/api/internal/handler/config"
 	file "github.com/jiangbyte/acoj/service/portal/api/internal/handler/file"
+	oj "github.com/jiangbyte/acoj/service/portal/api/internal/handler/oj"
 	profile "github.com/jiangbyte/acoj/service/portal/api/internal/handler/profile"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 
@@ -135,6 +136,66 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodGet,
 					Path:    "/file/upload/parts",
 					Handler: file.FileUploadPartsHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		[]rest.Route{
+			{
+				Method:  http.MethodGet,
+				Path:    "/oj/category/list",
+				Handler: oj.PortalCategoryListHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
+				Path:    "/oj/problem/detail",
+				Handler: oj.PortalProblemDetailHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
+				Path:    "/oj/problem/page",
+				Handler: oj.PortalProblemPageHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
+				Path:    "/oj/tag/list",
+				Handler: oj.PortalTagListHandler(serverCtx),
+			},
+		},
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth},
+			[]rest.Route{
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/submission/create",
+					Handler: oj.PortalSubmitHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/submission/detail",
+					Handler: oj.PortalSubmissionDetailHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/submission/page",
+					Handler: oj.PortalSubmissionPageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/workbench/submission/history",
+					Handler: oj.PortalWorkbenchHistoryHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/workbench/submission/result",
+					Handler: oj.PortalWorkbenchResultHandler(serverCtx),
 				},
 			}...,
 		),

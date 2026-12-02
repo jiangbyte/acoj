@@ -27,13 +27,6 @@ const showBreadcrumb = computed(
   () => appConfig.state.breadcrumbFlag && appConfig.state.pageTagLocation === 'center',
 )
 
-const dueHeight = computed(() => {
-  let due = 40
-  if (tagInCenter.value) due += 40
-  if (appConfig.state.footerFlag) due += 40
-  return due
-})
-
 /** 无二级时 sider 宽为 0，仅保留覆盖层顶栏。 */
 const siderWidth = computed(() => {
   if (!hasSideMenu.value) return 0
@@ -83,7 +76,7 @@ const siderWidth = computed(() => {
         <PageTag v-if="tagInCenter" />
       </ALayoutHeader>
 
-      <ALayoutContent class="top-expand-content" :style="{ height: `calc(100% - ${dueHeight}px)` }">
+      <ALayoutContent class="top-expand-content">
         <Watermark>
           <PageContent />
         </Watermark>
@@ -101,7 +94,8 @@ const siderWidth = computed(() => {
 @import './styles/layout-variables.less';
 
 .top-expand-layout {
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   position: relative;
   background: #f0f2f5;
 }
@@ -173,12 +167,12 @@ const siderWidth = computed(() => {
 }
 
 .top-expand-content {
+  flex: 1 1 0;
   min-width: 0;
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden;
   background: inherit;
-  padding: 5px 10px 0;
+  padding: 5px 10px 10px;
 }
 
 .top-expand-footer {

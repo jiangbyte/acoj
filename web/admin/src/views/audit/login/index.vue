@@ -207,7 +207,8 @@ usePageReload(loadData)
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-height: 0;
+  overflow: hidden;
   gap: 10px;
-  padding-bottom: 10px;
 }
 </style>
