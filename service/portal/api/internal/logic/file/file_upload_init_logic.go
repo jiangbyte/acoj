@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/jiangbyte/light-gozero/common/appcfg"
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/errorx"
 	"github.com/jiangbyte/light-gozero/common/idconvert"
@@ -35,15 +36,26 @@ func (l *FileUploadInitLogic) FileUploadInit(req *types.FileUploadInitReq) (resp
 		return nil, errorx.New(401, "未登录")
 	}
 
-	// 2. 生成 object_key
+	// 2. 校验文件类型白名单（头像再收紧为位图）
 	original := strings.TrimSpace(req.OriginalName)
+	contentType := strings.TrimSpace(req.ContentType)
+	bizType := strings.TrimSpace(req.BizType)
+	allowedCfg := l.svcCtx.AppConfig.GetString(l.ctx, appcfg.KeyStorageAllowedExtensions, appcfg.DefaultStorageAllowedExtensions)
+	if err := storage.ValidateUploadFileType(original, contentType, allowedCfg); err != nil {
+		return nil, err
+	}
+	if strings.EqualFold(bizType, "avatar") {
+		if err := storage.ValidateAvatarUpload(original, contentType); err != nil {
+			return nil, err
+		}
+	}
+
+	// 3. 生成 object_key
 	objectKey, err := buildObjectKey(uid, original)
 	if err != nil {
 		return nil, err
 	}
 	safeName, _ := sanitizeOriginalName(original)
-	contentType := strings.TrimSpace(req.ContentType)
-	bizType := strings.TrimSpace(req.BizType)
 	var bizID uint64
 	if req.BizId != "" {
 		bizID, err = idconvert.ParseID(req.BizId)
@@ -52,7 +64,7 @@ func (l *FileUploadInitLogic) FileUploadInit(req *types.FileUploadInitReq) (resp
 		}
 	}
 
-	// 3. Initiate + 写会话
+	// 4. Initiate + 写会话
 	store, err := l.svcCtx.FileStore.Get(l.ctx)
 	if err != nil {
 		return nil, errorx.New(500, "存储不可用")

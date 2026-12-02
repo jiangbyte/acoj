@@ -25,7 +25,11 @@ const KEY = {
   s3SecretKey: 'storage.s3.secret_key',
   s3ForcePath: 'storage.s3.force_path_style',
   s3Presign: 'storage.s3.presign_expire_seconds',
+  allowedExtensions: 'storage.allowed_extensions',
 } as const
+
+const DEFAULT_ALLOWED_EXTENSIONS =
+  'jpg,jpeg,png,gif,webp,bmp,pdf,txt,csv,doc,docx,xls,xlsx,ppt,pptx,zip,7z,mp3,mp4'
 
 const activeTab = ref('basic')
 const loading = ref(false)
@@ -48,6 +52,7 @@ const formState = reactive({
   s3SecretKey: '',
   s3ForcePath: true,
   s3Presign: 900,
+  allowedExtensions: DEFAULT_ALLOWED_EXTENSIONS,
 })
 
 function parseBool(v: string | undefined, def = false) {
@@ -85,6 +90,7 @@ async function loadData() {
     formState.s3SecretKey = map[KEY.s3SecretKey] || ''
     formState.s3ForcePath = parseBool(map[KEY.s3ForcePath], true)
     formState.s3Presign = parseIntSafe(map[KEY.s3Presign], 900)
+    formState.allowedExtensions = map[KEY.allowedExtensions] || DEFAULT_ALLOWED_EXTENSIONS
   } catch (e: unknown) {
     const err = e as { message?: string }
     message.error(err.message || '加载存储配置失败')
@@ -114,6 +120,10 @@ async function onSave() {
     message.error('provider=s3 时须填写 AccessKey 与 SecretKey')
     return
   }
+  if (!String(formState.allowedExtensions || '').trim()) {
+    message.error('允许上传的文件类型不能为空')
+    return
+  }
   submitting.value = true
   try {
     await updateConfig([
@@ -126,6 +136,10 @@ async function onSave() {
       {
         config_key: KEY.fullHash,
         config_value: formState.fullHash ? 'true' : 'false',
+      },
+      {
+        config_key: KEY.allowedExtensions,
+        config_value: String(formState.allowedExtensions || '').trim(),
       },
       { config_key: KEY.localRoot, config_value: String(formState.localRoot || '') },
       { config_key: KEY.s3Endpoint, config_value: String(formState.s3Endpoint || '') },
@@ -241,6 +255,26 @@ usePageReload(loadData)
                           checked-children="开启"
                           un-checked-children="关闭"
                         />
+                      </AFormItem>
+                    </ACol>
+                    <ACol :span="24">
+                      <AFormItem
+                        label="允许上传的文件类型"
+                        name="allowedExtensions"
+                        required
+                        :rules="[{ required: true, message: '请填写允许的扩展名' }]"
+                      >
+                        <ATextarea
+                          v-model:value="formState.allowedExtensions"
+                          class="field-control"
+                          :rows="3"
+                          placeholder="jpg,png,pdf,..."
+                          allow-clear
+                        />
+                        <div class="hint">
+                          逗号分隔扩展名（不含点）。空配置服务端回退默认白名单；填 * 表示不限制扩展名（仍拒绝
+                          html/js/svg 等危险 MIME）。头像另限 jpg/png/gif/webp/bmp。
+                        </div>
                       </AFormItem>
                     </ACol>
                   </ARow>

@@ -15,6 +15,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/storage"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model"
 	configmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/config"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
@@ -242,6 +243,10 @@ func validateConfigEnums(key, value string) error {
 	case appcfg.KeyStorageAccessMode:
 		if value != "private" && value != "public" {
 			return errorx.New(400, "storage.access_mode 须为 private 或 public")
+		}
+	case appcfg.KeyStorageAllowedExtensions:
+		if err := storage.ValidateAllowedExtensionsConfig(value); err != nil {
+			return err
 		}
 	}
 	return nil

@@ -35,6 +35,15 @@ func (r *Repo) FindById(ctx context.Context, id uint64) (*BizFile, error) {
 	return &row, nil
 }
 
+func (r *Repo) FindByObjectKey(ctx context.Context, objectKey string) (*BizFile, error) {
+	var row BizFile
+	err := r.withCtx(ctx).Select(fileSelect()).Where("object_key = ?", objectKey).First(&row).Error
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
 func (r *Repo) Page(ctx context.Context, originalName, objectKey, bizType string, offset, limit int) ([]BizFile, int64, error) {
 	q := r.withCtx(ctx).Model(&BizFile{})
 	if originalName != "" {

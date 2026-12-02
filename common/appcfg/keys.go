@@ -43,6 +43,8 @@ const (
 	KeyStorageS3SecretKey            = "storage.s3.secret_key"
 	KeyStorageS3ForcePathStyle       = "storage.s3.force_path_style"
 	KeyStorageS3PresignExpireSeconds = "storage.s3.presign_expire_seconds"
+	// 允许上传的扩展名，逗号分隔；空则回退默认白名单；* 表示不限制扩展名
+	KeyStorageAllowedExtensions = "storage.allowed_extensions"
 )
 
 const (
@@ -80,6 +82,7 @@ const (
 	DefaultStorageS3Bucket            = "light-gozero"
 	DefaultStorageS3ForcePathStyle    = true
 	DefaultStorageS3PresignExpireSec  = 900
+	DefaultStorageAllowedExtensions   = "jpg,jpeg,png,gif,webp,bmp,pdf,txt,csv,doc,docx,xls,xlsx,ppt,pptx,zip,7z,mp3,mp4"
 )
 
 // PublicKeys 前端公开接口允许返回的配置键（硬编码白名单）。

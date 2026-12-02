@@ -37,15 +37,16 @@ func (l *ProfileAvatarUpdateLogic) ProfileAvatarUpdate(req *types.ProfileAvatarU
 	if err != nil || uid == 0 {
 		return errorx.New(401, "未登录")
 	}
-	objectKey := strings.TrimSpace(req.Avatar)
-	if objectKey == "" {
+	rawKey := strings.TrimSpace(req.Avatar)
+	if rawKey == "" {
 		return errorx.New(400, "avatar 不能为空")
 	}
-	if !strings.HasPrefix(objectKey, "biz/") {
+	objectKey, nErr := storage.NormalizeKey(rawKey)
+	if nErr != nil || !strings.HasPrefix(objectKey, "biz/") {
 		return errorx.New(400, "头像 object_key 无效")
 	}
 
-	// 2. 校验文件归属：本人上传、biz_type=avatar
+	// 2. 校验文件归属：本人上传、biz_type=avatar、安全图片类型
 	fileRow, err := l.svcCtx.BizFile.FindByObjectKey(l.ctx, objectKey)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -58,6 +59,9 @@ func (l *ProfileAvatarUpdateLogic) ProfileAvatarUpdate(req *types.ProfileAvatarU
 	}
 	if fileRow.BizType != "avatar" {
 		return errorx.New(400, "请上传 biz_type=avatar 的文件")
+	}
+	if err := storage.ValidateAvatarUpload(fileRow.OriginalName, fileRow.ContentType); err != nil {
+		return err
 	}
 
 	// 3. 落库新头像

@@ -79,6 +79,17 @@ INSERT INTO sys_config (config_key, config_value, value_type, group_name, remark
 SELECT 'storage.s3.presign_expire_seconds', '900', 'int', 'storage', 'S3 预签名过期（秒）', 1, 0, 0
 WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'storage.s3.presign_expire_seconds');
 
+INSERT INTO sys_config (config_key, config_value, value_type, group_name, remark, status, created_by, updated_by)
+SELECT 'storage.allowed_extensions',
+       'jpg,jpeg,png,gif,webp,bmp,pdf,txt,csv,doc,docx,xls,xlsx,ppt,pptx,zip,7z,mp3,mp4',
+       'string',
+       'storage',
+       '允许上传的文件扩展名（逗号分隔；* 表示不限制扩展名）',
+       1,
+       0,
+       0
+WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'storage.allowed_extensions');
+
 -- 存储配置菜单（页面硬编码 KEY；按钮权复用 system:config:page|update）
 INSERT INTO sys_resources (parent_id, name, type, perm_code, path, component_path, redirect, route_name, icon, hidden, keep_alive, affix, sort, status, created_by, updated_by)
 SELECT p.id, '存储配置', 'menu', NULL, 'storage', 'config/storage/index', '', 'SystemStorageConfig', 'cloud-server', 0, 1, 0, 9, 1, 0, 0
