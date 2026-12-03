@@ -104,7 +104,14 @@ service portal {
 
 	@handler PortalTagList
 	get /oj/tag/list returns (PortalTagListResp)
+}
 
+@server (
+	prefix:     /api/v1
+	group:      biz/oj/problem
+	middleware: Auth
+)
+service portal {
 	@handler PortalProblemMinePage
 	get /oj/problem/mine/page (PortalProblemMinePageReq) returns (PortalProblemMinePageResp)
 }

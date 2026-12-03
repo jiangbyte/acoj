@@ -69,20 +69,24 @@ type PortalSubmissionDetailReq {
 
 // 本题「我的提交」历史列表项：不含源码、评测信息、题目标题等。
 type PortalWorkbenchHistoryItem {
-	Id         string `json:"id"`
-	Language   string `json:"language"`
-	SubmitKind string `json:"submit_kind"`
-	Status     string `json:"status"`
-	Verdict    string `json:"verdict"`
-	TimeMs     string `json:"time_ms"`
-	MemoryKb   string `json:"memory_kb"`
-	PassCount  string `json:"pass_count"`
-	TotalCount string `json:"total_count"`
-	CreatedAt  string `json:"created_at"`
+	Id           string `json:"id"`
+	Source       string `json:"source"` // problem|contest
+	ContestId    string `json:"contest_id"`
+	ContestTitle string `json:"contest_title"`
+	Language     string `json:"language"`
+	SubmitKind   string `json:"submit_kind"`
+	Status       string `json:"status"`
+	Verdict      string `json:"verdict"`
+	TimeMs       string `json:"time_ms"`
+	MemoryKb     string `json:"memory_kb"`
+	PassCount    string `json:"pass_count"`
+	TotalCount   string `json:"total_count"`
+	CreatedAt    string `json:"created_at"`
 }
 
 type PortalWorkbenchHistoryReq {
 	ProblemId string `form:"problem_id"`
+	ContestId string `form:"contest_id,optional"` // 有值则仅该竞赛；无值则仅练习
 	Page      string `form:"page"`
 	PageSize  string `form:"page_size"`
 }
@@ -103,6 +107,9 @@ type PortalWorkbenchCaseStat {
 // 评测结果摘要：本人提交含源码；不含逐测点 message/耗时。
 type PortalWorkbenchResult {
 	Id           string `json:"id"`
+	Source       string `json:"source"` // problem|contest
+	ContestId    string `json:"contest_id"`
+	ContestTitle string `json:"contest_title"`
 	Language     string `json:"language"`
 	SubmitKind   string `json:"submit_kind"`
 	Status       string `json:"status"`
@@ -125,6 +132,21 @@ type PortalWorkbenchResultResp {
 	CaseStats []PortalWorkbenchCaseStat `json:"case_stats"`
 }
 
+type PortalSubmissionCalendarItem {
+	Date  string `json:"date"`
+	Count string `json:"count"`
+}
+
+type PortalSubmissionCalendarReq {
+	From   string `form:"from"`
+	To     string `form:"to"`
+	UserId string `form:"user_id,optional"`
+}
+
+type PortalSubmissionCalendarResp {
+	Items []PortalSubmissionCalendarItem `json:"items"`
+}
+
 @server (
 	prefix:     /api/v1
 	group:      biz/oj/submission
@@ -133,6 +155,9 @@ type PortalWorkbenchResultResp {
 service portal {
 	@handler PortalSubmissionPage
 	get /oj/submission/page (PortalSubmissionPageReq) returns (PortalSubmissionPageResp)
+
+	@handler PortalSubmissionCalendar
+	get /oj/submission/calendar (PortalSubmissionCalendarReq) returns (PortalSubmissionCalendarResp)
 }
 
 @server (

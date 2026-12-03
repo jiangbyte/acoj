@@ -40,10 +40,6 @@ type UserAvatarUpdateReq {
 	Avatar string `json:"avatar"`
 }
 
-type UserAvatarGetReq {
-	Id string `form:"id"`
-}
-
 type UserUnlockReq {
 	Id string `json:"id"`
 }

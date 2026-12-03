@@ -85,10 +85,7 @@ func (l *PortalProblemDetailLogic) requireContestProblemAccess(contestIdRaw stri
 		return errorx.New(403, "请先报名竞赛")
 	}
 	cp, err := l.svcCtx.OjRepo.FindContestProblem(l.ctx, cid, problemId)
-	if err != nil {
-		return err
-	}
-	if cp == nil {
+	if err != nil || cp == nil {
 		return errorx.New(404, "题目不存在")
 	}
 	return nil

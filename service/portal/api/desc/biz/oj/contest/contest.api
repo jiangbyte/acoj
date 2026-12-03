@@ -7,9 +7,32 @@ type PortalContestItem {
 	StartAt       string `json:"start_at"`
 	EndAt         string `json:"end_at"`
 	Phase         string `json:"phase"`
+	Visibility    string `json:"visibility"`    // 0公开 1私有
+	RegisterType  string `json:"register_type"` // 0公开报名 1密码报名
 	ProblemCount  string `json:"problem_count"`
 	RegisterCount string `json:"register_count"`
 	Registered    string `json:"registered"` // 1=已报名
+}
+
+type PortalContestMinePageReq {
+	Page     string `form:"page"`
+	PageSize string `form:"page_size"`
+}
+
+type PortalContestMinePageResp {
+	Items    []PortalContestItem `json:"items"`
+	Page     string              `json:"page"`
+	PageSize string              `json:"page_size"`
+	Total    string              `json:"total"`
+}
+
+type PortalContestUserRecentReq {
+	UserId string `form:"user_id"`
+	Limit  string `form:"limit,optional"`
+}
+
+type PortalContestUserRecentResp {
+	Items []PortalContestItem `json:"items"`
 }
 
 type PortalContestPageReq {
@@ -225,6 +248,9 @@ service portal {
 
 	@handler PortalContestQuestionPage
 	get /oj/contest/question/page (PortalContestQuestionPageReq) returns (PortalContestQuestionPageResp)
+
+	@handler PortalContestUserRecent
+	get /oj/contest/user/recent (PortalContestUserRecentReq) returns (PortalContestUserRecentResp)
 }
 
 @server (
@@ -235,6 +261,9 @@ service portal {
 service portal {
 	@handler PortalContestRegister
 	post /oj/contest/register (PortalContestRegisterReq)
+
+	@handler PortalContestMinePage
+	get /oj/contest/mine/page (PortalContestMinePageReq) returns (PortalContestMinePageResp)
 
 	@handler PortalContestQuestionCreate
 	post /oj/contest/question/create (PortalContestQuestionCreateReq) returns (IdResp)

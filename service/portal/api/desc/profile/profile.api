@@ -19,10 +19,6 @@ type ProfileAvatarUpdateReq {
 	Avatar string `json:"avatar"`
 }
 
-type ProfileAvatarGetReq {
-	Id string `form:"id"`
-}
-
 @server (
 	prefix:     /api/v1
 	group:      profile
