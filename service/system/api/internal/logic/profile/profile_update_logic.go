@@ -12,6 +12,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/errorx"
 	"github.com/jiangbyte/light-gozero/common/idconvert"
+	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -43,7 +44,7 @@ func (l *ProfileUpdateLogic) ProfileUpdate(req *types.ProfileUpdateReq) error {
 		return errorx.New(400, "昵称长度不能超过 64")
 	}
 
-	// 3. 只落库 nickname，不动 avatar
+	// 3. 只落库 nickname，不动 avatar；无变化则直接返回
 	user, err := l.svcCtx.Repo.User.FindById(l.ctx, uid)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -56,5 +57,9 @@ func (l *ProfileUpdateLogic) ProfileUpdate(req *types.ProfileUpdateReq) error {
 	}
 	user.Nickname = nickname
 	user.UpdatedBy = uid
-	return l.svcCtx.Repo.User.Save(l.ctx, user)
+	if err := l.svcCtx.Repo.User.Save(l.ctx, user); err != nil {
+		return err
+	}
+	operlog.SetSummary(l.ctx, "更新昵称")
+	return nil
 }

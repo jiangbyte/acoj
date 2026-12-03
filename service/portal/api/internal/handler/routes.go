@@ -146,6 +146,36 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Middleware{serverCtx.Auth},
 			[]rest.Route{
 				{
+					Method:  http.MethodGet,
+					Path:    "/file/download",
+					Handler: file.FileDownloadHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPut,
+					Path:    "/file/upload/part",
+					Handler: file.FilePutPartHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		[]rest.Route{
+			{
+				Method:  http.MethodGet,
+				Path:    "/file/public",
+				Handler: file.FilePublicHandler(serverCtx),
+			},
+		},
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth},
+			[]rest.Route{
+				{
 					Method:  http.MethodPost,
 					Path:    "/profile/avatar/update",
 					Handler: profile.ProfileAvatarUpdateHandler(serverCtx),
@@ -162,6 +192,17 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 			}...,
 		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		[]rest.Route{
+			{
+				Method:  http.MethodGet,
+				Path:    "/profile/avatar",
+				Handler: profile.ProfileAvatarGetHandler(serverCtx),
+			},
+		},
 		rest.WithPrefix("/api/v1"),
 	)
 }

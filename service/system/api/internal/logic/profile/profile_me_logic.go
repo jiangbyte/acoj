@@ -33,7 +33,7 @@ func (l *ProfileMeLogic) ProfileMe() (*types.ProfileMeResp, error) {
 		return nil, errorx.New(401, "未登录")
 	}
 
-	// 2. 查本人；组织名直接按 org_id 取，避免依赖需权限的 /org/tree
+	// 2. 查本人用户行
 	user, err := l.svcCtx.Repo.User.FindById(l.ctx, uid)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -41,9 +41,16 @@ func (l *ProfileMeLogic) ProfileMe() (*types.ProfileMeResp, error) {
 		}
 		return nil, err
 	}
+
+	// 3. 按 org_id 取组织名（避免依赖需权限的 /org/tree）；查不到不阻断资料返回
 	orgName := ""
 	if user.OrgId > 0 {
-		if org, oErr := l.svcCtx.Repo.Org.FindById(l.ctx, user.OrgId); oErr == nil && org != nil {
+		org, oErr := l.svcCtx.Repo.Org.FindById(l.ctx, user.OrgId)
+		if oErr != nil {
+			if !errors.Is(oErr, gorm.ErrRecordNotFound) {
+				l.Errorf("profile me load org id=%d: %v", user.OrgId, oErr)
+			}
+		} else if org != nil {
 			orgName = org.Name
 		}
 	}

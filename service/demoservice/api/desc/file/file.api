@@ -112,4 +112,13 @@ service demoservice {
 
 	@handler FileHead
 	get /file/head (FileHeadReq) returns (FileHeadResp)
+
+	@handler FilePutPart
+	put /file/upload/part (FileUploadPartsReq) returns (FilePutPartResp)
+
+	@handler FilePublic
+	get /file/public (FileHeadReq)
+
+	@handler FileDownload
+	get /file/download (FileHeadReq)
 }

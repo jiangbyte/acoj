@@ -37,8 +37,18 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 				{
 					Method:  http.MethodGet,
+					Path:    "/audit/login_export",
+					Handler: audit.AuditLoginExportHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
 					Path:    "/audit/login_page",
 					Handler: audit.AuditLoginPageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/audit/oper_export",
+					Handler: audit.AuditOperExportHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodGet,
@@ -343,6 +353,36 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 
 	server.AddRoutes(
 		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/file/download",
+					Handler: file.FileDownloadHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPut,
+					Path:    "/file/upload/part",
+					Handler: file.FilePutPartHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		[]rest.Route{
+			{
+				Method:  http.MethodGet,
+				Path:    "/file/public",
+				Handler: file.FilePublicHandler(serverCtx),
+			},
+		},
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
 			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
 			[]rest.Route{
 				{
@@ -418,6 +458,25 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodPost,
 					Path:    "/org/update",
 					Handler: org.OrgUpdateHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/profile/me",
+					Handler: profile.ProfileMeHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/profile/update",
+					Handler: profile.ProfileUpdateHandler(serverCtx),
 				},
 			}...,
 		),
@@ -576,25 +635,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
 			[]rest.Route{
 				{
-					Method:  http.MethodGet,
-					Path:    "/profile/me",
-					Handler: profile.ProfileMeHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/profile/update",
-					Handler: profile.ProfileUpdateHandler(serverCtx),
-				},
-			}...,
-		),
-		rest.WithPrefix("/api/v1"),
-	)
-
-	server.AddRoutes(
-		rest.WithMiddlewares(
-			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
-			[]rest.Route{
-				{
 					Method:  http.MethodPost,
 					Path:    "/user/avatar/update",
 					Handler: user.UserAvatarUpdateHandler(serverCtx),
@@ -646,6 +686,17 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 			}...,
 		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		[]rest.Route{
+			{
+				Method:  http.MethodGet,
+				Path:    "/user/avatar",
+				Handler: user.UserAvatarGetHandler(serverCtx),
+			},
+		},
 		rest.WithPrefix("/api/v1"),
 	)
 }

@@ -369,6 +369,10 @@ type FileInfo struct {
 	UpdatedAt    string `json:"updated_at"`
 }
 
+type FileKeyReq struct {
+	Key string `form:"key"`
+}
+
 type FilePageReq struct {
 	Page         string `form:"page"`
 	PageSize     string `form:"page_size"`
@@ -383,6 +387,12 @@ type FilePageResp struct {
 	Page     string     `json:"page"`
 	PageSize string     `json:"page_size"`
 	Total    string     `json:"total"`
+}
+
+type FilePutPartReq struct {
+	Key        string `form:"key"`
+	UploadId   string `form:"upload_id"`
+	PartNumber string `form:"part_number"`
 }
 
 type FilePutPartResp struct {
@@ -971,6 +981,10 @@ type ShortcutUpdateReq struct {
 	Id         string `json:"id"`
 	ResourceId string `json:"resource_id,optional"`
 	Sort       string `json:"sort,optional"`
+}
+
+type UserAvatarGetReq struct {
+	Id string `form:"id"`
 }
 
 type UserAvatarUpdateReq struct {

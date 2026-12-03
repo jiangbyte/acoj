@@ -18,8 +18,18 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 		[]rest.Route{
 			{
 				Method:  http.MethodGet,
+				Path:    "/file/download",
+				Handler: file.FileDownloadHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
 				Path:    "/file/head",
 				Handler: file.FileHeadHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
+				Path:    "/file/public",
+				Handler: file.FilePublicHandler(serverCtx),
 			},
 			{
 				Method:  http.MethodPost,
@@ -35,6 +45,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Method:  http.MethodPost,
 				Path:    "/file/upload/init",
 				Handler: file.FileUploadInitHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodPut,
+				Path:    "/file/upload/part",
+				Handler: file.FilePutPartHandler(serverCtx),
 			},
 			{
 				Method:  http.MethodPost,

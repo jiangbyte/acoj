@@ -114,3 +114,35 @@ service portal {
 	@handler FileDownloadUrl
 	get /file/download_url (FileDownloadUrlReq) returns (FileDownloadUrlResp)
 }
+
+type FilePutPartReq {
+	Key        string `form:"key"`
+	UploadId   string `form:"upload_id"`
+	PartNumber string `form:"part_number"`
+}
+
+type FileKeyReq {
+	Key string `form:"key"`
+}
+
+@server (
+	prefix:     /api/v1
+	group:      file
+	middleware: Auth
+)
+service portal {
+	@handler FilePutPart
+	put /file/upload/part (FilePutPartReq) returns (FilePutPartResp)
+
+	@handler FileDownload
+	get /file/download (FileKeyReq)
+}
+
+@server (
+	prefix: /api/v1
+	group:  file
+)
+service portal {
+	@handler FilePublic
+	get /file/public (FileKeyReq)
+}

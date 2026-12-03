@@ -46,6 +46,16 @@ type FileDownloadUrlResp struct {
 	ExpiresAt   string `json:"expires_at,optional"`
 }
 
+type FileKeyReq struct {
+	Key string `form:"key"`
+}
+
+type FilePutPartReq struct {
+	Key        string `form:"key"`
+	UploadId   string `form:"upload_id"`
+	PartNumber string `form:"part_number"`
+}
+
 type FilePutPartResp struct {
 	PartNumber string `json:"part_number"`
 	Size       string `json:"size"`
@@ -177,6 +187,10 @@ type MeResp struct {
 	Status    string `json:"status"`
 	CreatedAt string `json:"created_at"`
 	UpdatedAt string `json:"updated_at"`
+}
+
+type ProfileAvatarGetReq struct {
+	Id string `form:"id"`
 }
 
 type ProfileAvatarUpdateReq struct {
