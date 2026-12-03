@@ -15,7 +15,7 @@ const (
 	sourceSys = "sys"
 	sourceBiz = "biz"
 
-	apiV1Prefix = "/api/v1"
+	ApiV1Prefix = "/api/v1"
 )
 
 func parseSource(s string) (string, error) {

@@ -109,6 +109,16 @@ type DictByCodeResp {
 	middleware: Auth,OperLog
 )
 service system {
+	@handler DictByCode
+	get /dict/by_code (DictByCodeReq) returns (DictByCodeResp)
+}
+
+@server (
+	prefix:     /api/v1
+	group:      dict/dicttype
+	middleware: Auth,OperLog
+)
+service system {
 	@handler DictTypeCreate
 	post /dict/type/create (DictTypeCreateReq) returns (IdResp)
 
@@ -123,7 +133,14 @@ service system {
 
 	@handler DictTypePage
 	get /dict/type/page (DictTypePageReq) returns (DictTypePageResp)
+}
 
+@server (
+	prefix:     /api/v1
+	group:      dict/item
+	middleware: Auth,OperLog
+)
+service system {
 	@handler DictItemCreate
 	post /dict/item/create (DictItemCreateReq) returns (IdResp)
 
@@ -138,7 +155,4 @@ service system {
 
 	@handler DictItemPage
 	get /dict/item/page (DictItemPageReq) returns (DictItemPageResp)
-
-	@handler DictByCode
-	get /dict/by_code (DictByCodeReq) returns (DictByCodeResp)
 }

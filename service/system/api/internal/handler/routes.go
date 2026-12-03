@@ -11,7 +11,10 @@ import (
 	bizuser "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/biz/user"
 	config "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/config"
 	dict "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/dict"
+	dictdicttype "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/dict/dicttype"
+	dictitem "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/dict/item"
 	file "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/file"
+	fileupload "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/file/upload"
 	notice "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/notice"
 	org "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/org"
 	profile "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/profile"
@@ -242,55 +245,73 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Path:    "/dict/by_code",
 					Handler: dict.DictByCodeHandler(serverCtx),
 				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/dict/item/create",
-					Handler: dict.DictItemCreateHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/dict/item/delete",
-					Handler: dict.DictItemDeleteHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/dict/item/detail",
-					Handler: dict.DictItemDetailHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/dict/item/page",
-					Handler: dict.DictItemPageHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/dict/item/update",
-					Handler: dict.DictItemUpdateHandler(serverCtx),
-				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
+			[]rest.Route{
 				{
 					Method:  http.MethodPost,
 					Path:    "/dict/type/create",
-					Handler: dict.DictTypeCreateHandler(serverCtx),
+					Handler: dictdicttype.DictTypeCreateHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodPost,
 					Path:    "/dict/type/delete",
-					Handler: dict.DictTypeDeleteHandler(serverCtx),
+					Handler: dictdicttype.DictTypeDeleteHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodGet,
 					Path:    "/dict/type/detail",
-					Handler: dict.DictTypeDetailHandler(serverCtx),
+					Handler: dictdicttype.DictTypeDetailHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodGet,
 					Path:    "/dict/type/page",
-					Handler: dict.DictTypePageHandler(serverCtx),
+					Handler: dictdicttype.DictTypePageHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodPost,
 					Path:    "/dict/type/update",
-					Handler: dict.DictTypeUpdateHandler(serverCtx),
+					Handler: dictdicttype.DictTypeUpdateHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
+			[]rest.Route{
+				{
+					Method:  http.MethodPost,
+					Path:    "/dict/item/create",
+					Handler: dictitem.DictItemCreateHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/dict/item/delete",
+					Handler: dictitem.DictItemDeleteHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/dict/item/detail",
+					Handler: dictitem.DictItemDetailHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/dict/item/page",
+					Handler: dictitem.DictItemPageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/dict/item/update",
+					Handler: dictitem.DictItemUpdateHandler(serverCtx),
 				},
 			}...,
 		),
@@ -321,31 +342,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Path:    "/file/page",
 					Handler: file.FilePageHandler(serverCtx),
 				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/file/upload/abort",
-					Handler: file.FileUploadAbortHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/file/upload/complete",
-					Handler: file.FileUploadCompleteHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/file/upload/init",
-					Handler: file.FileUploadInitHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/file/upload/part_url",
-					Handler: file.FileUploadPartUrlHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/file/upload/parts",
-					Handler: file.FileUploadPartsHandler(serverCtx),
-				},
 			}...,
 		),
 		rest.WithPrefix("/api/v1"),
@@ -360,11 +356,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Path:    "/file/download",
 					Handler: file.FileDownloadHandler(serverCtx),
 				},
-				{
-					Method:  http.MethodPut,
-					Path:    "/file/upload/part",
-					Handler: file.FilePutPartHandler(serverCtx),
-				},
 			}...,
 		),
 		rest.WithPrefix("/api/v1"),
@@ -378,6 +369,54 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Handler: file.FilePublicHandler(serverCtx),
 			},
 		},
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
+			[]rest.Route{
+				{
+					Method:  http.MethodPost,
+					Path:    "/file/upload/abort",
+					Handler: fileupload.FileUploadAbortHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/file/upload/complete",
+					Handler: fileupload.FileUploadCompleteHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/file/upload/init",
+					Handler: fileupload.FileUploadInitHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/file/upload/part_url",
+					Handler: fileupload.FileUploadPartUrlHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/file/upload/parts",
+					Handler: fileupload.FileUploadPartsHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth},
+			[]rest.Route{
+				{
+					Method:  http.MethodPut,
+					Path:    "/file/upload/part",
+					Handler: fileupload.FilePutPartHandler(serverCtx),
+				},
+			}...,
+		),
 		rest.WithPrefix("/api/v1"),
 	)
 

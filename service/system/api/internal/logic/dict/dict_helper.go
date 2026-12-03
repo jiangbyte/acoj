@@ -7,7 +7,7 @@ import (
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
 
-func toDictInfo(row *dictmodel.SysDict) *types.DictInfo {
+func ToDictInfo(row *dictmodel.SysDict) *types.DictInfo {
 	return &types.DictInfo{
 		Id: idconvert.FormatID(row.Id), ParentId: idconvert.FormatID(row.ParentId), DictCode: row.DictCode,
 		Label: row.Label, Value: row.Value,

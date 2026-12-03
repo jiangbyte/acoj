@@ -37,6 +37,20 @@ type ConfigPublicResp struct {
 	Items []ConfigPublicItem `json:"items"`
 }
 
+type DictByCodeItem struct {
+	Label string `json:"label"`
+	Value string `json:"value"`
+	Sort  string `json:"sort"`
+}
+
+type DictByCodeReq struct {
+	DictCode string `form:"dict_code"`
+}
+
+type DictByCodeResp struct {
+	Items []DictByCodeItem `json:"items"`
+}
+
 type FileDownloadUrlReq struct {
 	Id string `form:"id"`
 }

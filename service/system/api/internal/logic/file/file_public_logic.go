@@ -1,0 +1,33 @@
+// Code scaffolded by goctl. Safe to edit.
+// goctl 1.9.2
+
+package file
+
+import (
+	"context"
+
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
+
+	"github.com/zeromicro/go-zero/core/logx"
+)
+
+type FilePublicLogic struct {
+	logx.Logger
+	ctx    context.Context
+	svcCtx *svc.ServiceContext
+}
+
+func NewFilePublicLogic(ctx context.Context, svcCtx *svc.ServiceContext) *FilePublicLogic {
+	return &FilePublicLogic{
+		Logger: logx.WithContext(ctx),
+		ctx:    ctx,
+		svcCtx: svcCtx,
+	}
+}
+
+func (l *FilePublicLogic) FilePublic(req *types.FileKeyReq) error {
+	// todo: add your logic here and delete this line
+
+	return nil
+}

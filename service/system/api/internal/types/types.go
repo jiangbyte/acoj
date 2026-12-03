@@ -373,6 +373,10 @@ type FileKeyReq struct {
 	Key string `form:"key"`
 }
 
+// FileDownloadReq / FilePublicReq 与 FileKeyReq 同形。
+type FileDownloadReq = FileKeyReq
+type FilePublicReq = FileKeyReq
+
 type FilePageReq struct {
 	Page         string `form:"page"`
 	PageSize     string `form:"page_size"`

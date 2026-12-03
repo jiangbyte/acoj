@@ -12,6 +12,7 @@ import (
 	"desc/auth/auth.api"
 	"desc/profile/profile.api"
 	"desc/config/config.api"
+	"desc/dict/dict.api"
 	"desc/file/file.api"
 )
 
