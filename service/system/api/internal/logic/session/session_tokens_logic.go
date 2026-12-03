@@ -6,6 +6,7 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 
 	"github.com/jiangbyte/light-gozero/common/authctx"
+	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
@@ -48,7 +49,7 @@ func (l *SessionTokensLogic) SessionTokens(req *types.SessionTokensReq) (resp *t
 			Masked:    t.Masked,
 			Ip:        t.Info.Ip,
 			UserAgent: t.Info.UserAgent,
-			LoginAt:   formatLoginAt(t.Info.LoginAt),
+			LoginAt:   convert.UnixToString(t.Info.LoginAt),
 		})
 	}
 	return &types.SessionTokensResp{Items: items}, nil

@@ -33,7 +33,7 @@ func (l *BindEmailConfirmLogic) BindEmailConfirm(req *types.BindEmailConfirmReq)
 		return errorx.New(401, "未登录或登录已失效")
 	}
 	email := otp.NormalizeEmail(req.Email)
-	channel := normalizeChannel(req.Channel)
+	channel := otp.NormalizeChannel(req.Channel)
 	if !otp.ValidEmail(email) {
 		return errorx.New(400, "邮箱格式不正确")
 	}

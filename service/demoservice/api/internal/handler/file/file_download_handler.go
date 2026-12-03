@@ -6,7 +6,7 @@ import (
 	"strconv"
 
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	filelogic "github.com/jiangbyte/light-gozero/service/demoservice/api/internal/logic/file"
+	"github.com/jiangbyte/light-gozero/common/storage"
 	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/svc"
 	"github.com/zeromicro/go-zero/rest/httpx"
 )
@@ -21,7 +21,7 @@ func FileDownloadHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		}
 		rc, info, err := svcCtx.FileStore.Open(r.Context(), key)
 		if err != nil {
-			httpx.ErrorCtx(r.Context(), w, filelogic.MapStorageErr(err))
+			httpx.ErrorCtx(r.Context(), w, storage.MapError(err))
 			return
 		}
 		defer func() { _ = rc.Close() }()

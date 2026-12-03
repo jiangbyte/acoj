@@ -2,7 +2,6 @@ package file
 
 import (
 	"context"
-	"strconv"
 	"time"
 
 	"github.com/jiangbyte/light-gozero/common/authctx"
@@ -15,6 +14,7 @@ import (
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 
+	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 )
@@ -63,13 +63,13 @@ func (l *FileUploadCompleteLogic) FileUploadComplete(req *types.FileUploadComple
 	// 2. 解析客户端分片（S3 需 ETag）
 	parts := make([]storage.PartResult, 0, len(req.Parts))
 	for _, p := range req.Parts {
-		n, convErr := strconv.Atoi(p.PartNumber)
+		n, convErr := convert.IntFromString(p.PartNumber)
 		if convErr != nil || n < 1 {
 			return nil, errorx.New(400, "parts.part_number 无效")
 		}
 		var size int64
 		if p.Size != "" {
-			size, convErr = strconv.ParseInt(p.Size, 10, 64)
+			size, convErr = convert.Int64FromString(p.Size)
 			if convErr != nil {
 				return nil, errorx.New(400, "parts.size 无效")
 			}
@@ -89,7 +89,7 @@ func (l *FileUploadCompleteLogic) FileUploadComplete(req *types.FileUploadComple
 	}
 	info, err := store.Complete(l.ctx, req.ObjectKey, req.UploadId, parts, req.MerkleSha256)
 	if err != nil {
-		return nil, MapStorageErr(err)
+		return nil, storage.MapError(err)
 	}
 
 	// 4. 落库元数据 + 更新会话状态
@@ -116,9 +116,9 @@ func (l *FileUploadCompleteLogic) FileUploadComplete(req *types.FileUploadComple
 	return &types.FileUploadCompleteResp{
 		Id:           idconvert.FormatID(row.Id),
 		ObjectKey:    info.Key,
-		Size:         strconv.FormatInt(info.Size, 10),
+		Size:         convert.Int64ToString(info.Size),
 		MerkleSha256: info.Integrity.MerkleSHA256,
-		ChunkCount:   strconv.Itoa(info.Integrity.ChunkCount),
-		Url:          assemblePublicURL(store, info.Key),
+		ChunkCount:   convert.IntToString(info.Integrity.ChunkCount),
+		Url:          storage.AssemblePublicURL(store, info.Key),
 	}, nil
 }

@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/jiangbyte/light-gozero/common/authctx"
+	"github.com/jiangbyte/light-gozero/common/batchutil"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
 	"github.com/jiangbyte/light-gozero/common/idconvert"
@@ -41,7 +42,11 @@ func (l *FileDeleteLogic) FileDelete(req *types.FileDeleteReq) error {
 	if err != nil {
 		return err
 	}
-	ids, err := idconvert.ParseIDs(req.Ids)
+	idStrs, err := batchutil.CapRequestIDs(req.Ids)
+	if err != nil {
+		return err
+	}
+	ids, err := idconvert.ParseIDs(idStrs)
 	if err != nil || len(ids) == 0 {
 		return errorx.New(400, "ids 无效")
 	}
@@ -61,7 +66,7 @@ func (l *FileDeleteLogic) FileDelete(req *types.FileDeleteReq) error {
 				return err
 			}
 			if delErr := store.Delete(l.ctx, list[i].ObjectKey); delErr != nil && !errors.Is(delErr, storage.ErrObjectNotFound) {
-				return MapStorageErr(delErr)
+				return storage.MapError(delErr)
 			}
 		}
 		if err := l.svcCtx.Repo.BizFile.Delete(l.ctx, ids); err != nil {
@@ -77,7 +82,7 @@ func (l *FileDeleteLogic) FileDelete(req *types.FileDeleteReq) error {
 				return err
 			}
 			if delErr := store.Delete(l.ctx, list[i].ObjectKey); delErr != nil && !errors.Is(delErr, storage.ErrObjectNotFound) {
-				return MapStorageErr(delErr)
+				return storage.MapError(delErr)
 			}
 		}
 		if err := l.svcCtx.Repo.SysFile.Delete(l.ctx, ids); err != nil {

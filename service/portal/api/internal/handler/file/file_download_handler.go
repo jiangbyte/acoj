@@ -11,7 +11,6 @@ import (
 	"github.com/jiangbyte/light-gozero/common/errorx"
 	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/storage"
-	filelogic "github.com/jiangbyte/light-gozero/service/portal/api/internal/logic/file"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/svc"
 	"github.com/zeromicro/go-zero/rest/httpx"
 	"gorm.io/gorm"
@@ -60,7 +59,7 @@ func FileDownloadHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		}
 		rc, info, oErr := store.Open(r.Context(), key)
 		if oErr != nil {
-			httpx.ErrorCtx(r.Context(), w, filelogic.MapStorageErr(oErr))
+			httpx.ErrorCtx(r.Context(), w, storage.MapError(oErr))
 			return
 		}
 		defer func() { _ = rc.Close() }()

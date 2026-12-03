@@ -3,8 +3,8 @@ package file
 import (
 	"io"
 	"net/http"
-	"strconv"
 
+	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
 	filelogic "github.com/jiangbyte/light-gozero/service/demoservice/api/internal/logic/file"
 	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/svc"
@@ -18,7 +18,7 @@ func FilePutPartHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		q := r.URL.Query()
 		key := q.Get("key")
 		uploadID := q.Get("upload_id")
-		partNumber, err := strconv.Atoi(q.Get("part_number"))
+		partNumber, err := convert.IntFromString(q.Get("part_number"))
 		if err != nil {
 			httpx.ErrorCtx(r.Context(), w, errorx.New(400, "part_number 无效"))
 			return

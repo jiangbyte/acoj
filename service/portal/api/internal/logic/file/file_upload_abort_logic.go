@@ -11,6 +11,7 @@ import (
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/types"
 
+	"github.com/jiangbyte/light-gozero/common/storage"
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 )
@@ -45,7 +46,7 @@ func (l *FileUploadAbortLogic) FileUploadAbort(req *types.FileUploadAbortReq) er
 		return errorx.New(500, "存储不可用")
 	}
 	if err := store.Abort(l.ctx, req.ObjectKey, req.UploadId); err != nil {
-		return MapStorageErr(err)
+		return storage.MapError(err)
 	}
 	_ = l.svcCtx.BizFile.UpdateUploadStatus(l.ctx, req.UploadId, bizfile.UploadStatusAborted)
 	operlog.SetSummary(l.ctx, "中止文件上传 "+sess.OriginalName)

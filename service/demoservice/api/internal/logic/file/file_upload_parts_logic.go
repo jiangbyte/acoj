@@ -5,12 +5,13 @@ package file
 
 import (
 	"context"
-	"strconv"
 
 	"github.com/jiangbyte/light-gozero/common/errorx"
 	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/types"
 
+	"github.com/jiangbyte/light-gozero/common/convert"
+	"github.com/jiangbyte/light-gozero/common/storage"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -37,14 +38,14 @@ func (l *FileUploadPartsLogic) FileUploadParts(req *types.FileUploadPartsReq) (r
 	// 2. 拉取已确认分片
 	parts, err := l.svcCtx.FileStore.ListParts(l.ctx, req.Key, req.UploadId)
 	if err != nil {
-		return nil, MapStorageErr(err)
+		return nil, storage.MapError(err)
 	}
 	// 3. 数值字段转字符串
 	items := make([]types.FileUploadPartItem, 0, len(parts))
 	for _, p := range parts {
 		items = append(items, types.FileUploadPartItem{
-			PartNumber: strconv.Itoa(p.PartNumber),
-			Size:       strconv.FormatInt(p.Size, 10),
+			PartNumber: convert.IntToString(p.PartNumber),
+			Size:       convert.Int64ToString(p.Size),
 			Sha256:     p.SHA256,
 		})
 	}

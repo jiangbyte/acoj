@@ -83,12 +83,38 @@ func ParseFlag(s string, def int64) (int64, error) {
 	return v, nil
 }
 
-// TimeToString 出站时间统一为「2006-01-02 15:04:05」；零值返回空串。
+// TimeLayout 出站/入站统一时间布局。
+const TimeLayout = "2006-01-02 15:04:05"
+
+// TimeToString 出站时间统一为 TimeLayout；零值返回空串。
 func TimeToString(t time.Time) string {
 	if t.IsZero() {
 		return ""
 	}
-	return t.Format("2006-01-02 15:04:05")
+	return t.Format(TimeLayout)
+}
+
+// UnixToString 将 Unix 秒时间戳格式化为 TimeLayout；≤0 返回空串。
+func UnixToString(unix int64) string {
+	if unix <= 0 {
+		return ""
+	}
+	return time.Unix(unix, 0).Format(TimeLayout)
+}
+
+// MaskTail 脱敏：空串保持空；短于等于 keep 位全掩；否则保留末 keep 位。
+func MaskTail(raw string, keep int) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	if keep < 0 {
+		keep = 0
+	}
+	if len(raw) <= keep {
+		return "****"
+	}
+	return "****" + raw[len(raw)-keep:]
 }
 
 // DerefString 解引用字符串指针；nil 返回空串。
@@ -105,4 +131,12 @@ func StringPtr(s string) *string {
 		return nil
 	}
 	return &s
+}
+
+// Flag01 将布尔转为出站 "0"/"1"。
+func Flag01(b bool) string {
+	if b {
+		return "1"
+	}
+	return "0"
 }

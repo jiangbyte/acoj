@@ -31,7 +31,7 @@ func (l *SendEmailCodeLogic) SendEmailCode(req *types.SendEmailCodeReq) error {
 		return errorx.New(400, "验证码错误")
 	}
 	email := otp.NormalizeEmail(req.Email)
-	channel := normalizeChannel(req.Channel)
+	channel := otp.NormalizeChannel(req.Channel)
 	if !otp.ValidEmail(email) {
 		return errorx.New(400, "邮箱格式不正确")
 	}

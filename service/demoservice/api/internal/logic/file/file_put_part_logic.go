@@ -3,12 +3,13 @@ package file
 import (
 	"context"
 	"io"
-	"strconv"
 
 	"github.com/jiangbyte/light-gozero/common/errorx"
 	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/types"
 
+	"github.com/jiangbyte/light-gozero/common/convert"
+	"github.com/jiangbyte/light-gozero/common/storage"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -40,13 +41,13 @@ func (l *FilePutPartLogic) FilePutPart(key, uploadID string, partNumber int, siz
 	// 2. 写入分片
 	res, err := store.PutPart(l.ctx, key, uploadID, partNumber, body, size, chunkSHA256)
 	if err != nil {
-		return nil, MapStorageErr(err)
+		return nil, storage.MapError(err)
 	}
 
 	// 3. 返回分片结果
 	return &types.FilePutPartResp{
-		PartNumber: strconv.Itoa(res.PartNumber),
-		Size:       strconv.FormatInt(res.Size, 10),
+		PartNumber: convert.IntToString(res.PartNumber),
+		Size:       convert.Int64ToString(res.Size),
 		Sha256:     res.SHA256,
 	}, nil
 }

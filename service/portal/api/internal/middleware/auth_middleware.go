@@ -72,7 +72,7 @@ func (m *AuthMiddleware) Handle(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 		// 5. 强制改密白名单
-		if info.MustChangePassword && !allowWhenMustChange(r.URL.Path) {
+		if info.MustChangePassword && !session.AllowWhenMustChange(r.URL.Path) {
 			httpx.ErrorCtx(r.Context(), w, errorx.New(403, "请先修改密码"))
 			return
 		}
@@ -100,8 +100,4 @@ func (m *AuthMiddleware) checkBinding(r *http.Request, info *session.Info) bool 
 		}
 	}
 	return true
-}
-
-func allowWhenMustChange(path string) bool {
-	return path == "/api/v1/auth/change_password" || path == "/api/v1/auth/logout"
 }

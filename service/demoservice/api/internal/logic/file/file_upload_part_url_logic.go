@@ -6,7 +6,6 @@ package file
 import (
 	"context"
 	"net/url"
-	"strconv"
 	"time"
 
 	"github.com/jiangbyte/light-gozero/common/errorx"
@@ -14,6 +13,7 @@ import (
 	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/types"
 
+	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -37,13 +37,13 @@ func (l *FileUploadPartUrlLogic) FileUploadPartUrl(req *types.FileUploadPartUrlR
 	if req.Key == "" || req.UploadId == "" || req.PartNumber == "" {
 		return nil, errorx.New(400, "key/upload_id/part_number 不能为空")
 	}
-	partNumber, err := strconv.Atoi(req.PartNumber)
+	partNumber, err := convert.IntFromString(req.PartNumber)
 	if err != nil || partNumber < 1 {
 		return nil, errorx.New(400, "part_number 无效")
 	}
 	var size int64
 	if req.Size != "" {
-		size, err = strconv.ParseInt(req.Size, 10, 64)
+		size, err = convert.Int64FromString(req.Size)
 		if err != nil || size < 0 {
 			return nil, errorx.New(400, "size 无效")
 		}
@@ -56,12 +56,12 @@ func (l *FileUploadPartUrlLogic) FileUploadPartUrl(req *types.FileUploadPartUrlR
 			ChunkSHA256: req.ChunkSha256,
 			Size:        size,
 		}); prepErr != nil {
-			return nil, MapStorageErr(prepErr)
+			return nil, storage.MapError(prepErr)
 		}
 		q := url.Values{}
 		q.Set("key", req.Key)
 		q.Set("upload_id", req.UploadId)
-		q.Set("part_number", strconv.Itoa(partNumber))
+		q.Set("part_number", convert.IntToString(partNumber))
 		headers := map[string]string{
 			"Content-Type": "application/octet-stream",
 		}
@@ -85,7 +85,7 @@ func (l *FileUploadPartUrlLogic) FileUploadPartUrl(req *types.FileUploadPartUrlR
 		Size:        size,
 	})
 	if err != nil {
-		return nil, MapStorageErr(err)
+		return nil, storage.MapError(err)
 	}
 	return &types.FileUploadPartUrlResp{
 		UploadUrl: prep.UploadURL,

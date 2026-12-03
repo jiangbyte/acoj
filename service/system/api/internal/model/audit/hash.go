@@ -2,55 +2,33 @@ package audit
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 
-	"github.com/jiangbyte/light-gozero/common/gmhash"
+	"github.com/jiangbyte/light-gozero/common/auditchain"
 )
 
-func loginCanonical(row *LoginLog) string {
-	return strings.Join([]string{
-		strconv.FormatUint(row.UserId, 10),
-		row.Username,
-		row.Ip,
-		row.UserAgent,
-		row.Result,
-		row.Message,
-		row.PrevHash,
-	}, "|")
-}
-
-func operCanonical(row *OperLog) string {
-	return strings.Join([]string{
-		strconv.FormatUint(row.UserId, 10),
-		row.Username,
-		row.Module,
-		row.Action,
-		row.Method,
-		row.Path,
-		row.ReqBody,
-		row.Ip,
-		strconv.FormatInt(row.LatencyMs, 10),
-		row.Result,
-		row.Message,
-		row.PrevHash,
-	}, "|")
-}
-
 func sealLogin(row *LoginLog) {
-	row.RowHash = gmhash.SM3HexString(loginCanonical(row))
+	row.RowHash = auditchain.LoginRowHash(row.UserId, row.Username, row.Ip, row.UserAgent, row.Result, row.Message, row.PrevHash)
 }
 
 func sealOper(row *OperLog) {
-	row.RowHash = gmhash.SM3HexString(operCanonical(row))
+	row.RowHash = auditchain.OperRowHash(
+		row.UserId, row.Username, row.Module, row.Action, row.Method, row.Path, row.ReqBody,
+		row.Ip, row.LatencyMs, row.Result, row.Message, row.PrevHash,
+	)
 }
 
 func verifyLoginRow(row *LoginLog) bool {
-	return row.RowHash != "" && row.RowHash == gmhash.SM3HexString(loginCanonical(row))
+	return row.RowHash != "" && row.RowHash == auditchain.LoginRowHash(
+		row.UserId, row.Username, row.Ip, row.UserAgent, row.Result, row.Message, row.PrevHash,
+	)
 }
 
 func verifyOperRow(row *OperLog) bool {
-	return row.RowHash != "" && row.RowHash == gmhash.SM3HexString(operCanonical(row))
+	return row.RowHash != "" && row.RowHash == auditchain.OperRowHash(
+		row.UserId, row.Username, row.Module, row.Action, row.Method, row.Path, row.ReqBody,
+		row.Ip, row.LatencyMs, row.Result, row.Message, row.PrevHash,
+	)
 }
 
 // IntegrityResult 审计链巡检结果。

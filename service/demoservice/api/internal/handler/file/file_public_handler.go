@@ -7,7 +7,6 @@ import (
 
 	"github.com/jiangbyte/light-gozero/common/errorx"
 	"github.com/jiangbyte/light-gozero/common/storage"
-	filelogic "github.com/jiangbyte/light-gozero/service/demoservice/api/internal/logic/file"
 	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/svc"
 	"github.com/zeromicro/go-zero/rest/httpx"
 )
@@ -29,7 +28,7 @@ func FilePublicHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		// 2. 打开对象并流式写出（不走 JSON 包络）
 		rc, info, err := svcCtx.FileStore.Open(r.Context(), key)
 		if err != nil {
-			httpx.ErrorCtx(r.Context(), w, filelogic.MapStorageErr(err))
+			httpx.ErrorCtx(r.Context(), w, storage.MapError(err))
 			return
 		}
 		defer func() { _ = rc.Close() }()

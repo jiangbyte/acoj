@@ -3,28 +3,27 @@ package audit
 import (
 	"bytes"
 	"encoding/csv"
+	"strings"
 	"time"
 
+	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
 )
 
-const (
-	exportTimeLayout = "2006-01-02 15:04:05"
-	maxExportSpan    = 31 * 24 * time.Hour
-)
+const maxExportSpan = 31 * 24 * time.Hour
 
 // parseExportRange 解析导出时间窗：必填、to 须晚于 from、跨度不超过 31 天；返回半开区间 [from, to)。
 func parseExportRange(fromStr, toStr string) (from, to time.Time, err error) {
-	fromStr = trimSpace(fromStr)
-	toStr = trimSpace(toStr)
+	fromStr = strings.TrimSpace(fromStr)
+	toStr = strings.TrimSpace(toStr)
 	if fromStr == "" || toStr == "" {
 		return time.Time{}, time.Time{}, errorx.New(400, "请提供导出起止时间 created_from / created_to")
 	}
-	from, err = time.ParseInLocation(exportTimeLayout, fromStr, time.Local)
+	from, err = time.ParseInLocation(convert.TimeLayout, fromStr, time.Local)
 	if err != nil {
 		return time.Time{}, time.Time{}, errorx.New(400, "created_from 格式须为 2006-01-02 15:04:05")
 	}
-	to, err = time.ParseInLocation(exportTimeLayout, toStr, time.Local)
+	to, err = time.ParseInLocation(convert.TimeLayout, toStr, time.Local)
 	if err != nil {
 		return time.Time{}, time.Time{}, errorx.New(400, "created_to 格式须为 2006-01-02 15:04:05")
 	}
@@ -35,16 +34,6 @@ func parseExportRange(fromStr, toStr string) (from, to time.Time, err error) {
 		return time.Time{}, time.Time{}, errorx.New(400, "单次导出时间跨度不得超过 31 天")
 	}
 	return from, to, nil
-}
-
-func trimSpace(s string) string {
-	for len(s) > 0 && (s[0] == ' ' || s[0] == '\t') {
-		s = s[1:]
-	}
-	for len(s) > 0 && (s[len(s)-1] == ' ' || s[len(s)-1] == '\t') {
-		s = s[:len(s)-1]
-	}
-	return s
 }
 
 func writeCSV(headers []string, rows [][]string) ([]byte, error) {

@@ -68,7 +68,7 @@ func FileDownloadHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		}
 		rc, info, err := store.Open(r.Context(), key)
 		if err != nil {
-			httpx.ErrorCtx(r.Context(), w, filelogic.MapStorageErr(err))
+			httpx.ErrorCtx(r.Context(), w, storage.MapError(err))
 			return
 		}
 		defer func() { _ = rc.Close() }()

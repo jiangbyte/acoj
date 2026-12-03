@@ -5,13 +5,13 @@ package file
 
 import (
 	"context"
-	"strconv"
 
 	"github.com/jiangbyte/light-gozero/common/errorx"
 	"github.com/jiangbyte/light-gozero/common/storage"
 	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/types"
 
+	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -40,15 +40,15 @@ func (l *FileHeadLogic) FileHead(req *types.FileHeadReq) (resp *types.FileHeadRe
 	// 2. Head 对象
 	info, err := store.Head(l.ctx, req.Key)
 	if err != nil {
-		return nil, MapStorageErr(err)
+		return nil, storage.MapError(err)
 	}
 
 	// 3. 组装响应
 	resp = &types.FileHeadResp{
 		Key:          info.Key,
-		Size:         strconv.FormatInt(info.Size, 10),
+		Size:         convert.Int64ToString(info.Size),
 		MerkleSha256: info.Integrity.MerkleSHA256,
-		ChunkCount:   strconv.Itoa(info.Integrity.ChunkCount),
+		ChunkCount:   convert.IntToString(info.Integrity.ChunkCount),
 	}
 	if store.AccessMode() == storage.AccessPublic {
 		if u, uErr := store.PublicURL(info.Key); uErr == nil {

@@ -29,10 +29,10 @@ type IntProvider func(ctx context.Context) int
 
 // Store 基于 Redis 的一次性 OTP。
 type Store struct {
-	rdb       *redis.Redis
-	keyPrefix string
-	ttlFn     IntProvider
-	lengthFn  IntProvider
+	rdb        *redis.Redis
+	keyPrefix  string
+	ttlFn      IntProvider
+	lengthFn   IntProvider
 	intervalFn IntProvider
 }
 
@@ -213,6 +213,15 @@ func randomDigits(n int) (string, error) {
 // NormalizeEmail 规范化邮箱。
 func NormalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
+}
+
+// NormalizeChannel 规范化 OTP 通道；空串默认 email。
+func NormalizeChannel(ch string) string {
+	ch = strings.ToLower(strings.TrimSpace(ch))
+	if ch == "" {
+		return "email"
+	}
+	return ch
 }
 
 // ValidEmail 简易邮箱格式校验。

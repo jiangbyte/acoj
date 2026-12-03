@@ -10,6 +10,7 @@ import (
 	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/types"
 
+	"github.com/jiangbyte/light-gozero/common/storage"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -35,7 +36,7 @@ func (l *FileUploadAbortLogic) FileUploadAbort(req *types.FileUploadAbortReq) er
 	}
 	// 2. 中止会话（幂等）
 	if err := l.svcCtx.FileStore.Abort(l.ctx, req.Key, req.UploadId); err != nil {
-		return MapStorageErr(err)
+		return storage.MapError(err)
 	}
 	return nil
 }

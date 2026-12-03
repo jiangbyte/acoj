@@ -134,6 +134,44 @@ func AssertCanMutateRole(ctx context.Context, svcCtx *svc.ServiceContext, operat
 	if err != nil {
 		return err
 	}
+	return assertMutateProtectedRole(isSuper, role, newCode)
+}
+
+// AssertCanMutateRoles 批量删改角色前校验；操作者超管身份只查一次。
+func AssertCanMutateRoles(ctx context.Context, svcCtx *svc.ServiceContext, operatorUserId string, roles []rolemodel.SysRole) error {
+	if len(roles) == 0 {
+		return nil
+	}
+	needSuper := false
+	for i := range roles {
+		if IsProtectedRoleCode(roles[i].Code) {
+			needSuper = true
+			break
+		}
+	}
+	var isSuper bool
+	if needSuper {
+		var err error
+		isSuper, err = OperatorHasSuperAdmin(ctx, svcCtx, operatorUserId)
+		if err != nil {
+			return err
+		}
+	}
+	for i := range roles {
+		if err := assertMutateProtectedRole(isSuper, &roles[i], ""); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func assertMutateProtectedRole(isSuper bool, role *rolemodel.SysRole, newCode string) error {
+	if role == nil {
+		return errorx.New(404, "角色不存在")
+	}
+	if !IsProtectedRoleCode(role.Code) && (newCode == "" || !IsProtectedRoleCode(newCode)) {
+		return nil
+	}
 	if !isSuper {
 		return errorx.New(403, "无权变更保护角色")
 	}
@@ -145,33 +183,51 @@ func AssertCanMutateRole(ctx context.Context, svcCtx *svc.ServiceContext, operat
 
 // AssertCanMutateUser 禁止自删；目标持保护角色时仅超管可删改。
 func AssertCanMutateUser(ctx context.Context, svcCtx *svc.ServiceContext, operatorUserId string, targetUserId uint64, allowSelf bool) error {
+	return AssertCanMutateUsers(ctx, svcCtx, operatorUserId, []uint64{targetUserId}, allowSelf)
+}
+
+// AssertCanMutateUsers 批量校验可删改用户：角色一次 IN 查出，操作者超管只解析一次。
+func AssertCanMutateUsers(ctx context.Context, svcCtx *svc.ServiceContext, operatorUserId string, targetUserIds []uint64, allowSelf bool) error {
+	// 1. 解析操作者并拦截自删
 	opID, err := idconvert.ParseID(operatorUserId)
 	if err != nil || opID == 0 {
 		return errorx.New(401, "未登录")
 	}
-	if !allowSelf && opID == targetUserId {
-		return errorx.New(403, "不能操作自己的账号")
+	if len(targetUserIds) == 0 {
+		return nil
 	}
-	roles, err := svcCtx.Repo.Role.ListEnabledByUserId(ctx, targetUserId)
+	for _, tid := range targetUserIds {
+		if !allowSelf && opID == tid {
+			return errorx.New(403, "不能操作自己的账号")
+		}
+	}
+	// 2. 批量加载目标用户启用角色，禁止循环单查
+	rolesByUser, err := svcCtx.Repo.Role.ListEnabledByUserIds(ctx, targetUserIds)
 	if err != nil {
 		return err
 	}
-	protected := false
-	for i := range roles {
-		if IsProtectedRoleCode(roles[i].Code) {
-			protected = true
+	needSuper := false
+	for _, tid := range targetUserIds {
+		for _, role := range rolesByUser[tid] {
+			if IsProtectedRoleCode(role.Code) {
+				needSuper = true
+				break
+			}
+		}
+		if needSuper {
 			break
 		}
 	}
-	if !protected {
+	if !needSuper {
 		return nil
 	}
+	// 3. 存在保护账号时，操作者超管身份只查一次
 	isSuper, err := OperatorHasSuperAdmin(ctx, svcCtx, operatorUserId)
 	if err != nil {
 		return err
 	}
-	if !isSuper {
-		return errorx.New(403, "无权操作保护账号")
+	if isSuper {
+		return nil
 	}
-	return nil
+	return errorx.New(403, "无权操作保护账号")
 }

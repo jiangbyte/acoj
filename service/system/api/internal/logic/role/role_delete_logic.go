@@ -57,10 +57,9 @@ func (l *RoleDeleteLogic) RoleDelete(req *types.IdsReq) error {
 	if len(roles) != len(idInts) {
 		return errorx.New(404, "角色不存在")
 	}
-	for i := range roles {
-		if err := privceil.AssertCanMutateRole(l.ctx, l.svcCtx, opUID, &roles[i], ""); err != nil {
-			return err
-		}
+	// 保护角色校验：操作者超管身份只查一次
+	if err := privceil.AssertCanMutateRoles(l.ctx, l.svcCtx, opUID, roles); err != nil {
+		return err
 	}
 	// 2. 事务前查出受影响用户，供事后刷缓存
 	users, err := l.svcCtx.Repo.User.ListUserIdsByRoles(l.ctx, idInts)

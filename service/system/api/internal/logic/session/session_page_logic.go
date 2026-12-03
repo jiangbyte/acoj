@@ -2,9 +2,7 @@ package session
 
 import (
 	"context"
-	"sort"
 	"strings"
-	"time"
 
 	"github.com/zeromicro/go-zero/core/logx"
 
@@ -42,47 +40,23 @@ func (l *SessionPageLogic) SessionPage(req *types.SessionPageReq) (resp *types.S
 		return nil, err
 	}
 
-	// 1. 扫描该端全部在线用户
-	users, err := store.ScanOnlineUsers(l.ctx)
+	// 1. Redis 索引分页（禁止全量 Peek token 后再内存截断）
+	offset := pageutil.Offset(page, pageSize)
+	users, total, err := store.PageOnlineUsers(l.ctx, offset, pageSize, strings.TrimSpace(req.Username))
 	if err != nil {
 		return nil, err
 	}
-	// 2. 可选用户名过滤（包含匹配）
-	kw := strings.TrimSpace(req.Username)
-	if kw != "" {
-		filtered := make([]session.OnlineUser, 0, len(users))
-		for _, u := range users {
-			if strings.Contains(u.Username, kw) || strings.Contains(u.Nickname, kw) {
-				filtered = append(filtered, u)
-			}
-		}
-		users = filtered
-	}
-	// 3. 按最近登录倒序
-	sort.Slice(users, func(i, j int) bool {
-		return users[i].LoginAt > users[j].LoginAt
-	})
 
-	total := int64(len(users))
-	offset := pageutil.Offset(page, pageSize)
-	if offset > len(users) {
-		offset = len(users)
-	}
-	end := offset + pageSize
-	if end > len(users) {
-		end = len(users)
-	}
-	slice := users[offset:end]
-
-	items := make([]types.SessionItem, 0, len(slice))
-	for _, u := range slice {
+	// 2. 组装当前页
+	items := make([]types.SessionItem, 0, len(users))
+	for _, u := range users {
 		items = append(items, types.SessionItem{
 			UserId:     u.UserId,
 			Username:   u.Username,
 			Nickname:   u.Nickname,
 			Ip:         u.Ip,
 			Location:   "-",
-			LoginAt:    formatLoginAt(u.LoginAt),
+			LoginAt:    convert.UnixToString(u.LoginAt),
 			TokenCount: convert.Int64ToString(int64(u.TokenCount)),
 			Realm:      realm,
 		})
@@ -102,11 +76,4 @@ func pickStore(svcCtx *svc.ServiceContext, realm string) (*session.Store, string
 	default:
 		return nil, "", errorx.New(400, "realm 仅支持 admin 或 biz")
 	}
-}
-
-func formatLoginAt(unix int64) string {
-	if unix <= 0 {
-		return ""
-	}
-	return time.Unix(unix, 0).Format("2006-01-02 15:04:05")
 }

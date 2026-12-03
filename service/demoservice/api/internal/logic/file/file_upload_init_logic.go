@@ -5,13 +5,13 @@ package file
 
 import (
 	"context"
-	"strconv"
 
 	"github.com/jiangbyte/light-gozero/common/errorx"
 	"github.com/jiangbyte/light-gozero/common/storage"
 	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/types"
 
+	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -42,7 +42,7 @@ func (l *FileUploadInitLogic) FileUploadInit(req *types.FileUploadInitReq) (resp
 		ContentType: req.ContentType,
 	})
 	if err != nil {
-		return nil, MapStorageErr(err)
+		return nil, storage.MapError(err)
 	}
 
 	// 3. 组装响应：UploadVia 固定 part_url，前端不必按 provider 分支
@@ -50,8 +50,8 @@ func (l *FileUploadInitLogic) FileUploadInit(req *types.FileUploadInitReq) (resp
 		UploadId:   uploadID,
 		Provider:   store.Provider(),
 		AccessMode: store.AccessMode(),
-		ChunkSize:  strconv.FormatInt(store.ChunkSize(), 10),
-		MaxParts:   strconv.Itoa(store.MaxParts()),
+		ChunkSize:  convert.Int64ToString(store.ChunkSize()),
+		MaxParts:   convert.IntToString(store.MaxParts()),
 		UploadVia:  "part_url",
 	}
 	if store.AccessMode() == storage.AccessPublic {

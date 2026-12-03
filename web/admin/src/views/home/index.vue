@@ -13,9 +13,9 @@ import { useRouter } from 'vue-router'
 import VChart from 'vue-echarts'
 
 import { pageAuditLogin, pageAuditOper } from '@/api/system/audit'
-import { treeOrg } from '@/api/system/org'
+import { pageOrg } from '@/api/system/org'
 import { pageRole } from '@/api/system/role'
-import { treeResource } from '@/api/system/resource'
+import { pageResource } from '@/api/system/resource'
 import { createShortcut, deleteShortcut, listShortcut, updateShortcut } from '@/api/system/shortcut'
 import { pageUser } from '@/api/system/user'
 import { usePageReload } from '@/composables/use-page-reload'
@@ -44,9 +44,9 @@ type KpiKey = 'user' | 'org' | 'role' | 'resource'
 /** 各 KPI 卡片所需权限（与三员剧本资源码对齐） */
 const KPI_PERMS: Record<KpiKey, string> = {
   user: 'system:user:page',
-  org: 'system:org:tree',
+  org: 'system:org:page',
   role: 'system:role:page',
-  resource: 'system:resource:tree',
+  resource: 'system:resource:page',
 }
 
 const KPI_DEFS: KpiItem[] = [
@@ -181,23 +181,6 @@ function buildMenuSelectTree(nodes: any[]): any[] {
   return out
 }
 
-/** 递归统计树节点数 */
-function countTreeNodes(nodes: any[] | undefined): number {
-  if (!nodes?.length) return 0
-  let n = 0
-  for (const node of nodes) {
-    n += 1
-    n += countTreeNodes(node.children)
-  }
-  return n
-}
-
-/** 取组织树根节点名称，作 KPI 副文案 */
-function rootOrgHint(nodes: any[] | undefined): string {
-  const root = nodes?.[0]
-  return root?.name ? String(root.name) : '含下级节点'
-}
-
 /** 登录日志聚合成近 7 日趋势 */
 function aggregateLoginTrend(items: any[]): LoginTrend {
   const base = emptyLoginTrend()
@@ -231,26 +214,25 @@ async function loadOverview() {
     const [
       userPage,
       enabledPage,
-      orgTree,
+      orgPage,
       rolePage,
-      resTree,
+      resPage,
       loginTrendPage,
       loginFeedPage,
       operFeedPage,
     ] = await Promise.all([
       fetchIfAllowed(canUserKpi.value, () => pageUser({ page: '1', page_size: '1' })),
       fetchIfAllowed(canUserKpi.value, () => pageUser({ page: '1', page_size: '1', status: '1' })),
-      fetchIfAllowed(canOrgKpi.value, () => treeOrg()),
+      fetchIfAllowed(canOrgKpi.value, () => pageOrg({ page: '1', page_size: '1' })),
       fetchIfAllowed(canRoleKpi.value, () => pageRole({ page: '1', page_size: '1' })),
-      fetchIfAllowed(canResourceKpi.value, () => treeResource()),
-      fetchIfAllowed(canLoginAudit.value, () => pageAuditLogin({ page: '1', page_size: '200' })),
+      fetchIfAllowed(canResourceKpi.value, () => pageResource({ page: '1', page_size: '1' })),
+      // page_size 不得超过服务端 MaxPageSize=100，禁止用超大页当 list
+      fetchIfAllowed(canLoginAudit.value, () => pageAuditLogin({ page: '1', page_size: '100' })),
       fetchIfAllowed(canLoginAudit.value, () => pageAuditLogin({ page: '1', page_size: '5' })),
       fetchIfAllowed(canOperAudit.value, () => pageAuditOper({ page: '1', page_size: '5' })),
     ])
 
-    // 2. 回填有权限的 KPI；无权限项保留占位但不渲染
-    const orgItems = orgTree?.items ?? []
-    const resItems = resTree?.items ?? []
+    // 2. 回填有权限的 KPI；计数一律用 page.total，禁止拉全树再数节点
     kpis.value = [
       {
         key: 'user',
@@ -263,8 +245,8 @@ async function loadOverview() {
       {
         key: 'org',
         label: '组织',
-        value: String(orgTree ? countTreeNodes(orgItems) : '-'),
-        hint: orgTree ? rootOrgHint(orgItems) : '加载失败',
+        value: String(orgPage?.total ?? '-'),
+        hint: '组织节点',
         icon: 'peoples',
         tone: '#13c2c2',
       },
@@ -279,7 +261,7 @@ async function loadOverview() {
       {
         key: 'resource',
         label: '菜单资源',
-        value: String(resTree ? countTreeNodes(resItems) : '-'),
+        value: String(resPage?.total ?? '-'),
         hint: '目录/菜单/按钮',
         icon: 'all-application',
         tone: '#fa8c16',
