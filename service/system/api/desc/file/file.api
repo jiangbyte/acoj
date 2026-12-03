@@ -77,24 +77,10 @@ type FileUploadAbortReq {
 	UploadId  string `json:"upload_id"`
 }
 
-type FilePutPartReq {
-	Key         string `form:"key"`
-	UploadId    string `form:"upload_id"`
-	PartNumber  string `form:"part_number"`
-}
-
 type FilePutPartResp {
 	PartNumber string `json:"part_number"`
 	Size       string `json:"size"`
 	Sha256     string `json:"sha256"`
-}
-
-type FileDownloadReq {
-	Key string `form:"key"`
-}
-
-type FilePublicReq {
-	Key string `form:"key"`
 }
 
 // ---------- 管理 / 下载 ----------
@@ -187,14 +173,31 @@ service system {
 
 	@handler FileDownloadUrl
 	get /file/download_url (FileDownloadUrlReq) returns (FileDownloadUrlResp)
+}
 
-	// 原始分片 PUT：handler 读 body/流，勿改成纯 JSON
+// 原始分片 PUT / 鉴权流式下载：仅 Auth，避免 OperLog 吞二进制体
+type FilePutPartReq {
+	Key        string `form:"key"`
+	UploadId   string `form:"upload_id"`
+	PartNumber string `form:"part_number"`
+}
+
+type FileKeyReq {
+	Key string `form:"key"`
+}
+
+@server (
+	prefix:     /api/v1
+	group:      file
+	middleware: Auth
+)
+service system {
+	// handler 写 ETag / 二进制流，勿改回 OkJson
 	@handler FilePutPart
 	put /file/upload/part (FilePutPartReq) returns (FilePutPartResp)
 
-	// 鉴权流式下载
 	@handler FileDownload
-	get /file/download (FileDownloadReq)
+	get /file/download (FileKeyReq)
 }
 
 @server (
@@ -202,7 +205,6 @@ service system {
 	group:  file
 )
 service system {
-	// 公开直链流式读
 	@handler FilePublic
-	get /file/public (FilePublicReq)
+	get /file/public (FileKeyReq)
 }

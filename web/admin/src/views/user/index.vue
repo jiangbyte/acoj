@@ -498,11 +498,7 @@ usePageReload(bootstrap)
             :field-names="{ label: 'title', value: 'value', children: 'children' }"
           />
         </AFormItem>
-        <AFormItem
-          label="账号"
-          name="username"
-          :rules="editingId ? [] : usernameRules"
-        >
+        <AFormItem label="账号" name="username" :rules="editingId ? [] : usernameRules">
           <AInput
             v-model:value="formState.username"
             :disabled="!!editingId"
@@ -574,5 +570,6 @@ usePageReload(bootstrap)
   min-height: 0;
   overflow: hidden;
   gap: 10px;
+  overflow: hidden;
 }
 </style>

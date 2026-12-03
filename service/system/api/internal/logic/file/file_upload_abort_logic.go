@@ -12,6 +12,7 @@ import (
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
+	"github.com/jiangbyte/acoj/common/storage"
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 )
@@ -57,7 +58,7 @@ func (l *FileUploadAbortLogic) FileUploadAbort(req *types.FileUploadAbortReq) er
 		return errorx.New(500, "存储不可用")
 	}
 	if err := store.Abort(l.ctx, req.ObjectKey, req.UploadId); err != nil {
-		return MapStorageErr(err)
+		return storage.MapError(err)
 	}
 	_ = l.svcCtx.Repo.SysFile.UpdateUploadStatus(l.ctx, req.UploadId, sysfile.UploadStatusAborted)
 	operlog.SetSummary(l.ctx, "中止文件上传 "+sess.OriginalName)

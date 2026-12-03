@@ -6,7 +6,7 @@ export function initFileUpload(data: {
   biz_type?: string
   biz_id?: string
 }) {
-  return http.post('/api/portal/v1/file/upload/init', data) as Promise<any>
+  return http.post('/api/v1/file/upload/init', data) as Promise<any>
 }
 
 export function getFileUploadPartUrl(data: {
@@ -16,7 +16,7 @@ export function getFileUploadPartUrl(data: {
   size?: string
   chunk_sha256?: string
 }) {
-  return http.post('/api/portal/v1/file/upload/part_url', data) as Promise<any>
+  return http.post('/api/v1/file/upload/part_url', data) as Promise<any>
 }
 
 export function completeFileUpload(data: {
@@ -24,9 +24,9 @@ export function completeFileUpload(data: {
   upload_id: string
   parts: Array<{ part_number: string; size?: string; sha256?: string; etag?: string }>
 }) {
-  return http.post('/api/portal/v1/file/upload/complete', data) as Promise<any>
+  return http.post('/api/v1/file/upload/complete', data) as Promise<any>
 }
 
 export function abortFileUpload(data: { object_key: string; upload_id: string }) {
-  return http.post('/api/portal/v1/file/upload/abort', data) as Promise<any>
+  return http.post('/api/v1/file/upload/abort', data) as Promise<any>
 }

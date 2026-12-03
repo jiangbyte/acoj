@@ -2,7 +2,6 @@ package audit
 
 import (
 	"context"
-	"strconv"
 
 	"github.com/zeromicro/go-zero/core/logx"
 
@@ -59,7 +58,7 @@ func (l *AuditOperExportLogic) AuditOperExport(req *types.AuditOperExportReq) (f
 			row.Path,
 			row.ReqBody,
 			row.Ip,
-			strconv.FormatInt(row.LatencyMs, 10),
+			convert.Int64ToString(row.LatencyMs),
 			row.Result,
 			row.Message,
 			convert.TimeToString(row.CreatedAt),

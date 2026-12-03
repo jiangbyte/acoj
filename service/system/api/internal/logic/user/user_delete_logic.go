@@ -62,13 +62,16 @@ func (l *UserDeleteLogic) UserDelete(req *types.IdsReq) error {
 	if err != nil {
 		return err
 	}
+	// 1.1 数据范围逐条校验（纯内存）；权限天花板批量 IN，禁止循环查库
+	targetIDs := make([]uint64, 0, len(users))
 	for i := range users {
 		if err := datascope.AllowUser(scope, uid, idconvert.FormatID(users[i].Id), idconvert.FormatID(users[i].OrgId)); err != nil {
 			return err
 		}
-		if err := privceil.AssertCanMutateUser(l.ctx, l.svcCtx, uid, users[i].Id, false); err != nil {
-			return err
-		}
+		targetIDs = append(targetIDs, users[i].Id)
+	}
+	if err := privceil.AssertCanMutateUsers(l.ctx, l.svcCtx, uid, targetIDs, false); err != nil {
+		return err
 	}
 	// 2. 短事务：清关联、密码历史后删用户
 	if err := l.svcCtx.Repo.Transaction(l.ctx, func(tx *model.Repo) error {

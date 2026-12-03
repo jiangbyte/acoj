@@ -362,12 +362,7 @@ usePageReload(loadData)
           </template>
           上传
         </AButton>
-        <input
-          ref="fileInputRef"
-          type="file"
-          class="hidden-file-input"
-          @change="onFileSelected"
-        />
+        <input ref="fileInputRef" type="file" class="hidden-file-input" @change="onFileSelected" />
       </template>
       <template #toolbarRight>
         <AButton type="text" :disabled="uploading" @click="loadData">
@@ -432,13 +427,17 @@ usePageReload(loadData)
             <ADescriptionsItem label="原始文件名">{{ detail.original_name }}</ADescriptionsItem>
             <ADescriptionsItem label="Object Key">{{ detail.object_key }}</ADescriptionsItem>
             <ADescriptionsItem label="大小">{{ formatSize(detail.size_bytes) }}</ADescriptionsItem>
-            <ADescriptionsItem label="Content-Type">{{ detail.content_type || '-' }}</ADescriptionsItem>
+            <ADescriptionsItem label="Content-Type">{{
+              detail.content_type || '-'
+            }}</ADescriptionsItem>
             <ADescriptionsItem label="Merkle">{{ detail.merkle_sha256 || '-' }}</ADescriptionsItem>
             <ADescriptionsItem label="分片数">{{ detail.chunk_count }}</ADescriptionsItem>
             <ADescriptionsItem label="驱动">{{ detail.provider }}</ADescriptionsItem>
             <ADescriptionsItem label="访问模式">{{ detail.access_mode }}</ADescriptionsItem>
             <ADescriptionsItem label="业务类型">{{ detail.biz_type || '-' }}</ADescriptionsItem>
-            <ADescriptionsItem label="公开 URL">{{ detail.url || '（private 无永久链）' }}</ADescriptionsItem>
+            <ADescriptionsItem label="公开 URL">{{
+              detail.url || '（private 无永久链）'
+            }}</ADescriptionsItem>
             <ADescriptionsItem label="创建时间">{{ detail.created_at }}</ADescriptionsItem>
           </ADescriptions>
         </template>
@@ -455,6 +454,7 @@ usePageReload(loadData)
   min-height: 0;
   overflow: hidden;
   gap: 10px;
+  overflow: hidden;
 }
 
 .hidden-file-input {

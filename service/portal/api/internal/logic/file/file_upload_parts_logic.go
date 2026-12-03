@@ -2,7 +2,6 @@ package file
 
 import (
 	"context"
-	"strconv"
 	"time"
 
 	"github.com/jiangbyte/acoj/common/authctx"
@@ -12,6 +11,8 @@ import (
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 
+	"github.com/jiangbyte/acoj/common/convert"
+	"github.com/jiangbyte/acoj/common/storage"
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 )
@@ -53,13 +54,13 @@ func (l *FileUploadPartsLogic) FileUploadParts(req *types.FileUploadPartsReq) (r
 	}
 	parts, err := store.ListParts(l.ctx, req.ObjectKey, req.UploadId)
 	if err != nil {
-		return nil, MapStorageErr(err)
+		return nil, storage.MapError(err)
 	}
 	items := make([]types.FileUploadPartItem, 0, len(parts))
 	for _, p := range parts {
 		items = append(items, types.FileUploadPartItem{
-			PartNumber: strconv.Itoa(p.PartNumber),
-			Size:       strconv.FormatInt(p.Size, 10),
+			PartNumber: convert.IntToString(p.PartNumber),
+			Size:       convert.Int64ToString(p.Size),
 			Sha256:     p.SHA256,
 		})
 	}

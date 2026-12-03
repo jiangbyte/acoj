@@ -10,6 +10,18 @@ import (
 	"github.com/zeromicro/go-zero/core/stores/redis"
 )
 
+func TestAllowWhenMustChange(t *testing.T) {
+	if !AllowWhenMustChange("/api/v1/auth/change_password") {
+		t.Fatal("want allow change_password")
+	}
+	if !AllowWhenMustChange("/api/v1/auth/logout") {
+		t.Fatal("want allow logout with gateway prefix")
+	}
+	if AllowWhenMustChange("/api/v1/user/page") {
+		t.Fatal("user/page must be blocked")
+	}
+}
+
 func testRedis(t *testing.T) (*miniredis.Miniredis, *redis.Redis) {
 	t.Helper()
 	mr, err := miniredis.Run()
@@ -162,5 +174,43 @@ func TestRedisTTLSeconds(t *testing.T) {
 	}
 	if got := redisTTLSeconds(now-1, now, 30); got != 0 {
 		t.Fatalf("expired: got %d", got)
+	}
+}
+
+func TestPageOnlineUsersUsesIndex(t *testing.T) {
+	_, rdb := testRedis(t)
+	store := NewStore(rdb, func(context.Context) time.Duration { return time.Hour }, "test:auth:", RealmAdmin)
+	ctx := context.Background()
+	for i, uid := range []string{"1", "2", "3"} {
+		if _, err := store.Create(ctx, Info{UserId: uid, Username: "u" + uid}); err != nil {
+			t.Fatal(err)
+		}
+		if i < 2 {
+			time.Sleep(15 * time.Millisecond)
+		}
+	}
+	page, total, err := store.PageOnlineUsers(ctx, 0, 2, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != 3 {
+		t.Fatalf("total want 3 got %d", total)
+	}
+	if len(page) != 2 {
+		t.Fatalf("page size want 2 got %d", len(page))
+	}
+	page2, _, err := store.PageOnlineUsers(ctx, 2, 2, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page2) != 1 {
+		t.Fatalf("second page want 1 got %d", len(page2))
+	}
+	filtered, ftotal, err := store.PageOnlineUsers(ctx, 0, 10, "u2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ftotal != 1 || len(filtered) != 1 || filtered[0].UserId != "2" {
+		t.Fatalf("filter u2 got total=%d items=%+v", ftotal, filtered)
 	}
 }

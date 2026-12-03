@@ -2,11 +2,11 @@ package audit
 
 import (
 	"context"
-	"strconv"
 
 	"github.com/zeromicro/go-zero/core/logx"
 
 	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/operlog"
 	"github.com/jiangbyte/acoj/common/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
@@ -32,24 +32,17 @@ func (l *AuditIntegrityCheckLogic) AuditIntegrityCheck(req *types.AuditIntegrity
 	// 2. 解析抽检条数
 	limit := 200
 	if req.Limit != "" {
-		if n, err := strconv.Atoi(req.Limit); err == nil && n > 0 && n <= 2000 {
+		if n, err := convert.IntFromString(req.Limit); err == nil && n > 0 && n <= 2000 {
 			limit = n
 		}
 	}
 	// 3. 执行巡检
 	res := l.svcCtx.Repo.Audit.CheckIntegrity(l.ctx, limit)
 	operlog.SetSummary(l.ctx, "审计完整性巡检")
-	loginOK, operOK := "0", "0"
-	if res.LoginOK {
-		loginOK = "1"
-	}
-	if res.OperOK {
-		operOK = "1"
-	}
 	return &types.AuditIntegrityCheckResp{
-		LoginOk: loginOK, OperOk: operOK,
-		LoginChecked: strconv.Itoa(res.LoginChecked),
-		OperChecked:  strconv.Itoa(res.OperChecked),
+		LoginOk: convert.Flag01(res.LoginOK), OperOk: convert.Flag01(res.OperOK),
+		LoginChecked: convert.IntToString(res.LoginChecked),
+		OperChecked:  convert.IntToString(res.OperChecked),
 		Message:      res.Message,
 	}, nil
 }

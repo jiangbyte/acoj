@@ -10,7 +10,14 @@ import { useUserStore } from '@/stores/user'
 const IDLE_KEY = 'auth.idle_timeout_seconds'
 const WARN_BEFORE_MS = 60_000
 const CHECK_EVERY_MS = 5_000
-const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'] as const
+const ACTIVITY_EVENTS = [
+  'mousemove',
+  'mousedown',
+  'keydown',
+  'touchstart',
+  'scroll',
+  'click',
+] as const
 
 /**
  * 管理端空闲会话提示：临近超时弹窗，超时后本地登出；「继续」时轻量鉴权请求续期服务端会话。

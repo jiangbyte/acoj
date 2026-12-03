@@ -25,7 +25,6 @@ const tagInCenter = computed(
 const showBreadcrumb = computed(
   () => appConfig.state.breadcrumbFlag && appConfig.state.pageTagLocation !== 'top',
 )
-
 </script>
 
 <template>

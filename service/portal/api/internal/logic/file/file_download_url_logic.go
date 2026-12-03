@@ -50,7 +50,7 @@ func (l *FileDownloadUrlLogic) FileDownloadUrl(req *types.FileDownloadUrlReq) (r
 		return nil, errorx.New(500, "存储不可用")
 	}
 	if store.AccessMode() == storage.AccessPublic {
-		u := assemblePublicURL(store, row.ObjectKey)
+		u := storage.AssemblePublicURL(store, row.ObjectKey)
 		if u == "" {
 			return nil, errorx.New(500, "无法组装公开地址")
 		}
@@ -61,7 +61,7 @@ func (l *FileDownloadUrlLogic) FileDownloadUrl(req *types.FileDownloadUrlReq) (r
 		expire := time.Duration(sec) * time.Second
 		u, pErr := store.PresignGet(l.ctx, row.ObjectKey, expire)
 		if pErr != nil {
-			return nil, MapStorageErr(pErr)
+			return nil, storage.MapError(pErr)
 		}
 		return &types.FileDownloadUrlResp{
 			DownloadUrl: u,
@@ -71,6 +71,6 @@ func (l *FileDownloadUrlLogic) FileDownloadUrl(req *types.FileDownloadUrlReq) (r
 	q := url.Values{}
 	q.Set("key", row.ObjectKey)
 	return &types.FileDownloadUrlResp{
-		DownloadUrl: gatewayAPIPrefix + "/file/download?" + q.Encode(),
+		DownloadUrl: apiV1Prefix + "/file/download?" + q.Encode(),
 	}, nil
 }

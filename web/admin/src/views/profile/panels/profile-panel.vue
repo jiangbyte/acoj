@@ -90,7 +90,7 @@ async function onCropConfirm(blob: Blob) {
     // 1. 上传到 sys_file，biz_type=avatar
     const done = await uploadMultipartFile({
       http,
-      apiBase: '/api/system/v1',
+      apiBase: '/api/v1',
       file: blob,
       originalName: 'avatar.jpg',
       contentType: 'image/jpeg',
@@ -160,7 +160,11 @@ onMounted(loadData)
           </AForm>
 
           <div class="profile-avatar">
-            <AAvatar :size="88" :src="avatarSrc || undefined" style="background: #1677ff; font-size: 32px">
+            <AAvatar
+              :size="88"
+              :src="avatarSrc || undefined"
+              style="background: #1677ff; font-size: 32px"
+            >
               {{ avatarText }}
             </AAvatar>
             <AButton type="link" size="small" :loading="uploading" @click="cropOpen = true">

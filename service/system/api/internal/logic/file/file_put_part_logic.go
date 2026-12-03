@@ -3,7 +3,6 @@ package file
 import (
 	"context"
 	"io"
-	"strconv"
 	"time"
 
 	"github.com/jiangbyte/acoj/common/authctx"
@@ -14,6 +13,8 @@ import (
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
+	"github.com/jiangbyte/acoj/common/convert"
+	"github.com/jiangbyte/acoj/common/storage"
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 )
@@ -69,11 +70,11 @@ func (l *FilePutPartLogic) FilePutPart(key, uploadID string, partNumber int, siz
 	}
 	res, err := store.PutPart(l.ctx, key, uploadID, partNumber, body, size, chunkSHA256)
 	if err != nil {
-		return nil, MapStorageErr(err)
+		return nil, storage.MapError(err)
 	}
 	return &types.FilePutPartResp{
-		PartNumber: strconv.Itoa(res.PartNumber),
-		Size:       strconv.FormatInt(res.Size, 10),
+		PartNumber: convert.IntToString(res.PartNumber),
+		Size:       convert.Int64ToString(res.Size),
 		Sha256:     res.SHA256,
 	}, nil
 }

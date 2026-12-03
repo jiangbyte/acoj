@@ -18,18 +18,6 @@ func IsSecretConfigKey(key string) bool {
 	return ok
 }
 
-// MaskSecretValue 脱敏展示：空串保持空；短值全掩；长值保留末 4 位。
-func MaskSecretValue(raw string) string {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return ""
-	}
-	if len(raw) <= 4 {
-		return "****"
-	}
-	return "****" + raw[len(raw)-4:]
-}
-
 // needsStorageSecurityReauth 变更存储安全相关键时须二次确认。
 func needsStorageSecurityReauth(keys []string) bool {
 	for _, key := range keys {

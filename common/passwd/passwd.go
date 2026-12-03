@@ -3,6 +3,7 @@ package passwd
 import (
 	"regexp"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/jiangbyte/acoj/common/errorx"
@@ -115,4 +116,15 @@ func InHistory(password string, historyHashes []string) bool {
 		}
 	}
 	return false
+}
+
+// Expired 按过期天数判断密码是否过期；expireDays≤0 表示不启用过期。
+func Expired(changedAt time.Time, expireDays int, now time.Time) bool {
+	if expireDays <= 0 {
+		return false
+	}
+	if changedAt.IsZero() {
+		return true
+	}
+	return now.After(changedAt.AddDate(0, 0, expireDays))
 }

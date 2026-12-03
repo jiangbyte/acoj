@@ -133,12 +133,16 @@ service system {
 	post /user/avatar/update (UserAvatarUpdateReq)
 }
 
+type UserAvatarGetReq {
+	Id string `form:"id"`
+}
+
 @server (
 	prefix: /api/v1
 	group:  user
 )
 service system {
-	// 公开流式头像
+	// 公开头像流：handler 写图片字节，勿改回 OkJson
 	@handler UserAvatarGet
 	get /user/avatar (UserAvatarGetReq)
 }

@@ -655,6 +655,8 @@ usePageReload(loadData)
   min-height: 0;
   overflow: hidden;
   gap: 10px;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .item-panel {

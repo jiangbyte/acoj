@@ -17,7 +17,8 @@ export function ensureReauthTicket(): Promise<string> {
         createVNode('input', {
           type: 'password',
           placeholder: '当前密码',
-          style: 'width:100%;height:36px;padding:0 10px;border:1px solid #d9d9d9;border-radius:var(--app-border-radius, 0)',
+          style:
+            'width:100%;height:36px;padding:0 10px;border:1px solid #d9d9d9;border-radius:var(--app-border-radius, 0)',
           onInput: (e: any) => {
             password.value = String(e?.target?.value || '')
           },

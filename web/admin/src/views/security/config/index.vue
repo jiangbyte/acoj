@@ -239,7 +239,8 @@ usePageReload(loadData)
                           class="field-control"
                           addon-after="分钟" placeholder="请输入会话空闲超时" />
                         <div class="hint">
-                          无操作超过该时长自动失效；0 表示关闭空闲检测；默认 30 分钟；不得超过会话有效期
+                          无操作超过该时长自动失效；0 表示关闭空闲检测；默认 30
+                          分钟；不得超过会话有效期
                         </div>
                       </AFormItem>
                     </ACol>
@@ -500,7 +501,6 @@ usePageReload(loadData)
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  padding-bottom: 10px;
 }
 
 .page-spin {

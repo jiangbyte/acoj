@@ -10,6 +10,7 @@ import (
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
+	"github.com/jiangbyte/acoj/common/storage"
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 )
@@ -59,7 +60,7 @@ func (l *FileDetailLogic) FileDetail(req *types.FileDetailReq) (resp *types.File
 		if err := AssertCanAccessOwnedFile(l.ctx, l.svcCtx, row.CreatedBy); err != nil {
 			return nil, err
 		}
-		info := toBizFileInfo(row, assemblePublicURL(store, row.ObjectKey))
+		info := toBizFileInfo(row, storage.AssemblePublicURL(store, row.ObjectKey))
 		return &info, nil
 	}
 	row, qErr := l.svcCtx.Repo.SysFile.FindById(l.ctx, id)
@@ -72,6 +73,6 @@ func (l *FileDetailLogic) FileDetail(req *types.FileDetailReq) (resp *types.File
 	if err := AssertCanAccessOwnedFile(l.ctx, l.svcCtx, row.CreatedBy); err != nil {
 		return nil, err
 	}
-	info := toSysFileInfo(row, assemblePublicURL(store, row.ObjectKey))
+	info := toSysFileInfo(row, storage.AssemblePublicURL(store, row.ObjectKey))
 	return &info, nil
 }

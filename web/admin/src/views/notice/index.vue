@@ -356,5 +356,6 @@ usePageReload(loadData)
   min-height: 0;
   overflow: hidden;
   gap: 10px;
+  overflow: hidden;
 }
 </style>

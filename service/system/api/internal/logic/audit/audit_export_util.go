@@ -19,11 +19,11 @@ func parseExportRange(fromStr, toStr string) (from, to time.Time, err error) {
 	if fromStr == "" || toStr == "" {
 		return time.Time{}, time.Time{}, errorx.New(400, "请提供导出起止时间 created_from / created_to")
 	}
-	from, err = convert.ParseLocalDateTime(fromStr)
+	from, err = time.ParseInLocation(convert.TimeLayout, fromStr, time.Local)
 	if err != nil {
 		return time.Time{}, time.Time{}, errorx.New(400, "created_from 格式须为 "+convert.DateTimeLayout)
 	}
-	to, err = convert.ParseLocalDateTime(toStr)
+	to, err = time.ParseInLocation(convert.TimeLayout, toStr, time.Local)
 	if err != nil {
 		return time.Time{}, time.Time{}, errorx.New(400, "created_to 格式须为 "+convert.DateTimeLayout)
 	}

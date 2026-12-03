@@ -50,7 +50,6 @@ const DEFAULT_ALLOWED_EXTENSIONS = [
   'mp4',
 ]
 
-
 const providerOptions = [
   { label: 'local', value: 'local' },
   { label: 's3', value: 's3' },
@@ -187,7 +186,12 @@ async function onSave() {
     return
   }
   const allowedExtValue = allowedExtensions.value
-    .map((x) => String(x || '').trim().toLowerCase().replace(/^\./, ''))
+    .map((x) =>
+      String(x || '')
+        .trim()
+        .toLowerCase()
+        .replace(/^\./, ''),
+    )
     .filter(Boolean)
     .join(',')
   if (!allowedExtValue) {
@@ -334,10 +338,7 @@ usePageReload(loadData)
                       </AFormItem>
                     </ACol>
                     <ACol :span="24">
-                      <AFormItem
-                        label="允许上传的文件类型"
-                        required
-                      >
+                      <AFormItem label="允许上传的文件类型" required>
                         <ASelect
                           v-model:value="allowedExtensions"
                           mode="tags"
@@ -493,7 +494,6 @@ usePageReload(loadData)
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  padding-bottom: 10px;
 }
 
 .page-spin {

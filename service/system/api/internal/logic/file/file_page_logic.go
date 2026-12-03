@@ -12,6 +12,7 @@ import (
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
+	"github.com/jiangbyte/acoj/common/storage"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -62,7 +63,7 @@ func (l *FilePageLogic) FilePage(req *types.FilePageReq) (resp *types.FilePageRe
 		}
 		total = t
 		for i := range list {
-			items = append(items, toBizFileInfo(&list[i], assemblePublicURL(store, list[i].ObjectKey)))
+			items = append(items, toBizFileInfo(&list[i], storage.AssemblePublicURL(store, list[i].ObjectKey)))
 		}
 	} else {
 		list, t, qErr := l.svcCtx.Repo.SysFile.Page(l.ctx, name, key, bizType, offset, pageSize)
@@ -71,7 +72,7 @@ func (l *FilePageLogic) FilePage(req *types.FilePageReq) (resp *types.FilePageRe
 		}
 		total = t
 		for i := range list {
-			items = append(items, toSysFileInfo(&list[i], assemblePublicURL(store, list[i].ObjectKey)))
+			items = append(items, toSysFileInfo(&list[i], storage.AssemblePublicURL(store, list[i].ObjectKey)))
 		}
 	}
 	return &types.FilePageResp{

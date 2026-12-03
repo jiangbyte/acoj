@@ -1,6 +1,6 @@
 /**
  * 分片上传：init → part_url → PUT → complete；失败时 abort。
- * apiBase 形如 /api/system/v1 或 /api/portal/v1；http 需已注入 Authorization。
+ * apiBase 形如 /api/v1；http 需已注入 Authorization。
  */
 
 export type UploadHttp = {

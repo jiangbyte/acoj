@@ -9,6 +9,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/jiangbyte/acoj/common/appcfg"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
 	"github.com/jiangbyte/acoj/common/idconvert"
 	"github.com/jiangbyte/acoj/common/otp"
@@ -103,7 +104,7 @@ func (l *LoginLogic) loginByEmailOTP(req *types.LoginReq, ip, ua string) (*types
 		return nil, errorx.New(400, "验证码错误")
 	}
 	email := otp.NormalizeEmail(req.Email)
-	channel := normalizeChannel(req.Channel)
+	channel := otp.NormalizeChannel(req.Channel)
 	if !otp.ValidEmail(email) {
 		return nil, errorx.New(400, "邮箱格式不正确")
 	}
@@ -148,7 +149,7 @@ func (l *LoginLogic) issueSession(user *usermodel.SysUser, now time.Time, ip, ua
 	// 1. 清失败计数，判断强制改密/过期
 	user.FailCount = 0
 	user.LockedUntil = nil
-	mustChange := user.MustChangePassword == 1 || l.passwordExpired(user, now)
+	mustChange := user.MustChangePassword == 1 || passwd.Expired(user.PasswordChangedAt, l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyPasswordExpireDays, appcfg.DefaultPasswordExpireDays), now)
 	if mustChange {
 		user.MustChangePassword = 1
 	}
@@ -164,16 +165,12 @@ func (l *LoginLogic) issueSession(user *usermodel.SysUser, now time.Time, ip, ua
 	}
 	l.writeLoginLog(user.Id, user.Username, "success", msg, ip, ua)
 
-	flag := "0"
-	if mustChange {
-		flag = "1"
-	}
 	return &types.LoginResp{
 		Token:              token,
-		MustChangePassword: flag,
+		MustChangePassword: convert.Flag01(mustChange),
 		User: types.LoginUser{
 			Id: idconvert.FormatID(user.Id), Username: user.Username, Nickname: user.Nickname,
-			Avatar: user.Avatar, OrgId: idconvert.FormatID(user.OrgId), Email: emailOrEmpty(user.Email),
+			Avatar: user.Avatar, OrgId: idconvert.FormatID(user.OrgId), Email: convert.DerefString(user.Email),
 		},
 	}, nil
 }
@@ -202,17 +199,6 @@ func (l *LoginLogic) onAuthFail(user *usermodel.SysUser, now time.Time) (locked 
 	return locked, nil
 }
 
-func (l *LoginLogic) passwordExpired(user *usermodel.SysUser, now time.Time) bool {
-	days := l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyPasswordExpireDays, appcfg.DefaultPasswordExpireDays)
-	if days <= 0 {
-		return false
-	}
-	if user.PasswordChangedAt.IsZero() {
-		return true
-	}
-	return now.After(user.PasswordChangedAt.AddDate(0, 0, days))
-}
-
 func (l *LoginLogic) writeLoginLog(userId uint64, username, result, message, ip, ua string) {
 	row := &audit.LoginLog{
 		UserId: userId, Username: username, Ip: ip, UserAgent: ua,
@@ -221,19 +207,4 @@ func (l *LoginLogic) writeLoginLog(userId uint64, username, result, message, ip,
 	if err := l.svcCtx.Repo.Audit.CreateLoginLog(l.ctx, row); err != nil {
 		l.Errorf("write login log: %v", err)
 	}
-}
-
-func emailOrEmpty(p *string) string {
-	if p == nil {
-		return ""
-	}
-	return *p
-}
-
-func normalizeChannel(ch string) string {
-	ch = strings.ToLower(strings.TrimSpace(ch))
-	if ch == "" {
-		return "email"
-	}
-	return ch
 }

@@ -10,13 +10,13 @@ import (
 	"github.com/jiangbyte/acoj/common/captcha"
 	"github.com/jiangbyte/acoj/common/idconvert"
 	"github.com/jiangbyte/acoj/common/notify"
+	"github.com/jiangbyte/acoj/common/oj"
+	"github.com/jiangbyte/acoj/common/oj/casesync"
 	"github.com/jiangbyte/acoj/common/otp"
 	"github.com/jiangbyte/acoj/common/pwdcipher"
 	"github.com/jiangbyte/acoj/common/reauth"
-	"github.com/jiangbyte/acoj/common/session"
-	"github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/oj/casesync"
 	"github.com/jiangbyte/acoj/common/sandbox"
+	"github.com/jiangbyte/acoj/common/session"
 	"github.com/jiangbyte/acoj/common/storage"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/config"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/middleware"
@@ -147,7 +147,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	rateMw := middleware.NewRateLimitMiddleware(rdb, appCfg)
 
 	// 4. 对象存储（与 system 共用 sys_config；公开路径走 portal 网关前缀）
-	fileStore := storage.NewManager(appCfg, c.Storage.AllowInsecurePublicURL, "/api/portal/v1/file/public")
+	fileStore := storage.NewManager(appCfg, c.Storage.AllowInsecurePublicURL, "/api/v1/file/public")
 	if st, err := fileStore.Get(context.Background()); err != nil {
 		panic(err)
 	} else {

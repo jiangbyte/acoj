@@ -204,13 +204,49 @@ func (r *Repo) ListEnabledByUserId(ctx context.Context, userId uint64) ([]SysRol
 	if userId == 0 {
 		return nil, nil
 	}
-	var list []SysRole
-	// 手写 JOIN：一次取出用户角色，避免先查关联再循环查角色
-	err := r.withCtx(ctx).Raw(`
-select r.id, r.name, r.code, r.data_scope, r.remark, r.status, r.created_by, r.updated_by, r.created_at, r.updated_at
+	m, err := r.ListEnabledByUserIds(ctx, []uint64{userId})
+	if err != nil {
+		return nil, err
+	}
+	return m[userId], nil
+}
+
+// userRoleRow JOIN 批量拉用户启用角色时的中间行。
+type userRoleRow struct {
+	UserId uint64 `gorm:"column:user_id"`
+	SysRole
+}
+
+// ListEnabledByUserIds 按用户 ID 批量查出已启用角色；IN 超限分批，禁止循环单查。
+func (r *Repo) ListEnabledByUserIds(ctx context.Context, userIds []uint64) (map[uint64][]SysRole, error) {
+	userIds = batchutil.UniqueUint64s(userIds)
+	out := make(map[uint64][]SysRole, len(userIds))
+	if len(userIds) == 0 {
+		return out, nil
+	}
+	// 1. 分批 IN + JOIN，一次取出多用户角色
+	for _, part := range batchutil.Chunk(userIds, batchutil.InSize) {
+		var rows []userRoleRow
+		// 手写 JOIN：避免先查关联再按行查角色
+		if err := r.withCtx(ctx).Raw(`
+select ur.user_id,
+       r.id, r.name, r.code, r.data_scope, r.remark, r.status, r.created_by, r.updated_by, r.created_at, r.updated_at
 from sys_role r
 inner join rel_user_role ur on ur.role_id = r.id
-where ur.user_id = ? and r.status = 1
-`, userId).Scan(&list).Error
-	return list, err
+where ur.user_id in ? and r.status = 1
+`, part).Scan(&rows).Error; err != nil {
+			return nil, err
+		}
+		for i := range rows {
+			uid := rows[i].UserId
+			out[uid] = append(out[uid], rows[i].SysRole)
+		}
+	}
+	// 2. 无角色的用户保留空切片，调用方可不区分缺省
+	for _, id := range userIds {
+		if _, ok := out[id]; !ok {
+			out[id] = nil
+		}
+	}
+	return out, nil
 }

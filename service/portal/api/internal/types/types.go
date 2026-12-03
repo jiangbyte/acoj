@@ -54,6 +54,10 @@ type FilePublicReq struct {
 	Key string `form:"key"`
 }
 
+type FileKeyReq struct {
+	Key string `form:"key"`
+}
+
 type FilePutPartReq struct {
 	Key        string `form:"key"`
 	UploadId   string `form:"upload_id"`
@@ -558,7 +562,7 @@ type PortalSubmissionPageReq struct {
 	UserId    string `form:"user_id,optional"`
 	Language  string `form:"language,optional"`
 	Verdict   string `form:"verdict,optional"`
-	Mine string `form:"mine,optional"` // 1=仅当前登录用户；列表仍仅题库提交
+	Mine      string `form:"mine,optional"` // 1=仅当前登录用户；列表仍仅题库提交
 }
 
 type PortalSubmissionPageResp struct {

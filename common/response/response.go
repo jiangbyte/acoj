@@ -41,7 +41,7 @@ func Setup() {
 		}
 	})
 
-	// 2. 失败响应：优先映射业务 CodeError；参数校验错误返回 400；其余记日志后返回通用失败体
+	// 2. 失败响应：优先映射业务 CodeError；入参解析错误转 400；其余记日志后返回通用失败体
 	httpx.SetErrorHandlerCtx(func(ctx context.Context, err error) (int, any) {
 		var ce *errorx.CodeError
 		if errors.As(err, &ce) && ce != nil {
@@ -50,8 +50,9 @@ func Setup() {
 				Message: ce.Message,
 			}
 		}
-		// go-zero httpx.Parse 缺必填字段等：field "xxx" is not set
-		if isRequestParamError(err) {
+		// go-zero httpx.Parse 必填缺失等：对外明确 400，不暴露框架英文原文
+		if isRequestParseError(err) {
+			logc.Infof(ctx, "bad request: %v", err)
 			return http.StatusOK, Body{
 				Code:    400,
 				Message: "请求参数无效",
@@ -65,15 +66,17 @@ func Setup() {
 	})
 }
 
-// isRequestParamError 识别绑定/校验类错误，避免误报为系统内部错误。
-func isRequestParamError(err error) bool {
+// isRequestParseError 识别 go-zero / httpx 入参绑定失败。
+func isRequestParseError(err error) bool {
 	if err == nil {
 		return false
 	}
 	msg := err.Error()
-	return strings.Contains(msg, " is not set") ||
+	return strings.Contains(msg, "is not set") ||
 		strings.Contains(msg, "unmarshal") ||
 		strings.Contains(msg, "invalid character") ||
+		strings.Contains(msg, "wrong type for field") ||
+		strings.Contains(msg, "field too long") ||
 		strings.HasPrefix(msg, "field ")
 }
 

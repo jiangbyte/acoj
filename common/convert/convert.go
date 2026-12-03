@@ -83,15 +83,18 @@ func ParseFlag(s string, def int64) (int64, error) {
 	return v, nil
 }
 
-// DateTimeLayout 出入站本地时间统一布局。
-const DateTimeLayout = "2006-01-02 15:04:05"
+// TimeLayout 出站/入站统一时间布局。
+const TimeLayout = "2006-01-02 15:04:05"
 
-// TimeToString 出站时间统一为 DateTimeLayout；零值返回空串。
+// DateTimeLayout 与 TimeLayout 相同，保留给已有调用。
+const DateTimeLayout = TimeLayout
+
+// TimeToString 出站时间统一为 TimeLayout；零值返回空串。
 func TimeToString(t time.Time) string {
 	if t.IsZero() {
 		return ""
 	}
-	return t.Format(DateTimeLayout)
+	return t.Format(TimeLayout)
 }
 
 // TimePtrToString 指针时间出站；nil 或零值返回空串。
@@ -110,17 +113,40 @@ func Int64FromStringDef(s string, def int64) (int64, error) {
 	return Int64FromString(s)
 }
 
-// ParseLocalDateTime 按 DateTimeLayout 解析本地时间；空串非法。
+// ParseLocalDateTime 按 TimeLayout 解析本地时间；空串非法。
 func ParseLocalDateTime(s string) (time.Time, error) {
 	s = strings.TrimSpace(s)
 	if s == "" {
 		return time.Time{}, errorx.New(400, "时间不能为空")
 	}
-	t, err := time.ParseInLocation(DateTimeLayout, s, time.Local)
+	t, err := time.ParseInLocation(TimeLayout, s, time.Local)
 	if err != nil {
-		return time.Time{}, errorx.New(400, "时间格式须为 "+DateTimeLayout)
+		return time.Time{}, errorx.New(400, "时间格式须为 "+TimeLayout)
 	}
 	return t, nil
+}
+
+// UnixToString 将 Unix 秒时间戳格式化为 TimeLayout；≤0 返回空串。
+func UnixToString(unix int64) string {
+	if unix <= 0 {
+		return ""
+	}
+	return time.Unix(unix, 0).Format(TimeLayout)
+}
+
+// MaskTail 脱敏：空串保持空；短于等于 keep 位全掩；否则保留末 keep 位。
+func MaskTail(raw string, keep int) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	if keep < 0 {
+		keep = 0
+	}
+	if len(raw) <= keep {
+		return "****"
+	}
+	return "****" + raw[len(raw)-keep:]
 }
 
 // DerefString 解引用字符串指针；nil 返回空串。
@@ -137,4 +163,12 @@ func StringPtr(s string) *string {
 		return nil
 	}
 	return &s
+}
+
+// Flag01 将布尔转为出站 "0"/"1"。
+func Flag01(b bool) string {
+	if b {
+		return "1"
+	}
+	return "0"
 }

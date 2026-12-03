@@ -603,11 +603,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 				{
 					Method:  http.MethodGet,
-					Path:    "/file/download",
-					Handler: file.FileDownloadHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
 					Path:    "/file/download_url",
 					Handler: file.FileDownloadUrlHandler(serverCtx),
 				},
@@ -632,11 +627,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Handler: file.FileUploadInitHandler(serverCtx),
 				},
 				{
-					Method:  http.MethodPut,
-					Path:    "/file/upload/part",
-					Handler: file.FilePutPartHandler(serverCtx),
-				},
-				{
 					Method:  http.MethodPost,
 					Path:    "/file/upload/part_url",
 					Handler: file.FileUploadPartUrlHandler(serverCtx),
@@ -645,6 +635,25 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodGet,
 					Path:    "/file/upload/parts",
 					Handler: file.FileUploadPartsHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/file/download",
+					Handler: file.FileDownloadHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPut,
+					Path:    "/file/upload/part",
+					Handler: file.FilePutPartHandler(serverCtx),
 				},
 			}...,
 		),

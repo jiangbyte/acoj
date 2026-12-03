@@ -29,7 +29,7 @@ type storeHolder struct {
 
 // NewManager 创建可热更新的存储管理器。
 // allowInsecurePublicURL 仅本地调试；localPublicPathPrefix 为网关可见的公开读路径
-// （如 /api/system/v1/file/public），空则用 LocalPublicAPIPathPrefix。
+// （如 /api/v1/file/public），空则用 LocalPublicAPIPathPrefix。
 func NewManager(appCfg *appcfg.Service, allowInsecurePublicURL bool, localPublicPathPrefix string) *Manager {
 	return &Manager{
 		appCfg:                 appCfg,

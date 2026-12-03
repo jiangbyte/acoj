@@ -62,7 +62,8 @@ export default defineConfig(({ mode }) => {
       host,
       port,
       proxy: {
-        '/api/portal': {
+        // /api/v1 直达 portal；/api/portal/v1（OJ）改写为 /api/v1
+        '/api': {
           target: proxyPortal,
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/api\/portal/, '/api'),

@@ -33,6 +33,10 @@ code_of() { python3 -c "import sys,json; print(json.load(sys.stdin).get('code',-
 expect_code() {
   local name="$1" want="$2" body="$3"
   local got
+  if [[ -z "${body//[[:space:]]/}" ]]; then
+    echo "FAIL $name empty response body (want=$want)" >&2
+    exit 1
+  fi
   got="$(printf '%s' "$body" | code_of)"
   if [[ "$got" != "$want" ]]; then
     echo "FAIL $name want=$want got=$got body=$body" >&2

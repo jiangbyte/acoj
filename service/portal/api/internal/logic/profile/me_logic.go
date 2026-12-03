@@ -2,7 +2,6 @@ package profile
 
 import (
 	"context"
-	"strconv"
 
 	"github.com/zeromicro/go-zero/core/logx"
 
@@ -36,17 +35,13 @@ func (l *MeLogic) Me() (resp *types.MeResp, err error) {
 	if err != nil {
 		return nil, errorx.New(404, "用户不存在")
 	}
-	email := ""
-	if user.Email != nil {
-		email = *user.Email
-	}
 	return &types.MeResp{
 		Id:        idconvert.FormatID(user.Id),
 		Username:  user.Username,
 		Nickname:  user.Nickname,
 		Avatar:    user.Avatar,
-		Email:     email,
-		Status:    strconv.FormatInt(user.Status, 10),
+		Email:     convert.DerefString(user.Email),
+		Status:    convert.Int64ToString(user.Status),
 		CreatedAt: convert.TimeToString(user.CreatedAt),
 		UpdatedAt: convert.TimeToString(user.UpdatedAt),
 	}, nil

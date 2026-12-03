@@ -96,8 +96,8 @@ func (m *AuthMiddleware) handle(next http.HandlerFunc, required bool) http.Handl
 			next(w, r)
 			return
 		}
-		// 5. 强制改密：可选鉴权场景不拦公开读；强制鉴权仍白名单
-		if required && info.MustChangePassword && !allowWhenMustChange(r.URL.Path) {
+		// 5. 强制改密：可选鉴权场景不拦公开读；强制鉴权仍走白名单
+		if required && info.MustChangePassword && !session.AllowWhenMustChange(r.URL.Path) {
 			httpx.ErrorCtx(r.Context(), w, errorx.New(403, "请先修改密码"))
 			return
 		}
@@ -125,8 +125,4 @@ func (m *AuthMiddleware) checkBinding(r *http.Request, info *session.Info) bool 
 		}
 	}
 	return true
-}
-
-func allowWhenMustChange(path string) bool {
-	return path == "/api/v1/auth/change_password" || path == "/api/v1/auth/logout"
 }

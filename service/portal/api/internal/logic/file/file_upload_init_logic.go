@@ -2,7 +2,6 @@ package file
 
 import (
 	"context"
-	"strconv"
 	"strings"
 
 	"github.com/jiangbyte/acoj/common/appcfg"
@@ -15,6 +14,7 @@ import (
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -51,11 +51,11 @@ func (l *FileUploadInitLogic) FileUploadInit(req *types.FileUploadInitReq) (resp
 	}
 
 	// 3. 生成 object_key
-	objectKey, err := buildObjectKey(uid, original)
+	objectKey, err := storage.BuildObjectKey("biz", uid, original)
 	if err != nil {
 		return nil, err
 	}
-	safeName, _ := sanitizeOriginalName(original)
+	safeName, _ := storage.SanitizeOriginalName(original)
 	var bizID uint64
 	if req.BizId != "" {
 		bizID, err = idconvert.ParseID(req.BizId)
@@ -71,7 +71,7 @@ func (l *FileUploadInitLogic) FileUploadInit(req *types.FileUploadInitReq) (resp
 	}
 	uploadID, err := store.Initiate(l.ctx, objectKey, storage.InitiateOpts{ContentType: contentType})
 	if err != nil {
-		return nil, MapStorageErr(err)
+		return nil, storage.MapError(err)
 	}
 	sess := &bizfile.BizFileUpload{
 		UploadId:     uploadID,
@@ -81,7 +81,7 @@ func (l *FileUploadInitLogic) FileUploadInit(req *types.FileUploadInitReq) (resp
 		BizType:      bizType,
 		BizId:        bizID,
 		Status:       bizfile.UploadStatusUploading,
-		ExpireAt:     uploadExpireAt(l.ctx, l.svcCtx.AppConfig),
+		ExpireAt:     storage.ExpireAtUTC(l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyStorageUploadExpireSeconds, appcfg.DefaultStorageUploadExpireSeconds), appcfg.DefaultStorageUploadExpireSeconds),
 		CreatedBy:    uid,
 	}
 	if err := l.svcCtx.BizFile.CreateUpload(l.ctx, sess); err != nil {
@@ -95,9 +95,9 @@ func (l *FileUploadInitLogic) FileUploadInit(req *types.FileUploadInitReq) (resp
 		ObjectKey:  objectKey,
 		Provider:   store.Provider(),
 		AccessMode: store.AccessMode(),
-		ChunkSize:  strconv.FormatInt(store.ChunkSize(), 10),
-		MaxParts:   strconv.Itoa(store.MaxParts()),
+		ChunkSize:  convert.Int64ToString(store.ChunkSize()),
+		MaxParts:   convert.IntToString(store.MaxParts()),
 		UploadVia:  "part_url",
-		PublicUrl:  assemblePublicURL(store, objectKey),
+		PublicUrl:  storage.AssemblePublicURL(store, objectKey),
 	}, nil
 }

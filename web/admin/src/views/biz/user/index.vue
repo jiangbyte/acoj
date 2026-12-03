@@ -360,11 +360,7 @@ usePageReload(loadData)
       @ok="submitForm"
     >
       <AForm ref="formRef" :model="formState" layout="vertical">
-        <AFormItem
-          label="账号"
-          name="username"
-          :rules="editingId ? [] : usernameRules"
-        >
+        <AFormItem label="账号" name="username" :rules="editingId ? [] : usernameRules">
           <AInput
             v-model:value="formState.username"
             :disabled="Boolean(editingId)"
@@ -407,6 +403,7 @@ usePageReload(loadData)
   min-height: 0;
   overflow: hidden;
   gap: 10px;
+  overflow: hidden;
 }
 
 .muted {

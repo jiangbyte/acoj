@@ -68,7 +68,7 @@ func (l *ConfigPageLogic) ConfigPage(req *types.ConfigPageReq) (resp *types.Conf
 func toConfigItem(row *cfgmodel.SysConfig) *types.ConfigItem {
 	val := row.ConfigValue
 	if IsSecretConfigKey(row.ConfigKey) {
-		val = MaskSecretValue(val)
+		val = convert.MaskTail(val, 4)
 	}
 	return &types.ConfigItem{
 		Id: idconvert.FormatID(row.Id), ConfigKey: row.ConfigKey, ConfigValue: val, ValueType: row.ValueType,

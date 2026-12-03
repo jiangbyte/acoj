@@ -682,6 +682,10 @@ type FileInfo struct {
 	UpdatedAt    string `json:"updated_at"`
 }
 
+type FileKeyReq struct {
+	Key string `form:"key"`
+}
+
 type FilePageReq struct {
 	Page         string `form:"page"`
 	PageSize     string `form:"page_size"`

@@ -9,7 +9,6 @@ import (
 
 	"github.com/jiangbyte/acoj/common/errorx"
 	"github.com/jiangbyte/acoj/common/storage"
-	filelogic "github.com/jiangbyte/acoj/service/portal/api/internal/logic/file"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/zeromicro/go-zero/rest/httpx"
 	"gorm.io/gorm"
@@ -57,7 +56,7 @@ func FilePublicHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		// 3. 流式写出
 		rc, info, err := store.Open(r.Context(), key)
 		if err != nil {
-			httpx.ErrorCtx(r.Context(), w, filelogic.MapStorageErr(err))
+			httpx.ErrorCtx(r.Context(), w, storage.MapError(err))
 			return
 		}
 		defer func() { _ = rc.Close() }()
