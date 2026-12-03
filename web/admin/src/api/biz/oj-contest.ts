@@ -89,3 +89,34 @@ export function replyContestQuestion(data: {
 }) {
   return http.post('/api/v1/oj/contest/question/reply', data) as Promise<any>
 }
+
+/** 一键开始竞赛查重 */
+export function runContestSimilarity(data: {
+  contest_id: string
+  problem_id?: string
+  threshold?: string
+}) {
+  return http.post('/api/v1/oj/contest/similarity/run', data) as Promise<any>
+}
+
+/** 查重批次进度 / 历史 */
+export function getContestSimilarityStatus(params: { contest_id: string; batch_id?: string }) {
+  return http.get('/api/v1/oj/contest/similarity/status', { params }) as Promise<any>
+}
+
+/** 可疑对报告分页 */
+export function pageContestSimilarityReport(params: any) {
+  return http.get('/api/v1/oj/contest/similarity/report/page', { params }) as Promise<any>
+}
+
+/** 可疑对双栏详情 */
+export function getContestSimilarityPairDetail(params: {
+  contest_id: string
+  batch_id: string
+  problem_id: string
+  language: string
+  submission_a_id: string
+  submission_b_id: string
+}) {
+  return http.get('/api/v1/oj/contest/similarity/pair/detail', { params }) as Promise<any>
+}

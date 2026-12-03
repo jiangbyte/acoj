@@ -267,6 +267,107 @@ type ContestRankScrollResp {
 	Events        []ContestRankScrollEvent `json:"events"`
 }
 
+// ---------- 竞赛相似检测（常规查重） ----------
+
+type ContestSimilarityRunReq {
+	ContestId string `json:"contest_id"`
+	ProblemId string `json:"problem_id,optional"` // 空=全赛
+	Threshold string `json:"threshold,optional"` // 引擎阈值，空则用默认 0.3
+}
+
+type ContestSimilarityRunResp {
+	BatchId string `json:"batch_id"`
+	Status  string `json:"status"` // pending|running|done|failed
+}
+
+type ContestSimilarityStatusReq {
+	ContestId string `form:"contest_id"`
+	BatchId   string `form:"batch_id,optional"` // 空=最新批次
+}
+
+type ContestSimilarityBatchBrief {
+	Id          string `json:"id"`
+	ProblemId   string `json:"problem_id"` // 0=全赛
+	Status      string `json:"status"`
+	Threshold   string `json:"threshold"`
+	RunTotal    string `json:"run_total"`
+	RunDone     string `json:"run_done"`
+	RunFailed   string `json:"run_failed"`
+	PairCount   string `json:"pair_count"`
+	MaxSimilarity string `json:"max_similarity"`
+	Message     string `json:"message"`
+	CreatedAt   string `json:"created_at"`
+}
+
+type ContestSimilarityStatusResp {
+	Batch   ContestSimilarityBatchBrief   `json:"batch"`
+	Batches []ContestSimilarityBatchBrief `json:"batches"` // 近期批次，供历史切换
+}
+
+type ContestSimilarityReportPageReq {
+	ContestId     string `form:"contest_id"`
+	BatchId       string `form:"batch_id,optional"`
+	ProblemId     string `form:"problem_id,optional"`
+	MinSimilarity string `form:"min_similarity,optional"`
+	Page          string `form:"page"`
+	PageSize      string `form:"page_size"`
+}
+
+type ContestSimilarityReportItem {
+	ProblemId     string `json:"problem_id"`
+	Label         string `json:"label"`
+	Language      string `json:"language"`
+	Similarity    string `json:"similarity"`
+	UserAId       string `json:"user_a_id"`
+	UserAUsername string `json:"user_a_username"`
+	UserANickname string `json:"user_a_nickname"`
+	UserBId       string `json:"user_b_id"`
+	UserBUsername string `json:"user_b_username"`
+	UserBNickname string `json:"user_b_nickname"`
+	SubmissionAId string `json:"submission_a_id"`
+	SubmissionBId string `json:"submission_b_id"`
+}
+
+type ContestSimilarityReportPageResp {
+	Items    []ContestSimilarityReportItem `json:"items"`
+	Page     string                        `json:"page"`
+	PageSize string                        `json:"page_size"`
+	Total    string                        `json:"total"`
+}
+
+type ContestSimilarityPairDetailReq {
+	ContestId     string `form:"contest_id"`
+	BatchId       string `form:"batch_id"`
+	ProblemId     string `form:"problem_id"`
+	Language      string `form:"language"`
+	SubmissionAId string `form:"submission_a_id"`
+	SubmissionBId string `form:"submission_b_id"`
+}
+
+type ContestSimilarityMatchSpan {
+	AStartLine string `json:"a_start_line"`
+	AEndLine   string `json:"a_end_line"`
+	BStartLine string `json:"b_start_line"`
+	BEndLine   string `json:"b_end_line"`
+	Length     string `json:"length"`
+}
+
+type ContestSimilarityPairDetailResp {
+	ProblemId     string                       `json:"problem_id"`
+	Label         string                       `json:"label"`
+	Language      string                       `json:"language"`
+	Similarity    string                       `json:"similarity"`
+	UserAId       string                       `json:"user_a_id"`
+	UserAUsername string                       `json:"user_a_username"`
+	UserANickname string                       `json:"user_a_nickname"`
+	UserBId       string                       `json:"user_b_id"`
+	UserBUsername string                       `json:"user_b_username"`
+	UserBNickname string                       `json:"user_b_nickname"`
+	SourceA       string                       `json:"source_a"`
+	SourceB       string                       `json:"source_b"`
+	Matches       []ContestSimilarityMatchSpan `json:"matches"`
+}
+
 @server (
 	prefix:     /api/v1
 	group:      biz/oj/contest
@@ -296,7 +397,14 @@ service system {
 
 	@handler ContestProblemBind
 	post /oj/contest/problem-bind (ContestProblemBindReq)
+}
 
+@server (
+	prefix:     /api/v1
+	group:      biz/oj/contest/registration
+	middleware: Auth,OperLog
+)
+service system {
 	@handler ContestRegistrationPage
 	get /oj/contest/registration/page (ContestRegistrationPageReq) returns (ContestRegistrationPageResp)
 
@@ -305,13 +413,27 @@ service system {
 
 	@handler ContestInvite
 	post /oj/contest/registration/invite (ContestInviteReq) returns (ContestInviteResp)
+}
 
+@server (
+	prefix:     /api/v1
+	group:      biz/oj/contest/rank
+	middleware: Auth,OperLog
+)
+service system {
 	@handler ContestRank
 	get /oj/contest/rank (ContestRankReq) returns (ContestRankResp)
 
 	@handler ContestRankScroll
 	get /oj/contest/rank/scroll (ContestRankScrollReq) returns (ContestRankScrollResp)
+}
 
+@server (
+	prefix:     /api/v1
+	group:      biz/oj/contest/announcement
+	middleware: Auth,OperLog
+)
+service system {
 	@handler ContestAnnouncementCreate
 	post /oj/contest/announcement/create (ContestAnnouncementCreateReq) returns (IdResp)
 
@@ -326,10 +448,36 @@ service system {
 
 	@handler ContestAnnouncementPage
 	get /oj/contest/announcement/page (ContestAnnouncementPageReq) returns (ContestAnnouncementPageResp)
+}
 
+@server (
+	prefix:     /api/v1
+	group:      biz/oj/contest/question
+	middleware: Auth,OperLog
+)
+service system {
 	@handler ContestQuestionPage
 	get /oj/contest/question/page (ContestQuestionPageReq) returns (ContestQuestionPageResp)
 
 	@handler ContestQuestionReply
 	post /oj/contest/question/reply (ContestQuestionReplyReq)
+}
+
+@server (
+	prefix:     /api/v1
+	group:      biz/oj/contest/similarity
+	middleware: Auth,OperLog
+)
+service system {
+	@handler ContestSimilarityRun
+	post /oj/contest/similarity/run (ContestSimilarityRunReq) returns (ContestSimilarityRunResp)
+
+	@handler ContestSimilarityStatus
+	get /oj/contest/similarity/status (ContestSimilarityStatusReq) returns (ContestSimilarityStatusResp)
+
+	@handler ContestSimilarityReportPage
+	get /oj/contest/similarity/report/page (ContestSimilarityReportPageReq) returns (ContestSimilarityReportPageResp)
+
+	@handler ContestSimilarityPairDetail
+	get /oj/contest/similarity/pair/detail (ContestSimilarityPairDetailReq) returns (ContestSimilarityPairDetailResp)
 }

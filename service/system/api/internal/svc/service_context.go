@@ -3,6 +3,7 @@ package svc
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jiangbyte/acoj/common/appcfg"
@@ -16,6 +17,7 @@ import (
 	"github.com/jiangbyte/acoj/common/rbac"
 	"github.com/jiangbyte/acoj/common/reauth"
 	"github.com/jiangbyte/acoj/common/session"
+	"github.com/jiangbyte/acoj/common/similarity"
 	"github.com/jiangbyte/acoj/common/storage"
 	"github.com/jiangbyte/acoj/service/system/api/internal/config"
 	"github.com/jiangbyte/acoj/service/system/api/internal/middleware"
@@ -44,10 +46,12 @@ type ServiceContext struct {
 	PwdCipher     *pwdcipher.Cipher
 	RbacGuard     *rbac.Guard
 	Repo          *model.Repo
-	OjRepo        *ojmodel.Repo
-	CaseSyncer    *casesync.Syncer
-	FileStore     *storage.Manager
-	stopStorageGC func()
+	OjRepo            *ojmodel.Repo
+	CaseSyncer        *casesync.Syncer
+	SimilarityClient  *similarity.Client
+	SimilarityResultRoot string
+	FileStore         *storage.Manager
+	stopStorageGC     func()
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -166,25 +170,47 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	st, _ := fileStore.Get(context.Background())
 	caseSyncer := &casesync.Syncer{Repo: ojRepo, Store: st, TestCaseRoot: testCaseRoot}
 
+	simTimeout := time.Duration(c.Oj.Similarity.TimeoutMs) * time.Millisecond
+	if simTimeout <= 0 {
+		simTimeout = 60 * time.Second
+	}
+	simBase := strings.TrimSpace(c.Oj.Similarity.BaseURL)
+	if simBase == "" {
+		simBase = "http://127.0.0.1:8892"
+	}
+	simResultRoot := strings.TrimSpace(c.Oj.Similarity.ResultRoot)
+	if simResultRoot == "" {
+		simResultRoot = "./data/acoj/similarity"
+	}
+	simClient := similarity.NewClient(similarity.Config{
+		BaseURL:   simBase,
+		AccessKey: c.Oj.Similarity.AccessKeyId,
+		Secret:    c.Oj.Similarity.SignSecret,
+		Timeout:   simTimeout,
+		Enabled:   c.Oj.Similarity.AuthEnabled,
+	})
+
 	return &ServiceContext{
-		Config:        c,
-		Auth:          authMw.Handle,
-		OperLog:       operMw.Handle,
-		RateLimit:     rateMw.Handle,
-		SessionStore:  store,
-		PortalStore:   portalStore,
-		CaptchaStore:  capStore,
-		OtpStore:      otpStore,
-		ReauthStore:   reauthStore,
-		Notifier:      notifier,
-		AppConfig:     appCfg,
-		PwdCipher:     pwdc,
-		RbacGuard:     guard,
-		Repo:          repo,
-		OjRepo:        ojRepo,
-		CaseSyncer:    caseSyncer,
-		FileStore:     fileStore,
-		stopStorageGC: stopGC,
+		Config:               c,
+		Auth:                 authMw.Handle,
+		OperLog:              operMw.Handle,
+		RateLimit:            rateMw.Handle,
+		SessionStore:         store,
+		PortalStore:          portalStore,
+		CaptchaStore:         capStore,
+		OtpStore:             otpStore,
+		ReauthStore:          reauthStore,
+		Notifier:             notifier,
+		AppConfig:            appCfg,
+		PwdCipher:            pwdc,
+		RbacGuard:            guard,
+		Repo:                 repo,
+		OjRepo:               ojRepo,
+		CaseSyncer:           caseSyncer,
+		SimilarityClient:     simClient,
+		SimilarityResultRoot: simResultRoot,
+		FileStore:            fileStore,
+		stopStorageGC:        stopGC,
 	}
 }
 

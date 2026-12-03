@@ -1,0 +1,20 @@
+syntax = "v1"
+
+type PortalCategoryItem {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+	Sort string `json:"sort"`
+}
+
+type PortalCategoryListResp {
+	Items []PortalCategoryItem `json:"items"`
+}
+
+@server (
+	prefix: /api/v1
+	group:  biz/oj/category
+)
+service portal {
+	@handler PortalCategoryList
+	get /oj/category/list returns (PortalCategoryListResp)
+}

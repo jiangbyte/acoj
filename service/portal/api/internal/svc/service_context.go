@@ -24,6 +24,7 @@ import (
 	bizuser "github.com/jiangbyte/acoj/service/portal/api/internal/model/biz_user"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/model/bizfile"
 	sysconfig "github.com/jiangbyte/acoj/service/portal/api/internal/model/config"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/model/dict"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"github.com/zeromicro/go-zero/rest"
@@ -48,6 +49,7 @@ type ServiceContext struct {
 	DB            *gorm.DB
 	BizUser       *bizuser.Repo
 	BizFile       *bizfile.Repo
+	Dict          *dict.Repo
 	Audit         *audit.Repo
 	OjRepo        *oj.Repo
 	CaseSyncer    *casesync.Syncer
@@ -74,6 +76,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	bizRepo := bizuser.NewRepo(db)
 	ojRepo := oj.NewRepo(db)
 	cfgRepo := sysconfig.NewRepo(db)
+	dictRepo := dict.NewRepo(db)
 	auditRepo := audit.NewRepo(db)
 
 	// 3. 动态配置（共用 sys_config）+ portal:* Redis 命名空间
@@ -190,6 +193,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		DB:            db,
 		BizUser:       bizRepo,
 		BizFile:       bizFileRepo,
+		Dict:          dictRepo,
 		Audit:         auditRepo,
 		OjRepo:        ojRepo,
 		CaseSyncer:    caseSyncer,

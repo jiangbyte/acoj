@@ -147,6 +147,25 @@ type FileDownloadUrlResp {
 	middleware: Auth,OperLog
 )
 service system {
+	@handler FilePage
+	get /file/page (FilePageReq) returns (FilePageResp)
+
+	@handler FileDetail
+	get /file/detail (FileDetailReq) returns (FileInfo)
+
+	@handler FileDelete
+	post /file/delete (FileDeleteReq)
+
+	@handler FileDownloadUrl
+	get /file/download_url (FileDownloadUrlReq) returns (FileDownloadUrlResp)
+}
+
+@server (
+	prefix:     /api/v1
+	group:      file/upload
+	middleware: Auth,OperLog
+)
+service system {
 	@handler FileUploadInit
 	post /file/upload/init (FileUploadInitReq) returns (FileUploadInitResp)
 
@@ -161,18 +180,6 @@ service system {
 
 	@handler FileUploadAbort
 	post /file/upload/abort (FileUploadAbortReq)
-
-	@handler FilePage
-	get /file/page (FilePageReq) returns (FilePageResp)
-
-	@handler FileDetail
-	get /file/detail (FileDetailReq) returns (FileInfo)
-
-	@handler FileDelete
-	post /file/delete (FileDeleteReq)
-
-	@handler FileDownloadUrl
-	get /file/download_url (FileDownloadUrlReq) returns (FileDownloadUrlResp)
 }
 
 // 原始分片 PUT / 鉴权流式下载：仅 Auth，避免 OperLog 吞二进制体
@@ -188,14 +195,21 @@ type FileKeyReq {
 
 @server (
 	prefix:     /api/v1
-	group:      file
+	group:      file/upload
 	middleware: Auth
 )
 service system {
 	// handler 写 ETag / 二进制流，勿改回 OkJson
 	@handler FilePutPart
 	put /file/upload/part (FilePutPartReq) returns (FilePutPartResp)
+}
 
+@server (
+	prefix:     /api/v1
+	group:      file
+	middleware: Auth
+)
+service system {
 	@handler FileDownload
 	get /file/download (FileKeyReq)
 }

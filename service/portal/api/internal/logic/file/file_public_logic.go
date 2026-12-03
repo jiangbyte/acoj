@@ -26,7 +26,7 @@ func NewFilePublicLogic(ctx context.Context, svcCtx *svc.ServiceContext) *FilePu
 	}
 }
 
-func (l *FilePublicLogic) FilePublic(req *types.FilePublicReq) error {
+func (l *FilePublicLogic) FilePublic(req *types.FileKeyReq) error {
 	// todo: add your logic here and delete this line
 
 	return nil

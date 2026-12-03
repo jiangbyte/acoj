@@ -31,8 +31,16 @@ type Config struct {
 		Password string `json:",optional,env=SYSTEM_MAIL_PASSWORD"`
 		From     string `json:",optional,env=SYSTEM_MAIL_FROM"`
 	} `json:",optional"`
-	// Oj 运营侧测例同步到沙箱 TestCaseRoot（判题在 portal）。
+	// Oj 运营侧测例同步到沙箱 TestCaseRoot（判题在 portal）；Similarity 接 light-similarity。
 	Oj struct {
 		TestCaseRoot string `json:",optional,env=SYSTEM_OJ_TESTCASE_ROOT"`
+		Similarity   struct {
+			BaseURL     string `json:",optional,env=SYSTEM_OJ_SIMILARITY_BASE_URL"`
+			ResultRoot  string `json:",optional,env=SYSTEM_OJ_SIMILARITY_RESULT_ROOT"`
+			TimeoutMs   int    `json:",optional,env=SYSTEM_OJ_SIMILARITY_TIMEOUT_MS"`
+			AuthEnabled bool   `json:",optional,env=SYSTEM_OJ_SIMILARITY_AUTH_ENABLED"`
+			AccessKeyId string `json:",optional,env=SYSTEM_OJ_SIMILARITY_ACCESS_KEY_ID"`
+			SignSecret  string `json:",optional,env=SYSTEM_OJ_SIMILARITY_SIGN_SECRET"`
+		} `json:",optional"`
 	} `json:",optional"`
 }

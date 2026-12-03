@@ -37,25 +37,6 @@ type PortalProblemPageReq {
 	Tag        string `form:"tag,optional"`
 }
 
-type PortalCategoryItem {
-	Id   string `json:"id"`
-	Name string `json:"name"`
-	Sort string `json:"sort"`
-}
-
-type PortalCategoryListResp {
-	Items []PortalCategoryItem `json:"items"`
-}
-
-type PortalTagItem {
-	Id   string `json:"id"`
-	Name string `json:"name"`
-}
-
-type PortalTagListResp {
-	Items []PortalTagItem `json:"items"`
-}
-
 type PortalProblemPageResp {
 	Items    []PortalProblemInfo `json:"items"`
 	Page     string              `json:"page"`
@@ -98,12 +79,6 @@ service portal {
 
 	@handler PortalProblemDetail
 	get /oj/problem/detail (PortalProblemDetailReq) returns (PortalProblemInfo)
-
-	@handler PortalCategoryList
-	get /oj/category/list returns (PortalCategoryListResp)
-
-	@handler PortalTagList
-	get /oj/tag/list returns (PortalTagListResp)
 }
 
 @server (

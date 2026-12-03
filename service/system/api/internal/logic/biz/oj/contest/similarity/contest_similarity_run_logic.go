@@ -1,0 +1,206 @@
+// Code scaffolded by goctl. Safe to edit.
+// goctl 1.9.2
+
+package similarity
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/errorx"
+	"github.com/jiangbyte/acoj/common/idconvert"
+	ojmodel "github.com/jiangbyte/acoj/common/oj"
+	"github.com/jiangbyte/acoj/common/operlog"
+	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/similarity"
+	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
+	"github.com/jiangbyte/acoj/service/system/api/internal/types"
+
+	"github.com/zeromicro/go-zero/core/logx"
+)
+
+type ContestSimilarityRunLogic struct {
+	logx.Logger
+	ctx    context.Context
+	svcCtx *svc.ServiceContext
+}
+
+func NewContestSimilarityRunLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ContestSimilarityRunLogic {
+	return &ContestSimilarityRunLogic{
+		Logger: logx.WithContext(ctx),
+		ctx:    ctx,
+		svcCtx: svcCtx,
+	}
+}
+
+/**
+ * 一键开始竞赛查重：按题×语言拆内部任务投递 light-similarity。
+ */
+func (l *ContestSimilarityRunLogic) ContestSimilarityRun(req *types.ContestSimilarityRunReq) (*types.ContestSimilarityRunResp, error) {
+	// 1. 权限与竞赛校验
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjContestUpdate); err != nil {
+		return nil, err
+	}
+	if l.svcCtx.SimilarityClient == nil {
+		return nil, errorx.New(500, "相似检测服务未配置")
+	}
+	cid, err := idconvert.ParseID(req.ContestId)
+	if err != nil || cid == 0 {
+		return nil, errorx.New(400, "竞赛 ID 无效")
+	}
+	c, err := l.svcCtx.OjRepo.FindContestById(l.ctx, cid)
+	if err != nil || c == nil {
+		return nil, errorx.New(404, "竞赛不存在")
+	}
+	threshold, err := parseSimilarityThreshold(req.Threshold)
+	if err != nil {
+		return nil, errorx.New(400, "阈值无效，范围 (0,1]")
+	}
+
+	// 2. 确定题目范围（单题或全部组题）
+	probs, err := l.svcCtx.OjRepo.ListContestProblems(l.ctx, cid)
+	if err != nil {
+		return nil, err
+	}
+	if len(probs) == 0 {
+		return nil, errorx.New(400, "竞赛尚未组题")
+	}
+	var filterProblemID uint64
+	var problemIDs []uint64
+	if strings.TrimSpace(req.ProblemId) != "" {
+		pid, err := idconvert.ParseID(req.ProblemId)
+		if err != nil || pid == 0 {
+			return nil, errorx.New(400, "题目 ID 无效")
+		}
+		found := false
+		for _, p := range probs {
+			if p.ProblemId == pid {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return nil, errorx.New(400, "题目不在本竞赛中")
+		}
+		filterProblemID = pid
+		problemIDs = []uint64{pid}
+	} else {
+		problemIDs = make([]uint64, 0, len(probs))
+		for _, p := range probs {
+			problemIDs = append(problemIDs, p.ProblemId)
+		}
+	}
+
+	// 3. 收集正式 AC，按题×语言分组，每用户保留最新
+	rows, err := l.svcCtx.OjRepo.ListFormalACSourcesForSimilarity(l.ctx, cid, problemIDs)
+	if err != nil {
+		return nil, err
+	}
+	groups := pickLatestFormalAC(rows)
+	type jobPlan struct {
+		key  similarityGroupKey
+		subs []ojmodel.FormalACSubmission
+	}
+	var plans []jobPlan
+	var skipNotes []string
+	for key, subs := range groups {
+		if len(subs) < 2 {
+			skipNotes = append(skipNotes, fmt.Sprintf("题%d/%s 可比对 AC 不足", key.ProblemId, key.Language))
+			continue
+		}
+		plans = append(plans, jobPlan{key: key, subs: subs})
+	}
+	if len(plans) == 0 {
+		return nil, errorx.New(400, "可比对 AC 不足（需同题同语言至少 2 份正式 AC）")
+	}
+
+	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	batch := &ojmodel.ContestSimilarityBatch{
+		ContestId: cid,
+		ProblemId: filterProblemID,
+		Status:    ojmodel.SimilarityStatusPending,
+		Threshold: threshold,
+		RunTotal:  int64(len(plans)),
+		CreatedBy: uid,
+		Message:   strings.Join(skipNotes, "；"),
+	}
+	if err := l.svcCtx.OjRepo.CreateSimilarityBatch(l.ctx, batch); err != nil {
+		return nil, err
+	}
+
+	// 4. 对每组创建 run 并投递 jobs（远程 IO 在事务外；429 退避）
+	omitFalse := false
+	runs := make([]ojmodel.ContestSimilarityRun, 0, len(plans))
+	for _, plan := range plans {
+		run := ojmodel.ContestSimilarityRun{
+			BatchId:   batch.Id,
+			ContestId: cid,
+			ProblemId: plan.key.ProblemId,
+			Language:  plan.key.Language,
+			Status:    ojmodel.SimilarityStatusPending,
+		}
+		subs := make([]similarity.Submission, 0, len(plan.subs))
+		filename := ojmodel.SimilaritySourceFilename(plan.key.Language)
+		for _, s := range plan.subs {
+			src := strings.TrimSpace(s.SourceCode)
+			if src == "" {
+				continue
+			}
+			subs = append(subs, similarity.Submission{
+				Id: idconvert.FormatID(s.Id),
+				Files: []similarity.FileContent{
+					{Path: filename, Content: src},
+				},
+			})
+		}
+		if len(subs) < 2 {
+			run.Status = ojmodel.SimilarityStatusFailed
+			run.ErrorMessage = "有效源码不足"
+			runs = append(runs, run)
+			continue
+		}
+		jobReq := &similarity.JobSubmitReq{
+			Language:    plan.key.Language,
+			Threshold:   threshold,
+			OmitMatches: &omitFalse,
+			Submissions: subs,
+		}
+		resp, err := submitSimilarityJobWithRetry(l.ctx, l.svcCtx.SimilarityClient, jobReq)
+		if err != nil {
+			run.Status = ojmodel.SimilarityStatusFailed
+			run.ErrorMessage = truncateMsg(err.Error(), 900)
+			runs = append(runs, run)
+			continue
+		}
+		run.JobId = resp.Id
+		run.Status = ojmodel.SimilarityStatusPending
+		runs = append(runs, run)
+	}
+	if err := l.svcCtx.OjRepo.CreateSimilarityRuns(l.ctx, runs); err != nil {
+		return nil, err
+	}
+
+	submitted := 0
+	for _, r := range runs {
+		if r.JobId != "" {
+			submitted++
+		}
+	}
+	if submitted == 0 {
+		batch.Status = ojmodel.SimilarityStatusFailed
+		batch.RunFailed = int64(len(runs))
+		batch.Message = "全部子任务投递失败"
+		_ = l.svcCtx.OjRepo.SaveSimilarityBatch(l.ctx, batch)
+		return nil, errorx.New(500, "查重任务投递失败")
+	}
+
+	// 5. 返回 batch_id，后台轮询落盘
+	startSimilarityBatchWorker(l.svcCtx, batch.Id)
+	operlog.SetSummary(l.ctx, fmt.Sprintf("竞赛查重 batch=%d runs=%d", batch.Id, submitted))
+	return &types.ContestSimilarityRunResp{
+		BatchId: idconvert.FormatID(batch.Id),
+		Status:  ojmodel.SimilarityStatusPending,
+	}, nil
+}

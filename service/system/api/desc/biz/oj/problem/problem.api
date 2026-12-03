@@ -229,6 +229,17 @@ service system {
 	@handler ProblemDebugResult
 	get /oj/problem/debug-result (ProblemDebugResultReq) returns (SubmissionDetailResp)
 
+	// multipart 导入：handler 读 form-file
+	@handler ProblemImport
+	post /oj/problem/import returns (ProblemImportResp)
+}
+
+@server (
+	prefix:     /api/v1
+	group:      biz/oj/problem/testcase
+	middleware: Auth,OperLog
+)
+service system {
 	@handler TestcasePage
 	get /oj/testcase/page (TestcasePageReq) returns (TestcasePageResp)
 
@@ -246,10 +257,6 @@ service system {
 
 	@handler TestcaseSync
 	post /oj/testcase/sync (TestcaseSyncReq)
-
-	// multipart 导入 / zip 测例：handler 读 form-file
-	@handler ProblemImport
-	post /oj/problem/import returns (ProblemImportResp)
 
 	@handler TestcaseZipUpload
 	post /oj/testcase/upload-zip returns (TestcaseZipUploadResp)

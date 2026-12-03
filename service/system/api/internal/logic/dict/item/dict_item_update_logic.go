@@ -1,0 +1,78 @@
+package item
+
+import (
+	"context"
+
+	"github.com/zeromicro/go-zero/core/logx"
+
+	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/convert"
+	"github.com/jiangbyte/acoj/common/errorx"
+	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/operlog"
+	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
+	"github.com/jiangbyte/acoj/service/system/api/internal/types"
+)
+
+type DictItemUpdateLogic struct {
+	logx.Logger
+	ctx    context.Context
+	svcCtx *svc.ServiceContext
+}
+
+func NewDictItemUpdateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *DictItemUpdateLogic {
+	return &DictItemUpdateLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
+}
+
+func (l *DictItemUpdateLogic) DictItemUpdate(req *types.DictItemUpdateReq) error {
+	// 1. 校验权限与目标存在，且必须是字典项
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemDictUpdate); err != nil {
+		return err
+	}
+	if req.Id == "" {
+		return errorx.New(400, "缺少 id")
+	}
+	id, _ := idconvert.ParseID(req.Id)
+	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	if id == 0 {
+		return errorx.New(400, "缺少 id")
+	}
+	row, err := l.svcCtx.Repo.Dict.FindById(l.ctx, id)
+	if err != nil {
+		return errorx.New(404, "字典项不存在")
+	}
+	if row.ParentId == 0 {
+		return errorx.New(400, "目标不是字典项")
+	}
+	// 2. 按需更新字段；value 若传入不得为空
+	if req.Label != "" {
+		row.Label = req.Label
+	}
+	if req.Value != "" {
+		row.Value = req.Value
+	}
+	if req.Sort != "" {
+		v, err := convert.ParseSort(req.Sort, row.Sort)
+		if err != nil {
+			return err
+		}
+		row.Sort = v
+	}
+	if req.Status != "" {
+		v, err := convert.ParseStatus(req.Status, row.Status)
+		if err != nil {
+			return err
+		}
+		row.Status = v
+	}
+	if req.Remark != "" {
+		row.Remark = req.Remark
+	}
+	row.UpdatedBy = op
+	if err := l.svcCtx.Repo.Dict.Save(l.ctx, row); err != nil {
+		return err
+	}
+	operlog.SetSummary(l.ctx, "更新字典项「"+row.Label+"」")
+	return nil
+}

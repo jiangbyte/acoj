@@ -64,21 +64,23 @@ type PortalContestProblemItem {
 }
 
 type PortalContestDetail {
-	Id            string                     `json:"id"`
-	Title         string                     `json:"title"`
-	Mode          string                     `json:"mode"`
-	Description   string                     `json:"description"`
-	StartAt       string                     `json:"start_at"`
-	EndAt         string                     `json:"end_at"`
-	Phase         string                     `json:"phase"`
-	RegisterType  string                     `json:"register_type"`
-	FreezeMinutes string                     `json:"freeze_minutes"`
-	PenaltyMinutes string                    `json:"penalty_minutes"`
-	OiScorePolicy string                     `json:"oi_score_policy"`
-	Registered    string                     `json:"registered"`
-	ProblemCount  string                     `json:"problem_count"`
-	RegisterCount string                     `json:"register_count"`
-	Problems      []PortalContestProblemItem `json:"problems"`
+	Id             string                     `json:"id"`
+	Title          string                     `json:"title"`
+	Mode           string                     `json:"mode"`
+	Description    string                     `json:"description"`
+	StartAt        string                     `json:"start_at"`
+	EndAt          string                     `json:"end_at"`
+	Phase          string                     `json:"phase"`
+	Visibility     string                     `json:"visibility"` // 0公开 1私有
+	RegisterType   string                     `json:"register_type"`
+	NeedPassword   string                     `json:"need_password"` // 1=报名需密码
+	FreezeMinutes  string                     `json:"freeze_minutes"`
+	PenaltyMinutes string                     `json:"penalty_minutes"`
+	OiScorePolicy  string                     `json:"oi_score_policy"`
+	Registered     string                     `json:"registered"`
+	ProblemCount   string                     `json:"problem_count"`
+	RegisterCount  string                     `json:"register_count"`
+	Problems       []PortalContestProblemItem `json:"problems"`
 }
 
 type PortalContestRegisterReq {
@@ -99,6 +101,7 @@ type PortalContestRankCell {
 	Penalty    string `json:"penalty"`
 	AcceptedAt string `json:"accepted_at"`
 	Verdict    string `json:"verdict"`
+	FirstBlood string `json:"first_blood"`
 }
 
 type PortalContestRankRow {
@@ -234,20 +237,8 @@ service portal {
 	@handler PortalContestDetail
 	get /oj/contest/detail (PortalContestDetailReq) returns (PortalContestDetail)
 
-	@handler PortalContestRank
-	get /oj/contest/rank (PortalContestRankReq) returns (PortalContestRankResp)
-
-	@handler PortalContestRankScroll
-	get /oj/contest/rank/scroll (PortalContestRankScrollReq) returns (PortalContestRankScrollResp)
-
 	@handler PortalContestProblemDetail
 	get /oj/contest/problem/detail (PortalContestProblemDetailReq) returns (PortalContestProblemDetail)
-
-	@handler PortalContestAnnouncementList
-	get /oj/contest/announcement/list (PortalContestAnnouncementListReq) returns (PortalContestAnnouncementListResp)
-
-	@handler PortalContestQuestionPage
-	get /oj/contest/question/page (PortalContestQuestionPageReq) returns (PortalContestQuestionPageResp)
 
 	@handler PortalContestUserRecent
 	get /oj/contest/user/recent (PortalContestUserRecentReq) returns (PortalContestUserRecentResp)
@@ -255,7 +246,40 @@ service portal {
 
 @server (
 	prefix:     /api/v1
-	group:      biz/oj/contest
+	group:      biz/oj/contest/rank
+	middleware: AuthOptional
+)
+service portal {
+	@handler PortalContestRank
+	get /oj/contest/rank (PortalContestRankReq) returns (PortalContestRankResp)
+
+	@handler PortalContestRankScroll
+	get /oj/contest/rank/scroll (PortalContestRankScrollReq) returns (PortalContestRankScrollResp)
+}
+
+@server (
+	prefix:     /api/v1
+	group:      biz/oj/contest/announcement
+	middleware: AuthOptional
+)
+service portal {
+	@handler PortalContestAnnouncementList
+	get /oj/contest/announcement/list (PortalContestAnnouncementListReq) returns (PortalContestAnnouncementListResp)
+}
+
+@server (
+	prefix:     /api/v1
+	group:      biz/oj/contest/question
+	middleware: AuthOptional
+)
+service portal {
+	@handler PortalContestQuestionPage
+	get /oj/contest/question/page (PortalContestQuestionPageReq) returns (PortalContestQuestionPageResp)
+}
+
+@server (
+	prefix:     /api/v1
+	group:      biz/oj/contest/registration
 	middleware: Auth
 )
 service portal {
@@ -264,7 +288,14 @@ service portal {
 
 	@handler PortalContestMinePage
 	get /oj/contest/mine/page (PortalContestMinePageReq) returns (PortalContestMinePageResp)
+}
 
+@server (
+	prefix:     /api/v1
+	group:      biz/oj/contest/question
+	middleware: Auth
+)
+service portal {
 	@handler PortalContestQuestionCreate
 	post /oj/contest/question/create (PortalContestQuestionCreateReq) returns (IdResp)
 }

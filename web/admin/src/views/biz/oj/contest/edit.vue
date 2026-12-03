@@ -28,6 +28,7 @@ import {
 import { pageBizUser } from '@/api/biz/user'
 import ContestRankBoard from '@/components/biz/oj/contest-rank-board/index.vue'
 import ContestScrollboard from '@/components/biz/oj/contest-scrollboard/index.vue'
+import ContestSimilarity from '@/components/biz/oj/contest-similarity/index.vue'
 import ProblemPicker, {
   type ProblemPickerValue,
 } from '@/components/biz/oj/problem-picker/index.vue'
@@ -590,6 +591,7 @@ async function submitReply() {
 }
 
 const subPanelRef = ref<InstanceType<typeof SubmissionPanel> | null>(null)
+const simPanelRef = ref<InstanceType<typeof ContestSimilarity> | null>(null)
 
 function onTabChange(key: string | number) {
   const k = String(key)
@@ -597,6 +599,7 @@ function onTabChange(key: string | number) {
   if (k === 'reg') loadRegs()
   if (k === 'rank') loadRank()
   if (k === 'submissions') subPanelRef.value?.reload()
+  if (k === 'similarity') simPanelRef.value?.reload()
   if (k === 'announcement') loadAnnouncements()
   if (k === 'question') loadQuestions()
 }
@@ -982,6 +985,16 @@ onMounted(async () => {
 
               <ATabPane key="submissions" tab="提交">
                 <SubmissionPanel ref="subPanelRef" :contest-id="contestId" />
+              </ATabPane>
+
+              <ATabPane key="similarity" tab="相似检测">
+                <div class="panel">
+                  <ContestSimilarity
+                    ref="simPanelRef"
+                    :contest-id="contestId"
+                    :problems="problems"
+                  />
+                </div>
               </ATabPane>
 
               <ATabPane key="rank" tab="榜单">

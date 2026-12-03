@@ -26,7 +26,7 @@ func NewFileDownloadLogic(ctx context.Context, svcCtx *svc.ServiceContext) *File
 	}
 }
 
-func (l *FileDownloadLogic) FileDownload(req *types.FileDownloadReq) error {
+func (l *FileDownloadLogic) FileDownload(req *types.FileKeyReq) error {
 	// todo: add your logic here and delete this line
 
 	return nil

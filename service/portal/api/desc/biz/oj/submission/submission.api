@@ -17,6 +17,9 @@ type PortalSubmissionInfo {
 	ProblemId    string `json:"problem_id"`
 	ProblemKey   string `json:"problem_key"`
 	ProblemTitle string `json:"problem_title"`
+	Source       string `json:"source"` // problem|contest
+	ContestId    string `json:"contest_id"`
+	ContestTitle string `json:"contest_title"`
 	Language     string `json:"language"`
 	SubmitKind   string `json:"submit_kind"`
 	Status       string `json:"status"`
@@ -171,7 +174,14 @@ service portal {
 
 	@handler PortalSubmissionDetail
 	get /oj/submission/detail (PortalSubmissionDetailReq) returns (PortalSubmissionDetailResp)
+}
 
+@server (
+	prefix:     /api/v1
+	group:      biz/oj/submission/workbench
+	middleware: Auth
+)
+service portal {
 	@handler PortalWorkbenchHistory
 	get /oj/workbench/submission/history (PortalWorkbenchHistoryReq) returns (PortalWorkbenchHistoryResp)
 

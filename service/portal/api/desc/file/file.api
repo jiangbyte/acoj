@@ -96,6 +96,16 @@ type FileDownloadUrlResp {
 	middleware: Auth,OperLog
 )
 service portal {
+	@handler FileDownloadUrl
+	get /file/download_url (FileDownloadUrlReq) returns (FileDownloadUrlResp)
+}
+
+@server (
+	prefix:     /api/v1
+	group:      file/upload
+	middleware: Auth,OperLog
+)
+service portal {
 	@handler FileUploadInit
 	post /file/upload/init (FileUploadInitReq) returns (FileUploadInitResp)
 
@@ -110,9 +120,6 @@ service portal {
 
 	@handler FileUploadAbort
 	post /file/upload/abort (FileUploadAbortReq)
-
-	@handler FileDownloadUrl
-	get /file/download_url (FileDownloadUrlReq) returns (FileDownloadUrlResp)
 }
 
 type FilePutPartReq {
@@ -127,13 +134,20 @@ type FileKeyReq {
 
 @server (
 	prefix:     /api/v1
-	group:      file
+	group:      file/upload
 	middleware: Auth
 )
 service portal {
 	@handler FilePutPart
 	put /file/upload/part (FilePutPartReq) returns (FilePutPartResp)
+}
 
+@server (
+	prefix:     /api/v1
+	group:      file
+	middleware: Auth
+)
+service portal {
 	@handler FileDownload
 	get /file/download (FileKeyReq)
 }

@@ -1,0 +1,19 @@
+syntax = "v1"
+
+type PortalTagItem {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type PortalTagListResp {
+	Items []PortalTagItem `json:"items"`
+}
+
+@server (
+	prefix: /api/v1
+	group:  biz/oj/tag
+)
+service portal {
+	@handler PortalTagList
+	get /oj/tag/list returns (PortalTagListResp)
+}

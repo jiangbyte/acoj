@@ -1,6 +1,7 @@
 package contest
 
 import (
+	"github.com/jiangbyte/acoj/service/portal/api/internal/logic/biz/oj/contest/shared"
 	"context"
 	"strconv"
 	"time"
@@ -39,14 +40,14 @@ func (l *PortalContestDetailLogic) PortalContestDetail(req *types.PortalContestD
 	if err != nil || c == nil || c.Status == ojmodel.ContestStatusDraft {
 		return nil, errorx.New(404, "竞赛不存在")
 	}
-	if err := requireContestVisible(l.ctx, l.svcCtx, c); err != nil {
+	if err := shared.RequireContestVisible(l.ctx, l.svcCtx, c); err != nil {
 		return nil, err
 	}
 
 	now := time.Now()
 	phase := ojmodel.ContestPhase(c, now)
 	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
-	registered, err := contestRegistered(l.ctx, l.svcCtx, id, uid)
+	registered, err := shared.ContestRegistered(l.ctx, l.svcCtx, id, uid)
 	if err != nil {
 		return nil, err
 	}

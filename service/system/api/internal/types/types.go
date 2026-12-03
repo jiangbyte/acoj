@@ -269,6 +269,47 @@ type ConfigUpdateReq struct {
 	Items []ConfigUpdateItem `json:"items"`
 }
 
+type ContestAnnouncementCreateReq struct {
+	ContestId string `json:"contest_id"`
+	Title     string `json:"title"`
+	Content   string `json:"content,optional"`
+}
+
+type ContestAnnouncementIdReq struct {
+	Id string `json:"id"`
+}
+
+type ContestAnnouncementItem struct {
+	Id        string `json:"id"`
+	ContestId string `json:"contest_id"`
+	Title     string `json:"title"`
+	Content   string `json:"content"`
+	Status    string `json:"status"`
+	PublishAt string `json:"publish_at"`
+	CreatedAt string `json:"created_at"`
+	UpdatedAt string `json:"updated_at"`
+}
+
+type ContestAnnouncementPageReq struct {
+	ContestId string `form:"contest_id"`
+	Page      string `form:"page"`
+	PageSize  string `form:"page_size"`
+	Status    string `form:"status,optional"`
+}
+
+type ContestAnnouncementPageResp struct {
+	Items    []ContestAnnouncementItem `json:"items"`
+	Page     string                    `json:"page"`
+	PageSize string                    `json:"page_size"`
+	Total    string                    `json:"total"`
+}
+
+type ContestAnnouncementUpdateReq struct {
+	Id      string `json:"id"`
+	Title   string `json:"title,optional"`
+	Content string `json:"content,optional"`
+}
+
 type ContestCreateReq struct {
 	Title            string `json:"title"`
 	Mode             string `json:"mode,optional"`
@@ -324,7 +365,7 @@ type ContestInviteReq struct {
 }
 
 type ContestInviteResp struct {
-	Invited string `json:"invited"`
+	Invited string `json:"invited"` // 新写入报名数
 }
 
 type ContestPageReq struct {
@@ -362,6 +403,43 @@ type ContestProblemItem struct {
 	Label        string `json:"label"`
 	Score        string `json:"score"`
 	Sort         string `json:"sort"`
+}
+
+type ContestQuestionItem struct {
+	Id           string `json:"id"`
+	ContestId    string `json:"contest_id"`
+	UserId       string `json:"user_id"`
+	Username     string `json:"username"`
+	Nickname     string `json:"nickname"`
+	Title        string `json:"title"`
+	Content      string `json:"content"`
+	ReplyContent string `json:"reply_content"`
+	RepliedBy    string `json:"replied_by"`
+	RepliedAt    string `json:"replied_at"`
+	Status       string `json:"status"`
+	IsPublic     string `json:"is_public"`
+	CreatedAt    string `json:"created_at"`
+	UpdatedAt    string `json:"updated_at"`
+}
+
+type ContestQuestionPageReq struct {
+	ContestId string `form:"contest_id"`
+	Page      string `form:"page"`
+	PageSize  string `form:"page_size"`
+	Status    string `form:"status,optional"`
+}
+
+type ContestQuestionPageResp struct {
+	Items    []ContestQuestionItem `json:"items"`
+	Page     string                `json:"page"`
+	PageSize string                `json:"page_size"`
+	Total    string                `json:"total"`
+}
+
+type ContestQuestionReplyReq struct {
+	Id           string `json:"id"`
+	ReplyContent string `json:"reply_content"`
+	IsPublic     string `json:"is_public,optional"`
 }
 
 type ContestRankCell struct {
@@ -402,6 +480,26 @@ type ContestRankRow struct {
 	Cells    []ContestRankCell `json:"cells"`
 }
 
+type ContestRankScrollEvent struct {
+	UserId     string `json:"user_id"`
+	Nickname   string `json:"nickname"`
+	Label      string `json:"label"`
+	AcceptedAt string `json:"accepted_at"`
+}
+
+type ContestRankScrollReq struct {
+	ContestId string `form:"contest_id"`
+}
+
+type ContestRankScrollResp struct {
+	ProblemLabels []string                 `json:"problem_labels"`
+	FreezeAt      string                   `json:"freeze_at"`
+	Mode          string                   `json:"mode"`
+	FrozenItems   []ContestRankRow         `json:"frozen_items"`
+	FinalItems    []ContestRankRow         `json:"final_items"`
+	Events        []ContestRankScrollEvent `json:"events"`
+}
+
 type ContestRegistrationItem struct {
 	Id        string `json:"id"`
 	UserId    string `json:"user_id"`
@@ -423,6 +521,105 @@ type ContestRegistrationPageResp struct {
 	Total    string                    `json:"total"`
 }
 
+type ContestSimilarityBatchBrief struct {
+	Id            string `json:"id"`
+	ProblemId     string `json:"problem_id"` // 0=全赛
+	Status        string `json:"status"`
+	Threshold     string `json:"threshold"`
+	RunTotal      string `json:"run_total"`
+	RunDone       string `json:"run_done"`
+	RunFailed     string `json:"run_failed"`
+	PairCount     string `json:"pair_count"`
+	MaxSimilarity string `json:"max_similarity"`
+	Message       string `json:"message"`
+	CreatedAt     string `json:"created_at"`
+}
+
+type ContestSimilarityMatchSpan struct {
+	AStartLine string `json:"a_start_line"`
+	AEndLine   string `json:"a_end_line"`
+	BStartLine string `json:"b_start_line"`
+	BEndLine   string `json:"b_end_line"`
+	Length     string `json:"length"`
+}
+
+type ContestSimilarityPairDetailReq struct {
+	ContestId     string `form:"contest_id"`
+	BatchId       string `form:"batch_id"`
+	ProblemId     string `form:"problem_id"`
+	Language      string `form:"language"`
+	SubmissionAId string `form:"submission_a_id"`
+	SubmissionBId string `form:"submission_b_id"`
+}
+
+type ContestSimilarityPairDetailResp struct {
+	ProblemId     string                       `json:"problem_id"`
+	Label         string                       `json:"label"`
+	Language      string                       `json:"language"`
+	Similarity    string                       `json:"similarity"`
+	UserAId       string                       `json:"user_a_id"`
+	UserAUsername string                       `json:"user_a_username"`
+	UserANickname string                       `json:"user_a_nickname"`
+	UserBId       string                       `json:"user_b_id"`
+	UserBUsername string                       `json:"user_b_username"`
+	UserBNickname string                       `json:"user_b_nickname"`
+	SourceA       string                       `json:"source_a"`
+	SourceB       string                       `json:"source_b"`
+	Matches       []ContestSimilarityMatchSpan `json:"matches"`
+}
+
+type ContestSimilarityReportItem struct {
+	ProblemId     string `json:"problem_id"`
+	Label         string `json:"label"`
+	Language      string `json:"language"`
+	Similarity    string `json:"similarity"`
+	UserAId       string `json:"user_a_id"`
+	UserAUsername string `json:"user_a_username"`
+	UserANickname string `json:"user_a_nickname"`
+	UserBId       string `json:"user_b_id"`
+	UserBUsername string `json:"user_b_username"`
+	UserBNickname string `json:"user_b_nickname"`
+	SubmissionAId string `json:"submission_a_id"`
+	SubmissionBId string `json:"submission_b_id"`
+}
+
+type ContestSimilarityReportPageReq struct {
+	ContestId     string `form:"contest_id"`
+	BatchId       string `form:"batch_id,optional"`
+	ProblemId     string `form:"problem_id,optional"`
+	MinSimilarity string `form:"min_similarity,optional"`
+	Page          string `form:"page"`
+	PageSize      string `form:"page_size"`
+}
+
+type ContestSimilarityReportPageResp struct {
+	Items    []ContestSimilarityReportItem `json:"items"`
+	Page     string                        `json:"page"`
+	PageSize string                        `json:"page_size"`
+	Total    string                        `json:"total"`
+}
+
+type ContestSimilarityRunReq struct {
+	ContestId string `json:"contest_id"`
+	ProblemId string `json:"problem_id,optional"` // 空=全赛
+	Threshold string `json:"threshold,optional"`  // 引擎阈值，空则用默认 0.3
+}
+
+type ContestSimilarityRunResp struct {
+	BatchId string `json:"batch_id"`
+	Status  string `json:"status"` // pending|running|done|failed
+}
+
+type ContestSimilarityStatusReq struct {
+	ContestId string `form:"contest_id"`
+	BatchId   string `form:"batch_id,optional"` // 空=最新批次
+}
+
+type ContestSimilarityStatusResp struct {
+	Batch   ContestSimilarityBatchBrief   `json:"batch"`
+	Batches []ContestSimilarityBatchBrief `json:"batches"` // 近期批次，供历史切换
+}
+
 type ContestUpdateReq struct {
 	Id               string `json:"id"`
 	Title            string `json:"title,optional"`
@@ -436,104 +633,6 @@ type ContestUpdateReq struct {
 	FreezeMinutes    string `json:"freeze_minutes,optional"`
 	PenaltyMinutes   string `json:"penalty_minutes,optional"`
 	OiScorePolicy    string `json:"oi_score_policy,optional"`
-}
-
-type ContestAnnouncementCreateReq struct {
-	ContestId string `json:"contest_id"`
-	Title     string `json:"title"`
-	Content   string `json:"content,optional"`
-}
-
-type ContestAnnouncementUpdateReq struct {
-	Id      string `json:"id"`
-	Title   string `json:"title,optional"`
-	Content string `json:"content,optional"`
-}
-
-type ContestAnnouncementIdReq struct {
-	Id string `json:"id"`
-}
-
-type ContestAnnouncementPageReq struct {
-	ContestId string `form:"contest_id"`
-	Page      string `form:"page"`
-	PageSize  string `form:"page_size"`
-	Status    string `form:"status,optional"`
-}
-
-type ContestAnnouncementItem struct {
-	Id        string `json:"id"`
-	ContestId string `json:"contest_id"`
-	Title     string `json:"title"`
-	Content   string `json:"content"`
-	Status    string `json:"status"`
-	PublishAt string `json:"publish_at"`
-	CreatedAt string `json:"created_at"`
-	UpdatedAt string `json:"updated_at"`
-}
-
-type ContestAnnouncementPageResp struct {
-	Items    []ContestAnnouncementItem `json:"items"`
-	Page     string                    `json:"page"`
-	PageSize string                    `json:"page_size"`
-	Total    string                    `json:"total"`
-}
-
-type ContestQuestionPageReq struct {
-	ContestId string `form:"contest_id"`
-	Page      string `form:"page"`
-	PageSize  string `form:"page_size"`
-	Status    string `form:"status,optional"`
-}
-
-type ContestQuestionItem struct {
-	Id           string `json:"id"`
-	ContestId    string `json:"contest_id"`
-	UserId       string `json:"user_id"`
-	Username     string `json:"username"`
-	Nickname     string `json:"nickname"`
-	Title        string `json:"title"`
-	Content      string `json:"content"`
-	ReplyContent string `json:"reply_content"`
-	RepliedBy    string `json:"replied_by"`
-	RepliedAt    string `json:"replied_at"`
-	Status       string `json:"status"`
-	IsPublic     string `json:"is_public"`
-	CreatedAt    string `json:"created_at"`
-	UpdatedAt    string `json:"updated_at"`
-}
-
-type ContestQuestionPageResp struct {
-	Items    []ContestQuestionItem `json:"items"`
-	Page     string                `json:"page"`
-	PageSize string                `json:"page_size"`
-	Total    string                `json:"total"`
-}
-
-type ContestQuestionReplyReq struct {
-	Id           string `json:"id"`
-	ReplyContent string `json:"reply_content"`
-	IsPublic     string `json:"is_public,optional"` // 0/1
-}
-
-type ContestRankScrollReq struct {
-	ContestId string `form:"contest_id"`
-}
-
-type ContestRankScrollEvent struct {
-	UserId     string `json:"user_id"`
-	Nickname   string `json:"nickname"`
-	Label      string `json:"label"`
-	AcceptedAt string `json:"accepted_at"`
-}
-
-type ContestRankScrollResp struct {
-	ProblemLabels []string                 `json:"problem_labels"`
-	FreezeAt      string                   `json:"freeze_at"`
-	Mode          string                   `json:"mode"`
-	FrozenItems   []ContestRankRow         `json:"frozen_items"`
-	FinalItems    []ContestRankRow         `json:"final_items"`
-	Events        []ContestRankScrollEvent `json:"events"`
 }
 
 type DictByCodeItem struct {
@@ -648,10 +747,6 @@ type FileDetailReq struct {
 	Source string `form:"source"`
 }
 
-type FileDownloadReq struct {
-	Key string `form:"key"`
-}
-
 type FileDownloadUrlReq struct {
 	Id     string `form:"id"`
 	Source string `form:"source"`
@@ -686,6 +781,10 @@ type FileKeyReq struct {
 	Key string `form:"key"`
 }
 
+// FileDownloadReq / FilePublicReq 与 FileKeyReq 同形；历史 logic 签名沿用别名。
+type FileDownloadReq = FileKeyReq
+type FilePublicReq = FileKeyReq
+
 type FilePageReq struct {
 	Page         string `form:"page"`
 	PageSize     string `form:"page_size"`
@@ -700,10 +799,6 @@ type FilePageResp struct {
 	Page     string     `json:"page"`
 	PageSize string     `json:"page_size"`
 	Total    string     `json:"total"`
-}
-
-type FilePublicReq struct {
-	Key string `form:"key"`
 }
 
 type FilePutPartReq struct {

@@ -16,8 +16,10 @@ const props = withDefaults(
     theme?: 'vs' | 'vs-dark' | 'hc-black'
     /** 是否绘制边框（admin 表单场景） */
     bordered?: boolean
+    /** 1-based 闭区间行高亮（查重对比等） */
+    highlightLines?: { start: number; end: number }[]
   }>(),
-  { language: 'cpp', readonly: false, theme: 'vs-dark', bordered: false },
+  { language: 'cpp', readonly: false, theme: 'vs-dark', bordered: false, highlightLines: () => [] },
 )
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
@@ -25,6 +27,23 @@ const containerRef = ref<HTMLElement>()
 let editor: monaco.editor.IStandaloneCodeEditor | null = null
 // 外部 v-model 写入时避免回环触发 update
 let syncing = false
+let decorDisposables: string[] = []
+
+function applyHighlights() {
+  if (!editor) return
+  const ranges = props.highlightLines || []
+  const decorations = ranges
+    .filter((r) => r.start > 0 && r.end >= r.start)
+    .map((r) => ({
+      range: new monaco.Range(r.start, 1, r.end, 1),
+      options: {
+        isWholeLine: true,
+        className: 'code-editor-hl-line',
+        marginClassName: 'code-editor-hl-margin',
+      },
+    }))
+  decorDisposables = editor.deltaDecorations(decorDisposables, decorations)
+}
 
 onMounted(() => {
   if (!containerRef.value) return
@@ -46,6 +65,7 @@ onMounted(() => {
     if (syncing || !editor) return
     emit('update:modelValue', editor.getValue())
   })
+  applyHighlights()
 })
 
 // 外部值变化（重置/换语言模板）时回写编辑器
@@ -82,6 +102,12 @@ watch(
   },
 )
 
+watch(
+  () => props.highlightLines,
+  () => applyHighlights(),
+  { deep: true },
+)
+
 onBeforeUnmount(() => {
   editor?.dispose()
   editor = null
@@ -102,5 +128,16 @@ onBeforeUnmount(() => {
 .code-editor.bordered {
   border: 1px solid var(--ant-color-border, #d9d9d9);
   border-radius: var(--app-border-radius, 0);
+}
+</style>
+
+<style>
+.code-editor-hl-line {
+  background: rgba(250, 173, 20, 0.22);
+}
+.code-editor-hl-margin {
+  background: rgba(250, 173, 20, 0.45);
+  width: 4px !important;
+  margin-left: 3px;
 }
 </style>

@@ -17,7 +17,7 @@ OJ_OUTPUTS_HOST ?= $(ROOT)/data/acoj/outputs
 .PHONY: help tidy build test test-storage \
 	run-system run-portal \
 	sandbox-image run-sandbox \
-	smoke-system smoke-system-sec e2e-admin-full \
+	smoke-system smoke-system-sec e2e-admin-full e2e-portal-full \
 	init-sql init-submodule gen-system-api gen-portal-api \
 	web-install web-dev web-build portal-web-install portal-web-dev
 
@@ -62,6 +62,9 @@ smoke-system-sec: ## system 安全用例
 
 e2e-admin-full: ## 管理端接口全量 E2E（需已启动 system + MySQL/Redis；可选 E2E_SECTION=file）
 	bash $(ROOT)/scripts/e2e_admin_full.sh
+
+e2e-portal-full: ## 门户接口全量 E2E（需已启动 system+portal + MySQL/Redis）
+	bash $(ROOT)/scripts/e2e_portal_full.sh
 
 init-sql: ## 导入自增主键初始化 SQL（默认 docker mysql 容器名 mysql；务必 utf8mb4）
 	docker exec -i mysql mysql -uroot -p'infra123!' --default-character-set=utf8mb4 < $(ROOT)/deploy/sql/acoj_init_auto_increment.sql

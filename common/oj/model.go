@@ -330,6 +330,54 @@ type JudgeTask struct {
 
 func (JudgeTask) TableName() string { return "oj_judge_task" }
 
+// 竞赛相似检测批次/子任务状态。
+const (
+	SimilarityStatusPending = "pending"
+	SimilarityStatusRunning = "running"
+	SimilarityStatusDone    = "done"
+	SimilarityStatusFailed  = "failed"
+)
+
+// ContestSimilarityBatch 一次「开始查重」。
+type ContestSimilarityBatch struct {
+	Id            uint64    `gorm:"column:id;primaryKey;autoIncrement"`
+	ContestId     uint64    `gorm:"column:contest_id;not null;default:0"`
+	ProblemId     uint64    `gorm:"column:problem_id;not null;default:0"` // 0=全赛
+	Status        string    `gorm:"column:status;size:16;not null;default:pending"`
+	Threshold     float64   `gorm:"column:threshold;not null;default:0.3"`
+	RunTotal      int64     `gorm:"column:run_total;not null;default:0"`
+	RunDone       int64     `gorm:"column:run_done;not null;default:0"`
+	RunFailed     int64     `gorm:"column:run_failed;not null;default:0"`
+	PairCount     int64     `gorm:"column:pair_count;not null;default:0"`
+	MaxSimilarity float64   `gorm:"column:max_similarity;not null;default:0"`
+	Message       string    `gorm:"column:message;size:1000;not null;default:''"`
+	CreatedBy     uint64    `gorm:"column:created_by;not null;default:0"`
+	CreatedAt     time.Time `gorm:"column:created_at"`
+	UpdatedAt     time.Time `gorm:"column:updated_at"`
+}
+
+func (ContestSimilarityBatch) TableName() string { return "oj_contest_similarity_batch" }
+
+// ContestSimilarityRun 内部 (problem_id, language) 子任务。
+type ContestSimilarityRun struct {
+	Id           uint64    `gorm:"column:id;primaryKey;autoIncrement"`
+	BatchId      uint64    `gorm:"column:batch_id;not null;default:0"`
+	ContestId    uint64    `gorm:"column:contest_id;not null;default:0"`
+	ProblemId    uint64    `gorm:"column:problem_id;not null;default:0"`
+	Language     string    `gorm:"column:language;size:16;not null;default:''"`
+	Status       string    `gorm:"column:status;size:16;not null;default:pending"`
+	JobId        string    `gorm:"column:job_id;size:64;not null;default:''"`
+	ResultDir    string    `gorm:"column:result_dir;size:512;not null;default:''"`
+	PairCount    int64     `gorm:"column:pair_count;not null;default:0"`
+	MaxSimilarity float64  `gorm:"column:max_similarity;not null;default:0"`
+	SummaryJSON  string    `gorm:"column:summary_json;type:mediumtext;not null"`
+	ErrorMessage string    `gorm:"column:error_message;size:1000;not null;default:''"`
+	CreatedAt    time.Time `gorm:"column:created_at"`
+	UpdatedAt    time.Time `gorm:"column:updated_at"`
+}
+
+func (ContestSimilarityRun) TableName() string { return "oj_contest_similarity_run" }
+
 // CaseDirRel 沙箱 test_case_dir 相对路径（正式测例）。
 func CaseDirRel(problemId uint64) string {
 	return "p/" + formatUint(problemId)
