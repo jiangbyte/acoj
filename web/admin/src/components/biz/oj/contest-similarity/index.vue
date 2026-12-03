@@ -44,7 +44,7 @@ const pageSize = ref(20)
 const total = ref(0)
 const rows = ref<any[]>([])
 
-const drawerOpen = ref(false)
+const modalOpen = ref(false)
 const detailLoading = ref(false)
 const detail = ref<any>(null)
 
@@ -199,7 +199,7 @@ async function openPair(row: any) {
     message.warning('无有效批次')
     return
   }
-  drawerOpen.value = true
+  modalOpen.value = true
   detailLoading.value = true
   detail.value = null
   try {
@@ -214,7 +214,7 @@ async function openPair(row: any) {
   } catch (e: unknown) {
     const err = e as { message?: string }
     message.error(err.message || '加载对比失败')
-    drawerOpen.value = false
+    modalOpen.value = false
   } finally {
     detailLoading.value = false
   }
@@ -374,11 +374,13 @@ defineExpose({ reload })
       />
     </div>
 
-    <ADrawer
-      v-model:open="drawerOpen"
+    <AModal
+      v-model:open="modalOpen"
       title="源码对比"
       width="90%"
-      :destroy-on-close="true"
+      :footer="null"
+      destroy-on-hidden
+      :styles="{ body: { maxHeight: '80vh', overflow: 'auto' } }"
     >
       <ASpin :spinning="detailLoading">
         <div v-if="detail" class="compare">
@@ -420,7 +422,7 @@ defineExpose({ reload })
           </div>
         </div>
       </ASpin>
-    </ADrawer>
+    </AModal>
   </div>
 </template>
 
