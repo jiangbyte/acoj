@@ -665,6 +665,7 @@ onMounted(async () => {
                   {{ phaseText[detail.phase] || detail.phase }}
                 </ATag>
               </div>
+              <AButton @click="goBack">返回列表</AButton>
             </div>
 
             <ATabs
@@ -818,6 +819,33 @@ onMounted(async () => {
                       </ACol>
                     </ARow>
                   </AForm>
+                  <div class="tab-actions">
+                    <ASpace wrap>
+                      <AButton
+                        v-privilege="'oj:contest:update'"
+                        type="primary"
+                        :loading="saving"
+                        @click="saveBasic"
+                      >
+                        保存
+                      </AButton>
+                      <AButton
+                        v-if="detail && (detail.status === '0' || detail.phase === 'upcoming')"
+                        v-privilege="'oj:contest:publish'"
+                        @click="onPublish"
+                      >
+                        发布
+                      </AButton>
+                      <AButton
+                        v-if="detail && detail.status === '1' && detail.phase !== 'ended'"
+                        v-privilege="'oj:contest:end'"
+                        danger
+                        @click="onEnd"
+                      >
+                        结束
+                      </AButton>
+                    </ASpace>
+                  </div>
                 </div>
               </ATabPane>
 
@@ -1105,35 +1133,6 @@ onMounted(async () => {
               </ATabPane>
             </ATabs>
           </div>
-
-          <div class="sec-footer">
-            <ASpace wrap>
-              <AButton
-                v-privilege="'oj:contest:update'"
-                type="primary"
-                :loading="saving"
-                @click="saveBasic"
-              >
-                保存
-              </AButton>
-              <AButton
-                v-if="detail && (detail.status === '0' || detail.phase === 'upcoming')"
-                v-privilege="'oj:contest:publish'"
-                @click="onPublish"
-              >
-                发布
-              </AButton>
-              <AButton
-                v-if="detail && detail.status === '1' && detail.phase !== 'ended'"
-                v-privilege="'oj:contest:end'"
-                danger
-                @click="onEnd"
-              >
-                结束
-              </AButton>
-              <AButton @click="goBack">返回列表</AButton>
-            </ASpace>
-          </div>
         </div>
       </ACard>
     </ASpin>
@@ -1309,17 +1308,24 @@ onMounted(async () => {
 .sec-body {
   flex: 1;
   min-height: 0;
-  overflow: auto;
-}
-
-.sec-footer {
-  flex-shrink: 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--ant-color-split, #f0f0f0);
+  /* 禁止横向滚动：ARow gutter 负边距等易撑出 1px 水平条 */
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 4px;
+  min-width: 0;
+}
+
+.tab-actions {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ant-color-split, #f0f0f0);
 }
 
 .page-title-row {
@@ -1335,7 +1341,18 @@ onMounted(async () => {
 
 .panel {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   padding: 8px 4px 16px;
+}
+
+.panel :deep(.ant-row) {
+  max-width: 100%;
+}
+
+.panel :deep(.ant-form-item) {
+  max-width: 100%;
 }
 
 .section-title {
@@ -1364,7 +1381,12 @@ onMounted(async () => {
 
 .field-wide {
   width: 100%;
-  max-width: 860px;
+  max-width: min(860px, 100%);
+  box-sizing: border-box;
+}
+
+.field-wide :deep(textarea) {
+  max-width: 100%;
 }
 
 .tab-toolbar {
@@ -1387,8 +1409,16 @@ onMounted(async () => {
   margin-bottom: 12px;
 }
 
-.top-tabs :deep(.ant-tabs-content) {
+.top-tabs {
+  min-width: 0;
+}
+
+.top-tabs :deep(.ant-tabs-content),
+.top-tabs :deep(.ant-tabs-content-holder),
+.top-tabs :deep(.ant-tabs-tabpane) {
+  min-width: 0;
   min-height: 0;
+  overflow-x: hidden;
 }
 
 .reply-meta {
