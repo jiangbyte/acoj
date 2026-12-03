@@ -251,10 +251,20 @@ onUnmounted(() => {
         @finish="onReset"
       >
         <AFormItem label="新密码" name="new_password">
-          <AInputPassword v-model:value="form.new_password" size="large" :disabled="done" placeholder="请输入新密码" />
+          <AInputPassword
+            v-model:value="form.new_password"
+            size="large"
+            :disabled="done"
+            placeholder="请输入新密码"
+          />
         </AFormItem>
         <AFormItem label="确认新密码" name="confirm_password">
-          <AInputPassword v-model:value="form.confirm_password" size="large" :disabled="done" placeholder="请再次输入密码" />
+          <AInputPassword
+            v-model:value="form.confirm_password"
+            size="large"
+            :disabled="done"
+            placeholder="请再次输入密码"
+          />
         </AFormItem>
         <AButton
           type="primary"

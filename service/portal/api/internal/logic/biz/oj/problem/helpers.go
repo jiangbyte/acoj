@@ -16,8 +16,8 @@ func toPortalProblem(p *ojmodel.Problem, tags []string, samples []ojmodel.Sample
 		TimeLimitMs: strconv.FormatInt(p.TimeLimitMs, 10), MemoryLimitMb: strconv.FormatInt(p.MemoryLimitMb, 10),
 		Difficulty: strconv.FormatInt(p.Difficulty, 10), Source: p.Source,
 		CategoryId: idconvert.FormatID(p.CategoryId), CategoryName: categoryName,
-		Languages: ojmodel.EffectiveLanguages(p.AllowedLanguages),
-		Tags:      tags,
+		Languages:   ojmodel.EffectiveLanguages(p.AllowedLanguages),
+		Tags:        tags,
 		SubmitCount: strconv.FormatInt(p.SubmitCount, 10), AcceptCount: strconv.FormatInt(p.AcceptCount, 10),
 	}
 	if info.Tags == nil {

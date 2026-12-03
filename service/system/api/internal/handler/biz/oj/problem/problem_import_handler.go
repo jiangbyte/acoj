@@ -50,7 +50,7 @@ func ProblemImportHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			return
 		}
 		httpx.OkJsonCtx(ctx, w, types.ProblemImportResp{
-			JobId: idconvert.FormatID(jobID),
+			JobId:        idconvert.FormatID(jobID),
 			SuccessCount: strconv.Itoa(okN), FailCount: strconv.Itoa(failN), Message: msg,
 		})
 	}

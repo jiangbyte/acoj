@@ -758,7 +758,11 @@ usePageReload(bootstrap)
     >
       <AForm :label-col="{ span: 6 }" :wrapper-col="{ span: 16 }">
         <AFormItem label="数据范围">
-          <ASelect v-model:value="scopeForm.data_scope" :options="dataScopeOptions" placeholder="请选择数据范围" />
+          <ASelect
+            v-model:value="scopeForm.data_scope"
+            :options="dataScopeOptions"
+            placeholder="请选择数据范围"
+          />
         </AFormItem>
         <AFormItem v-if="scopeForm.data_scope === '4'" label="指定部门">
           <ATreeSelect

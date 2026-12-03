@@ -93,20 +93,20 @@ func (Sample) TableName() string { return "oj_problem_sample" }
 
 // Testcase 正式测例元数据。
 type Testcase struct {
-	Id               uint64    `gorm:"column:id;primaryKey;autoIncrement"`
-	ProblemId        uint64    `gorm:"column:problem_id;not null;default:0"`
-	CaseKey          string    `gorm:"column:case_key;size:64;not null;default:''"`
-	Sort             int64     `gorm:"column:sort;not null;default:0"`
-	Score            int64     `gorm:"column:score;not null;default:0"`
-	Enabled          int64     `gorm:"column:enabled;not null;default:1"`
-	InputObjectKey   string    `gorm:"column:input_object_key;size:512;not null;default:''"`
-	OutputObjectKey  string    `gorm:"column:output_object_key;size:512;not null;default:''"`
-	InputSize        uint64    `gorm:"column:input_size;not null;default:0"`
-	OutputSize       uint64    `gorm:"column:output_size;not null;default:0"`
-	InputSha256      string    `gorm:"column:input_sha256;size:64;not null;default:''"`
-	OutputSha256     string    `gorm:"column:output_sha256;size:64;not null;default:''"`
-	CreatedAt        time.Time `gorm:"column:created_at"`
-	UpdatedAt        time.Time `gorm:"column:updated_at"`
+	Id              uint64    `gorm:"column:id;primaryKey;autoIncrement"`
+	ProblemId       uint64    `gorm:"column:problem_id;not null;default:0"`
+	CaseKey         string    `gorm:"column:case_key;size:64;not null;default:''"`
+	Sort            int64     `gorm:"column:sort;not null;default:0"`
+	Score           int64     `gorm:"column:score;not null;default:0"`
+	Enabled         int64     `gorm:"column:enabled;not null;default:1"`
+	InputObjectKey  string    `gorm:"column:input_object_key;size:512;not null;default:''"`
+	OutputObjectKey string    `gorm:"column:output_object_key;size:512;not null;default:''"`
+	InputSize       uint64    `gorm:"column:input_size;not null;default:0"`
+	OutputSize      uint64    `gorm:"column:output_size;not null;default:0"`
+	InputSha256     string    `gorm:"column:input_sha256;size:64;not null;default:''"`
+	OutputSha256    string    `gorm:"column:output_sha256;size:64;not null;default:''"`
+	CreatedAt       time.Time `gorm:"column:created_at"`
+	UpdatedAt       time.Time `gorm:"column:updated_at"`
 }
 
 func (Testcase) TableName() string { return "oj_problem_testcase" }

@@ -324,7 +324,9 @@ onMounted(async () => {
         <AButton @click="router.push({ path: '/oj/problem/edit', query: { id: problemId } })">
           返回编辑
         </AButton>
-        <AButton @click="router.push({ path: '/oj/problem/debug', query: { problem_id: problemId } })">
+        <AButton
+          @click="router.push({ path: '/oj/problem/debug', query: { problem_id: problemId } })"
+        >
           调试自测
         </AButton>
       </template>
@@ -398,7 +400,9 @@ onMounted(async () => {
             :options="[
               { label: '启用', value: '1' },
               { label: '禁用', value: '0' },
-            ]" placeholder="请选择状态" />
+            ]"
+            placeholder="请选择状态"
+          />
         </AFormItem>
         <AFormItem label="选择 .in 文件（可选）">
           <input type="file" accept=".in,text/plain" @change="onPickIn" />
@@ -409,12 +413,22 @@ onMounted(async () => {
         <ARow :gutter="16">
           <ACol :xs="24" :md="12">
             <AFormItem label="输入 (.in)" required>
-              <ATextarea v-model:value="form.input" :rows="10" class="mono" placeholder="请输入输入数据" />
+              <ATextarea
+                v-model:value="form.input"
+                :rows="10"
+                class="mono"
+                placeholder="请输入输入数据"
+              />
             </AFormItem>
           </ACol>
           <ACol :xs="24" :md="12">
             <AFormItem label="输出 (.out)" required>
-              <ATextarea v-model:value="form.output" :rows="10" class="mono" placeholder="请输入输出数据" />
+              <ATextarea
+                v-model:value="form.output"
+                :rows="10"
+                class="mono"
+                placeholder="请输入输出数据"
+              />
             </AFormItem>
           </ACol>
         </ARow>

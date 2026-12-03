@@ -68,6 +68,6 @@ func (l *TestcaseDetailLogic) TestcaseDetail(req *types.TestcaseDetailReq) (resp
 		Id: idconvert.FormatID(row.Id), ProblemId: idconvert.FormatID(row.ProblemId),
 		CaseKey: row.CaseKey, Sort: strconv.FormatInt(row.Sort, 10), Score: strconv.FormatInt(row.Score, 10),
 		Enabled: strconv.FormatInt(row.Enabled, 10),
-		Input: string(inData), Output: string(outData), Truncated: truncated,
+		Input:   string(inData), Output: string(outData), Truncated: truncated,
 	}, nil
 }

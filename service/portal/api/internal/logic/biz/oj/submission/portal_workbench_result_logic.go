@@ -1,9 +1,9 @@
 package submission
 
 import (
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/convert"
 	"context"
+	"github.com/jiangbyte/acoj/common/convert"
+	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"strconv"
 
 	"github.com/zeromicro/go-zero/core/logx"

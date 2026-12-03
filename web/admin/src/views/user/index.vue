@@ -520,7 +520,11 @@ usePageReload(bootstrap)
           />
         </AFormItem>
         <AFormItem label="状态" name="status">
-          <ASelect v-model:value="formState.status" :options="[...statusOptions]" placeholder="请选择状态" />
+          <ASelect
+            v-model:value="formState.status"
+            :options="[...statusOptions]"
+            placeholder="请选择状态"
+          />
         </AFormItem>
       </AForm>
     </AModal>

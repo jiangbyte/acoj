@@ -5,12 +5,7 @@
 import { message, Modal } from 'antdv-next'
 import { computed, reactive, ref } from 'vue'
 
-import {
-  createCategory,
-  deleteCategory,
-  pageCategory,
-  updateCategory,
-} from '@/api/biz/oj-category'
+import { createCategory, deleteCategory, pageCategory, updateCategory } from '@/api/biz/oj-category'
 import EllipsisText from '@/components/ellipsis-text/index.vue'
 import PageSearch from '@/components/page-search/index.vue'
 import PageTable from '@/components/page-table/index.vue'
@@ -237,7 +232,13 @@ usePageReload(loadData)
     >
       <AForm ref="formRef" :model="formState" layout="vertical">
         <AFormItem label="名称" name="name" :rules="[{ required: true, message: '请输入名称' }]">
-          <AInput v-model:value="formState.name" :maxlength="64" show-count allow-clear placeholder="请输入名称" />
+          <AInput
+            v-model:value="formState.name"
+            :maxlength="64"
+            show-count
+            allow-clear
+            placeholder="请输入名称"
+          />
         </AFormItem>
         <AFormItem label="排序" name="sort">
           <AInput v-model:value="formState.sort" placeholder="数字越小越靠前" />

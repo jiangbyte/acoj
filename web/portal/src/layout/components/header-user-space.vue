@@ -69,7 +69,11 @@ async function onLogout() {
     <template #popupRender>
       <div class="user-panel" @click.stop>
         <button type="button" class="panel-head" @click="goUserHome">
-          <AAvatar :size="40" :src="avatarSrc || undefined" style="background: #1677ff; font-size: 18px">
+          <AAvatar
+            :size="40"
+            :src="avatarSrc || undefined"
+            style="background: #1677ff; font-size: 18px"
+          >
             {{ displayName.slice(0, 1) }}
           </AAvatar>
           <div class="panel-head-text">

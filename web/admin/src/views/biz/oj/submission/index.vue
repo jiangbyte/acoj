@@ -7,11 +7,7 @@ import { normalizeVerdict, verdictColor, verdictLabel } from '@light/shared/oj/v
 import { message, Modal } from 'antdv-next'
 import { computed, reactive, ref } from 'vue'
 
-import {
-  getSubmissionDetail,
-  pageSubmission,
-  rejudgeSubmission,
-} from '@/api/biz/oj-problem'
+import { getSubmissionDetail, pageSubmission, rejudgeSubmission } from '@/api/biz/oj-problem'
 import EllipsisText from '@/components/ellipsis-text/index.vue'
 import PageSearch from '@/components/page-search/index.vue'
 import PageTable from '@/components/page-table/index.vue'
@@ -190,41 +186,64 @@ usePageReload(loadData)
   <div class="page">
     <PageSearch @search="onSearch" @reset="onReset">
       <AFormItem label="用户 ID">
-        <AInput v-model:value="queryForm.user_id" allow-clear style="width: 140px" placeholder="请输入用户 ID" />
+        <AInput
+          v-model:value="queryForm.user_id"
+          allow-clear
+          style="width: 140px"
+          placeholder="请输入用户 ID"
+        />
       </AFormItem>
       <AFormItem label="题目 ID">
-        <AInput v-model:value="queryForm.problem_id" allow-clear style="width: 140px" placeholder="请输入题目 ID" />
+        <AInput
+          v-model:value="queryForm.problem_id"
+          allow-clear
+          style="width: 140px"
+          placeholder="请输入题目 ID"
+        />
       </AFormItem>
       <AFormItem label="竞赛 ID">
-        <AInput v-model:value="queryForm.contest_id" allow-clear style="width: 140px" placeholder="请输入竞赛 ID" />
+        <AInput
+          v-model:value="queryForm.contest_id"
+          allow-clear
+          style="width: 140px"
+          placeholder="请输入竞赛 ID"
+        />
       </AFormItem>
       <AFormItem label="来源">
         <ASelect
           v-model:value="queryForm.source"
           allow-clear
           style="width: 120px"
-          :options="sourceOptions" placeholder="请选择来源" />
+          :options="sourceOptions"
+          placeholder="请选择来源"
+        />
       </AFormItem>
       <AFormItem label="语言">
         <ASelect
           v-model:value="queryForm.language"
           allow-clear
           style="width: 120px"
-          :options="languageOptions" placeholder="请选择语言" />
+          :options="languageOptions"
+          placeholder="请选择语言"
+        />
       </AFormItem>
       <AFormItem label="结果">
         <ASelect
           v-model:value="queryForm.verdict"
           allow-clear
           style="width: 140px"
-          :options="verdictOptions" placeholder="请选择结果" />
+          :options="verdictOptions"
+          placeholder="请选择结果"
+        />
       </AFormItem>
       <AFormItem label="类型">
         <ASelect
           v-model:value="queryForm.submit_kind"
           allow-clear
           style="width: 120px"
-          :options="submitKindOptions" placeholder="请选择提交类型" />
+          :options="submitKindOptions"
+          placeholder="请选择提交类型"
+        />
       </AFormItem>
     </PageSearch>
 
@@ -370,7 +389,9 @@ usePageReload(loadData)
           >
             <template #bodyCell="{ column, record }">
               <template v-if="column.dataIndex === 'verdict'">
-                <ATag :color="verdictColor(record.verdict)">{{ verdictLabel(record.verdict) }}</ATag>
+                <ATag :color="verdictColor(record.verdict)">{{
+                  verdictLabel(record.verdict)
+                }}</ATag>
               </template>
             </template>
           </ATable>

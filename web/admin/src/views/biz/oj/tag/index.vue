@@ -199,12 +199,7 @@ usePageReload(loadData)
           <EllipsisText :text="record.name" />
         </template>
         <template v-else-if="column.dataIndex === 'action'">
-          <AButton
-            v-privilege="'oj:tag:update'"
-            type="link"
-            size="small"
-            @click="openEdit(record)"
-          >
+          <AButton v-privilege="'oj:tag:update'" type="link" size="small" @click="openEdit(record)">
             编辑
           </AButton>
           <AButton
@@ -229,7 +224,13 @@ usePageReload(loadData)
     >
       <AForm ref="formRef" :model="formState" layout="vertical">
         <AFormItem label="名称" name="name" :rules="[{ required: true, message: '请输入名称' }]">
-          <AInput v-model:value="formState.name" :maxlength="64" show-count allow-clear placeholder="请输入名称" />
+          <AInput
+            v-model:value="formState.name"
+            :maxlength="64"
+            show-count
+            allow-clear
+            placeholder="请输入名称"
+          />
         </AFormItem>
       </AForm>
     </AModal>

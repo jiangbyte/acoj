@@ -1,8 +1,8 @@
 package problem
 
 import (
-	"github.com/jiangbyte/acoj/common/convert"
 	"context"
+	"github.com/jiangbyte/acoj/common/convert"
 	"strconv"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -57,7 +57,7 @@ func (l *TestcasePageLogic) TestcasePage(req *types.TestcasePageReq) (resp *type
 		items = append(items, types.TestcaseInfo{
 			Id: idconvert.FormatID(r.Id), ProblemId: idconvert.FormatID(r.ProblemId),
 			CaseKey: r.CaseKey, Sort: strconv.FormatInt(r.Sort, 10), Score: strconv.FormatInt(r.Score, 10),
-			Enabled: strconv.FormatInt(r.Enabled, 10),
+			Enabled:   strconv.FormatInt(r.Enabled, 10),
 			InputSize: strconv.FormatUint(r.InputSize, 10), OutputSize: strconv.FormatUint(r.OutputSize, 10),
 			InputSha256: r.InputSha256, OutputSha256: r.OutputSha256, UpdatedAt: convert.TimeToString(r.UpdatedAt),
 		})

@@ -361,7 +361,9 @@ onMounted(loadDetail)
                   allow-clear
                   @press-enter="onRegister"
                 />
-                <AButton type="primary" :loading="registering" @click="onRegister">报名参赛</AButton>
+                <AButton type="primary" :loading="registering" @click="onRegister"
+                  >报名参赛</AButton
+                >
               </template>
               <ATag v-else-if="detail.registered === '1'" color="green">已报名</ATag>
               <ATag v-else-if="detail.visibility === '1'" color="orange">仅限邀请</ATag>
@@ -402,7 +404,13 @@ onMounted(loadDetail)
                   </ATag>
                 </ASpace>
                 <ASpace>
-                  <AButton v-if="canScrollboard" type="primary" ghost size="small" @click="scrollOpen = true">
+                  <AButton
+                    v-if="canScrollboard"
+                    type="primary"
+                    ghost
+                    size="small"
+                    @click="scrollOpen = true"
+                  >
                     滚榜
                   </AButton>
                   <AButton size="small" @click="loadRank">刷新</AButton>
@@ -437,7 +445,9 @@ onMounted(loadDetail)
                 </ASpace>
                 <ASpace>
                   <AButton size="small" :loading="qaLoading" @click="loadQuestions">刷新</AButton>
-                  <AButton type="primary" size="small" :disabled="!canAsk" @click="openAsk">我要提问</AButton>
+                  <AButton type="primary" size="small" :disabled="!canAsk" @click="openAsk"
+                    >我要提问</AButton
+                  >
                 </ASpace>
               </div>
               <ASpin :spinning="qaLoading">
@@ -453,7 +463,9 @@ onMounted(loadDetail)
                           {{ item.status === '1' ? '已回复' : '待回复' }}
                         </ATag>
                       </ASpace>
-                      <div class="qa-item-meta">{{ item.nickname || '选手' }} · {{ item.created_at }}</div>
+                      <div class="qa-item-meta">
+                        {{ item.nickname || '选手' }} · {{ item.created_at }}
+                      </div>
                     </div>
                     <div class="qa-body">{{ item.content }}</div>
                     <div v-if="item.status === '1'" class="qa-reply">
@@ -521,10 +533,21 @@ onMounted(loadDetail)
     >
       <AForm layout="vertical">
         <AFormItem label="标题" required>
-          <AInput v-model:value="askForm.title" :maxlength="200" show-count allow-clear placeholder="请输入标题" />
+          <AInput
+            v-model:value="askForm.title"
+            :maxlength="200"
+            show-count
+            allow-clear
+            placeholder="请输入标题"
+          />
         </AFormItem>
         <AFormItem label="内容">
-          <ATextarea v-model:value="askForm.content" :rows="6" allow-clear placeholder="请输入内容" />
+          <ATextarea
+            v-model:value="askForm.content"
+            :rows="6"
+            allow-clear
+            placeholder="请输入内容"
+          />
         </AFormItem>
       </AForm>
     </AModal>

@@ -1,8 +1,8 @@
 package problem
 
 import (
-	"github.com/jiangbyte/acoj/common/convert"
 	"context"
+	"github.com/jiangbyte/acoj/common/convert"
 	"strings"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -66,25 +66,25 @@ func (l *ProblemCreateLogic) ProblemCreate(req *types.ProblemCreateReq) (resp *t
 
 	// 2. 落库题目
 	row := &ojmodel.Problem{
-		ProblemKey:      strings.TrimSpace(req.ProblemKey),
-		Title:           title,
-		StatementFormat: format,
-		Description:     req.Description,
-		InputDesc:       req.InputDesc,
-		OutputDesc:      req.OutputDesc,
-		Hint:            req.Hint,
-		TimeLimitMs:     tl,
-		MemoryLimitMb:   ml,
-		OutputLimitKb:   ol,
-		Difficulty:      diff,
+		ProblemKey:       strings.TrimSpace(req.ProblemKey),
+		Title:            title,
+		StatementFormat:  format,
+		Description:      req.Description,
+		InputDesc:        req.InputDesc,
+		OutputDesc:       req.OutputDesc,
+		Hint:             req.Hint,
+		TimeLimitMs:      tl,
+		MemoryLimitMb:    ml,
+		OutputLimitKb:    ol,
+		Difficulty:       diff,
 		Source:           strings.TrimSpace(req.Source),
 		CategoryId:       categoryId,
 		AllowedLanguages: ojmodel.JoinLanguages(req.Languages),
 		Status:           status,
 		Visibility:       visibility,
 		SpjMode:          "none",
-		CreatedBy:       op,
-		UpdatedBy:       op,
+		CreatedBy:        op,
+		UpdatedBy:        op,
 	}
 	if err := l.svcCtx.OjRepo.CreateProblem(l.ctx, row); err != nil {
 		return nil, err

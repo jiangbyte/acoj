@@ -329,7 +329,11 @@ usePageReload(loadData)
           <ASelect v-model:value="formState.type" :options="typeOptions" placeholder="请选择类型" />
         </AFormItem>
         <AFormItem label="状态" name="status">
-          <ASelect v-model:value="formState.status" :options="statusOptions" placeholder="请选择状态" />
+          <ASelect
+            v-model:value="formState.status"
+            :options="statusOptions"
+            placeholder="请选择状态"
+          />
         </AFormItem>
         <AFormItem label="排序" name="sort">
           <AInput v-model:value="formState.sort" placeholder="数字越小越靠前" />

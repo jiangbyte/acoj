@@ -498,7 +498,11 @@ usePageReload(loadData)
           name="dict_code"
           :rules="editingTypeId ? [] : [{ required: true, message: '请输入字典编码' }]"
         >
-          <AInput v-model:value="typeForm.dict_code" :disabled="!!editingTypeId" placeholder="请输入字典编码" />
+          <AInput
+            v-model:value="typeForm.dict_code"
+            :disabled="!!editingTypeId"
+            placeholder="请输入字典编码"
+          />
         </AFormItem>
         <AFormItem
           label="字典名称"

@@ -241,7 +241,10 @@ onMounted(() => {
                   </ASpin>
                 </ATabPane>
 
-                <ATabPane key="solved" :tab="`通过题目${solvedPins.length ? ` (${solvedPins.length})` : ''}`">
+                <ATabPane
+                  key="solved"
+                  :tab="`通过题目${solvedPins.length ? ` (${solvedPins.length})` : ''}`"
+                >
                   <AEmpty v-if="!solvedPins.length" description="暂无通过题目" />
                   <ATable
                     v-else
@@ -259,7 +262,9 @@ onMounted(() => {
                         <a @click.prevent.stop="openProblem(record)">{{ record.problem_key }}</a>
                       </template>
                       <template v-else-if="column.dataIndex === 'problem_title'">
-                        <a @click.prevent.stop="openProblem(record)">{{ record.problem_title || '-' }}</a>
+                        <a @click.prevent.stop="openProblem(record)">{{
+                          record.problem_title || '-'
+                        }}</a>
                       </template>
                     </template>
                   </ATable>
@@ -279,7 +284,9 @@ onMounted(() => {
                   >
                     <template #bodyCell="{ column, record }">
                       <template v-if="column.dataIndex === 'verdict'">
-                        <ATag :color="verdictColor(normalizeVerdict(record.status, record.verdict))">
+                        <ATag
+                          :color="verdictColor(normalizeVerdict(record.status, record.verdict))"
+                        >
                           {{ verdictLabel(normalizeVerdict(record.status, record.verdict)) }}
                         </ATag>
                       </template>
@@ -287,7 +294,9 @@ onMounted(() => {
                         <a @click.prevent.stop="openProblem(record)">{{ record.problem_key }}</a>
                       </template>
                       <template v-else-if="column.dataIndex === 'problem_title'">
-                        <a @click.prevent.stop="openProblem(record)">{{ record.problem_title || '-' }}</a>
+                        <a @click.prevent.stop="openProblem(record)">{{
+                          record.problem_title || '-'
+                        }}</a>
                       </template>
                     </template>
                   </ATable>

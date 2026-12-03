@@ -30,12 +30,7 @@ const cssVars = computed(() => ({
     <div class="page-tag-main">
       <ADropdown :trigger="['contextmenu']" :menu="operateMenu">
         <div class="page-tag">
-          <ATabs
-            :active-key="activeKey"
-            tab-position="top"
-            size="small"
-            @change="selectTab"
-          >
+          <ATabs :active-key="activeKey" tab-position="top" size="small" @change="selectTab">
             <ATabPane v-for="item in tabsStore.tabs" :key="item.path">
               <template #tab>
                 <span class="page-tag-label">

@@ -33,18 +33,18 @@ type fpsRoot struct {
 }
 
 type fpsItem struct {
-	Title       string   `xml:"title"`
-	Description string   `xml:"description"`
-	Input       string   `xml:"input"`
-	Output      string   `xml:"output"`
-	SampleInput []string `xml:"sample_input"`
+	Title        string   `xml:"title"`
+	Description  string   `xml:"description"`
+	Input        string   `xml:"input"`
+	Output       string   `xml:"output"`
+	SampleInput  []string `xml:"sample_input"`
 	SampleOutput []string `xml:"sample_output"`
-	TestInput   []string `xml:"test_input"`
-	TestOutput  []string `xml:"test_output"`
-	Hint        string   `xml:"hint"`
-	Source      string   `xml:"source"`
-	TimeLimit   string   `xml:"time_limit"`
-	MemoryLimit string   `xml:"memory_limit"`
+	TestInput    []string `xml:"test_input"`
+	TestOutput   []string `xml:"test_output"`
+	Hint         string   `xml:"hint"`
+	Source       string   `xml:"source"`
+	TimeLimit    string   `xml:"time_limit"`
+	MemoryLimit  string   `xml:"memory_limit"`
 }
 
 // ParseFPS 解析 FPS XML（可含多个 item）。

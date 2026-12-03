@@ -387,11 +387,7 @@ usePageReload(loadData)
           />
         </AFormItem>
         <AFormItem label="模式" name="mode">
-          <ASelect
-            v-model:value="formState.mode"
-            placeholder="请选择赛制"
-            :options="modeOptions"
-          />
+          <ASelect v-model:value="formState.mode" placeholder="请选择赛制" :options="modeOptions" />
         </AFormItem>
         <AFormItem
           label="开始时间"

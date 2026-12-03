@@ -16,11 +16,7 @@ import { message, useBreakpoint } from 'antdv-next'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
-import {
-  createSubmission,
-  getWorkbenchResult,
-  pageWorkbenchHistory,
-} from '@/api/biz/oj'
+import { createSubmission, getWorkbenchResult, pageWorkbenchHistory } from '@/api/biz/oj'
 import { useUserStore } from '@/stores/user'
 
 defineOptions({ name: 'SubmitWorkbench' })
@@ -148,7 +144,9 @@ const currentVerdict = computed(() =>
 function isPending(s: any) {
   const st = String(s?.status || '').toLowerCase()
   const v = String(s?.verdict || '')
-  return ['pending', 'queued', 'judging', 'running'].includes(st) || v === 'Pending' || v === 'Judging'
+  return (
+    ['pending', 'queued', 'judging', 'running'].includes(st) || v === 'Pending' || v === 'Judging'
+  )
 }
 
 function stopPoll() {
@@ -425,500 +423,501 @@ onBeforeUnmount(stopPoll)
   <AConfigProvider
     :theme="{ token: { borderRadius: 0, borderRadiusXS: 0, borderRadiusSM: 0, borderRadiusLG: 0 } }"
   >
-  <ALayout class="workbench">
-    <!-- IDE 顶栏 -->
-    <ALayoutHeader class="topbar">
-      <AFlex align="center" :gap="12" class="topbar-inner">
-        <!-- 左簇：返回 + header-left 业务槽 + 题号/标题 -->
-        <AFlex align="center" :gap="8" class="topbar-brand">
-          <ATooltip :title="backTooltip">
-            <AButton type="text" size="small" class="topbar-icon-btn" @click="goBack">
-              <template #icon><IconParkBack /></template>
-            </AButton>
-          </ATooltip>
-          <slot name="header-left" />
-          <template v-if="problem">
-            <ATypographyText type="secondary" class="pid">{{ topKey }}</ATypographyText>
-            <ATypographyText strong :ellipsis="{ tooltip: problem.title }" class="title">
-              {{ problem.title }}
-            </ATypographyText>
-          </template>
+    <ALayout class="workbench">
+      <!-- IDE 顶栏 -->
+      <ALayoutHeader class="topbar">
+        <AFlex align="center" :gap="12" class="topbar-inner">
+          <!-- 左簇：返回 + header-left 业务槽 + 题号/标题 -->
+          <AFlex align="center" :gap="8" class="topbar-brand">
+            <ATooltip :title="backTooltip">
+              <AButton type="text" size="small" class="topbar-icon-btn" @click="goBack">
+                <template #icon><IconParkBack /></template>
+              </AButton>
+            </ATooltip>
+            <slot name="header-left" />
+            <template v-if="problem">
+              <ATypographyText type="secondary" class="pid">{{ topKey }}</ATypographyText>
+              <ATypographyText strong :ellipsis="{ tooltip: problem.title }" class="title">
+                {{ problem.title }}
+              </ATypographyText>
+            </template>
+          </AFlex>
+          <AFlex v-if="problem" flex="1" align="center" justify="center" :gap="8" class="meta">
+            <slot name="header-extra" />
+            <ATag>{{ difficultyMap[problem.difficulty] || '-' }}</ATag>
+            <ATag>{{ problem.time_limit_ms }} ms</ATag>
+            <ATag>{{ problem.memory_limit_mb }} MB</ATag>
+            <ATag v-for="t in problem.tags || []" :key="t" color="blue">{{ t }}</ATag>
+          </AFlex>
+          <AFlex v-else flex="1">
+            <slot name="header-extra" />
+          </AFlex>
+          <slot name="toolbar-extra" />
         </AFlex>
-        <AFlex v-if="problem" flex="1" align="center" justify="center" :gap="8" class="meta">
-          <slot name="header-extra" />
-          <ATag>{{ difficultyMap[problem.difficulty] || '-' }}</ATag>
-          <ATag>{{ problem.time_limit_ms }} ms</ATag>
-          <ATag>{{ problem.memory_limit_mb }} MB</ATag>
-          <ATag v-for="t in problem.tags || []" :key="t" color="blue">{{ t }}</ATag>
-        </AFlex>
-        <AFlex v-else flex="1">
-          <slot name="header-extra" />
-        </AFlex>
-        <slot name="toolbar-extra" />
-      </AFlex>
-    </ALayoutHeader>
+      </ALayoutHeader>
 
-    <ALayoutContent class="workbench-body">
-      <ASpin :spinning="loading" class="body-spin">
-        <ASplitter
-          v-if="problem"
-          class="splitter"
-          :vertical="isNarrow"
-          @resize-end="onResizeEnd"
-        >
-          <!-- 左栏：LeetCode 式 Tab（题目详情 / 评测结果） -->
-          <ASplitterPanel
-            :default-size="`${leftPercent}%`"
-            :min="`${SPLIT_MIN}%`"
-            :max="`${SPLIT_MAX}%`"
-          >
-            <ACard variant="borderless" class="pane-card">
-              <ATabs v-model:active-key="leftTab" class="left-tabs" size="small">
-                <ATabPane key="description" tab="题目详情" force-render>
-                  <div class="statement-scroll">
-                    <ProblemStatement
-                      :statement-format="problem.statement_format"
-                      :description="problem.description"
-                      :input-desc="problem.input_desc"
-                      :output-desc="problem.output_desc"
-                      :hint="problem.hint"
-                    />
-                    <!-- 样例：外观对齐 md-editor-v3 默认代码块，不改动共享 MdViewer -->
-                    <section v-if="problem.samples?.length" class="samples">
-                      <h3 class="samples-title">样例</h3>
-                      <div v-for="(s, i) in problem.samples" :key="i" class="sample-pair">
-                        <div class="sample-block">
-                          <div class="sample-head">
-                            <span class="sample-label">输入 #{{ Number(i) + 1 }}</span>
-                            <ATooltip title="复制">
-                              <button
-                                type="button"
-                                class="sample-copy"
-                                @click="copyText(s.input_text)"
-                              >
-                                <IconParkCopy />
-                              </button>
-                            </ATooltip>
+      <ALayoutContent class="workbench-body">
+        <ASpin :spinning="loading" class="body-spin">
+          <ASplitter v-if="problem" class="splitter" :vertical="isNarrow" @resize-end="onResizeEnd">
+            <!-- 左栏：LeetCode 式 Tab（题目详情 / 评测结果） -->
+            <ASplitterPanel
+              :default-size="`${leftPercent}%`"
+              :min="`${SPLIT_MIN}%`"
+              :max="`${SPLIT_MAX}%`"
+            >
+              <ACard variant="borderless" class="pane-card">
+                <ATabs v-model:active-key="leftTab" class="left-tabs" size="small">
+                  <ATabPane key="description" tab="题目详情" force-render>
+                    <div class="statement-scroll">
+                      <ProblemStatement
+                        :statement-format="problem.statement_format"
+                        :description="problem.description"
+                        :input-desc="problem.input_desc"
+                        :output-desc="problem.output_desc"
+                        :hint="problem.hint"
+                      />
+                      <!-- 样例：外观对齐 md-editor-v3 默认代码块，不改动共享 MdViewer -->
+                      <section v-if="problem.samples?.length" class="samples">
+                        <h3 class="samples-title">样例</h3>
+                        <div v-for="(s, i) in problem.samples" :key="i" class="sample-pair">
+                          <div class="sample-block">
+                            <div class="sample-head">
+                              <span class="sample-label">输入 #{{ Number(i) + 1 }}</span>
+                              <ATooltip title="复制">
+                                <button
+                                  type="button"
+                                  class="sample-copy"
+                                  @click="copyText(s.input_text)"
+                                >
+                                  <IconParkCopy />
+                                </button>
+                              </ATooltip>
+                            </div>
+                            <pre class="sample-body">{{ s.input_text }}</pre>
                           </div>
-                          <pre class="sample-body">{{ s.input_text }}</pre>
-                        </div>
-                        <div class="sample-block">
-                          <div class="sample-head">
-                            <span class="sample-label">输出 #{{ Number(i) + 1 }}</span>
-                            <ATooltip title="复制">
-                              <button
-                                type="button"
-                                class="sample-copy"
-                                @click="copyText(s.output_text)"
-                              >
-                                <IconParkCopy />
-                              </button>
-                            </ATooltip>
+                          <div class="sample-block">
+                            <div class="sample-head">
+                              <span class="sample-label">输出 #{{ Number(i) + 1 }}</span>
+                              <ATooltip title="复制">
+                                <button
+                                  type="button"
+                                  class="sample-copy"
+                                  @click="copyText(s.output_text)"
+                                >
+                                  <IconParkCopy />
+                                </button>
+                              </ATooltip>
+                            </div>
+                            <pre class="sample-body">{{ s.output_text }}</pre>
                           </div>
-                          <pre class="sample-body">{{ s.output_text }}</pre>
                         </div>
-                      </div>
-                    </section>
-                  </div>
-                </ATabPane>
-
-                <ATabPane key="history" tab="提交历史">
-                  <!-- 同 admin PageTable：表体滚动，表头 sticky，分页脚固定 -->
-                  <div class="history-panel">
-                    <div v-if="!userStore.isLogin" class="result-empty-state">
-                      <div class="result-empty-title">登录后查看</div>
-                      <div class="result-empty-desc">登录后可查看本题的提交历史</div>
+                      </section>
                     </div>
-                    <template v-else>
-                      <div ref="historyBodyRef" class="history-body">
-                        <ATable
-                          size="small"
-                          row-key="id"
-                          table-layout="fixed"
-                          :loading="historyLoading"
-                          :columns="historyColumns"
-                          :data-source="historyItems"
-                          :pagination="false"
-                          :sticky="historySticky"
-                          :scroll="{ x: 800 }"
-                          :locale="{ emptyText: '暂无提交记录' }"
-                          :custom-row="
-                            (record: any) => ({
-                              style: { cursor: 'pointer' },
-                              onClick: () => openHistoryItem(record),
-                            })
-                          "
-                        >
-                          <template #bodyCell="{ column, record }">
-                            <template v-if="column.dataIndex === 'id'">
-                              <AButton
-                                type="link"
-                                size="small"
-                                class="history-id-link"
-                                @click.stop="openHistoryItem(record)"
-                              >
-                                {{ record.id }}
-                              </AButton>
-                            </template>
-                            <template v-else-if="column.dataIndex === 'source'">
-                              <ATag :color="record.source === 'contest' ? 'purple' : 'default'">
-                                {{ record.source === 'contest' ? '竞赛' : '题目' }}
-                              </ATag>
-                            </template>
-                            <template v-else-if="column.dataIndex === 'submit_kind'">
-                              <ATag :color="record.submit_kind === 'sample' ? 'cyan' : 'blue'">
-                                {{ submitKindLabel(record.submit_kind) }}
-                              </ATag>
-                            </template>
-                            <template v-else-if="column.dataIndex === 'verdict'">
-                              <ATag
-                                :color="
-                                  verdictColor(normalizeVerdict(record.status, record.verdict))
-                                "
-                                style="cursor: pointer"
-                                @click.stop="openHistoryItem(record)"
-                              >
-                                {{
-                                  verdictLabel(normalizeVerdict(record.status, record.verdict))
-                                }}
-                              </ATag>
-                            </template>
-                            <template v-else-if="column.dataIndex === 'time_ms'">
-                              {{ record.time_ms != null ? `${record.time_ms} ms` : '-' }}
-                            </template>
-                            <template v-else-if="column.dataIndex === 'memory_kb'">
-                              {{ record.memory_kb != null ? `${record.memory_kb} KB` : '-' }}
-                            </template>
-                            <template v-else-if="column.dataIndex === 'pass_count'">
-                              {{ record.pass_count ?? 0 }}/{{ record.total_count ?? 0 }}
-                            </template>
-                            <template v-else-if="column.dataIndex === 'action'">
-                              <AButton
-                                type="link"
-                                size="small"
-                                @click.stop="openHistoryItem(record)"
-                              >
-                                详情
-                              </AButton>
-                            </template>
-                          </template>
-                        </ATable>
-                      </div>
-                      <div class="history-footer">
-                        <APagination
-                          v-model:current="historyPage"
-                          v-model:page-size="historyPageSize"
-                          size="small"
-                          :total="historyTotal"
-                          :show-size-changer="true"
-                          :page-size-options="['10', '20', '50']"
-                          :show-total="(t: number) => `共 ${t} 条`"
-                          @change="onHistoryPageChange"
-                          @show-size-change="onHistoryPageChange"
-                        />
-                      </div>
-                    </template>
-                  </div>
-                </ATabPane>
+                  </ATabPane>
 
-                <ATabPane key="result" tab="评测结果">
-                  <div class="result-scroll">
-                    <!-- 空态 -->
-                    <div v-if="!submission" class="result-empty-state">
-                      <div class="result-empty-title">暂无评测结果</div>
-                      <div class="result-empty-desc">提交代码后，结果将显示在这里</div>
-                    </div>
-
-                    <template v-else>
-                      <!-- 主结果条：大号 verdict + 通过进度 -->
-                      <div class="result-hero" :class="`tone-${verdictTone(currentVerdict)}`">
-                        <AFlex align="center" justify="space-between" :gap="8">
-                          <div>
-                            <div class="result-hero-verdict">{{ verdictLabel(currentVerdict) }}</div>
-                            <div class="result-hero-sub">
-                              {{ submission.source === 'contest' ? '竞赛' : '题目' }} ·
-                              {{
-                                submission.submit_kind === 'sample'
-                                  ? '样例测试'
-                                  : '正式提交'
-                              }}
-                              <template v-if="passProgress">
-                                · 通过 {{ passProgress.pass }} / {{ passProgress.total }} 个测点
+                  <ATabPane key="history" tab="提交历史">
+                    <!-- 同 admin PageTable：表体滚动，表头 sticky，分页脚固定 -->
+                    <div class="history-panel">
+                      <div v-if="!userStore.isLogin" class="result-empty-state">
+                        <div class="result-empty-title">登录后查看</div>
+                        <div class="result-empty-desc">登录后可查看本题的提交历史</div>
+                      </div>
+                      <template v-else>
+                        <div ref="historyBodyRef" class="history-body">
+                          <ATable
+                            size="small"
+                            row-key="id"
+                            table-layout="fixed"
+                            :loading="historyLoading"
+                            :columns="historyColumns"
+                            :data-source="historyItems"
+                            :pagination="false"
+                            :sticky="historySticky"
+                            :scroll="{ x: 800 }"
+                            :locale="{ emptyText: '暂无提交记录' }"
+                            :custom-row="
+                              (record: any) => ({
+                                style: { cursor: 'pointer' },
+                                onClick: () => openHistoryItem(record),
+                              })
+                            "
+                          >
+                            <template #bodyCell="{ column, record }">
+                              <template v-if="column.dataIndex === 'id'">
+                                <AButton
+                                  type="link"
+                                  size="small"
+                                  class="history-id-link"
+                                  @click.stop="openHistoryItem(record)"
+                                >
+                                  {{ record.id }}
+                                </AButton>
                               </template>
-                              <template v-else-if="isPending(submission)"> · 评测进行中…</template>
+                              <template v-else-if="column.dataIndex === 'source'">
+                                <ATag :color="record.source === 'contest' ? 'purple' : 'default'">
+                                  {{ record.source === 'contest' ? '竞赛' : '题目' }}
+                                </ATag>
+                              </template>
+                              <template v-else-if="column.dataIndex === 'submit_kind'">
+                                <ATag :color="record.submit_kind === 'sample' ? 'cyan' : 'blue'">
+                                  {{ submitKindLabel(record.submit_kind) }}
+                                </ATag>
+                              </template>
+                              <template v-else-if="column.dataIndex === 'verdict'">
+                                <ATag
+                                  :color="
+                                    verdictColor(normalizeVerdict(record.status, record.verdict))
+                                  "
+                                  style="cursor: pointer"
+                                  @click.stop="openHistoryItem(record)"
+                                >
+                                  {{
+                                    verdictLabel(normalizeVerdict(record.status, record.verdict))
+                                  }}
+                                </ATag>
+                              </template>
+                              <template v-else-if="column.dataIndex === 'time_ms'">
+                                {{ record.time_ms != null ? `${record.time_ms} ms` : '-' }}
+                              </template>
+                              <template v-else-if="column.dataIndex === 'memory_kb'">
+                                {{ record.memory_kb != null ? `${record.memory_kb} KB` : '-' }}
+                              </template>
+                              <template v-else-if="column.dataIndex === 'pass_count'">
+                                {{ record.pass_count ?? 0 }}/{{ record.total_count ?? 0 }}
+                              </template>
+                              <template v-else-if="column.dataIndex === 'action'">
+                                <AButton
+                                  type="link"
+                                  size="small"
+                                  @click.stop="openHistoryItem(record)"
+                                >
+                                  详情
+                                </AButton>
+                              </template>
+                            </template>
+                          </ATable>
+                        </div>
+                        <div class="history-footer">
+                          <APagination
+                            v-model:current="historyPage"
+                            v-model:page-size="historyPageSize"
+                            size="small"
+                            :total="historyTotal"
+                            :show-size-changer="true"
+                            :page-size-options="['10', '20', '50']"
+                            :show-total="(t: number) => `共 ${t} 条`"
+                            @change="onHistoryPageChange"
+                            @show-size-change="onHistoryPageChange"
+                          />
+                        </div>
+                      </template>
+                    </div>
+                  </ATabPane>
+
+                  <ATabPane key="result" tab="评测结果">
+                    <div class="result-scroll">
+                      <!-- 空态 -->
+                      <div v-if="!submission" class="result-empty-state">
+                        <div class="result-empty-title">暂无评测结果</div>
+                        <div class="result-empty-desc">提交代码后，结果将显示在这里</div>
+                      </div>
+
+                      <template v-else>
+                        <!-- 主结果条：大号 verdict + 通过进度 -->
+                        <div class="result-hero" :class="`tone-${verdictTone(currentVerdict)}`">
+                          <AFlex align="center" justify="space-between" :gap="8">
+                            <div>
+                              <div class="result-hero-verdict">
+                                {{ verdictLabel(currentVerdict) }}
+                              </div>
+                              <div class="result-hero-sub">
+                                {{ submission.source === 'contest' ? '竞赛' : '题目' }} ·
+                                {{ submission.submit_kind === 'sample' ? '样例测试' : '正式提交' }}
+                                <template v-if="passProgress">
+                                  · 通过 {{ passProgress.pass }} / {{ passProgress.total }} 个测点
+                                </template>
+                                <template v-else-if="isPending(submission)">
+                                  · 评测进行中…</template
+                                >
+                              </div>
+                            </div>
+                            <ASpin v-if="resultLoading || isPending(submission)" />
+                          </AFlex>
+                        </div>
+
+                        <!-- 指标卡片：时间 / 内存 / 语言 / 编号 -->
+                        <div class="result-metrics">
+                          <div class="metric">
+                            <div class="metric-label">运行时间</div>
+                            <div class="metric-value">
+                              {{ submission.time_ms != null ? `${submission.time_ms} ms` : '-' }}
                             </div>
                           </div>
-                          <ASpin v-if="resultLoading || isPending(submission)" />
-                        </AFlex>
-                      </div>
+                          <div class="metric">
+                            <div class="metric-label">内存消耗</div>
+                            <div class="metric-value">
+                              {{
+                                submission.memory_kb != null ? `${submission.memory_kb} KB` : '-'
+                              }}
+                            </div>
+                          </div>
+                          <div class="metric">
+                            <div class="metric-label">来源</div>
+                            <div class="metric-value">
+                              {{ submission.source === 'contest' ? '竞赛' : '题目' }}
+                            </div>
+                          </div>
+                          <div class="metric">
+                            <div class="metric-label">类型</div>
+                            <div class="metric-value">
+                              {{ submission.submit_kind === 'sample' ? '测试' : '正式' }}
+                            </div>
+                          </div>
+                          <div class="metric">
+                            <div class="metric-label">语言</div>
+                            <div class="metric-value">{{ submission.language || '-' }}</div>
+                          </div>
+                          <div class="metric">
+                            <div class="metric-label">提交编号</div>
+                            <div class="metric-value">#{{ submission.id }}</div>
+                          </div>
+                        </div>
 
-                      <!-- 指标卡片：时间 / 内存 / 语言 / 编号 -->
-                      <div class="result-metrics">
-                        <div class="metric">
-                          <div class="metric-label">运行时间</div>
-                          <div class="metric-value">
-                            {{ submission.time_ms != null ? `${submission.time_ms} ms` : '-' }}
-                          </div>
-                        </div>
-                        <div class="metric">
-                          <div class="metric-label">内存消耗</div>
-                          <div class="metric-value">
-                            {{ submission.memory_kb != null ? `${submission.memory_kb} KB` : '-' }}
-                          </div>
-                        </div>
-                        <div class="metric">
-                          <div class="metric-label">来源</div>
-                          <div class="metric-value">
-                            {{ submission.source === 'contest' ? '竞赛' : '题目' }}
-                          </div>
-                        </div>
-                        <div class="metric">
-                          <div class="metric-label">类型</div>
-                          <div class="metric-value">
-                            {{ submission.submit_kind === 'sample' ? '测试' : '正式' }}
-                          </div>
-                        </div>
-                        <div class="metric">
-                          <div class="metric-label">语言</div>
-                          <div class="metric-value">{{ submission.language || '-' }}</div>
-                        </div>
-                        <div class="metric">
-                          <div class="metric-label">提交编号</div>
-                          <div class="metric-value">#{{ submission.id }}</div>
-                        </div>
-                      </div>
+                        <!-- 测点统计 -->
+                        <section v-if="caseStats.length" class="result-section">
+                          <h4 class="result-section-title">测点统计</h4>
+                          <AFlex :gap="8" wrap="wrap">
+                            <ATag
+                              v-for="s in caseStats"
+                              :key="s.verdict"
+                              :color="verdictColor(s.verdict)"
+                            >
+                              {{ verdictLabel(s.verdict) }} ×{{ s.count }}
+                            </ATag>
+                          </AFlex>
+                        </section>
+                        <section v-else-if="isPending(submission)" class="result-section">
+                          <div class="result-empty">测点结果生成中…</div>
+                        </section>
 
-                      <!-- 测点统计 -->
-                      <section v-if="caseStats.length" class="result-section">
-                        <h4 class="result-section-title">测点统计</h4>
-                        <AFlex :gap="8" wrap="wrap">
-                          <ATag
-                            v-for="s in caseStats"
-                            :key="s.verdict"
-                            :color="verdictColor(s.verdict)"
+                        <!-- 编译 / 评测附加信息 -->
+                        <section v-if="submission.judge_message" class="result-section">
+                          <h4 class="result-section-title">评测信息</h4>
+                          <pre class="result-msg">{{ submission.judge_message }}</pre>
+                        </section>
+
+                        <!-- 本人提交源码：可复制 / 回填编辑器 -->
+                        <section v-if="submission.source_code" class="result-section">
+                          <AFlex
+                            align="center"
+                            justify="space-between"
+                            :gap="8"
+                            class="result-code-head"
                           >
-                            {{ verdictLabel(s.verdict) }} ×{{ s.count }}
-                          </ATag>
-                        </AFlex>
-                      </section>
-                      <section
-                        v-else-if="isPending(submission)"
-                        class="result-section"
+                            <h4 class="result-section-title result-section-title-inline">
+                              提交代码
+                            </h4>
+                            <ASpace :size="4">
+                              <ATooltip title="复制">
+                                <AButton
+                                  type="text"
+                                  size="small"
+                                  @click="copyText(submission.source_code)"
+                                >
+                                  <template #icon><IconParkCopy /></template>
+                                </AButton>
+                              </ATooltip>
+                              <ATooltip title="加载到编辑器">
+                                <AButton type="text" size="small" @click="applySubmissionCode">
+                                  <template #icon><IconParkCode /></template>
+                                </AButton>
+                              </ATooltip>
+                            </ASpace>
+                          </AFlex>
+                          <pre class="result-code">{{ submission.source_code }}</pre>
+                        </section>
+                      </template>
+                    </div>
+                  </ATabPane>
+                </ATabs>
+              </ACard>
+            </ASplitterPanel>
+
+            <!-- 右栏：仅代码编辑器 -->
+            <ASplitterPanel>
+              <ACard variant="borderless" class="pane-card">
+                <AFlex vertical class="editor-pane">
+                  <AFlex align="center" justify="space-between" :gap="8" class="editor-toolbar">
+                    <ASelect
+                      v-model:value="language"
+                      :options="languageOptions"
+                      size="small"
+                      class="lang-select"
+                      @change="onLanguageChange"
+                      placeholder="请选择语言"
+                    />
+                    <ASpace :size="6">
+                      <ATooltip
+                        title="重置"
+                        placement="topLeft"
+                        :get-popup-container="tipPopupContainer"
                       >
-                        <div class="result-empty">测点结果生成中…</div>
-                      </section>
-
-                      <!-- 编译 / 评测附加信息 -->
-                      <section v-if="submission.judge_message" class="result-section">
-                        <h4 class="result-section-title">评测信息</h4>
-                        <pre class="result-msg">{{ submission.judge_message }}</pre>
-                      </section>
-
-                      <!-- 本人提交源码：可复制 / 回填编辑器 -->
-                      <section v-if="submission.source_code" class="result-section">
-                        <AFlex align="center" justify="space-between" :gap="8" class="result-code-head">
-                          <h4 class="result-section-title result-section-title-inline">提交代码</h4>
-                          <ASpace :size="4">
-                            <ATooltip title="复制">
-                              <AButton
-                                type="text"
-                                size="small"
-                                @click="copyText(submission.source_code)"
-                              >
-                                <template #icon><IconParkCopy /></template>
-                              </AButton>
-                            </ATooltip>
-                            <ATooltip title="加载到编辑器">
-                              <AButton type="text" size="small" @click="applySubmissionCode">
-                                <template #icon><IconParkCode /></template>
-                              </AButton>
-                            </ATooltip>
-                          </ASpace>
-                        </AFlex>
-                        <pre class="result-code">{{ submission.source_code }}</pre>
-                      </section>
-                    </template>
+                        <AButton type="text" size="small" @click="onReset">
+                          <template #icon><IconParkRefresh /></template>
+                        </AButton>
+                      </ATooltip>
+                      <ATooltip
+                        title="复制"
+                        placement="topLeft"
+                        :get-popup-container="tipPopupContainer"
+                      >
+                        <AButton type="text" size="small" @click="copyText(sourceCode)">
+                          <template #icon><IconParkCopy /></template>
+                        </AButton>
+                      </ATooltip>
+                      <ATooltip
+                        v-if="allowSample"
+                        title="测试提交（仅样例）"
+                        placement="topLeft"
+                        :get-popup-container="tipPopupContainer"
+                      >
+                        <AButton
+                          type="text"
+                          size="small"
+                          :loading="submittingKind === 'sample'"
+                          :disabled="submitting && submittingKind !== 'sample'"
+                          @click="onSubmit('sample')"
+                        >
+                          <template #icon><IconParkPlay /></template>
+                        </AButton>
+                      </ATooltip>
+                      <ATooltip
+                        title="正式提交（全部测例）"
+                        placement="topLeft"
+                        :get-popup-container="tipPopupContainer"
+                      >
+                        <AButton
+                          type="text"
+                          size="small"
+                          :loading="submittingKind === 'formal'"
+                          :disabled="submitting && submittingKind !== 'formal'"
+                          @click="onSubmit('formal')"
+                        >
+                          <template #icon><IconParkSend /></template>
+                        </AButton>
+                      </ATooltip>
+                    </ASpace>
+                  </AFlex>
+                  <div class="editor-body">
+                    <CodeEditor v-model="sourceCode" :language="language" />
                   </div>
-                </ATabPane>
-              </ATabs>
-            </ACard>
-          </ASplitterPanel>
-
-          <!-- 右栏：仅代码编辑器 -->
-          <ASplitterPanel>
-            <ACard variant="borderless" class="pane-card">
-              <AFlex vertical class="editor-pane">
-                <AFlex align="center" justify="space-between" :gap="8" class="editor-toolbar">
-                  <ASelect
-                    v-model:value="language"
-                    :options="languageOptions"
-                    size="small"
-                    class="lang-select"
-                    @change="onLanguageChange" placeholder="请选择语言" />
-                  <ASpace :size="6">
-                    <ATooltip
-                      title="重置"
-                      placement="topLeft"
-                      :get-popup-container="tipPopupContainer"
-                    >
-                      <AButton type="text" size="small" @click="onReset">
-                        <template #icon><IconParkRefresh /></template>
-                      </AButton>
-                    </ATooltip>
-                    <ATooltip
-                      title="复制"
-                      placement="topLeft"
-                      :get-popup-container="tipPopupContainer"
-                    >
-                      <AButton type="text" size="small" @click="copyText(sourceCode)">
-                        <template #icon><IconParkCopy /></template>
-                      </AButton>
-                    </ATooltip>
-                    <ATooltip
-                      v-if="allowSample"
-                      title="测试提交（仅样例）"
-                      placement="topLeft"
-                      :get-popup-container="tipPopupContainer"
-                    >
-                      <AButton
-                        type="text"
-                        size="small"
-                        :loading="submittingKind === 'sample'"
-                        :disabled="submitting && submittingKind !== 'sample'"
-                        @click="onSubmit('sample')"
-                      >
-                        <template #icon><IconParkPlay /></template>
-                      </AButton>
-                    </ATooltip>
-                    <ATooltip
-                      title="正式提交（全部测例）"
-                      placement="topLeft"
-                      :get-popup-container="tipPopupContainer"
-                    >
-                      <AButton
-                        type="text"
-                        size="small"
-                        :loading="submittingKind === 'formal'"
-                        :disabled="submitting && submittingKind !== 'formal'"
-                        @click="onSubmit('formal')"
-                      >
-                        <template #icon><IconParkSend /></template>
-                      </AButton>
-                    </ATooltip>
-                  </ASpace>
                 </AFlex>
-                <div class="editor-body">
-                  <CodeEditor v-model="sourceCode" :language="language" />
-                </div>
-              </AFlex>
-            </ACard>
-          </ASplitterPanel>
-        </ASplitter>
+              </ACard>
+            </ASplitterPanel>
+          </ASplitter>
+        </ASpin>
+      </ALayoutContent>
+    </ALayout>
+
+    <!-- 提交历史详情弹窗：结果 / 错误信息 / 源码 -->
+    <AModal
+      v-model:open="historyDetailOpen"
+      title="提交详情"
+      width="720px"
+      destroy-on-hidden
+      :footer="null"
+      centered
+    >
+      <ASpin :spinning="historyDetailLoading">
+        <template v-if="historyDetail">
+          <ADescriptions bordered size="small" :column="2" class="history-desc">
+            <ADescriptionsItem label="ID">{{ historyDetail.id }}</ADescriptionsItem>
+            <ADescriptionsItem label="来源">
+              {{ historyDetail.source === 'contest' ? '竞赛提交' : '题目提交' }}
+              <template v-if="historyDetail.source === 'contest' && historyDetail.contest_title">
+                · {{ historyDetail.contest_title }}
+              </template>
+            </ADescriptionsItem>
+            <ADescriptionsItem label="类型">
+              {{ historyDetail.submit_kind === 'sample' ? '测试' : '正式' }}
+            </ADescriptionsItem>
+            <ADescriptionsItem label="语言">{{ historyDetail.language || '-' }}</ADescriptionsItem>
+            <ADescriptionsItem label="结果">
+              <ATag
+                :color="verdictColor(normalizeVerdict(historyDetail.status, historyDetail.verdict))"
+              >
+                {{ verdictLabel(normalizeVerdict(historyDetail.status, historyDetail.verdict)) }}
+              </ATag>
+            </ADescriptionsItem>
+            <ADescriptionsItem label="通过">
+              {{ historyDetail.pass_count ?? 0 }}/{{ historyDetail.total_count ?? 0 }}
+            </ADescriptionsItem>
+            <ADescriptionsItem label="时间">
+              {{ historyDetail.time_ms != null ? `${historyDetail.time_ms} ms` : '-' }}
+            </ADescriptionsItem>
+            <ADescriptionsItem label="内存">
+              {{ historyDetail.memory_kb != null ? `${historyDetail.memory_kb} KB` : '-' }}
+            </ADescriptionsItem>
+            <ADescriptionsItem v-if="historyDetail.created_at" label="提交时间" :span="2">
+              {{ historyDetail.created_at }}
+            </ADescriptionsItem>
+          </ADescriptions>
+
+          <div v-if="historyDetailStats.length" class="drawer-block">
+            <div class="drawer-block-title">测点统计</div>
+            <AFlex :gap="8" wrap="wrap">
+              <ATag
+                v-for="s in historyDetailStats"
+                :key="s.verdict"
+                :color="verdictColor(s.verdict)"
+              >
+                {{ verdictLabel(s.verdict) }} ×{{ s.count }}
+              </ATag>
+            </AFlex>
+          </div>
+
+          <div class="drawer-block">
+            <div class="drawer-block-title">评测信息</div>
+            <pre v-if="historyDetail.judge_message" class="result-msg">{{
+              historyDetail.judge_message
+            }}</pre>
+            <div v-else class="result-empty">暂无评测信息</div>
+          </div>
+
+          <div class="drawer-block">
+            <AFlex align="center" justify="space-between" class="drawer-block-head">
+              <div class="drawer-block-title drawer-block-title-inline">提交代码</div>
+              <ASpace :size="4">
+                <ATooltip title="复制">
+                  <AButton
+                    type="text"
+                    size="small"
+                    :disabled="!historyDetail.source_code"
+                    @click="copyText(historyDetail.source_code)"
+                  >
+                    <template #icon><IconParkCopy /></template>
+                  </AButton>
+                </ATooltip>
+                <ATooltip title="加载到编辑器">
+                  <AButton
+                    type="text"
+                    size="small"
+                    :disabled="!historyDetail.source_code"
+                    @click="applyHistoryCodeAndClose"
+                  >
+                    <template #icon><IconParkCode /></template>
+                  </AButton>
+                </ATooltip>
+              </ASpace>
+            </AFlex>
+            <pre v-if="historyDetail.source_code" class="result-code">{{
+              historyDetail.source_code
+            }}</pre>
+            <div v-else class="result-empty">暂无源码</div>
+          </div>
+        </template>
       </ASpin>
-    </ALayoutContent>
-  </ALayout>
-
-  <!-- 提交历史详情弹窗：结果 / 错误信息 / 源码 -->
-  <AModal
-    v-model:open="historyDetailOpen"
-    title="提交详情"
-    width="720px"
-    destroy-on-hidden
-    :footer="null"
-    centered
-  >
-    <ASpin :spinning="historyDetailLoading">
-      <template v-if="historyDetail">
-        <ADescriptions bordered size="small" :column="2" class="history-desc">
-          <ADescriptionsItem label="ID">{{ historyDetail.id }}</ADescriptionsItem>
-          <ADescriptionsItem label="来源">
-            {{ historyDetail.source === 'contest' ? '竞赛提交' : '题目提交' }}
-            <template v-if="historyDetail.source === 'contest' && historyDetail.contest_title">
-              · {{ historyDetail.contest_title }}
-            </template>
-          </ADescriptionsItem>
-          <ADescriptionsItem label="类型">
-            {{ historyDetail.submit_kind === 'sample' ? '测试' : '正式' }}
-          </ADescriptionsItem>
-          <ADescriptionsItem label="语言">{{ historyDetail.language || '-' }}</ADescriptionsItem>
-          <ADescriptionsItem label="结果">
-            <ATag
-              :color="
-                verdictColor(normalizeVerdict(historyDetail.status, historyDetail.verdict))
-              "
-            >
-              {{ verdictLabel(normalizeVerdict(historyDetail.status, historyDetail.verdict)) }}
-            </ATag>
-          </ADescriptionsItem>
-          <ADescriptionsItem label="通过">
-            {{ historyDetail.pass_count ?? 0 }}/{{ historyDetail.total_count ?? 0 }}
-          </ADescriptionsItem>
-          <ADescriptionsItem label="时间">
-            {{ historyDetail.time_ms != null ? `${historyDetail.time_ms} ms` : '-' }}
-          </ADescriptionsItem>
-          <ADescriptionsItem label="内存">
-            {{ historyDetail.memory_kb != null ? `${historyDetail.memory_kb} KB` : '-' }}
-          </ADescriptionsItem>
-          <ADescriptionsItem v-if="historyDetail.created_at" label="提交时间" :span="2">
-            {{ historyDetail.created_at }}
-          </ADescriptionsItem>
-        </ADescriptions>
-
-        <div v-if="historyDetailStats.length" class="drawer-block">
-          <div class="drawer-block-title">测点统计</div>
-          <AFlex :gap="8" wrap="wrap">
-            <ATag
-              v-for="s in historyDetailStats"
-              :key="s.verdict"
-              :color="verdictColor(s.verdict)"
-            >
-              {{ verdictLabel(s.verdict) }} ×{{ s.count }}
-            </ATag>
-          </AFlex>
-        </div>
-
-        <div class="drawer-block">
-          <div class="drawer-block-title">评测信息</div>
-          <pre v-if="historyDetail.judge_message" class="result-msg">{{
-            historyDetail.judge_message
-          }}</pre>
-          <div v-else class="result-empty">暂无评测信息</div>
-        </div>
-
-        <div class="drawer-block">
-          <AFlex align="center" justify="space-between" class="drawer-block-head">
-            <div class="drawer-block-title drawer-block-title-inline">提交代码</div>
-            <ASpace :size="4">
-              <ATooltip title="复制">
-                <AButton
-                  type="text"
-                  size="small"
-                  :disabled="!historyDetail.source_code"
-                  @click="copyText(historyDetail.source_code)"
-                >
-                  <template #icon><IconParkCopy /></template>
-                </AButton>
-              </ATooltip>
-              <ATooltip title="加载到编辑器">
-                <AButton
-                  type="text"
-                  size="small"
-                  :disabled="!historyDetail.source_code"
-                  @click="applyHistoryCodeAndClose"
-                >
-                  <template #icon><IconParkCode /></template>
-                </AButton>
-              </ATooltip>
-            </ASpace>
-          </AFlex>
-          <pre v-if="historyDetail.source_code" class="result-code">{{
-            historyDetail.source_code
-          }}</pre>
-          <div v-else class="result-empty">暂无源码</div>
-        </div>
-      </template>
-    </ASpin>
-  </AModal>
+    </AModal>
   </AConfigProvider>
 </template>
 

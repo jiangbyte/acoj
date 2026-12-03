@@ -216,10 +216,7 @@ function customRow(record: RankBoardRow) {
         >
           <template v-if="cellOf(record, column.dataIndex).kind !== 'empty'">
             <div class="rank-cell-primary">{{ cellOf(record, column.dataIndex).primary }}</div>
-            <div
-              v-if="cellOf(record, column.dataIndex).secondary"
-              class="rank-cell-secondary"
-            >
+            <div v-if="cellOf(record, column.dataIndex).secondary" class="rank-cell-secondary">
               {{ cellOf(record, column.dataIndex).secondary }}
             </div>
           </template>

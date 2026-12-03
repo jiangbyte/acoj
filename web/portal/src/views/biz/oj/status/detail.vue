@@ -29,7 +29,9 @@ let timer: ReturnType<typeof setInterval> | null = null
 function isPending(s: any) {
   const st = String(s?.status || '').toLowerCase()
   const v = String(s?.verdict || '')
-  return ['pending', 'queued', 'judging', 'running'].includes(st) || v === 'Pending' || v === 'Judging'
+  return (
+    ['pending', 'queued', 'judging', 'running'].includes(st) || v === 'Pending' || v === 'Judging'
+  )
 }
 
 const currentVerdict = computed(() =>
@@ -139,10 +141,7 @@ onBeforeUnmount(() => {
             <div class="detail-time">
               <template v-if="submission.user_id">
                 由
-                <a
-                  class="user-link"
-                  @click.prevent="router.push(`/user/${submission.user_id}`)"
-                >
+                <a class="user-link" @click.prevent="router.push(`/user/${submission.user_id}`)">
                   {{ submission.nickname || '用户' }}
                 </a>
                 提交
@@ -167,9 +166,7 @@ onBeforeUnmount(() => {
                   <div v-if="passProgress" class="result-hero-sub">
                     通过 {{ passProgress.pass }} / {{ passProgress.total }} 个测点
                   </div>
-                  <div v-else-if="isPending(submission)" class="result-hero-sub">
-                    评测进行中…
-                  </div>
+                  <div v-else-if="isPending(submission)" class="result-hero-sub">评测进行中…</div>
                 </div>
                 <ASpin v-if="loading || isPending(submission)" />
               </AFlex>
@@ -207,11 +204,7 @@ onBeforeUnmount(() => {
             <section v-if="caseStats.length" class="result-section">
               <h4 class="result-section-title">测点统计</h4>
               <AFlex :gap="8" wrap="wrap">
-                <ATag
-                  v-for="s in caseStats"
-                  :key="s.verdict"
-                  :color="verdictColor(s.verdict)"
-                >
+                <ATag v-for="s in caseStats" :key="s.verdict" :color="verdictColor(s.verdict)">
                   {{ verdictLabel(s.verdict) }} ×{{ s.count }}
                 </ATag>
               </AFlex>

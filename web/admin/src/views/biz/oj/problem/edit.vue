@@ -258,7 +258,9 @@ onMounted(async () => {
                           class="field-control"
                           :maxlength="200"
                           show-count
-                          allow-clear placeholder="请输入标题" />
+                          allow-clear
+                          placeholder="请输入标题"
+                        />
                       </AFormItem>
                     </ACol>
                     <ACol :xs="24" :md="12">
@@ -266,7 +268,9 @@ onMounted(async () => {
                         <ASelect
                           v-model:value="formState.difficulty"
                           class="field-control"
-                          :options="difficultyOptions" placeholder="请选择难度" />
+                          :options="difficultyOptions"
+                          placeholder="请选择难度"
+                        />
                       </AFormItem>
                     </ACol>
                     <ACol :xs="24" :md="12">
@@ -274,7 +278,9 @@ onMounted(async () => {
                         <ASelect
                           v-model:value="formState.status"
                           class="field-control"
-                          :options="statusOptions" placeholder="请选择状态" />
+                          :options="statusOptions"
+                          placeholder="请选择状态"
+                        />
                       </AFormItem>
                     </ACol>
                     <ACol :xs="24" :md="12">
@@ -282,22 +288,36 @@ onMounted(async () => {
                         <ASelect
                           v-model:value="formState.visibility"
                           class="field-control"
-                          :options="visibilityOptions" placeholder="请选择可见性" />
+                          :options="visibilityOptions"
+                          placeholder="请选择可见性"
+                        />
                       </AFormItem>
                     </ACol>
                     <ACol :xs="24" :md="12">
                       <AFormItem label="时限(ms)" name="time_limit_ms">
-                        <AInput v-model:value="formState.time_limit_ms" class="field-control" placeholder="请输入时间限制（ms）" />
+                        <AInput
+                          v-model:value="formState.time_limit_ms"
+                          class="field-control"
+                          placeholder="请输入时间限制（ms）"
+                        />
                       </AFormItem>
                     </ACol>
                     <ACol :xs="24" :md="12">
                       <AFormItem label="内存(MB)" name="memory_limit_mb">
-                        <AInput v-model:value="formState.memory_limit_mb" class="field-control" placeholder="请输入内存限制（MB）" />
+                        <AInput
+                          v-model:value="formState.memory_limit_mb"
+                          class="field-control"
+                          placeholder="请输入内存限制（MB）"
+                        />
                       </AFormItem>
                     </ACol>
                     <ACol :xs="24" :md="12">
                       <AFormItem label="输出限制(KB)" name="output_limit_kb">
-                        <AInput v-model:value="formState.output_limit_kb" class="field-control" placeholder="请输入输出限制（KB）" />
+                        <AInput
+                          v-model:value="formState.output_limit_kb"
+                          class="field-control"
+                          placeholder="请输入输出限制（KB）"
+                        />
                       </AFormItem>
                     </ACol>
                     <ACol :xs="24" :md="12">
@@ -305,7 +325,9 @@ onMounted(async () => {
                         <AInput
                           v-model:value="formState.source"
                           class="field-control"
-                          allow-clear placeholder="请输入来源" />
+                          allow-clear
+                          placeholder="请输入来源"
+                        />
                       </AFormItem>
                     </ACol>
                     <ACol :xs="24" :md="12">
@@ -355,14 +377,24 @@ onMounted(async () => {
                     <ASelect
                       v-model:value="formState.statement_format"
                       class="field-control"
-                      :options="formatOptions" placeholder="请选择题面格式" />
+                      :options="formatOptions"
+                      placeholder="请选择题面格式"
+                    />
                   </AFormItem>
                   <template v-if="formState.statement_format === 'markdown'">
                     <AFormItem label="题目描述">
-                      <MdEditor v-model="formState.description" editor-id="edit-desc" height="320px" />
+                      <MdEditor
+                        v-model="formState.description"
+                        editor-id="edit-desc"
+                        height="320px"
+                      />
                     </AFormItem>
                     <AFormItem label="输入说明">
-                      <MdEditor v-model="formState.input_desc" editor-id="edit-input" height="220px" />
+                      <MdEditor
+                        v-model="formState.input_desc"
+                        editor-id="edit-input"
+                        height="220px"
+                      />
                     </AFormItem>
                     <AFormItem label="输出说明">
                       <MdEditor
@@ -383,17 +415,33 @@ onMounted(async () => {
                       style="margin-bottom: 12px"
                     />
                     <AFormItem label="题目描述">
-                      <ATextarea v-model:value="formState.description" :rows="8" placeholder="请输入描述" />
+                      <ATextarea
+                        v-model:value="formState.description"
+                        :rows="8"
+                        placeholder="请输入描述"
+                      />
                       <HtmlViewer :value="formState.description" class="preview" />
                     </AFormItem>
                     <AFormItem label="输入说明">
-                      <ATextarea v-model:value="formState.input_desc" :rows="4" placeholder="请输入输入说明" />
+                      <ATextarea
+                        v-model:value="formState.input_desc"
+                        :rows="4"
+                        placeholder="请输入输入说明"
+                      />
                     </AFormItem>
                     <AFormItem label="输出说明">
-                      <ATextarea v-model:value="formState.output_desc" :rows="4" placeholder="请输入输出说明" />
+                      <ATextarea
+                        v-model:value="formState.output_desc"
+                        :rows="4"
+                        placeholder="请输入输出说明"
+                      />
                     </AFormItem>
                     <AFormItem label="提示">
-                      <ATextarea v-model:value="formState.hint" :rows="3" placeholder="请输入提示" />
+                      <ATextarea
+                        v-model:value="formState.hint"
+                        :rows="3"
+                        placeholder="请输入提示"
+                      />
                     </AFormItem>
                   </template>
                 </div>
@@ -410,12 +458,22 @@ onMounted(async () => {
                     <ARow :gutter="16">
                       <ACol :xs="24" :md="12">
                         <AFormItem label="输入">
-                          <ATextarea v-model:value="s.input_text" :rows="6" class="mono" placeholder="请输入样例输入" />
+                          <ATextarea
+                            v-model:value="s.input_text"
+                            :rows="6"
+                            class="mono"
+                            placeholder="请输入样例输入"
+                          />
                         </AFormItem>
                       </ACol>
                       <ACol :xs="24" :md="12">
                         <AFormItem label="输出">
-                          <ATextarea v-model:value="s.output_text" :rows="6" class="mono" placeholder="请输入样例输出" />
+                          <ATextarea
+                            v-model:value="s.output_text"
+                            :rows="6"
+                            class="mono"
+                            placeholder="请输入样例输出"
+                          />
                         </AFormItem>
                       </ACol>
                     </ARow>

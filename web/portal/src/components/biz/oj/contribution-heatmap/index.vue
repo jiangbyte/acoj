@@ -120,11 +120,7 @@ onMounted(() => {
             <div v-for="(week, wi) in m.weeks" :key="wi" class="hm-week">
               <template v-for="(cell, di) in week" :key="di">
                 <div v-if="!cell" class="hm-cell hm-pad" />
-                <div
-                  v-else
-                  :class="levelClass(cell.count)"
-                  :title="cellTitle(cell)"
-                />
+                <div v-else :class="levelClass(cell.count)" :title="cellTitle(cell)" />
               </template>
             </div>
           </div>

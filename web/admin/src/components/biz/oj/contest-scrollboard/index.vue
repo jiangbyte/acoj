@@ -109,7 +109,15 @@ function applyEvent(ev: ScrollEvent) {
       ...finalRow,
       cells: (labels.value || []).map((lb) => {
         if (lb === ev.label) return { ...finalCell }
-        return { label: lb, score: '0', attempts: '0', penalty: '0', accepted_at: '', verdict: '', first_blood: '0' }
+        return {
+          label: lb,
+          score: '0',
+          attempts: '0',
+          penalty: '0',
+          accepted_at: '',
+          verdict: '',
+          first_blood: '0',
+        }
       }),
       solved: '0',
       penalty: '0',

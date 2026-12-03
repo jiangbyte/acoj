@@ -2,8 +2,8 @@
 package problem
 
 import (
-	"github.com/jiangbyte/acoj/common/convert"
 	"context"
+	"github.com/jiangbyte/acoj/common/convert"
 	"strconv"
 
 	"github.com/jiangbyte/acoj/common/authctx"
@@ -49,7 +49,7 @@ func (l *ProblemDebugResultLogic) ProblemDebugResult(req *types.ProblemDebugResu
 		Id: idconvert.FormatID(row.Id), UserId: idconvert.FormatID(row.UserId),
 		ProblemId: idconvert.FormatID(row.ProblemId), Language: row.Language,
 		SubmitKind: ojmodel.FormatSubmitKind(row.SubmitKind),
-		Status: strconv.FormatInt(row.Status, 10), Verdict: row.Verdict,
+		Status:     strconv.FormatInt(row.Status, 10), Verdict: row.Verdict,
 		TimeMs: strconv.FormatInt(row.TimeMs, 10), MemoryKb: strconv.FormatInt(row.MemoryKb, 10),
 		PassCount: strconv.FormatInt(row.PassCount, 10), TotalCount: strconv.FormatInt(row.TotalCount, 10),
 		JudgeMessage: row.JudgeMessage, SourceCode: row.SourceCode,

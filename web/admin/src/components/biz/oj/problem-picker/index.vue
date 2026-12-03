@@ -174,13 +174,7 @@ function clear() {
       </template>
     </AInput>
 
-    <AModal
-      v-model:open="open"
-      title="选择题目"
-      width="820px"
-      :footer="null"
-      destroy-on-hidden
-    >
+    <AModal v-model:open="open" title="选择题目" width="820px" :footer="null" destroy-on-hidden>
       <div class="picker-toolbar">
         <AInputSearch
           v-model:value="keyword"

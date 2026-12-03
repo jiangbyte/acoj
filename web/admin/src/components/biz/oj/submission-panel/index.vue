@@ -7,11 +7,7 @@ import { normalizeVerdict, verdictColor, verdictLabel } from '@light/shared/oj/v
 import { message, Modal } from 'antdv-next'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 
-import {
-  getSubmissionDetail,
-  pageSubmission,
-  rejudgeSubmission,
-} from '@/api/biz/oj-problem'
+import { getSubmissionDetail, pageSubmission, rejudgeSubmission } from '@/api/biz/oj-problem'
 import EllipsisText from '@/components/ellipsis-text/index.vue'
 import { withEllipsisColumns } from '@/lib/table'
 
@@ -280,9 +276,7 @@ defineExpose({ reload: loadData })
               verdictColor(normalizeVerdict(slotProps.record.status, slotProps.record.verdict))
             "
           >
-            {{
-              verdictLabel(normalizeVerdict(slotProps.record.status, slotProps.record.verdict))
-            }}
+            {{ verdictLabel(normalizeVerdict(slotProps.record.status, slotProps.record.verdict)) }}
           </ATag>
         </template>
         <template v-else-if="slotProps?.column?.dataIndex === 'action'">
@@ -377,7 +371,9 @@ defineExpose({ reload: loadData })
           >
             <template #bodyCell="{ column, record }">
               <template v-if="column.dataIndex === 'verdict'">
-                <ATag :color="verdictColor(record.verdict)">{{ verdictLabel(record.verdict) }}</ATag>
+                <ATag :color="verdictColor(record.verdict)">{{
+                  verdictLabel(record.verdict)
+                }}</ATag>
               </template>
             </template>
           </ATable>

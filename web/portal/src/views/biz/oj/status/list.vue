@@ -187,11 +187,7 @@ onMounted(() => {
                 <a class="title-link" @click.prevent="openDetail(record)">{{ record.id }}</a>
               </template>
               <template v-else-if="column.dataIndex === 'nickname'">
-                <a
-                  v-if="record.user_id"
-                  class="title-link"
-                  @click.prevent.stop="openUser(record)"
-                >
+                <a v-if="record.user_id" class="title-link" @click.prevent.stop="openUser(record)">
                   {{ userLabel(record) }}
                 </a>
                 <span v-else>{{ userLabel(record) }}</span>
@@ -217,7 +213,9 @@ onMounted(() => {
                   {{ verdictLabel(normalizeVerdict(record.status, record.verdict)) }}
                 </ATag>
               </template>
-              <template v-else-if="column.dataIndex === 'time_ms'">{{ record.time_ms }} ms</template>
+              <template v-else-if="column.dataIndex === 'time_ms'"
+                >{{ record.time_ms }} ms</template
+              >
               <template v-else-if="column.dataIndex === 'memory_kb'">
                 {{ record.memory_kb }} KB
               </template>

@@ -30,9 +30,7 @@ const phaseText: Record<string, string> = {
   ended: '已结束',
 }
 
-const problems = computed(() =>
-  (contest.value?.problems || []).filter((p: any) => !!p.problem_id),
-)
+const problems = computed(() => (contest.value?.problems || []).filter((p: any) => !!p.problem_id))
 
 const displayKey = computed(() => {
   const label = problem.value?.label

@@ -160,7 +160,9 @@ onBeforeUnmount(stopPoll)
           v-model:value="language"
           class="lang"
           :options="languageOptions"
-          @change="onLanguageChange" placeholder="请选择语言" />
+          @change="onLanguageChange"
+          placeholder="请选择语言"
+        />
         <ASpace>
           <AButton
             type="primary"
@@ -190,7 +192,9 @@ onBeforeUnmount(stopPoll)
               <template v-if="result">
                 <div class="block-title">评测结果</div>
                 <ADescriptions bordered size="small" :column="6">
-                  <ADescriptionsItem label="类型" :span="3">{{ result.submit_kind }}</ADescriptionsItem>
+                  <ADescriptionsItem label="类型" :span="3">{{
+                    result.submit_kind
+                  }}</ADescriptionsItem>
                   <ADescriptionsItem label="结果" :span="3">
                     <ATag :color="verdictColor(normalizeVerdict(result.status, result.verdict))">
                       {{ verdictLabel(normalizeVerdict(result.status, result.verdict)) }}
@@ -199,8 +203,12 @@ onBeforeUnmount(stopPoll)
                   <ADescriptionsItem label="通过" :span="2">
                     {{ result.pass_count }} / {{ result.total_count }}
                   </ADescriptionsItem>
-                  <ADescriptionsItem label="时间(ms)" :span="2">{{ result.time_ms }}</ADescriptionsItem>
-                  <ADescriptionsItem label="内存(KB)" :span="2">{{ result.memory_kb }}</ADescriptionsItem>
+                  <ADescriptionsItem label="时间(ms)" :span="2">{{
+                    result.time_ms
+                  }}</ADescriptionsItem>
+                  <ADescriptionsItem label="内存(KB)" :span="2">{{
+                    result.memory_kb
+                  }}</ADescriptionsItem>
                   <ADescriptionsItem label="信息" :span="6">
                     {{ result.judge_message || '-' }}
                   </ADescriptionsItem>

@@ -1,18 +1,15 @@
 package problem
 
 import (
-	"github.com/jiangbyte/acoj/common/convert"
 	"fmt"
+	"github.com/jiangbyte/acoj/common/convert"
 	"strconv"
 	"strings"
 
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/idconvert"
+	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
-
-
-
 
 func toProblemInfo(p *ojmodel.Problem, tags []string, samples []ojmodel.Sample, tcCount int64, categoryName string) types.ProblemInfo {
 	info := types.ProblemInfo{
@@ -80,8 +77,6 @@ func samplesFromReq(items []types.ProblemSampleItem) []ojmodel.Sample {
 func autoProblemKey(id uint64) string {
 	return fmt.Sprintf("P%d", id)
 }
-
-
 
 /** 解析分类 ID；空串视为 0（未分类）。 */
 func parseCategoryId(raw string) (uint64, error) {

@@ -43,7 +43,9 @@ defineOptions({ name: 'OjContestEdit' })
 const route = useRoute()
 const router = useRouter()
 const contestId = computed(() => String(route.query.id || ''))
-const pageTitle = computed(() => (detail.value?.title ? `编辑竞赛 · ${detail.value.title}` : '编辑竞赛'))
+const pageTitle = computed(() =>
+  detail.value?.title ? `编辑竞赛 · ${detail.value.title}` : '编辑竞赛',
+)
 const activeTab = ref('basic')
 const loading = ref(false)
 const saving = ref(false)
@@ -109,9 +111,7 @@ const problemColumns = withEllipsisColumns([
 
 /** 某行之外已选题目，供选择器禁用重复项。 */
 function excludeIdsFor(row: any) {
-  return problems.value
-    .filter((p) => p !== row && p.problem_id)
-    .map((p) => String(p.problem_id))
+  return problems.value.filter((p) => p !== row && p.problem_id).map((p) => String(p.problem_id))
 }
 
 async function loadDetail() {
@@ -758,7 +758,11 @@ onMounted(async () => {
                           />
                         </AFormItem>
                       </ACol>
-                      <ACol v-if="form.visibility !== '1' && form.register_type === '1'" :xs="24" :md="12">
+                      <ACol
+                        v-if="form.visibility !== '1' && form.register_type === '1'"
+                        :xs="24"
+                        :md="12"
+                      >
                         <AFormItem label="报名密码" name="register_password">
                           <AInput
                             v-model:value="form.register_password"
@@ -876,7 +880,11 @@ onMounted(async () => {
                   >
                     <template #bodyCell="slotProps">
                       <template v-if="slotProps?.column?.dataIndex === 'label'">
-                        <AInput v-model:value="slotProps.record.label" style="width: 72px" placeholder="请输入标签" />
+                        <AInput
+                          v-model:value="slotProps.record.label"
+                          style="width: 72px"
+                          placeholder="请输入标签"
+                        />
                       </template>
                       <template v-else-if="slotProps?.column?.dataIndex === 'problem_id'">
                         <ProblemPicker
@@ -888,7 +896,11 @@ onMounted(async () => {
                         />
                       </template>
                       <template v-else-if="slotProps?.column?.dataIndex === 'score'">
-                        <AInput v-model:value="slotProps.record.score" style="width: 80px" placeholder="请输入分值" />
+                        <AInput
+                          v-model:value="slotProps.record.score"
+                          style="width: 80px"
+                          placeholder="请输入分值"
+                        />
                       </template>
                       <template v-else-if="slotProps?.column?.dataIndex === 'action'">
                         <AButton
@@ -985,7 +997,12 @@ onMounted(async () => {
                       </ATag>
                     </div>
                     <ASpace>
-                      <AButton v-if="canScrollboard" type="primary" ghost @click="scrollOpen = true">
+                      <AButton
+                        v-if="canScrollboard"
+                        type="primary"
+                        ghost
+                        @click="scrollOpen = true"
+                      >
                         滚榜
                       </AButton>
                       <AButton type="text" @click="loadRank">
@@ -1046,7 +1063,9 @@ onMounted(async () => {
                       </template>
                       <template v-else-if="column.dataIndex === 'action'">
                         <ASpace>
-                          <AButton type="link" size="small" @click="openAnnEdit(record)">编辑</AButton>
+                          <AButton type="link" size="small" @click="openAnnEdit(record)"
+                            >编辑</AButton
+                          >
                           <AButton
                             v-if="record.status !== '1'"
                             type="link"
@@ -1055,7 +1074,12 @@ onMounted(async () => {
                           >
                             发布
                           </AButton>
-                          <AButton type="link" size="small" danger @click="onDeleteAnnouncement(record)">
+                          <AButton
+                            type="link"
+                            size="small"
+                            danger
+                            @click="onDeleteAnnouncement(record)"
+                          >
                             删除
                           </AButton>
                         </ASpace>
@@ -1231,7 +1255,9 @@ onMounted(async () => {
       @ok="submitReply"
     >
       <div class="reply-meta">
-        <div><strong>{{ replyForm.title }}</strong></div>
+        <div>
+          <strong>{{ replyForm.title }}</strong>
+        </div>
         <pre class="reply-q">{{ replyForm.content }}</pre>
       </div>
       <AForm layout="vertical">
@@ -1245,7 +1271,9 @@ onMounted(async () => {
         </AFormItem>
         <AFormItem label="公开答疑">
           <ASwitch v-model:checked="replyForm.is_public" />
-          <span style="margin-inline-start: 8px; color: rgba(0, 0, 0, 0.45)">勾选后全体参赛可见</span>
+          <span style="margin-inline-start: 8px; color: rgba(0, 0, 0, 0.45)"
+            >勾选后全体参赛可见</span
+          >
         </AFormItem>
       </AForm>
     </AModal>
