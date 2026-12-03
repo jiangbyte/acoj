@@ -11,12 +11,17 @@ WEB_DIR := $(ROOT)/web/admin
 PORTAL_WEB_DIR := $(ROOT)/web/portal
 
 LIGHT_SANDBOX_DIR ?= /home/jiang/workspace/projects/mine/light-sandbox
+LIGHT_SIMILARITY_DIR ?= /home/jiang/workspace/projects/mine/light-similarity
 OJ_CASES_HOST ?= $(ROOT)/data/acoj/cases
 OJ_OUTPUTS_HOST ?= $(ROOT)/data/acoj/outputs
+SIMILARITY_OUTPUTS_HOST ?= $(ROOT)/data/acoj/similarity-outputs
+SANDBOX_CTR ?= light-sandbox-acoj
+SIMILARITY_CTR ?= light-similarity-acoj
 
 .PHONY: help tidy build test test-storage \
 	run-system run-portal \
-	sandbox-image run-sandbox \
+	sandbox-image run-sandbox stop-sandbox \
+	similarity-image run-similarity stop-similarity \
 	smoke-system smoke-system-sec e2e-admin-full e2e-portal-full \
 	init-sql init-submodule gen-system-api gen-portal-api \
 	web-install web-dev web-build portal-web-install portal-web-dev
@@ -46,13 +51,34 @@ run-portal: ## 启动 portal（:8890，用户业务侧，含 OJ 判题 worker）
 sandbox-image: ## 从 light-sandbox 构建本地镜像
 	docker build -f $(LIGHT_SANDBOX_DIR)/Dockerfile -t light-sandbox:local $(LIGHT_SANDBOX_DIR)
 
-run-sandbox: ## 启动 light-sandbox（挂载 cases/outputs，宿主机 18888）
+# 命名容器、--restart=no：不随 Docker/开机自启；需用时 make run-sandbox
+run-sandbox: ## 重建并启动 light-sandbox（:18888，挂载 cases/outputs）
 	mkdir -p $(OJ_CASES_HOST) $(OJ_OUTPUTS_HOST)
-	docker run --rm --privileged --cgroupns=host \
+	-docker rm -f $(SANDBOX_CTR) >/dev/null 2>&1
+	docker run -d --name $(SANDBOX_CTR) --restart=no \
+		--privileged --cgroupns=host \
 		-p 18888:8888 \
 		-v $(OJ_CASES_HOST):/var/tmp/light-sandbox/cases \
 		-v $(OJ_OUTPUTS_HOST):/var/tmp/light-sandbox/outputs \
 		light-sandbox:local
+
+stop-sandbox: ## 停止并删除 light-sandbox 容器
+	-docker rm -f $(SANDBOX_CTR)
+
+similarity-image: ## 从 light-similarity 构建本地镜像
+	docker build -f $(LIGHT_SIMILARITY_DIR)/Dockerfile -t light-similarity:local $(LIGHT_SIMILARITY_DIR)
+
+# 宿主机 :8892→容器 :8890，对齐 system.yaml Similarity.BaseURL；不随开机自启
+run-similarity: ## 重建并启动 light-similarity（HTTP :8892）
+	mkdir -p $(SIMILARITY_OUTPUTS_HOST)
+	-docker rm -f $(SIMILARITY_CTR) >/dev/null 2>&1
+	docker run -d --name $(SIMILARITY_CTR) --restart=no \
+		-p 8892:8890 -p 8891:8891 \
+		-v $(SIMILARITY_OUTPUTS_HOST):/var/tmp/light-similarity/outputs \
+		light-similarity:local
+
+stop-similarity: ## 停止并删除 light-similarity 容器
+	-docker rm -f $(SIMILARITY_CTR)
 
 smoke-system: ## system HTTP 冒烟（需已启动 system + MySQL/Redis）
 	bash $(ROOT)/scripts/smoke_system_http.sh
