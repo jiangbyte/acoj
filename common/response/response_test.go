@@ -2,10 +2,20 @@ package response
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 )
+
+func TestIsRequestParseError(t *testing.T) {
+	if !isRequestParseError(errors.New(`field "page" is not set`)) {
+		t.Fatal("want true for missing field")
+	}
+	if isRequestParseError(errors.New("connection refused")) {
+		t.Fatal("want false for unrelated error")
+	}
+}
 
 func TestNotFoundHandlerUnifiedBody(t *testing.T) {
 	// 1. 模拟未匹配路由，断言 JSON 包络与业务码

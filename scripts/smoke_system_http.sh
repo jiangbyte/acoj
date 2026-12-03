@@ -33,6 +33,10 @@ json_get() { python3 -c "import sys,json; d=json.load(sys.stdin); print(d$1)"; }
 assert_ok() {
   local name="$1" body="$2"
   local code
+  if [[ -z "${body//[[:space:]]/}" ]]; then
+    echo "FAIL $name empty response body" >&2
+    exit 1
+  fi
   code="$(printf '%s' "$body" | python3 -c "import sys,json; print(json.load(sys.stdin).get('code',-999))")"
   if [[ "$code" != "0" ]]; then
     echo "FAIL $name code=$code body=$body" >&2
@@ -48,6 +52,22 @@ assert_http_ok() {
     exit 1
   fi
   echo "OK   $name (http=$http_code)"
+}
+
+# 断言业务包络 code（HTTP 常为 200）
+assert_biz_code() {
+  local name="$1" want="$2" body="$3"
+  local got
+  if [[ -z "${body//[[:space:]]/}" ]]; then
+    echo "FAIL $name empty response body" >&2
+    exit 1
+  fi
+  got="$(printf '%s' "$body" | python3 -c "import sys,json; print(json.load(sys.stdin).get('code',-999))")"
+  if [[ "$got" != "$want" ]]; then
+    echo "FAIL $name want=$want got=$got body=$body" >&2
+    exit 1
+  fi
+  echo "OK   $name ($got)"
 }
 
 # 清限流，避免干扰
@@ -214,11 +234,24 @@ assert_ok audit_oper "$(curl -sS "${AUTH[@]}" "$BASE/audit/oper_page?page=1&page
 assert_ok audit_my_login "$(curl -sS "${AUTH[@]}" "$BASE/audit/my_login_page?page=1&page_size=10")"
 assert_ok audit_my_oper "$(curl -sS "${AUTH[@]}" "$BASE/audit/my_oper_page?page=1&page_size=10")"
 assert_ok audit_integrity "$(curl -sS "${AUTH[@]}" "$BASE/audit/integrity_check?limit=20")"
-# 导出返回 CSV（HTTP 200），非 JSON 包络
-refresh_reauth audit_export
-EXP_CODE="$(curl -sS -o /tmp/audit_login_export.csv -w '%{http_code}' "${AUTH_R[@]}" \
+# 导出：超 31 天应业务 400；≤30 天返回 CSV（HTTP 200，非 JSON 包络）
+refresh_reauth audit_export_span
+SPAN_BODY="$(curl -sS "${AUTH_R[@]}" \
   "$BASE/audit/login_export?created_from=2020-01-01%2000:00:00&created_to=2099-01-01%2000:00:00")"
+assert_biz_code audit_login_export_span 400 "$SPAN_BODY"
+refresh_reauth audit_export
+FROM_TS="$(python3 -c 'from datetime import datetime,timedelta; print((datetime.now()-timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S"))')"
+TO_TS="$(python3 -c 'from datetime import datetime; print(datetime.now().strftime("%Y-%m-%d %H:%M:%S"))')"
+EXP_CODE="$(curl -sS -o /tmp/audit_login_export.csv -w '%{http_code}' "${AUTH_R[@]}" \
+  --get --data-urlencode "created_from=$FROM_TS" --data-urlencode "created_to=$TO_TS" \
+  "$BASE/audit/login_export")"
 assert_http_ok audit_login_export "$EXP_CODE" "$(head -c 80 /tmp/audit_login_export.csv)"
+python3 -c '
+raw=open("/tmp/audit_login_export.csv","rb").read()
+text=raw.decode("utf-8-sig", errors="replace")
+assert text.startswith("id,"), text[:80]
+print("OK   audit_login_export_csv")
+'
 
 echo "== cleanup =="
 assert_ok shortcut_delete "$(curl -sS -X POST "${AUTH[@]}" "$BASE/shortcut/delete" -d "{\"ids\":[\"$SCID\"]}")"
