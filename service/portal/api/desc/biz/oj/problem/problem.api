@@ -68,6 +68,26 @@ type PortalProblemDetailReq {
 	ContestId string `form:"contest_id,optional"` // 竞赛场景可读私有赛题
 }
 
+type PortalProblemMineItem {
+	ProblemId   string `json:"problem_id"`
+	ProblemKey  string `json:"problem_key"`
+	Title       string `json:"title"`
+	Difficulty  string `json:"difficulty"`
+	Accepted    string `json:"accepted"` // 1=曾 AC；0=做过未 AC
+}
+
+type PortalProblemMinePageReq {
+	Page     string `form:"page"`
+	PageSize string `form:"page_size"`
+}
+
+type PortalProblemMinePageResp {
+	Items    []PortalProblemMineItem `json:"items"`
+	Page     string                  `json:"page"`
+	PageSize string                  `json:"page_size"`
+	Total    string                  `json:"total"`
+}
+
 @server (
 	prefix: /api/v1
 	group:  biz/oj/problem
@@ -84,4 +104,7 @@ service portal {
 
 	@handler PortalTagList
 	get /oj/tag/list returns (PortalTagListResp)
+
+	@handler PortalProblemMinePage
+	get /oj/problem/mine/page (PortalProblemMinePageReq) returns (PortalProblemMinePageResp)
 }

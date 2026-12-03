@@ -50,7 +50,7 @@ func (r *Repo) FindProblemByKey(ctx context.Context, key string) (*Problem, erro
 	return &row, err
 }
 
-// MapProblemsBriefByIds 按 ID 批量取题号/标题，供提交列表组装（禁止循环单查）。
+// MapProblemsBriefByIds 按 ID 批量取题号/标题/难度，供提交与「我的题目」列表组装（禁止循环单查）。
 func (r *Repo) MapProblemsBriefByIds(ctx context.Context, ids []uint64) (map[uint64]Problem, error) {
 	out := make(map[uint64]Problem, len(ids))
 	ids = batchutil.UniqueUint64s(ids)
@@ -61,7 +61,7 @@ func (r *Repo) MapProblemsBriefByIds(ctx context.Context, ids []uint64) (map[uin
 	for _, batch := range batchutil.Chunk(ids, batchutil.InSize) {
 		var rows []Problem
 		if err := r.db.WithContext(ctx).
-			Select("id, problem_key, title").
+			Select("id, problem_key, title, difficulty").
 			Where("id IN ?", batch).
 			Find(&rows).Error; err != nil {
 			return nil, err
@@ -702,6 +702,61 @@ func (r *Repo) CountUserFormalStats(ctx context.Context, userId uint64) (submitC
 		return 0, 0, err
 	}
 	return submitCount, acceptCount, nil
+}
+
+// UserAttemptedProblem 用户做过的题库题（含是否 AC）。
+type UserAttemptedProblem struct {
+	ProblemId uint64
+	Accepted  bool
+	LastId    uint64
+}
+
+// PageUserAttemptedProblems 分页：题库正式提交按题去重，最近活动序；accepted=是否曾 AC。
+func (r *Repo) PageUserAttemptedProblems(ctx context.Context, userId uint64, page, pageSize int) ([]UserAttemptedProblem, int64, error) {
+	if userId == 0 {
+		return nil, 0, nil
+	}
+	where := "user_id = ? AND submit_kind = ? AND contest_id = 0"
+
+	// 1. 去重题数（COUNT DISTINCT，避免 Distinct+Count 语义漂移）
+	var total int64
+	if err := r.db.WithContext(ctx).Model(&Submission{}).
+		Select("COUNT(DISTINCT problem_id)").
+		Where(where, userId, SubmitKindFormal).
+		Scan(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	if total == 0 {
+		return nil, 0, nil
+	}
+
+	// 2. 聚合分页：最近提交 id 降序；accepted 用 MAX(verdict=AC)
+	type aggRow struct {
+		ProblemId uint64 `gorm:"column:problem_id"`
+		LastId    uint64 `gorm:"column:last_id"`
+		Accepted  int64  `gorm:"column:accepted"`
+	}
+	var aggs []aggRow
+	err := r.db.WithContext(ctx).Model(&Submission{}).
+		Select("problem_id, MAX(id) AS last_id, MAX(CASE WHEN verdict = ? THEN 1 ELSE 0 END) AS accepted", VerdictAC).
+		Where(where, userId, SubmitKindFormal).
+		Group("problem_id").
+		Order("last_id DESC").
+		Offset((page - 1) * pageSize).
+		Limit(pageSize).
+		Scan(&aggs).Error
+	if err != nil {
+		return nil, 0, err
+	}
+	out := make([]UserAttemptedProblem, 0, len(aggs))
+	for _, a := range aggs {
+		out = append(out, UserAttemptedProblem{
+			ProblemId: a.ProblemId,
+			Accepted:  a.Accepted > 0,
+			LastId:    a.LastId,
+		})
+	}
+	return out, total, nil
 }
 
 // UserAcceptedProblem 用户最近通过题预览行。

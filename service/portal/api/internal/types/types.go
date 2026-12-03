@@ -254,6 +254,18 @@ type PortalContestPageResp struct {
 	Total    string              `json:"total"`
 }
 
+type PortalContestMinePageReq struct {
+	Page     string `form:"page"`
+	PageSize string `form:"page_size"`
+}
+
+type PortalContestMinePageResp struct {
+	Items    []PortalContestItem `json:"items"`
+	Page     string              `json:"page"`
+	PageSize string              `json:"page_size"`
+	Total    string              `json:"total"`
+}
+
 type PortalContestProblemItem struct {
 	Id           string `json:"id"`
 	ProblemId    string `json:"problem_id"`
@@ -378,6 +390,26 @@ type PortalProblemPageResp struct {
 	Page     string              `json:"page"`
 	PageSize string              `json:"page_size"`
 	Total    string              `json:"total"`
+}
+
+type PortalProblemMineItem struct {
+	ProblemId  string `json:"problem_id"`
+	ProblemKey string `json:"problem_key"`
+	Title      string `json:"title"`
+	Difficulty string `json:"difficulty"`
+	Accepted   string `json:"accepted"` // 1=曾 AC；0=做过未 AC
+}
+
+type PortalProblemMinePageReq struct {
+	Page     string `form:"page"`
+	PageSize string `form:"page_size"`
+}
+
+type PortalProblemMinePageResp struct {
+	Items    []PortalProblemMineItem `json:"items"`
+	Page     string                  `json:"page"`
+	PageSize string                  `json:"page_size"`
+	Total    string                  `json:"total"`
 }
 
 type PortalProblemSample struct {

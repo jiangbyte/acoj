@@ -327,6 +327,63 @@ func (r *Repo) PageContestRegistrations(ctx context.Context, contestId uint64, p
 	return rows, total, err
 }
 
+// PageContestsRegisteredByUser 当前用户已报名竞赛分页（按报名 id 倒序），再批量加载竞赛。
+func (r *Repo) PageContestsRegisteredByUser(ctx context.Context, userId uint64, page, pageSize int) ([]Contest, int64, error) {
+	if userId == 0 {
+		return nil, 0, nil
+	}
+	// 1. 报名总数
+	q := r.db.WithContext(ctx).Model(&ContestRegistration{}).Where("user_id = ?", userId)
+	var total int64
+	if err := q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	if total == 0 {
+		return nil, 0, nil
+	}
+
+	// 2. 分页取出 contest_id（保持报名先后）
+	var regs []ContestRegistration
+	if err := q.Select("id, contest_id").
+		Order("id DESC").
+		Offset((page - 1) * pageSize).
+		Limit(pageSize).
+		Find(&regs).Error; err != nil {
+		return nil, 0, err
+	}
+	if len(regs) == 0 {
+		return nil, total, nil
+	}
+	ids := make([]uint64, 0, len(regs))
+	for _, reg := range regs {
+		ids = append(ids, reg.ContestId)
+	}
+
+	// 3. IN 批量加载竞赛列表字段，禁止循环单查
+	byId := make(map[uint64]Contest, len(ids))
+	for _, batch := range batchutil.Chunk(batchutil.UniqueUint64s(ids), batchutil.InSize) {
+		var rows []Contest
+		if err := r.db.WithContext(ctx).
+			Select("id, title, mode, status, start_at, end_at, register_type, visibility").
+			Where("id IN ?", batch).
+			Find(&rows).Error; err != nil {
+			return nil, 0, err
+		}
+		for i := range rows {
+			byId[rows[i].Id] = rows[i]
+		}
+	}
+
+	// 4. 按报名顺序组装（跳过已删竞赛）
+	out := make([]Contest, 0, len(regs))
+	for _, reg := range regs {
+		if c, ok := byId[reg.ContestId]; ok {
+			out = append(out, c)
+		}
+	}
+	return out, total, nil
+}
+
 // ListContestRegistrationUserIds 列出全部报名用户（榜单用，按批查提交前先拿用户集合）。
 func (r *Repo) ListContestRegistrationUserIds(ctx context.Context, contestId uint64) ([]uint64, error) {
 	var ids []uint64

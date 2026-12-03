@@ -2,6 +2,8 @@
 -- docker exec -i mysql mysql -uroot -p... --default-character-set=utf8mb4 acoj_gozero < this.sql
 USE acoj_gozero;
 SET NAMES utf8mb4;
+-- 与应用 DSN loc=Local（CST）对齐，避免容器 UTC 导致赛程阶段错乱
+SET time_zone = '+08:00';
 
 -- 1. 清理旧 demo 竞赛挂载（提交仅解关联，不删提交）
 UPDATE oj_submission

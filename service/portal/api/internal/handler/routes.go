@@ -133,6 +133,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Path:    "/oj/contest/register",
 					Handler: bizojcontest.PortalContestRegisterHandler(serverCtx),
 				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/contest/mine/page",
+					Handler: bizojcontest.PortalContestMinePageHandler(serverCtx),
+				},
 			}...,
 		),
 		rest.WithPrefix("/api/v1"),
@@ -161,6 +166,20 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Handler: bizojproblem.PortalTagListHandler(serverCtx),
 			},
 		},
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/problem/mine/page",
+					Handler: bizojproblem.PortalProblemMinePageHandler(serverCtx),
+				},
+			}...,
+		),
 		rest.WithPrefix("/api/v1"),
 	)
 

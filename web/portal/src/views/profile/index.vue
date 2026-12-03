@@ -8,24 +8,39 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { useUserStore } from '@/stores/user'
 
+import ContestsPanel from './panels/contests-panel.vue'
 import EmailPanel from './panels/email-panel.vue'
 import PasswordPanel from './panels/password-panel.vue'
 import PlaceholderPanel from './panels/placeholder-panel.vue'
+import ProblemsPanel from './panels/problems-panel.vue'
 import ProfilePanel from './panels/profile-panel.vue'
+import SubmissionsPanel from './panels/submissions-panel.vue'
 
 defineOptions({ name: 'PortalProfile' })
 
-type PanelKey = 'profile' | 'password' | 'email' | 'message' | 'notice' | 'login-log' | 'oper-log'
+type PanelKey =
+  | 'profile'
+  | 'password'
+  | 'email'
+  | 'submissions'
+  | 'problems'
+  | 'contests'
+  | 'message'
+  | 'notice'
+  | 'login-log'
+  | 'oper-log'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 
-const menus: { key: PanelKey | 'submissions'; label: string; icon: string }[] = [
+const menus: { key: PanelKey; label: string; icon: string }[] = [
   { key: 'profile', label: '个人中心', icon: 'user' },
   { key: 'password', label: '修改密码', icon: 'lock' },
   { key: 'email', label: '绑定邮箱', icon: 'mail' },
   { key: 'submissions', label: '我的提交', icon: 'code' },
+  { key: 'problems', label: '我的题目', icon: 'book' },
+  { key: 'contests', label: '我的竞赛', icon: 'trophy' },
   { key: 'message', label: '我的消息', icon: 'mail' },
   { key: 'notice', label: '通知公告', icon: 'volume-notice' },
   { key: 'login-log', label: '登录日志', icon: 'log' },
@@ -34,18 +49,16 @@ const menus: { key: PanelKey | 'submissions'; label: string; icon: string }[] = 
 
 /** 合法面板 key；非法值回退个人中心 */
 function normalizeTab(raw: unknown): PanelKey {
-  const hit = menus.find((m) => m.key === raw && m.key !== 'submissions')
-  return hit ? (hit.key as PanelKey) : 'profile'
+  const hit = menus.find((m) => m.key === raw)
+  return hit ? hit.key : 'profile'
 }
 
 const activeKey = ref<PanelKey>(normalizeTab(route.query.tab))
 
 function onSelectMenu(key: string) {
-  if (key === 'submissions') {
-    router.push('/status?mine=1')
-    return
-  }
-  activeKey.value = key as PanelKey
+  const next = normalizeTab(key)
+  activeKey.value = next
+  router.replace({ path: '/profile', query: next === 'profile' ? {} : { tab: next } })
 }
 
 // 路由 query 变化时同步面板
@@ -89,6 +102,8 @@ const activeMenu = computed(() => menus.find((m) => m.key === activeKey.value))
         <IconParkLock v-else-if="m.icon === 'lock'" :size="16" />
         <IconParkMail v-else-if="m.icon === 'mail'" :size="16" />
         <IconParkCode v-else-if="m.icon === 'code'" :size="16" />
+        <IconParkBookOpen v-else-if="m.icon === 'book'" :size="16" />
+        <IconParkTrophy v-else-if="m.icon === 'trophy'" :size="16" />
         <IconParkVolumeNotice v-else-if="m.icon === 'volume-notice'" :size="16" />
         <IconParkLog v-else-if="m.icon === 'log'" :size="16" />
         <IconParkHistory v-else-if="m.icon === 'history'" :size="16" />
@@ -105,6 +120,15 @@ const activeMenu = computed(() => menus.find((m) => m.key === activeKey.value))
       </template>
       <template v-else-if="activeKey === 'email'">
         <EmailPanel />
+      </template>
+      <template v-else-if="activeKey === 'submissions'">
+        <SubmissionsPanel />
+      </template>
+      <template v-else-if="activeKey === 'problems'">
+        <ProblemsPanel />
+      </template>
+      <template v-else-if="activeKey === 'contests'">
+        <ContestsPanel />
       </template>
       <PlaceholderPanel
         v-else-if="activeKey === 'message'"

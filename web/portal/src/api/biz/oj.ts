@@ -4,6 +4,11 @@ export function pageProblem(params: any) {
   return http.get('/api/portal/v1/oj/problem/page', { params }) as Promise<any>
 }
 
+/** 个人中心：我做过的题库题（含是否 AC） */
+export function pageMineProblem(params: any) {
+  return http.get('/api/portal/v1/oj/problem/mine/page', { params }) as Promise<any>
+}
+
 export function getProblemDetail(id: string) {
   return http.get('/api/portal/v1/oj/problem/detail', { params: { id } }) as Promise<any>
 }
@@ -36,6 +41,11 @@ export function createSubmission(data: {
 
 export function pageContest(params: any) {
   return http.get('/api/portal/v1/oj/contest/page', { params }) as Promise<any>
+}
+
+/** 个人中心：我报名过的竞赛 */
+export function pageMineContest(params: any) {
+  return http.get('/api/portal/v1/oj/contest/mine/page', { params }) as Promise<any>
 }
 
 export function getContestDetail(id: string) {
