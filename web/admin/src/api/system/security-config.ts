@@ -7,7 +7,11 @@ export function pageSecurityConfig(params: any) {
 
 export async function updateSecurityConfig(items: any) {
   const ticket = await ensureReauthTicket()
-  return http.post('/api/v1/config/security/update', { items }, {
-    headers: reauthHeaders(ticket),
-  }) as Promise<any>
+  return http.post(
+    '/api/v1/config/security/update',
+    { items },
+    {
+      headers: reauthHeaders(ticket),
+    },
+  ) as Promise<any>
 }

@@ -43,7 +43,8 @@ async function loadData() {
     const detail = await fetchMe()
     formState.username = detail?.username || userStore.userInfo?.username || ''
     formState.nickname = detail?.nickname || userStore.userInfo?.nickname || ''
-    formState.status = detail?.status != null && detail.status !== '' ? statusLabel(detail.status) : '-'
+    formState.status =
+      detail?.status != null && detail.status !== '' ? statusLabel(detail.status) : '-'
     formState.createdAt = detail?.created_at || '-'
     formState.updatedAt = detail?.updated_at || '-'
     avatarKey.value = detail?.avatar || userStore.userInfo?.avatar || ''
@@ -159,7 +160,11 @@ onMounted(loadData)
           </AForm>
 
           <div class="profile-avatar">
-            <AAvatar :size="88" :src="avatarSrc || undefined" style="background: #1677ff; font-size: 32px">
+            <AAvatar
+              :size="88"
+              :src="avatarSrc || undefined"
+              style="background: #1677ff; font-size: 32px"
+            >
               {{ avatarText }}
             </AAvatar>
             <AButton type="link" size="small" :loading="uploading" @click="cropOpen = true">

@@ -17,7 +17,6 @@ const appConfig = useAppConfigStore()
 /** 顶栏模式：页签/面包屑固定在菜单条下方，不跟 location 拆装。 */
 const showPageTag = computed(() => appConfig.state.pageTagFlag)
 const showBreadcrumb = computed(() => appConfig.state.breadcrumbFlag)
-
 </script>
 
 <template>

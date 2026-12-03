@@ -26,8 +26,7 @@ export const useTabsStore = defineStore('tabs', () => {
 
   function findExisting(path: string): TabItem | undefined {
     return (
-      affixTabs.value.find((t) => t.path === path) ||
-      dynamicTabs.value.find((t) => t.path === path)
+      affixTabs.value.find((t) => t.path === path) || dynamicTabs.value.find((t) => t.path === path)
     )
   }
 

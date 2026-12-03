@@ -9,7 +9,7 @@ import AppLogo from '../app-logo.vue'
 import MenuIcon from '../menu-icon.vue'
 import { hasSideMenu, selectedTopMenu } from './shared'
 
-const props = defineProps<{
+defineProps<{
   collapsed?: boolean
 }>()
 

@@ -17,5 +17,9 @@ export function getConfigDetail(params: any) {
 /** 批量更新配置；reauth=true 时附带二次确认票（存储安全字段等） */
 export async function updateConfig(items: any, opts?: { reauth?: boolean }) {
   const headers = opts?.reauth ? reauthHeaders(await ensureReauthTicket()) : undefined
-  return http.post('/api/v1/config/update', { items }, headers ? { headers } : undefined) as Promise<any>
+  return http.post(
+    '/api/v1/config/update',
+    { items },
+    headers ? { headers } : undefined,
+  ) as Promise<any>
 }

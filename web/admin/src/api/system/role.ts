@@ -23,10 +23,14 @@ export function pageRole(params: any) {
 
 export async function bindRoleResources(roleId: any, resourceIds: any) {
   const ticket = await ensureReauthTicket()
-  return http.post('/api/v1/role/bind_resources', {
-    role_id: roleId,
-    resource_ids: resourceIds,
-  }, { headers: reauthHeaders(ticket) }) as Promise<any>
+  return http.post(
+    '/api/v1/role/bind_resources',
+    {
+      role_id: roleId,
+      resource_ids: resourceIds,
+    },
+    { headers: reauthHeaders(ticket) },
+  ) as Promise<any>
 }
 
 export function unbindRoleResources(roleId: any, resourceIds: any) {

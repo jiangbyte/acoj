@@ -243,7 +243,8 @@ usePageReload(loadData)
                           addon-after="分钟"
                         />
                         <div class="hint">
-                          无操作超过该时长自动失效；0 表示关闭空闲检测；默认 30 分钟；不得超过会话有效期
+                          无操作超过该时长自动失效；0 表示关闭空闲检测；默认 30
+                          分钟；不得超过会话有效期
                         </div>
                       </AFormItem>
                     </ACol>

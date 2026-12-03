@@ -200,7 +200,9 @@ onUnmounted(() => {
   <div class="forgot-bg">
     <div class="card">
       <h2>忘记密码</h2>
-      <p v-if="!isResetStep" class="hint">输入绑定邮箱与图形验证码，系统将发送一次性重置链接（不含邮箱地址）。</p>
+      <p v-if="!isResetStep" class="hint">
+        输入绑定邮箱与图形验证码，系统将发送一次性重置链接（不含邮箱地址）。
+      </p>
       <p v-else class="hint">请设置新密码。{{ pwdHint }}</p>
 
       <AForm
@@ -225,7 +227,14 @@ onUnmounted(() => {
             <img class="captcha" :src="captchaImage" alt="验证码" @click="loadCaptcha" />
           </div>
         </AFormItem>
-        <AButton type="primary" size="large" block :loading="sending" :disabled="cooldown > 0" @click="onSendLink">
+        <AButton
+          type="primary"
+          size="large"
+          block
+          :loading="sending"
+          :disabled="cooldown > 0"
+          @click="onSendLink"
+        >
           {{ cooldown > 0 ? `${cooldown}s 后可重发` : '发送重置链接' }}
         </AButton>
         <div class="back">
@@ -247,7 +256,14 @@ onUnmounted(() => {
         <AFormItem label="确认新密码" name="confirm_password">
           <AInputPassword v-model:value="form.confirm_password" size="large" :disabled="done" />
         </AFormItem>
-        <AButton type="primary" size="large" block :loading="loading" :disabled="done" @click="onReset">
+        <AButton
+          type="primary"
+          size="large"
+          block
+          :loading="loading"
+          :disabled="done"
+          @click="onReset"
+        >
           重置密码
         </AButton>
         <p v-if="done" class="done">密码已重置，{{ redirectSec }} 秒后跳转登录…</p>

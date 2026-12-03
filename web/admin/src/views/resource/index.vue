@@ -423,6 +423,7 @@ usePageReload(loadData)
     </PageSearch>
 
     <PageTable
+      v-model:expanded-row-keys="expandedKeys"
       :columns="columns"
       :data-source="tableData"
       :loading="tableLoading"
@@ -431,7 +432,6 @@ usePageReload(loadData)
       size="small"
       bordered
       :scroll="{ x: 'max-content' }"
-      v-model:expanded-row-keys="expandedKeys"
     >
       <template #toolbar>
         <AButton

@@ -187,11 +187,7 @@ usePageReload(loadData)
       @change="onPageChange"
     >
       <template #toolbarRight>
-        <AButton
-          v-privilege="'system:audit:oper_export'"
-          :loading="exporting"
-          @click="onExport"
-        >
+        <AButton v-privilege="'system:audit:oper_export'" :loading="exporting" @click="onExport">
           导出 CSV
         </AButton>
         <AButton type="text" @click="loadData">

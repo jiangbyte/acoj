@@ -3,10 +3,7 @@ import { message } from 'antdv-next'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import {
-  fetchCaptcha,
-  sendEmailLoginCode,
-} from '@/api/auth'
+import { fetchCaptcha, sendEmailLoginCode } from '@/api/auth'
 import { fetchPublicConfig } from '@/api/config'
 import {
   DEFAULT_AUTH_PUBLIC_POLICY,

@@ -100,7 +100,9 @@ const kpis = ref<KpiItem[]>(KPI_DEFS.map((x) => ({ ...x })))
 const visibleKpis = computed(() =>
   kpis.value.filter((item) => permissionStore.hasPerm(KPI_PERMS[item.key as KpiKey])),
 )
-const kpiCountClass = computed(() => `kpi-row--${Math.min(Math.max(visibleKpis.value.length, 1), 4)}`)
+const kpiCountClass = computed(
+  () => `kpi-row--${Math.min(Math.max(visibleKpis.value.length, 1), 4)}`,
+)
 const mainGridCount = computed(() => {
   let n = 0
   if (canLoginAudit.value) n += 2
@@ -516,12 +518,7 @@ onBeforeUnmount(() => {
       >
         <VChart class="chart" :option="loginTrendOption" autoresize />
       </ACard>
-      <ACard
-        v-if="canLoginAudit"
-        variant="borderless"
-        class="panel panel-fill"
-        :bordered="false"
-      >
+      <ACard v-if="canLoginAudit" variant="borderless" class="panel panel-fill" :bordered="false">
         <template #title>最近登录</template>
         <template #extra>
           <AButton type="link" size="small" @click="go('/security/login-log')">查看</AButton>
@@ -538,12 +535,7 @@ onBeforeUnmount(() => {
         </ul>
         <AEmpty v-else description="暂无登录记录" :image-style="{ height: '48px' }" />
       </ACard>
-      <ACard
-        v-if="canOperAudit"
-        variant="borderless"
-        class="panel panel-fill"
-        :bordered="false"
-      >
+      <ACard v-if="canOperAudit" variant="borderless" class="panel panel-fill" :bordered="false">
         <template #title>最近操作</template>
         <template #extra>
           <AButton type="link" size="small" @click="go('/security/oper-log')">查看</AButton>

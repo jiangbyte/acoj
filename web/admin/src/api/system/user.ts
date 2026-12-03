@@ -19,9 +19,13 @@ export function unlockUser(id: any) {
 
 export async function deleteUser(ids: any) {
   const ticket = await ensureReauthTicket()
-  return http.post('/api/v1/user/delete', { ids }, {
-    headers: reauthHeaders(ticket),
-  }) as Promise<any>
+  return http.post(
+    '/api/v1/user/delete',
+    { ids },
+    {
+      headers: reauthHeaders(ticket),
+    },
+  ) as Promise<any>
 }
 
 export function getUserDetail(id: any) {
