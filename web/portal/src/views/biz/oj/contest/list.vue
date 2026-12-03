@@ -1,16 +1,19 @@
 <script setup lang="ts">
 /**
- * 门户竞赛列表：阶段筛选 + 独立分页脚，对齐题库列表交互。
+ * 门户竞赛列表：阶段筛选 + 右侧近期我的竞赛。
  */
 import { message } from 'antdv-next'
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { pageContest } from '@/api/biz/oj'
+import { pageContest, pageMineContest } from '@/api/biz/oj'
+import { useUserStore } from '@/stores/user'
 
 defineOptions({ name: 'PortalContestList' })
 
 const router = useRouter()
+const userStore = useUserStore()
+
 /** 空串表示全部，避免 Radio 的 undefined 值不稳定 */
 const phase = ref('')
 const pageNum = ref(1)
@@ -18,6 +21,9 @@ const pageSize = ref(20)
 const total = ref(0)
 const loading = ref(false)
 const items = ref<any[]>([])
+
+const mineLoading = ref(false)
+const mineItems = ref<any[]>([])
 
 const phaseText: Record<string, string> = {
   upcoming: '未开始',
@@ -69,6 +75,23 @@ async function loadData() {
   }
 }
 
+async function loadMine() {
+  if (!userStore.isLogin) {
+    mineItems.value = []
+    return
+  }
+  mineLoading.value = true
+  try {
+    const resp = await pageMineContest({ page: '1', page_size: '8' })
+    mineItems.value = resp.items || []
+  } catch (e: unknown) {
+    const err = e as { message?: string }
+    message.error(err.message || '加载我的竞赛失败')
+  } finally {
+    mineLoading.value = false
+  }
+}
+
 function onPhaseChange() {
   pageNum.value = 1
   loadData()
@@ -84,69 +107,117 @@ function openDetail(record: any) {
   router.push(`/contests/${record.id}`)
 }
 
-onMounted(loadData)
+watch(
+  () => userStore.isLogin,
+  () => {
+    void loadMine()
+  },
+)
+
+onMounted(() => {
+  loadData()
+  void loadMine()
+})
 </script>
 
 <template>
   <div class="oj-page">
-    <ACard title="竞赛" variant="outlined">
-      <template #extra>
-        <ARadioGroup
-          v-model:value="phase"
-          option-type="button"
-          :options="phaseOptions"
-          @change="onPhaseChange"
-        />
-      </template>
-
-      <ATable
-        :columns="columns"
-        :data-source="items"
-        :loading="loading"
-        row-key="id"
-        size="middle"
-        :pagination="false"
-        :scroll="{ x: 720 }"
-        class="contest-table"
-        :custom-row="(record: any) => ({ onClick: () => openDetail(record) })"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.dataIndex === 'title'">
-            <a class="title-link" @click.prevent="openDetail(record)">{{ record.title }}</a>
-          </template>
-          <template v-else-if="column.dataIndex === 'mode'">
-            {{ modeText[record.mode] || record.mode }}
-          </template>
-          <template v-else-if="column.dataIndex === 'phase'">
-            <ATag :color="phaseColor[record.phase] || 'default'">
-              {{ phaseText[record.phase] || record.phase }}
-            </ATag>
-          </template>
-          <template v-else-if="column.dataIndex === 'registered'">
-            <ATag v-if="record.registered === '1'" color="green">已报名</ATag>
-          </template>
+    <div class="layout">
+      <ACard title="竞赛" variant="outlined" class="main-card">
+        <template #extra>
+          <ARadioGroup
+            v-model:value="phase"
+            option-type="button"
+            :options="phaseOptions"
+            @change="onPhaseChange"
+          />
         </template>
-      </ATable>
 
-      <div class="pager">
-        <APagination
-          v-model:current="pageNum"
-          v-model:page-size="pageSize"
-          :total="total"
-          show-size-changer
-          :show-total="(t: number) => `共 ${t} 条`"
-          @change="onPageChange"
-        />
-      </div>
-    </ACard>
+        <ATable
+          :columns="columns"
+          :data-source="items"
+          :loading="loading"
+          row-key="id"
+          size="middle"
+          :pagination="false"
+          :scroll="{ x: 720 }"
+          class="contest-table"
+          :custom-row="(record: any) => ({ onClick: () => openDetail(record) })"
+        >
+          <template #bodyCell="{ column, record }">
+            <template v-if="column.dataIndex === 'title'">
+              <a class="title-link" @click.prevent="openDetail(record)">{{ record.title }}</a>
+            </template>
+            <template v-else-if="column.dataIndex === 'mode'">
+              {{ modeText[record.mode] || record.mode }}
+            </template>
+            <template v-else-if="column.dataIndex === 'phase'">
+              <ATag :color="phaseColor[record.phase] || 'default'">
+                {{ phaseText[record.phase] || record.phase }}
+              </ATag>
+            </template>
+            <template v-else-if="column.dataIndex === 'registered'">
+              <ATag v-if="record.registered === '1'" color="green">已报名</ATag>
+            </template>
+          </template>
+        </ATable>
+
+        <div class="pager">
+          <APagination
+            v-model:current="pageNum"
+            v-model:page-size="pageSize"
+            :total="total"
+            show-size-changer
+            :show-total="(t: number) => `共 ${t} 条`"
+            @change="onPageChange"
+          />
+        </div>
+      </ACard>
+
+      <ACard title="近期我的竞赛" size="small" variant="outlined" class="side-card">
+        <ASpin :spinning="mineLoading">
+          <div v-if="!userStore.isLogin" class="side-guest">
+            <AEmpty description="登录后查看" :image-style="{ height: '40px' }" />
+            <AButton type="link" size="small" @click="router.push('/login')">去登录</AButton>
+          </div>
+          <AEmpty v-else-if="!mineItems.length" description="暂无报名的竞赛" />
+          <div v-else class="mine-list">
+            <button
+              v-for="it in mineItems"
+              :key="it.id"
+              type="button"
+              class="mine-item"
+              @click="openDetail(it)"
+            >
+              <div class="mine-title">{{ it.title }}</div>
+              <div class="mine-meta">
+                <ATag :color="phaseColor[it.phase] || 'default'">
+                  {{ phaseText[it.phase] || it.phase }}
+                </ATag>
+                <span>{{ modeText[it.mode] || it.mode }}</span>
+              </div>
+            </button>
+          </div>
+        </ASpin>
+      </ACard>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .oj-page {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 24px 16px 48px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 24px 20px 48px;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 16px;
+  align-items: start;
+}
+.main-card {
+  min-width: 0;
 }
 .title-link {
   color: inherit;
@@ -162,5 +233,52 @@ onMounted(loadData)
 }
 .contest-table :deep(.ant-table-row) {
   cursor: pointer;
+}
+.side-guest {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 0;
+}
+.mine-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mine-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  text-align: left;
+}
+.mine-item:hover {
+  border-color: #91caff;
+  background: #f5faff;
+}
+.mine-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.88);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mine-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.45);
+}
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

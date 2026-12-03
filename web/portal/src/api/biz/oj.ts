@@ -64,6 +64,16 @@ export function pageSubmission(params: any) {
   return http.get('/api/portal/v1/oj/submission/page', { params }) as Promise<any>
 }
 
+/** 题库正式提交按日聚合（月历 / 热力图） */
+export function getSubmissionCalendar(params: { from: string; to: string; user_id?: string }) {
+  return http.get('/api/portal/v1/oj/submission/calendar', { params }) as Promise<any>
+}
+
+/** 用户主页：近期竞赛（按观众可见性过滤） */
+export function getUserRecentContests(params: { user_id: string; limit?: string }) {
+  return http.get('/api/portal/v1/oj/contest/user/recent', { params }) as Promise<any>
+}
+
 export function getSubmissionDetail(id: string) {
   return http.get('/api/portal/v1/oj/submission/detail', { params: { id } }) as Promise<any>
 }

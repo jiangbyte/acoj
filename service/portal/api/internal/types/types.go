@@ -417,6 +417,30 @@ type PortalProblemSample struct {
 	OutputText string `json:"output_text"`
 }
 
+type PortalSubmissionCalendarItem struct {
+	Date  string `json:"date"`
+	Count string `json:"count"`
+}
+
+type PortalSubmissionCalendarReq struct {
+	From   string `form:"from"`
+	To     string `form:"to"`
+	UserId string `form:"user_id,optional"`
+}
+
+type PortalSubmissionCalendarResp struct {
+	Items []PortalSubmissionCalendarItem `json:"items"`
+}
+
+type PortalContestUserRecentReq struct {
+	UserId string `form:"user_id"`
+	Limit  string `form:"limit,optional"`
+}
+
+type PortalContestUserRecentResp struct {
+	Items []PortalContestItem `json:"items"`
+}
+
 type PortalSubmissionCase struct {
 	CaseKey  string `json:"case_key"`
 	Verdict  string `json:"verdict"`

@@ -384,6 +384,93 @@ func (r *Repo) PageContestsRegisteredByUser(ctx context.Context, userId uint64, 
 	return out, total, nil
 }
 
+// ListRecentContestsRegisteredByUserVisible 用户报名竞赛近期列表，按观众可见性过滤（草稿排除）。
+func (r *Repo) ListRecentContestsRegisteredByUserVisible(ctx context.Context, profileUserId, viewerUserId uint64, limit int) ([]Contest, error) {
+	if profileUserId == 0 {
+		return nil, nil
+	}
+	if limit <= 0 {
+		limit = 5
+	}
+	if limit > 10 {
+		limit = 10
+	}
+
+	// 1. 多取一批报名再过滤，避免可见性裁切后不足；上限防扫太多
+	fetchN := limit * 5
+	if fetchN > 50 {
+		fetchN = 50
+	}
+	var regs []ContestRegistration
+	if err := r.db.WithContext(ctx).Model(&ContestRegistration{}).
+		Select("id, contest_id").
+		Where("user_id = ?", profileUserId).
+		Order("id DESC").
+		Limit(fetchN).
+		Find(&regs).Error; err != nil {
+		return nil, err
+	}
+	if len(regs) == 0 {
+		return nil, nil
+	}
+	ids := make([]uint64, 0, len(regs))
+	for _, reg := range regs {
+		ids = append(ids, reg.ContestId)
+	}
+
+	// 2. 批量加载竞赛
+	byId := make(map[uint64]Contest, len(ids))
+	for _, batch := range batchutil.Chunk(batchutil.UniqueUint64s(ids), batchutil.InSize) {
+		var rows []Contest
+		if err := r.db.WithContext(ctx).
+			Select("id, title, mode, status, start_at, end_at, register_type, visibility").
+			Where("id IN ? AND status IN ?", batch, []int64{ContestStatusPublished, ContestStatusEnded}).
+			Find(&rows).Error; err != nil {
+			return nil, err
+		}
+		for i := range rows {
+			byId[rows[i].Id] = rows[i]
+		}
+	}
+
+	// 3. 观众对私有赛的报名集合（仅当存在私有候选时查询）
+	privateIds := make([]uint64, 0)
+	for _, reg := range regs {
+		c, ok := byId[reg.ContestId]
+		if !ok {
+			continue
+		}
+		if c.Visibility == ContestVisibilityPrivate {
+			privateIds = append(privateIds, c.Id)
+		}
+	}
+	viewerReg := map[uint64]bool{}
+	if viewerUserId > 0 && len(privateIds) > 0 {
+		var err error
+		viewerReg, err = r.MapUserRegisteredContestIds(ctx, viewerUserId, privateIds)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	// 4. 按报名序过滤可见并截断
+	out := make([]Contest, 0, limit)
+	for _, reg := range regs {
+		c, ok := byId[reg.ContestId]
+		if !ok {
+			continue
+		}
+		if c.Visibility == ContestVisibilityPrivate && !viewerReg[c.Id] {
+			continue
+		}
+		out = append(out, c)
+		if len(out) >= limit {
+			break
+		}
+	}
+	return out, nil
+}
+
 // ListContestRegistrationUserIds 列出全部报名用户（榜单用，按批查提交前先拿用户集合）。
 func (r *Repo) ListContestRegistrationUserIds(ctx context.Context, contestId uint64) ([]uint64, error) {
 	var ids []uint64

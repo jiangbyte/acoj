@@ -24,7 +24,7 @@
   body {
     margin: 0;
     overflow-x: clip;
-    @apply bg-[#f0f2f5];
+    background: #fff;
   }
 
   /* 全局细淡滚动条（Firefox） */

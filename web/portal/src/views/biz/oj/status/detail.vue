@@ -258,10 +258,8 @@ onBeforeUnmount(() => {
 <style scoped>
 .status-detail {
   width: 100%;
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 20px 16px 48px;
   box-sizing: border-box;
+  padding: 20px 20px 48px;
 }
 .detail-top {
   margin-bottom: 12px;

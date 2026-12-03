@@ -128,9 +128,8 @@ function go(path: string) {
   justify-content: center;
   text-align: center;
   padding: 48px 32px 64px;
-  max-width: 1200px;
-  margin: 0 auto;
   width: 100%;
+  box-sizing: border-box;
 }
 
 .hero-badge {
@@ -190,9 +189,8 @@ function go(path: string) {
   gap: 64px;
   align-items: center;
   padding: 64px 32px;
-  max-width: 1200px;
-  margin: 0 auto;
   width: 100%;
+  box-sizing: border-box;
 
   &.reverse {
     .section-visual {

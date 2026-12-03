@@ -71,69 +71,50 @@ onMounted(loadData)
 
 <template>
   <ACard size="small" variant="borderless" class="panel-card" title="我的竞赛">
-    <div class="panel-scroll">
-      <ATable
-        :columns="columns"
-        :data-source="items"
-        :loading="loading"
-        row-key="id"
-        size="small"
-        :pagination="false"
-        :locale="{ emptyText: '暂无报名的竞赛' }"
-        :custom-row="(record: any) => ({ onClick: () => openDetail(record) })"
-        style="cursor: pointer"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.dataIndex === 'title'">
-            <a @click.prevent.stop="openDetail(record)">{{ record.title }}</a>
-          </template>
-          <template v-else-if="column.dataIndex === 'mode'">
-            {{ modeText[record.mode] || record.mode }}
-          </template>
-          <template v-else-if="column.dataIndex === 'phase'">
-            <ATag :color="phaseColor[record.phase] || 'default'">
-              {{ phaseText[record.phase] || record.phase }}
-            </ATag>
-          </template>
+    <ATable
+      :columns="columns"
+      :data-source="items"
+      :loading="loading"
+      row-key="id"
+      size="small"
+      :pagination="false"
+      :locale="{ emptyText: '暂无报名的竞赛' }"
+      :custom-row="(record: any) => ({ onClick: () => openDetail(record) })"
+      style="cursor: pointer"
+    >
+      <template #bodyCell="{ column, record }">
+        <template v-if="column.dataIndex === 'title'">
+          <a @click.prevent.stop="openDetail(record)">{{ record.title }}</a>
         </template>
-      </ATable>
-      <div class="pager">
-        <APagination
-          v-model:current="pageNum"
-          v-model:page-size="pageSize"
-          :total="total"
-          size="small"
-          show-size-changer
-          :show-total="(t: number) => `共 ${t} 条`"
-          @change="onPageChange"
-        />
-      </div>
+        <template v-else-if="column.dataIndex === 'mode'">
+          {{ modeText[record.mode] || record.mode }}
+        </template>
+        <template v-else-if="column.dataIndex === 'phase'">
+          <ATag :color="phaseColor[record.phase] || 'default'">
+            {{ phaseText[record.phase] || record.phase }}
+          </ATag>
+        </template>
+      </template>
+    </ATable>
+    <div class="pager">
+      <APagination
+        v-model:current="pageNum"
+        v-model:page-size="pageSize"
+        :total="total"
+        size="small"
+        show-size-changer
+        :show-total="(t: number) => `共 ${t} 条`"
+        @change="onPageChange"
+      />
     </div>
   </ACard>
 </template>
 
 <style scoped lang="less">
 .panel-card {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-
   :deep(.ant-card-body) {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
     padding: 12px;
   }
-}
-
-.panel-scroll {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-  overflow: auto;
 }
 
 .pager {

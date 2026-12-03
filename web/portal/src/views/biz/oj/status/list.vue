@@ -241,9 +241,9 @@ onMounted(() => {
 
 <style scoped>
 .oj-page {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 24px 16px 48px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 24px 20px 48px;
 }
 .layout {
   display: grid;

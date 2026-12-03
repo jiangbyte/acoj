@@ -3,6 +3,7 @@ package oj
 import (
 	"context"
 	"strings"
+	"time"
 
 	"github.com/jiangbyte/acoj/common/batchutil"
 	"github.com/jiangbyte/acoj/common/errorx"
@@ -818,6 +819,48 @@ func (r *Repo) ListUserRecentAcceptedProblems(ctx context.Context, userId uint64
 			ProblemId: a.ProblemId,
 			Language:  langByProblem[a.ProblemId],
 		})
+	}
+	return out, nil
+}
+
+// SubmissionDayCount 某日正式练习提交次数。
+type SubmissionDayCount struct {
+	Date  string // YYYY-MM-DD
+	Count int64
+}
+
+// CountFormalPracticeSubmissionsByDay 题库正式提交按日聚合（半开区间 [from, toExclusive)）。
+func (r *Repo) CountFormalPracticeSubmissionsByDay(ctx context.Context, userId uint64, from, toExclusive time.Time) ([]SubmissionDayCount, error) {
+	if userId == 0 || !toExclusive.After(from) {
+		return nil, nil
+	}
+	type row struct {
+		Day string `gorm:"column:day"`
+		Cnt int64  `gorm:"column:cnt"`
+	}
+	var rows []row
+	// DATE() 依赖连接时区；DSN loc=Local 与业务本地日对齐
+	err := r.db.WithContext(ctx).Model(&Submission{}).
+		Select("DATE(created_at) AS day, COUNT(*) AS cnt").
+		Where("user_id = ? AND submit_kind = ? AND contest_id = 0 AND created_at >= ? AND created_at < ?",
+			userId, SubmitKindFormal, from, toExclusive).
+		Group("DATE(created_at)").
+		Order("day ASC").
+		Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	out := make([]SubmissionDayCount, 0, len(rows))
+	for _, it := range rows {
+		day := strings.TrimSpace(it.Day)
+		if day == "" {
+			continue
+		}
+		// MySQL DATE 扫成 time 字符串时可能带时间，只取日期段
+		if len(day) > 10 {
+			day = day[:10]
+		}
+		out = append(out, SubmissionDayCount{Date: day, Count: it.Cnt})
 	}
 	return out, nil
 }

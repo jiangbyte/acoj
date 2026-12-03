@@ -63,68 +63,49 @@ onMounted(loadData)
 
 <template>
   <ACard size="small" variant="borderless" class="panel-card" title="我的题目">
-    <div class="panel-scroll">
-      <ATable
-        :columns="columns"
-        :data-source="items"
-        :loading="loading"
-        row-key="problem_id"
-        size="small"
-        :pagination="false"
-        :locale="{ emptyText: '暂无做过的题目' }"
-        :custom-row="(record: any) => ({ onClick: () => openProblem(record) })"
-        style="cursor: pointer"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.dataIndex === 'problem_key'">
-            <a @click.prevent.stop="openProblem(record)">{{ record.problem_key || '-' }}</a>
-          </template>
-          <template v-else-if="column.dataIndex === 'difficulty'">
-            {{ difficultyLabel[record.difficulty] || record.difficulty || '-' }}
-          </template>
-          <template v-else-if="column.dataIndex === 'accepted'">
-            <ATag v-if="record.accepted === '1'" color="success">已通过</ATag>
-            <ATag v-else color="default">未通过</ATag>
-          </template>
+    <ATable
+      :columns="columns"
+      :data-source="items"
+      :loading="loading"
+      row-key="problem_id"
+      size="small"
+      :pagination="false"
+      :locale="{ emptyText: '暂无做过的题目' }"
+      :custom-row="(record: any) => ({ onClick: () => openProblem(record) })"
+      style="cursor: pointer"
+    >
+      <template #bodyCell="{ column, record }">
+        <template v-if="column.dataIndex === 'problem_key'">
+          <a @click.prevent.stop="openProblem(record)">{{ record.problem_key || '-' }}</a>
         </template>
-      </ATable>
-      <div class="pager">
-        <APagination
-          v-model:current="pageNum"
-          v-model:page-size="pageSize"
-          :total="total"
-          size="small"
-          show-size-changer
-          :show-total="(t: number) => `共 ${t} 条`"
-          @change="onPageChange"
-        />
-      </div>
+        <template v-else-if="column.dataIndex === 'difficulty'">
+          {{ difficultyLabel[record.difficulty] || record.difficulty || '-' }}
+        </template>
+        <template v-else-if="column.dataIndex === 'accepted'">
+          <ATag v-if="record.accepted === '1'" color="success">已通过</ATag>
+          <ATag v-else color="default">未通过</ATag>
+        </template>
+      </template>
+    </ATable>
+    <div class="pager">
+      <APagination
+        v-model:current="pageNum"
+        v-model:page-size="pageSize"
+        :total="total"
+        size="small"
+        show-size-changer
+        :show-total="(t: number) => `共 ${t} 条`"
+        @change="onPageChange"
+      />
     </div>
   </ACard>
 </template>
 
 <style scoped lang="less">
 .panel-card {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-
   :deep(.ant-card-body) {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
     padding: 12px;
   }
-}
-
-.panel-scroll {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-  overflow: auto;
 }
 
 .pager {

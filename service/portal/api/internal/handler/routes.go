@@ -119,6 +119,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Path:    "/oj/contest/problem/detail",
 					Handler: bizojcontest.PortalContestProblemDetailHandler(serverCtx),
 				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/contest/user/recent",
+					Handler: bizojcontest.PortalContestUserRecentHandler(serverCtx),
+				},
 			}...,
 		),
 		rest.WithPrefix("/api/v1"),
@@ -191,6 +196,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodGet,
 					Path:    "/oj/submission/page",
 					Handler: bizojsubmission.PortalSubmissionPageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/submission/calendar",
+					Handler: bizojsubmission.PortalSubmissionCalendarHandler(serverCtx),
 				},
 			}...,
 		),

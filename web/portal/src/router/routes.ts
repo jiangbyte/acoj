@@ -1,6 +1,6 @@
 import type { RouteRecordRaw } from 'vue-router'
 
-/** 静态路由：登录/注册公开 + Layout 壳（首页公开）+ 个人中心需登录 + 404。 */
+/** 静态路由：登录/注册公开 + Layout 壳（首页公开）+ 用户空间/账号设置需登录 + 404。 */
 export const constantRoutes: RouteRecordRaw[] = [
   {
     path: '/login',
@@ -87,10 +87,16 @@ export const constantRoutes: RouteRecordRaw[] = [
         meta: { title: '用户主页', public: true },
       },
       {
+        path: 'space',
+        name: 'UserSpace',
+        component: () => import('@/views/space/index.vue'),
+        meta: { title: '用户空间' },
+      },
+      {
         path: 'profile',
         name: 'Profile',
         component: () => import('@/views/profile/index.vue'),
-        meta: { title: '个人中心' },
+        meta: { title: '账号设置' },
       },
     ],
   },

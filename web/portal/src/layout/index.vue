@@ -26,15 +26,22 @@ import LayoutHeader from './components/layout-header.vue'
   width: 100%;
   max-width: 100%;
   overflow-x: clip;
+  background: #fff;
 }
 
 .portal-main {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-height: 0;
   -webkit-overflow-scrolling: touch;
 }
 
 .portal-main-inner {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
   width: 100%;
 }
 </style>

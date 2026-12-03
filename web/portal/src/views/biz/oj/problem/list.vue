@@ -7,6 +7,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { listCategories, listTags, pageProblem } from '@/api/biz/oj'
+import PracticeCalendar from '@/components/biz/oj/practice-calendar/index.vue'
 
 defineOptions({ name: 'PortalProblemList' })
 
@@ -229,43 +230,54 @@ onMounted(async () => {
         </ACard>
       </div>
 
-      <ACard class="side-card" title="标签" size="small" variant="outlined">
-        <div class="tag-list">
-          <ATag
-            :color="!query.tag ? 'blue' : undefined"
-            style="cursor: pointer"
-            @click="selectTag(undefined)"
-          >
-            全部
-          </ATag>
-          <ATag
-            v-for="t in tags"
-            :key="t.id"
-            :color="query.tag === t.name ? 'blue' : undefined"
-            style="cursor: pointer"
-            @click="selectTag(t.name)"
-          >
-            {{ t.name }}
-          </ATag>
-        </div>
-      </ACard>
+      <div class="side-col">
+        <ACard class="side-card" title="刷题日历" size="small" variant="outlined">
+          <PracticeCalendar />
+        </ACard>
+        <ACard class="side-card" title="标签" size="small" variant="outlined">
+          <div class="tag-list">
+            <ATag
+              :color="!query.tag ? 'blue' : undefined"
+              style="cursor: pointer"
+              @click="selectTag(undefined)"
+            >
+              全部
+            </ATag>
+            <ATag
+              v-for="t in tags"
+              :key="t.id"
+              :color="query.tag === t.name ? 'blue' : undefined"
+              style="cursor: pointer"
+              @click="selectTag(t.name)"
+            >
+              {{ t.name }}
+            </ATag>
+          </div>
+        </ACard>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
 .oj-page {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 24px 16px 48px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 24px 20px 48px;
 }
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 220px;
+  grid-template-columns: minmax(0, 1fr) 280px;
   gap: 16px;
   align-items: start;
 }
 .main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.side-col {
   display: flex;
   flex-direction: column;
   gap: 16px;

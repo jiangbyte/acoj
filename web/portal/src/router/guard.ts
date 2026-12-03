@@ -5,7 +5,7 @@ import { useUserStore } from '@/stores/user'
 
 /**
  * 全局路由守卫：鉴权（无 RBAC 动态路由）。
- * 公开页（登录/注册/首页/404）无 token 可访问；个人中心需登录。
+ * 公开页（登录/注册/首页/404）无 token 可访问；用户空间/账号设置需登录。
  */
 export function setupRouterGuard(router: Router) {
   router.beforeEach(async (to) => {
@@ -22,7 +22,7 @@ export function setupRouterGuard(router: Router) {
       return isPublic ? true : { path: '/login', query: { redirect: to.fullPath } }
     }
 
-    // 3. 有 token：hydrate 本地用户信息后放行；强制改密仅允许 profile
+    // 3. 有 token：hydrate 本地用户信息后放行；强制改密仅允许账号设置
     useUserStore().hydrateFromStorage()
     if (useUserStore().mustChangePassword && to.path !== '/profile') {
       return { path: '/profile', query: { tab: 'password' } }

@@ -42,8 +42,7 @@
 
 .footer-inner {
   display: flex;
-  max-width: 1200px;
-  margin: 0 auto;
+  width: 100%;
   gap: 64px;
   padding-bottom: 40px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -111,8 +110,7 @@
 }
 
 .footer-bottom {
-  max-width: 1200px;
-  margin: 0 auto;
+  width: 100%;
   padding: 20px 0;
   text-align: center;
   font-size: 12px;
