@@ -1,0 +1,212 @@
+syntax = "v1"
+
+type ContestInfo {
+	Id               string              `json:"id"`
+	Title            string              `json:"title"`
+	Mode             string              `json:"mode"`
+	Description      string              `json:"description"`
+	StartAt          string              `json:"start_at"`
+	EndAt            string              `json:"end_at"`
+	RegisterType     string              `json:"register_type"`
+	RegisterPassword string              `json:"register_password,optional"`
+	Visibility       string              `json:"visibility"` // 0公开 1私有
+	FreezeMinutes    string              `json:"freeze_minutes"`
+	PenaltyMinutes   string              `json:"penalty_minutes"`
+	OiScorePolicy    string              `json:"oi_score_policy"`
+	Status           string              `json:"status"`
+	Phase            string              `json:"phase"` // draft|upcoming|running|ended
+	ProblemCount     string              `json:"problem_count"`
+	RegisterCount    string              `json:"register_count"`
+	Problems         []ContestProblemItem `json:"problems,optional"`
+	CreatedAt        string              `json:"created_at"`
+	UpdatedAt        string              `json:"updated_at"`
+}
+
+type ContestProblemItem {
+	Id           string `json:"id"`
+	ProblemId    string `json:"problem_id"`
+	ProblemKey   string `json:"problem_key"`
+	ProblemTitle string `json:"problem_title"`
+	Label        string `json:"label"`
+	Score        string `json:"score"`
+	Sort         string `json:"sort"`
+}
+
+type ContestCreateReq {
+	Title            string `json:"title"`
+	Mode             string `json:"mode,optional"`
+	Description      string `json:"description,optional"`
+	StartAt          string `json:"start_at"`
+	EndAt            string `json:"end_at"`
+	RegisterType     string `json:"register_type,optional"`
+	RegisterPassword string `json:"register_password,optional"`
+	Visibility       string `json:"visibility,optional"` // 0公开 1私有
+	FreezeMinutes    string `json:"freeze_minutes,optional"`
+	PenaltyMinutes   string `json:"penalty_minutes,optional"`
+	OiScorePolicy    string `json:"oi_score_policy,optional"`
+}
+
+type ContestUpdateReq {
+	Id               string `json:"id"`
+	Title            string `json:"title,optional"`
+	Mode             string `json:"mode,optional"`
+	Description      string `json:"description,optional"`
+	StartAt          string `json:"start_at,optional"`
+	EndAt            string `json:"end_at,optional"`
+	RegisterType     string `json:"register_type,optional"`
+	RegisterPassword string `json:"register_password,optional"`
+	Visibility       string `json:"visibility,optional"` // 0公开 1私有
+	FreezeMinutes    string `json:"freeze_minutes,optional"`
+	PenaltyMinutes   string `json:"penalty_minutes,optional"`
+	OiScorePolicy    string `json:"oi_score_policy,optional"`
+}
+
+type ContestDetailReq {
+	Id string `form:"id"`
+}
+
+type ContestPageReq {
+	Page     string `form:"page"`
+	PageSize string `form:"page_size"`
+	Title    string `form:"title,optional"`
+	Mode     string `form:"mode,optional"`
+	Status   string `form:"status,optional"`
+}
+
+type ContestPageResp {
+	Items    []ContestInfo `json:"items"`
+	Page     string        `json:"page"`
+	PageSize string        `json:"page_size"`
+	Total    string        `json:"total"`
+}
+
+type ContestIdReq {
+	Id string `json:"id"`
+}
+
+type ContestProblemBindReq {
+	ContestId string                    `json:"contest_id"`
+	Problems  []ContestProblemBindItem  `json:"problems"`
+}
+
+type ContestProblemBindItem {
+	ProblemId string `json:"problem_id"`
+	Label     string `json:"label"`
+	Score     string `json:"score,optional"`
+	Sort      string `json:"sort,optional"`
+}
+
+type ContestRegistrationPageReq {
+	ContestId string `form:"contest_id"`
+	Page      string `form:"page"`
+	PageSize  string `form:"page_size"`
+}
+
+type ContestRegistrationItem {
+	Id        string `json:"id"`
+	UserId    string `json:"user_id"`
+	Username  string `json:"username"`
+	Nickname  string `json:"nickname"`
+	CreatedAt string `json:"created_at"`
+}
+
+type ContestRegistrationPageResp {
+	Items    []ContestRegistrationItem `json:"items"`
+	Page     string                    `json:"page"`
+	PageSize string                    `json:"page_size"`
+	Total    string                    `json:"total"`
+}
+
+type ContestForceUnregisterReq {
+	ContestId string `json:"contest_id"`
+	UserId    string `json:"user_id"`
+}
+
+type ContestInviteReq {
+	ContestId string   `json:"contest_id"`
+	UserIds   []string `json:"user_ids"`
+}
+
+type ContestInviteResp {
+	Invited string `json:"invited"` // 新写入报名数
+}
+
+type ContestRankReq {
+	ContestId string `form:"contest_id"`
+	Page      string `form:"page"`
+	PageSize  string `form:"page_size"`
+}
+
+type ContestRankCell {
+	Label      string `json:"label"`
+	Score      string `json:"score"`
+	Attempts   string `json:"attempts"`
+	Penalty    string `json:"penalty"`
+	AcceptedAt string `json:"accepted_at"`
+	Verdict    string `json:"verdict"`
+}
+
+type ContestRankRow {
+	Rank     string            `json:"rank"`
+	UserId   string            `json:"user_id"`
+	Username string            `json:"username"`
+	Nickname string            `json:"nickname"`
+	Solved   string            `json:"solved"`
+	Penalty  string            `json:"penalty"`
+	Score    string            `json:"score"`
+	Cells    []ContestRankCell `json:"cells"`
+}
+
+type ContestRankResp {
+	Items       []ContestRankRow `json:"items"`
+	Page        string           `json:"page"`
+	PageSize    string           `json:"page_size"`
+	Total       string           `json:"total"`
+	Frozen      string           `json:"frozen"`
+	FreezeAt    string           `json:"freeze_at"`
+	Mode        string           `json:"mode"`
+	ProblemLabels []string       `json:"problem_labels"`
+}
+
+@server (
+	prefix:     /api/v1
+	group:      biz/oj/contest
+	middleware: Auth,OperLog
+)
+service system {
+	@handler ContestCreate
+	post /oj/contest/create (ContestCreateReq) returns (IdResp)
+
+	@handler ContestUpdate
+	post /oj/contest/update (ContestUpdateReq)
+
+	@handler ContestDelete
+	post /oj/contest/delete (IdsReq)
+
+	@handler ContestPublish
+	post /oj/contest/publish (ContestIdReq)
+
+	@handler ContestEnd
+	post /oj/contest/end (ContestIdReq)
+
+	@handler ContestDetail
+	get /oj/contest/detail (ContestDetailReq) returns (ContestInfo)
+
+	@handler ContestPage
+	get /oj/contest/page (ContestPageReq) returns (ContestPageResp)
+
+	@handler ContestProblemBind
+	post /oj/contest/problem-bind (ContestProblemBindReq)
+
+	@handler ContestRegistrationPage
+	get /oj/contest/registration/page (ContestRegistrationPageReq) returns (ContestRegistrationPageResp)
+
+	@handler ContestForceUnregister
+	post /oj/contest/registration/unregister (ContestForceUnregisterReq)
+
+	@handler ContestInvite
+	post /oj/contest/registration/invite (ContestInviteReq) returns (ContestInviteResp)
+
+	@handler ContestRank
+	get /oj/contest/rank (ContestRankReq) returns (ContestRankResp)
+}

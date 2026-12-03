@@ -422,7 +422,7 @@ usePageReload(loadData)
       </template>
     </PageTable>
 
-    <AModal v-model:open="detailOpen" title="文件详情" :footer="null" destroy-on-close width="640px">
+    <AModal v-model:open="detailOpen" title="文件详情" :footer="null" destroy-on-hidden width="640px">
       <ASpin :spinning="detailLoading">
         <template v-if="detail">
           <ADescriptions :column="1" size="small" bordered>

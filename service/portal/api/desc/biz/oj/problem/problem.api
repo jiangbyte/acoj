@@ -1,0 +1,87 @@
+syntax = "v1"
+
+type PortalProblemSample {
+	InputText  string `json:"input_text"`
+	OutputText string `json:"output_text"`
+}
+
+type PortalProblemInfo {
+	Id              string               `json:"id"`
+	ProblemKey      string               `json:"problem_key"`
+	Title           string               `json:"title"`
+	StatementFormat string               `json:"statement_format"`
+	Description     string               `json:"description"`
+	InputDesc       string               `json:"input_desc"`
+	OutputDesc      string               `json:"output_desc"`
+	Hint            string               `json:"hint"`
+	TimeLimitMs     string               `json:"time_limit_ms"`
+	MemoryLimitMb   string               `json:"memory_limit_mb"`
+	Difficulty      string               `json:"difficulty"`
+	Source          string               `json:"source"`
+	CategoryId      string               `json:"category_id"`
+	CategoryName    string               `json:"category_name"`
+	Languages       []string             `json:"languages"`
+	Tags            []string             `json:"tags"`
+	Samples         []PortalProblemSample `json:"samples"`
+	SubmitCount     string               `json:"submit_count"`
+	AcceptCount     string               `json:"accept_count"`
+}
+
+type PortalProblemPageReq {
+	Page       string `form:"page"`
+	PageSize   string `form:"page_size"`
+	Title      string `form:"title,optional"`
+	ProblemKey string `form:"problem_key,optional"`
+	Difficulty string `form:"difficulty,optional"`
+	CategoryId string `form:"category_id,optional"`
+	Tag        string `form:"tag,optional"`
+}
+
+type PortalCategoryItem {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+	Sort string `json:"sort"`
+}
+
+type PortalCategoryListResp {
+	Items []PortalCategoryItem `json:"items"`
+}
+
+type PortalTagItem {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type PortalTagListResp {
+	Items []PortalTagItem `json:"items"`
+}
+
+type PortalProblemPageResp {
+	Items    []PortalProblemInfo `json:"items"`
+	Page     string              `json:"page"`
+	PageSize string              `json:"page_size"`
+	Total    string              `json:"total"`
+}
+
+type PortalProblemDetailReq {
+	Id        string `form:"id"`
+	ContestId string `form:"contest_id,optional"` // 竞赛场景可读私有赛题
+}
+
+@server (
+	prefix: /api/v1
+	group:  biz/oj/problem
+)
+service portal {
+	@handler PortalProblemPage
+	get /oj/problem/page (PortalProblemPageReq) returns (PortalProblemPageResp)
+
+	@handler PortalProblemDetail
+	get /oj/problem/detail (PortalProblemDetailReq) returns (PortalProblemInfo)
+
+	@handler PortalCategoryList
+	get /oj/category/list returns (PortalCategoryListResp)
+
+	@handler PortalTagList
+	get /oj/tag/list returns (PortalTagListResp)
+}

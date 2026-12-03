@@ -354,7 +354,7 @@ usePageReload(loadData)
       v-model:open="modalOpen"
       :title="modalTitle"
       :confirm-loading="modalSubmitting"
-      destroy-on-close
+      destroy-on-hidden
       ok-text="确定"
       cancel-text="取消"
       @ok="submitForm"

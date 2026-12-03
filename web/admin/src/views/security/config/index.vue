@@ -162,7 +162,7 @@ usePageReload(loadData)
 <template>
   <div class="page">
     <ASpin :spinning="loading" class="page-spin">
-      <ACard variant="borderless" class="form-card" :bordered="false">
+      <ACard variant="borderless" class="form-card">
         <AForm ref="formRef" :model="formState" layout="vertical" class="sec-form">
           <div class="sec-body">
             <ATabs v-model:active-key="activeTab" class="top-tabs" tab-position="top">

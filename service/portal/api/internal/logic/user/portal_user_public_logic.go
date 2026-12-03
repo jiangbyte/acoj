@@ -3,6 +3,7 @@ package user
 import (
 	"context"
 	"errors"
+	"github.com/jiangbyte/acoj/common/convert"
 	"strconv"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -76,10 +77,7 @@ func (l *PortalUserPublicLogic) PortalUserPublic(req *types.PortalUserPublicReq)
 		acceptedItems = append(acceptedItems, item)
 	}
 
-	created := ""
-	if !u.CreatedAt.IsZero() {
-		created = u.CreatedAt.Format("2006-01-02 15:04:05")
-	}
+	created := convert.TimeToString(u.CreatedAt)
 	nick := u.Nickname
 	if nick == "" {
 		nick = "用户"

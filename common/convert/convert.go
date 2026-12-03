@@ -83,12 +83,44 @@ func ParseFlag(s string, def int64) (int64, error) {
 	return v, nil
 }
 
-// TimeToString 出站时间统一为「2006-01-02 15:04:05」；零值返回空串。
+// DateTimeLayout 出入站本地时间统一布局。
+const DateTimeLayout = "2006-01-02 15:04:05"
+
+// TimeToString 出站时间统一为 DateTimeLayout；零值返回空串。
 func TimeToString(t time.Time) string {
 	if t.IsZero() {
 		return ""
 	}
-	return t.Format("2006-01-02 15:04:05")
+	return t.Format(DateTimeLayout)
+}
+
+// TimePtrToString 指针时间出站；nil 或零值返回空串。
+func TimePtrToString(t *time.Time) string {
+	if t == nil {
+		return ""
+	}
+	return TimeToString(*t)
+}
+
+// Int64FromStringDef 空串用默认值；非空按 Int64FromString 解析。
+func Int64FromStringDef(s string, def int64) (int64, error) {
+	if strings.TrimSpace(s) == "" {
+		return def, nil
+	}
+	return Int64FromString(s)
+}
+
+// ParseLocalDateTime 按 DateTimeLayout 解析本地时间；空串非法。
+func ParseLocalDateTime(s string) (time.Time, error) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return time.Time{}, errorx.New(400, "时间不能为空")
+	}
+	t, err := time.ParseInLocation(DateTimeLayout, s, time.Local)
+	if err != nil {
+		return time.Time{}, errorx.New(400, "时间格式须为 "+DateTimeLayout)
+	}
+	return t, nil
 }
 
 // DerefString 解引用字符串指针；nil 返回空串。

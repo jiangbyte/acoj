@@ -8,12 +8,16 @@ import (
 
 	audit "github.com/jiangbyte/acoj/service/system/api/internal/handler/audit"
 	auth "github.com/jiangbyte/acoj/service/system/api/internal/handler/auth"
+	bizojcategory "github.com/jiangbyte/acoj/service/system/api/internal/handler/biz/oj/category"
+	bizojcontest "github.com/jiangbyte/acoj/service/system/api/internal/handler/biz/oj/contest"
+	bizojproblem "github.com/jiangbyte/acoj/service/system/api/internal/handler/biz/oj/problem"
+	bizojsubmission "github.com/jiangbyte/acoj/service/system/api/internal/handler/biz/oj/submission"
+	bizojtag "github.com/jiangbyte/acoj/service/system/api/internal/handler/biz/oj/tag"
 	bizuser "github.com/jiangbyte/acoj/service/system/api/internal/handler/biz/user"
 	config "github.com/jiangbyte/acoj/service/system/api/internal/handler/config"
 	dict "github.com/jiangbyte/acoj/service/system/api/internal/handler/dict"
 	file "github.com/jiangbyte/acoj/service/system/api/internal/handler/file"
 	notice "github.com/jiangbyte/acoj/service/system/api/internal/handler/notice"
-	oj "github.com/jiangbyte/acoj/service/system/api/internal/handler/oj"
 	org "github.com/jiangbyte/acoj/service/system/api/internal/handler/org"
 	profile "github.com/jiangbyte/acoj/service/system/api/internal/handler/profile"
 	resource "github.com/jiangbyte/acoj/service/system/api/internal/handler/resource"
@@ -38,8 +42,18 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 				{
 					Method:  http.MethodGet,
+					Path:    "/audit/login_export",
+					Handler: audit.AuditLoginExportHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
 					Path:    "/audit/login_page",
 					Handler: audit.AuditLoginPageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/audit/oper_export",
+					Handler: audit.AuditOperExportHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodGet,
@@ -134,6 +148,251 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodPost,
 					Path:    "/auth/reauth",
 					Handler: auth.ReauthHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
+			[]rest.Route{
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/category/create",
+					Handler: bizojcategory.CategoryCreateHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/category/delete",
+					Handler: bizojcategory.CategoryDeleteHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/category/options",
+					Handler: bizojcategory.CategoryOptionsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/category/page",
+					Handler: bizojcategory.CategoryPageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/category/update",
+					Handler: bizojcategory.CategoryUpdateHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
+			[]rest.Route{
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/contest/create",
+					Handler: bizojcontest.ContestCreateHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/contest/delete",
+					Handler: bizojcontest.ContestDeleteHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/contest/detail",
+					Handler: bizojcontest.ContestDetailHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/contest/end",
+					Handler: bizojcontest.ContestEndHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/contest/page",
+					Handler: bizojcontest.ContestPageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/contest/problem-bind",
+					Handler: bizojcontest.ContestProblemBindHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/contest/publish",
+					Handler: bizojcontest.ContestPublishHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/contest/rank",
+					Handler: bizojcontest.ContestRankHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/contest/registration/page",
+					Handler: bizojcontest.ContestRegistrationPageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/contest/registration/unregister",
+					Handler: bizojcontest.ContestForceUnregisterHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/contest/registration/invite",
+					Handler: bizojcontest.ContestInviteHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/contest/update",
+					Handler: bizojcontest.ContestUpdateHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
+			[]rest.Route{
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/problem/create",
+					Handler: bizojproblem.ProblemCreateHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/problem/debug-result",
+					Handler: bizojproblem.ProblemDebugResultHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/problem/debug-submit",
+					Handler: bizojproblem.ProblemDebugSubmitHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/problem/delete",
+					Handler: bizojproblem.ProblemDeleteHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/problem/detail",
+					Handler: bizojproblem.ProblemDetailHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/problem/import",
+					Handler: bizojproblem.ProblemImportHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/problem/page",
+					Handler: bizojproblem.ProblemPageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/problem/update",
+					Handler: bizojproblem.ProblemUpdateHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/testcase/delete",
+					Handler: bizojproblem.TestcaseDeleteHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/testcase/detail",
+					Handler: bizojproblem.TestcaseDetailHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/testcase/page",
+					Handler: bizojproblem.TestcasePageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/testcase/sync",
+					Handler: bizojproblem.TestcaseSyncHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/testcase/update",
+					Handler: bizojproblem.TestcaseUpdateHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/testcase/upload",
+					Handler: bizojproblem.TestcaseUploadHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/testcase/upload-zip",
+					Handler: bizojproblem.TestcaseZipUploadHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/submission/detail",
+					Handler: bizojsubmission.SubmissionDetailHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/submission/page",
+					Handler: bizojsubmission.SubmissionPageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/submission/rejudge",
+					Handler: bizojsubmission.SubmissionRejudgeHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
+			[]rest.Route{
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/tag/create",
+					Handler: bizojtag.TagCreateHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/tag/delete",
+					Handler: bizojtag.TagDeleteHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/tag/options",
+					Handler: bizojtag.TagOptionsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/tag/page",
+					Handler: bizojtag.TagPageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/tag/update",
+					Handler: bizojtag.TagUpdateHandler(serverCtx),
 				},
 			}...,
 		),
@@ -304,6 +563,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 				{
 					Method:  http.MethodGet,
+					Path:    "/file/download",
+					Handler: file.FileDownloadHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
 					Path:    "/file/download_url",
 					Handler: file.FileDownloadUrlHandler(serverCtx),
 				},
@@ -328,6 +592,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Handler: file.FileUploadInitHandler(serverCtx),
 				},
 				{
+					Method:  http.MethodPut,
+					Path:    "/file/upload/part",
+					Handler: file.FilePutPartHandler(serverCtx),
+				},
+				{
 					Method:  http.MethodPost,
 					Path:    "/file/upload/part_url",
 					Handler: file.FileUploadPartUrlHandler(serverCtx),
@@ -339,6 +608,17 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 			}...,
 		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		[]rest.Route{
+			{
+				Method:  http.MethodGet,
+				Path:    "/file/public",
+				Handler: file.FilePublicHandler(serverCtx),
+			},
+		},
 		rest.WithPrefix("/api/v1"),
 	)
 
@@ -380,163 +660,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodPost,
 					Path:    "/notice/update",
 					Handler: notice.NoticeUpdateHandler(serverCtx),
-				},
-			}...,
-		),
-		rest.WithPrefix("/api/v1"),
-	)
-
-	server.AddRoutes(
-		rest.WithMiddlewares(
-			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
-			[]rest.Route{
-				{
-					Method:  http.MethodPost,
-					Path:    "/oj/tag/create",
-					Handler: oj.TagCreateHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/oj/tag/delete",
-					Handler: oj.TagDeleteHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/oj/tag/options",
-					Handler: oj.TagOptionsHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/oj/tag/page",
-					Handler: oj.TagPageHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/oj/tag/update",
-					Handler: oj.TagUpdateHandler(serverCtx),
-				},
-			}...,
-		),
-		rest.WithPrefix("/api/v1"),
-	)
-
-	server.AddRoutes(
-		rest.WithMiddlewares(
-			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
-			[]rest.Route{
-				{
-					Method:  http.MethodPost,
-					Path:    "/oj/problem/create",
-					Handler: oj.ProblemCreateHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/oj/problem/debug-result",
-					Handler: oj.ProblemDebugResultHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/oj/problem/debug-submit",
-					Handler: oj.ProblemDebugSubmitHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/oj/problem/delete",
-					Handler: oj.ProblemDeleteHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/oj/problem/detail",
-					Handler: oj.ProblemDetailHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/oj/problem/page",
-					Handler: oj.ProblemPageHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/oj/problem/update",
-					Handler: oj.ProblemUpdateHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/oj/submission/detail",
-					Handler: oj.SubmissionDetailHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/oj/submission/page",
-					Handler: oj.SubmissionPageHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/oj/submission/rejudge",
-					Handler: oj.SubmissionRejudgeHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/oj/testcase/delete",
-					Handler: oj.TestcaseDeleteHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/oj/testcase/detail",
-					Handler: oj.TestcaseDetailHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/oj/testcase/page",
-					Handler: oj.TestcasePageHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/oj/testcase/sync",
-					Handler: oj.TestcaseSyncHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/oj/testcase/update",
-					Handler: oj.TestcaseUpdateHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/oj/testcase/upload",
-					Handler: oj.TestcaseUploadHandler(serverCtx),
-				},
-			}...,
-		),
-		rest.WithPrefix("/api/v1"),
-	)
-
-	server.AddRoutes(
-		rest.WithMiddlewares(
-			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
-			[]rest.Route{
-				{
-					Method:  http.MethodPost,
-					Path:    "/oj/category/create",
-					Handler: oj.CategoryCreateHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/oj/category/delete",
-					Handler: oj.CategoryDeleteHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/oj/category/options",
-					Handler: oj.CategoryOptionsHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/oj/category/page",
-					Handler: oj.CategoryPageHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/oj/category/update",
-					Handler: oj.CategoryUpdateHandler(serverCtx),
 				},
 			}...,
 		),
@@ -804,6 +927,17 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 			}...,
 		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		[]rest.Route{
+			{
+				Method:  http.MethodGet,
+				Path:    "/user/avatar",
+				Handler: user.UserAvatarGetHandler(serverCtx),
+			},
+		},
 		rest.WithPrefix("/api/v1"),
 	)
 }

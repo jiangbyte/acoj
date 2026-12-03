@@ -119,7 +119,7 @@ onMounted(loadData)
 </script>
 
 <template>
-  <ACard size="small" :bordered="false" class="panel-card" title="基本资料">
+  <ACard size="small" variant="borderless" class="panel-card" title="基本资料">
     <ASpin :spinning="loading || uploading">
       <div class="panel-scroll">
         <div class="profile-body">

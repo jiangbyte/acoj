@@ -1,0 +1,160 @@
+syntax = "v1"
+
+type PortalContestItem {
+	Id            string `json:"id"`
+	Title         string `json:"title"`
+	Mode          string `json:"mode"`
+	StartAt       string `json:"start_at"`
+	EndAt         string `json:"end_at"`
+	Phase         string `json:"phase"`
+	ProblemCount  string `json:"problem_count"`
+	RegisterCount string `json:"register_count"`
+	Registered    string `json:"registered"` // 1=已报名
+}
+
+type PortalContestPageReq {
+	Page     string `form:"page"`
+	PageSize string `form:"page_size"`
+	Phase    string `form:"phase,optional"` // upcoming|running|ended|all
+}
+
+type PortalContestPageResp {
+	Items    []PortalContestItem `json:"items"`
+	Page     string              `json:"page"`
+	PageSize string              `json:"page_size"`
+	Total    string              `json:"total"`
+}
+
+type PortalContestDetailReq {
+	Id string `form:"id"`
+}
+
+type PortalContestProblemItem {
+	Id           string `json:"id"`
+	ProblemId    string `json:"problem_id"`
+	ProblemKey   string `json:"problem_key"`
+	ProblemTitle string `json:"problem_title"`
+	Label        string `json:"label"`
+	Score        string `json:"score"`
+	MyVerdict    string `json:"my_verdict,optional"`
+	MyScore      string `json:"my_score,optional"`
+}
+
+type PortalContestDetail {
+	Id            string                     `json:"id"`
+	Title         string                     `json:"title"`
+	Mode          string                     `json:"mode"`
+	Description   string                     `json:"description"`
+	StartAt       string                     `json:"start_at"`
+	EndAt         string                     `json:"end_at"`
+	Phase         string                     `json:"phase"`
+	RegisterType  string                     `json:"register_type"`
+	FreezeMinutes string                     `json:"freeze_minutes"`
+	PenaltyMinutes string                    `json:"penalty_minutes"`
+	OiScorePolicy string                     `json:"oi_score_policy"`
+	Registered    string                     `json:"registered"`
+	ProblemCount  string                     `json:"problem_count"`
+	RegisterCount string                     `json:"register_count"`
+	Problems      []PortalContestProblemItem `json:"problems"`
+}
+
+type PortalContestRegisterReq {
+	ContestId string `json:"contest_id"`
+	Password  string `json:"password,optional"`
+}
+
+type PortalContestRankReq {
+	ContestId string `form:"contest_id"`
+	Page      string `form:"page"`
+	PageSize  string `form:"page_size"`
+}
+
+type PortalContestRankCell {
+	Label      string `json:"label"`
+	Score      string `json:"score"`
+	Attempts   string `json:"attempts"`
+	Penalty    string `json:"penalty"`
+	AcceptedAt string `json:"accepted_at"`
+	Verdict    string `json:"verdict"`
+}
+
+type PortalContestRankRow {
+	Rank     string                  `json:"rank"`
+	UserId   string                  `json:"user_id"`
+	Username string                  `json:"username"`
+	Nickname string                  `json:"nickname"`
+	Solved   string                  `json:"solved"`
+	Penalty  string                  `json:"penalty"`
+	Score    string                  `json:"score"`
+	Cells    []PortalContestRankCell `json:"cells"`
+}
+
+type PortalContestRankResp {
+	Items         []PortalContestRankRow `json:"items"`
+	Page          string                 `json:"page"`
+	PageSize      string                 `json:"page_size"`
+	Total         string                 `json:"total"`
+	Frozen        string                 `json:"frozen"`
+	FreezeAt      string                 `json:"freeze_at"`
+	Mode          string                 `json:"mode"`
+	ProblemLabels []string               `json:"problem_labels"`
+}
+
+type PortalContestProblemDetailReq {
+	ContestId string `form:"contest_id"`
+	ProblemId string `form:"problem_id"`
+}
+
+type PortalContestProblemSample {
+	InputText  string `json:"input_text"`
+	OutputText string `json:"output_text"`
+}
+
+// 竞赛题面：对齐门户题面字段，并带赛内 label/score
+type PortalContestProblemDetail {
+	Id              string                        `json:"id"`
+	ProblemKey      string                        `json:"problem_key"`
+	Title           string                        `json:"title"`
+	Label           string                        `json:"label"`
+	Score           string                        `json:"score"`
+	StatementFormat string                        `json:"statement_format"`
+	Description     string                        `json:"description"`
+	InputDesc       string                        `json:"input_desc"`
+	OutputDesc      string                        `json:"output_desc"`
+	Hint            string                        `json:"hint"`
+	TimeLimitMs     string                        `json:"time_limit_ms"`
+	MemoryLimitMb   string                        `json:"memory_limit_mb"`
+	Difficulty      string                        `json:"difficulty"`
+	Languages       []string                      `json:"languages"`
+	Tags            []string                      `json:"tags"`
+	Samples         []PortalContestProblemSample  `json:"samples"`
+}
+
+@server (
+	prefix:     /api/v1
+	group:      biz/oj/contest
+	middleware: AuthOptional
+)
+service portal {
+	@handler PortalContestPage
+	get /oj/contest/page (PortalContestPageReq) returns (PortalContestPageResp)
+
+	@handler PortalContestDetail
+	get /oj/contest/detail (PortalContestDetailReq) returns (PortalContestDetail)
+
+	@handler PortalContestRank
+	get /oj/contest/rank (PortalContestRankReq) returns (PortalContestRankResp)
+
+	@handler PortalContestProblemDetail
+	get /oj/contest/problem/detail (PortalContestProblemDetailReq) returns (PortalContestProblemDetail)
+}
+
+@server (
+	prefix:     /api/v1
+	group:      biz/oj/contest
+	middleware: Auth
+)
+service portal {
+	@handler PortalContestRegister
+	post /oj/contest/register (PortalContestRegisterReq)
+}

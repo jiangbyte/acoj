@@ -530,7 +530,7 @@ usePageReload(loadData)
       :title="formTitle"
       :width="880"
       :confirm-loading="formSubmitting"
-      destroy-on-close
+      destroy-on-hidden
       ok-text="确定"
       cancel-text="取消"
       @ok="submitForm"
@@ -721,7 +721,7 @@ usePageReload(loadData)
       v-model:open="btnFormOpen"
       :title="editingBtnId ? '编辑按钮' : '新增按钮'"
       :confirm-loading="btnFormSubmitting"
-      destroy-on-close
+      destroy-on-hidden
       @ok="submitBtn"
     >
       <AForm ref="btnFormRef" :model="btnForm" :label-col="{ span: 6 }" :wrapper-col="{ span: 16 }">

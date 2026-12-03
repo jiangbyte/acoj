@@ -100,7 +100,7 @@ onMounted(loadPolicy)
 </script>
 
 <template>
-  <ACard size="small" :bordered="false" class="panel-card" title="修改密码">
+  <ACard size="small" variant="borderless" class="panel-card" title="修改密码">
     <div class="panel-scroll">
       <AForm
         ref="formRef"

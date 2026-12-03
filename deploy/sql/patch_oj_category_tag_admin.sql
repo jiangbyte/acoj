@@ -56,8 +56,8 @@ SET @btn_tag_p = 339;
 INSERT INTO sys_resources
 (id, parent_id, name, type, perm_code, path, component_path, redirect, route_name, icon, hidden, keep_alive, affix, sort, status, created_by, updated_by)
 VALUES
-(@menu_oj_category, @dir_oj, '分类管理', 'menu', NULL, 'category', 'oj/category/index', '', 'OjCategory', 'folder-open', 0, 1, 0, 3, 1, @sys, @sys),
-(@menu_oj_tag, @dir_oj, '标签管理', 'menu', NULL, 'tag', 'oj/tag/index', '', 'OjTag', 'tag', 0, 1, 0, 4, 1, @sys, @sys),
+(@menu_oj_category, @dir_oj, '分类管理', 'menu', NULL, 'category', 'biz/oj/category/index', '', 'OjCategory', 'folder-open', 0, 1, 0, 3, 1, @sys, @sys),
+(@menu_oj_tag, @dir_oj, '标签管理', 'menu', NULL, 'tag', 'biz/oj/tag/index', '', 'OjTag', 'tag', 0, 1, 0, 4, 1, @sys, @sys),
 (@btn_cat_c, @menu_oj_category, '分类创建', 'button', 'oj:category:create', '', '', '', '', '', 1, 0, 0, 1, 1, @sys, @sys),
 (@btn_cat_u, @menu_oj_category, '分类更新', 'button', 'oj:category:update', '', '', '', '', '', 1, 0, 0, 2, 1, @sys, @sys),
 (@btn_cat_d, @menu_oj_category, '分类删除', 'button', 'oj:category:delete', '', '', '', '', '', 1, 0, 0, 3, 1, @sys, @sys),

@@ -484,7 +484,7 @@ usePageReload(loadData)
       v-model:open="typeModalOpen"
       :title="typeModalTitle"
       :confirm-loading="typeSubmitting"
-      destroy-on-close
+      destroy-on-hidden
       @ok="submitType"
     >
       <AForm
@@ -613,7 +613,7 @@ usePageReload(loadData)
       v-model:open="itemFormOpen"
       :title="editingItemId ? '编辑字典值' : '新建字典值'"
       :confirm-loading="itemFormSubmitting"
-      destroy-on-close
+      destroy-on-hidden
       @ok="submitItem"
     >
       <AForm

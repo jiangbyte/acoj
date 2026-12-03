@@ -94,10 +94,12 @@ type ProblemPageFilter struct {
 	Title         string
 	ProblemKey    string
 	Status        *int64
+	Visibility    *int64
 	Difficulty    *int64
 	CategoryId    *uint64
 	TagName       string
-	PublishedOnly bool
+	PublishedOnly bool // 仅已发布；门户题库再叠加 PublicOnly
+	PublicOnly    bool // 仅公开；与 PublishedOnly 一起用于门户题库
 }
 
 // PageProblems 分页查题目（支持分类/标签过滤）。
@@ -107,6 +109,9 @@ func (r *Repo) PageProblems(ctx context.Context, page, pageSize int, f ProblemPa
 	if f.PublishedOnly {
 		q = q.Where("status = ?", ProblemStatusPublished)
 	}
+	if f.PublicOnly {
+		q = q.Where("visibility = ?", ProblemVisibilityPublic)
+	}
 	if title := strings.TrimSpace(f.Title); title != "" {
 		q = q.Where("title LIKE ?", "%"+title+"%")
 	}
@@ -115,6 +120,9 @@ func (r *Repo) PageProblems(ctx context.Context, page, pageSize int, f ProblemPa
 	}
 	if f.Status != nil {
 		q = q.Where("status = ?", *f.Status)
+	}
+	if f.Visibility != nil {
+		q = q.Where("visibility = ?", *f.Visibility)
 	}
 	if f.Difficulty != nil {
 		q = q.Where("difficulty = ?", *f.Difficulty)
@@ -540,8 +548,8 @@ func (r *Repo) ResetSubmissionForRejudge(ctx context.Context, id uint64) error {
 			}
 			return err
 		}
-		// 正式提交且已 AC：回退 accept，避免重测后再 AC 时重复 +1
-		if row.SubmitKind == SubmitKindFormal && row.Verdict == VerdictAC {
+		// 练习正式提交且已 AC：回退 accept；竞赛提交不计入题库公开统计，无需回退
+		if row.SubmitKind == SubmitKindFormal && row.ContestId == 0 && row.Verdict == VerdictAC {
 			if err := tx.Model(&Problem{}).Where("id = ?", row.ProblemId).
 				UpdateColumn("accept_count", gorm.Expr("CASE WHEN accept_count > 0 THEN accept_count - 1 ELSE 0 END")).Error; err != nil {
 				return err
@@ -676,20 +684,20 @@ func (r *Repo) SaveSubmission(ctx context.Context, row *Submission) error {
 }
 
 // 提交列表字段：显式列清单，避免把 source_code 大字段拉进分页结果。
-const submissionPageColumns = "id, user_id, problem_id, language, submit_kind, status, verdict, time_ms, memory_kb, pass_count, total_count, judge_message, created_at, updated_at"
+const submissionPageColumns = "id, user_id, problem_id, contest_id, contest_problem_id, language, submit_kind, status, verdict, time_ms, memory_kb, pass_count, total_count, judge_message, created_at, updated_at"
 
-// CountUserFormalStats 统计用户正式提交数与 AC 数（公开主页用）。
+// CountUserFormalStats 统计用户练习正式提交数与 AC 数（公开主页；不含竞赛提交）。
 func (r *Repo) CountUserFormalStats(ctx context.Context, userId uint64) (submitCount, acceptCount int64, err error) {
 	if userId == 0 {
 		return 0, 0, nil
 	}
 	db := r.db.WithContext(ctx).Model(&Submission{}).
-		Where("user_id = ? AND submit_kind = ?", userId, SubmitKindFormal)
+		Where("user_id = ? AND submit_kind = ? AND contest_id = 0", userId, SubmitKindFormal)
 	if err = db.Count(&submitCount).Error; err != nil {
 		return 0, 0, err
 	}
 	if err = r.db.WithContext(ctx).Model(&Submission{}).
-		Where("user_id = ? AND submit_kind = ? AND verdict = ?", userId, SubmitKindFormal, "AC").
+		Where("user_id = ? AND submit_kind = ? AND contest_id = 0 AND verdict = ?", userId, SubmitKindFormal, "AC").
 		Count(&acceptCount).Error; err != nil {
 		return 0, 0, err
 	}
@@ -722,7 +730,7 @@ func (r *Repo) ListUserRecentAcceptedProblems(ctx context.Context, userId uint64
 	var aggs []aggRow
 	err := r.db.WithContext(ctx).Model(&Submission{}).
 		Select("problem_id, MAX(id) AS last_id").
-		Where("user_id = ? AND submit_kind = ? AND verdict = ?", userId, SubmitKindFormal, VerdictAC).
+		Where("user_id = ? AND submit_kind = ? AND contest_id = 0 AND verdict = ?", userId, SubmitKindFormal, VerdictAC).
 		Group("problem_id").
 		Order("last_id DESC").
 		Limit(limit).
@@ -759,24 +767,47 @@ func (r *Repo) ListUserRecentAcceptedProblems(ctx context.Context, userId uint64
 	return out, nil
 }
 
-// PageSubmissions 分页提交（可按用户/题目/语言/结果/提交类型过滤；submitKind 为 nil 表示不限）。
-func (r *Repo) PageSubmissions(ctx context.Context, page, pageSize int, userId, problemId *uint64, language, verdict string, submitKind *int64) ([]Submission, int64, error) {
+// SubmissionPageFilter 提交分页过滤条件。
+type SubmissionPageFilter struct {
+	UserId     *uint64
+	ProblemId  *uint64
+	Language   string
+	Verdict    string
+	SubmitKind *int64
+	// Source：problem=仅练习；contest=仅竞赛；空=不限。
+	Source string
+	// ContestId：指定竞赛；与 Source=problem 互斥时以 ContestId 为准。
+	ContestId *uint64
+}
+
+// PageSubmissions 分页提交（可按用户/题目/语言/结果/类型/来源/竞赛过滤；不含源码）。
+func (r *Repo) PageSubmissions(ctx context.Context, page, pageSize int, filter SubmissionPageFilter) ([]Submission, int64, error) {
 	// 1. 组装过滤条件
 	q := r.db.WithContext(ctx).Model(&Submission{})
-	if userId != nil {
-		q = q.Where("user_id = ?", *userId)
+	if filter.UserId != nil {
+		q = q.Where("user_id = ?", *filter.UserId)
 	}
-	if problemId != nil {
-		q = q.Where("problem_id = ?", *problemId)
+	if filter.ProblemId != nil {
+		q = q.Where("problem_id = ?", *filter.ProblemId)
 	}
-	if language = strings.TrimSpace(language); language != "" {
+	if language := strings.TrimSpace(filter.Language); language != "" {
 		q = q.Where("language = ?", language)
 	}
-	if verdict = strings.TrimSpace(verdict); verdict != "" {
+	if verdict := strings.TrimSpace(filter.Verdict); verdict != "" {
 		q = q.Where("verdict = ?", verdict)
 	}
-	if submitKind != nil {
-		q = q.Where("submit_kind = ?", *submitKind)
+	if filter.SubmitKind != nil {
+		q = q.Where("submit_kind = ?", *filter.SubmitKind)
+	}
+	if filter.ContestId != nil {
+		q = q.Where("contest_id = ?", *filter.ContestId)
+	} else {
+		switch ParseSubmitSourceFilter(filter.Source) {
+		case SubmitSourceProblem:
+			q = q.Where("contest_id = 0")
+		case SubmitSourceContest:
+			q = q.Where("contest_id > 0")
+		}
 	}
 	// 2. 先 count 再分页取列表（不含源码）
 	var total int64

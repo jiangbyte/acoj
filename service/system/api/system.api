@@ -23,8 +23,10 @@ import (
 	"desc/shortcut/shortcut.api"
 	"desc/biz/user/user.api"
 	"desc/session/session.api"
-	"desc/oj/problem.api"
-	"desc/oj/category.api"
-	"desc/oj/tag.api"
+	"desc/biz/oj/problem/problem.api"
+	"desc/biz/oj/category/category.api"
+	"desc/biz/oj/tag/tag.api"
+	"desc/biz/oj/contest/contest.api"
+	"desc/biz/oj/submission/submission.api"
 )
 

@@ -9,6 +9,12 @@ const (
 	ProblemStatusOffline   int64 = 2
 )
 
+// 题目可见性：公开进门户题库；私有仅竞赛等业务。
+const (
+	ProblemVisibilityPublic  int64 = 0
+	ProblemVisibilityPrivate int64 = 1
+)
+
 // 提交状态。
 const (
 	SubmissionPending int64 = 0
@@ -56,7 +62,8 @@ type Problem struct {
 	Source           string     `gorm:"column:source;size:255;not null;default:''"`
 	CategoryId       uint64     `gorm:"column:category_id;not null;default:0"`
 	AllowedLanguages string     `gorm:"column:allowed_languages;size:64;not null;default:''"` // 空=全部；如 c,cpp,go
-	Status           int64      `gorm:"column:status;not null;default:0"`
+	Status           int64      `gorm:"column:status;not null;default:0"`                     // 0草稿 1已发布 2下线
+	Visibility       int64      `gorm:"column:visibility;not null;default:0"`                 // 0公开 1私有
 	SpjMode          string     `gorm:"column:spj_mode;size:16;not null;default:none"`
 	CheckerObjectKey string     `gorm:"column:checker_object_key;size:512;not null;default:''"`
 	SyncVersion      uint64     `gorm:"column:sync_version;not null;default:0"`
@@ -150,23 +157,100 @@ type ImportJob struct {
 
 func (ImportJob) TableName() string { return "oj_import_job" }
 
+// 竞赛状态。
+const (
+	ContestStatusDraft     int64 = 0
+	ContestStatusPublished int64 = 1
+	ContestStatusEnded     int64 = 2
+)
+
+// 竞赛模式 / OI 计分。
+const (
+	ContestModeACM      = "acm"
+	ContestModeOI       = "oi"
+	ContestModeHomework = "homework"
+	OIScoreLast         = "last"
+	OIScoreBest         = "best"
+)
+
+// 竞赛报名方式：0 公开报名；1 密码报名（仅挡报名，不挡可见性）。
+const (
+	ContestRegisterPublic   int64 = 0
+	ContestRegisterPassword int64 = 1
+)
+
+// 竞赛可见性：0 公开；1 私有（仅已报名/被邀请可见）。
+const (
+	ContestVisibilityPublic  int64 = 0
+	ContestVisibilityPrivate int64 = 1
+)
+
+// Contest 竞赛。
+type Contest struct {
+	Id               uint64    `gorm:"column:id;primaryKey;autoIncrement"`
+	Title            string    `gorm:"column:title;size:200;not null;default:''"`
+	Mode             string    `gorm:"column:mode;size:16;not null;default:acm"`
+	Description      string    `gorm:"column:description;type:mediumtext;not null"`
+	StartAt          time.Time `gorm:"column:start_at"`
+	EndAt            time.Time `gorm:"column:end_at"`
+	RegisterType     int64     `gorm:"column:register_type;not null;default:0"`
+	RegisterPassword string    `gorm:"column:register_password;size:64;not null;default:''"`
+	Visibility       int64     `gorm:"column:visibility;not null;default:0"` // 0公开 1私有
+	FreezeMinutes    int64     `gorm:"column:freeze_minutes;not null;default:0"`
+	PenaltyMinutes   int64     `gorm:"column:penalty_minutes;not null;default:20"`
+	OiScorePolicy    string    `gorm:"column:oi_score_policy;size:16;not null;default:last"`
+	Status           int64     `gorm:"column:status;not null;default:0"`
+	CreatedBy        uint64    `gorm:"column:created_by;not null;default:0"`
+	UpdatedBy        uint64    `gorm:"column:updated_by;not null;default:0"`
+	CreatedAt        time.Time `gorm:"column:created_at"`
+	UpdatedAt        time.Time `gorm:"column:updated_at"`
+}
+
+func (Contest) TableName() string { return "oj_contest" }
+
+// ContestProblem 竞赛内题目。
+type ContestProblem struct {
+	Id        uint64    `gorm:"column:id;primaryKey;autoIncrement"`
+	ContestId uint64    `gorm:"column:contest_id;not null;default:0"`
+	ProblemId uint64    `gorm:"column:problem_id;not null;default:0"`
+	Label     string    `gorm:"column:label;size:8;not null;default:''"`
+	Score     int64     `gorm:"column:score;not null;default:100"`
+	Sort      int64     `gorm:"column:sort;not null;default:0"`
+	CreatedAt time.Time `gorm:"column:created_at"`
+	UpdatedAt time.Time `gorm:"column:updated_at"`
+}
+
+func (ContestProblem) TableName() string { return "oj_contest_problem" }
+
+// ContestRegistration 竞赛报名。
+type ContestRegistration struct {
+	Id        uint64    `gorm:"column:id;primaryKey;autoIncrement"`
+	ContestId uint64    `gorm:"column:contest_id;not null;default:0"`
+	UserId    uint64    `gorm:"column:user_id;not null;default:0"`
+	CreatedAt time.Time `gorm:"column:created_at"`
+}
+
+func (ContestRegistration) TableName() string { return "oj_contest_registration" }
+
 // Submission 提交。
 type Submission struct {
-	Id           uint64    `gorm:"column:id;primaryKey;autoIncrement"`
-	UserId       uint64    `gorm:"column:user_id;not null;default:0"`
-	ProblemId    uint64    `gorm:"column:problem_id;not null;default:0"`
-	Language     string    `gorm:"column:language;size:16;not null;default:''"`
-	SubmitKind   int64     `gorm:"column:submit_kind;not null;default:0"` // 0正式 1样例测试
-	SourceCode   string    `gorm:"column:source_code;type:mediumtext;not null"`
-	Status       int64     `gorm:"column:status;not null;default:0"`
-	Verdict      string    `gorm:"column:verdict;size:32;not null;default:Pending"`
-	TimeMs       int64     `gorm:"column:time_ms;not null;default:0"`
-	MemoryKb     int64     `gorm:"column:memory_kb;not null;default:0"`
-	PassCount    int64     `gorm:"column:pass_count;not null;default:0"`
-	TotalCount   int64     `gorm:"column:total_count;not null;default:0"`
-	JudgeMessage string    `gorm:"column:judge_message;size:1000;not null;default:''"`
-	CreatedAt    time.Time `gorm:"column:created_at"`
-	UpdatedAt    time.Time `gorm:"column:updated_at"`
+	Id               uint64    `gorm:"column:id;primaryKey;autoIncrement"`
+	UserId           uint64    `gorm:"column:user_id;not null;default:0"`
+	ProblemId        uint64    `gorm:"column:problem_id;not null;default:0"`
+	ContestId        uint64    `gorm:"column:contest_id;not null;default:0"`
+	ContestProblemId uint64    `gorm:"column:contest_problem_id;not null;default:0"`
+	Language         string    `gorm:"column:language;size:16;not null;default:''"`
+	SubmitKind       int64     `gorm:"column:submit_kind;not null;default:0"` // 0正式 1样例测试
+	SourceCode       string    `gorm:"column:source_code;type:mediumtext;not null"`
+	Status           int64     `gorm:"column:status;not null;default:0"`
+	Verdict          string    `gorm:"column:verdict;size:32;not null;default:Pending"`
+	TimeMs           int64     `gorm:"column:time_ms;not null;default:0"`
+	MemoryKb         int64     `gorm:"column:memory_kb;not null;default:0"`
+	PassCount        int64     `gorm:"column:pass_count;not null;default:0"`
+	TotalCount       int64     `gorm:"column:total_count;not null;default:0"`
+	JudgeMessage     string    `gorm:"column:judge_message;size:1000;not null;default:''"`
+	CreatedAt        time.Time `gorm:"column:created_at"`
+	UpdatedAt        time.Time `gorm:"column:updated_at"`
 }
 
 func (Submission) TableName() string { return "oj_submission" }

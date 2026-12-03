@@ -14,6 +14,7 @@ const navOpen = ref(false)
 const navItems = [
   { path: '/home', label: '首页' },
   { path: '/problems', label: '题库' },
+  { path: '/contests', label: '竞赛' },
   { path: '/status', label: '评测' },
 ]
 
@@ -21,6 +22,7 @@ const activePath = computed(() => {
   const path = router.currentRoute.value.path
   if (path.startsWith('/home') || path === '/') return '/home'
   if (path.startsWith('/problems')) return '/problems'
+  if (path.startsWith('/contests')) return '/contests'
   if (path.startsWith('/status')) return '/status'
   return path
 })

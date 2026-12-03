@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/jiangbyte/acoj/common/errorx"
 	"github.com/zeromicro/go-zero/core/logc"
@@ -40,7 +41,7 @@ func Setup() {
 		}
 	})
 
-	// 2. 失败响应：优先映射业务 CodeError；其余记日志后返回通用失败体
+	// 2. 失败响应：优先映射业务 CodeError；参数校验错误返回 400；其余记日志后返回通用失败体
 	httpx.SetErrorHandlerCtx(func(ctx context.Context, err error) (int, any) {
 		var ce *errorx.CodeError
 		if errors.As(err, &ce) && ce != nil {
@@ -49,12 +50,31 @@ func Setup() {
 				Message: ce.Message,
 			}
 		}
+		// go-zero httpx.Parse 缺必填字段等：field "xxx" is not set
+		if isRequestParamError(err) {
+			return http.StatusOK, Body{
+				Code:    400,
+				Message: "请求参数无效",
+			}
+		}
 		logc.Errorf(ctx, "unhandled error: %v", err)
 		return http.StatusOK, Body{
 			Code:    codeInternalFail,
 			Message: msgInternalFail,
 		}
 	})
+}
+
+// isRequestParamError 识别绑定/校验类错误，避免误报为系统内部错误。
+func isRequestParamError(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := err.Error()
+	return strings.Contains(msg, " is not set") ||
+		strings.Contains(msg, "unmarshal") ||
+		strings.Contains(msg, "invalid character") ||
+		strings.HasPrefix(msg, "field ")
 }
 
 // RestOptions 路由级 404/405 也走统一 JSON 包络，供 MustNewServer 使用。

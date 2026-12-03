@@ -76,7 +76,7 @@ const activeMenu = computed(() => menus.find((m) => m.key === activeKey.value))
   <div class="profile-page">
     <AAlert v-if="tip" type="warning" show-icon :message="tip" class="tip" />
 
-    <ACard :bordered="false" class="profile-sider">
+    <ACard variant="borderless" class="profile-sider">
       <div class="sider-title">个人中心</div>
       <div
         v-for="m in menus"

@@ -301,7 +301,7 @@ usePageReload(loadData)
       v-model:open="modalOpen"
       :title="modalTitle"
       :confirm-loading="modalSubmitting"
-      destroy-on-close
+      destroy-on-hidden
       width="640px"
       @ok="submitForm"
     >

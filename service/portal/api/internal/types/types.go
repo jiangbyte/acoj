@@ -37,6 +37,10 @@ type ConfigPublicResp struct {
 	Items []ConfigPublicItem `json:"items"`
 }
 
+type FileDownloadReq struct {
+	Key string `form:"key"`
+}
+
 type FileDownloadUrlReq struct {
 	Id string `form:"id"`
 }
@@ -44,6 +48,16 @@ type FileDownloadUrlReq struct {
 type FileDownloadUrlResp struct {
 	DownloadUrl string `json:"download_url"`
 	ExpiresAt   string `json:"expires_at,optional"`
+}
+
+type FilePublicReq struct {
+	Key string `form:"key"`
+}
+
+type FilePutPartReq struct {
+	Key        string `form:"key"`
+	UploadId   string `form:"upload_id"`
+	PartNumber string `form:"part_number"`
 }
 
 type FilePutPartResp struct {
@@ -189,8 +203,142 @@ type PortalCategoryListResp struct {
 	Items []PortalCategoryItem `json:"items"`
 }
 
-type PortalProblemDetailReq struct {
+type PortalContestDetail struct {
+	Id             string                     `json:"id"`
+	Title          string                     `json:"title"`
+	Mode           string                     `json:"mode"`
+	Description    string                     `json:"description"`
+	StartAt        string                     `json:"start_at"`
+	EndAt          string                     `json:"end_at"`
+	Phase          string                     `json:"phase"`
+	Visibility     string                     `json:"visibility"` // 0公开 1私有
+	RegisterType   string                     `json:"register_type"`
+	NeedPassword   string                     `json:"need_password"` // 1=报名需密码
+	FreezeMinutes  string                     `json:"freeze_minutes"`
+	PenaltyMinutes string                     `json:"penalty_minutes"`
+	OiScorePolicy  string                     `json:"oi_score_policy"`
+	Registered     string                     `json:"registered"`
+	ProblemCount   string                     `json:"problem_count"`
+	RegisterCount  string                     `json:"register_count"`
+	Problems       []PortalContestProblemItem `json:"problems"`
+}
+
+type PortalContestDetailReq struct {
 	Id string `form:"id"`
+}
+
+type PortalContestItem struct {
+	Id            string `json:"id"`
+	Title         string `json:"title"`
+	Mode          string `json:"mode"`
+	StartAt       string `json:"start_at"`
+	EndAt         string `json:"end_at"`
+	Phase         string `json:"phase"`
+	Visibility    string `json:"visibility"`    // 0公开 1私有
+	RegisterType  string `json:"register_type"` // 0公开报名 1密码报名
+	ProblemCount  string `json:"problem_count"`
+	RegisterCount string `json:"register_count"`
+	Registered    string `json:"registered"` // 1=已报名
+}
+
+type PortalContestPageReq struct {
+	Page     string `form:"page"`
+	PageSize string `form:"page_size"`
+	Phase    string `form:"phase,optional"` // upcoming|running|ended|all
+}
+
+type PortalContestPageResp struct {
+	Items    []PortalContestItem `json:"items"`
+	Page     string              `json:"page"`
+	PageSize string              `json:"page_size"`
+	Total    string              `json:"total"`
+}
+
+type PortalContestProblemItem struct {
+	Id           string `json:"id"`
+	ProblemId    string `json:"problem_id"`
+	ProblemKey   string `json:"problem_key"`
+	ProblemTitle string `json:"problem_title"`
+	Label        string `json:"label"`
+	Score        string `json:"score"`
+	MyVerdict    string `json:"my_verdict,optional"`
+	MyScore      string `json:"my_score,optional"`
+}
+
+type PortalContestProblemDetailReq struct {
+	ContestId string `form:"contest_id"`
+	ProblemId string `form:"problem_id"`
+}
+
+type PortalContestProblemSample struct {
+	InputText  string `json:"input_text"`
+	OutputText string `json:"output_text"`
+}
+
+type PortalContestProblemDetail struct {
+	Id              string                       `json:"id"`
+	ProblemKey      string                       `json:"problem_key"`
+	Title           string                       `json:"title"`
+	Label           string                       `json:"label"`
+	Score           string                       `json:"score"`
+	StatementFormat string                       `json:"statement_format"`
+	Description     string                       `json:"description"`
+	InputDesc       string                       `json:"input_desc"`
+	OutputDesc      string                       `json:"output_desc"`
+	Hint            string                       `json:"hint"`
+	TimeLimitMs     string                       `json:"time_limit_ms"`
+	MemoryLimitMb   string                       `json:"memory_limit_mb"`
+	Difficulty      string                       `json:"difficulty"`
+	Languages       []string                     `json:"languages"`
+	Tags            []string                     `json:"tags"`
+	Samples         []PortalContestProblemSample `json:"samples"`
+}
+
+type PortalContestRankCell struct {
+	Label      string `json:"label"`
+	Score      string `json:"score"`
+	Attempts   string `json:"attempts"`
+	Penalty    string `json:"penalty"`
+	AcceptedAt string `json:"accepted_at"`
+	Verdict    string `json:"verdict"`
+}
+
+type PortalContestRankReq struct {
+	ContestId string `form:"contest_id"`
+	Page      string `form:"page"`
+	PageSize  string `form:"page_size"`
+}
+
+type PortalContestRankResp struct {
+	Items         []PortalContestRankRow `json:"items"`
+	Page          string                 `json:"page"`
+	PageSize      string                 `json:"page_size"`
+	Total         string                 `json:"total"`
+	Frozen        string                 `json:"frozen"`
+	FreezeAt      string                 `json:"freeze_at"`
+	Mode          string                 `json:"mode"`
+	ProblemLabels []string               `json:"problem_labels"`
+}
+
+type PortalContestRankRow struct {
+	Rank     string                  `json:"rank"`
+	UserId   string                  `json:"user_id"`
+	Username string                  `json:"username"`
+	Nickname string                  `json:"nickname"`
+	Solved   string                  `json:"solved"`
+	Penalty  string                  `json:"penalty"`
+	Score    string                  `json:"score"`
+	Cells    []PortalContestRankCell `json:"cells"`
+}
+
+type PortalContestRegisterReq struct {
+	ContestId string `json:"contest_id"`
+	Password  string `json:"password,optional"`
+}
+
+type PortalProblemDetailReq struct {
+	Id        string `form:"id"`
+	ContestId string `form:"contest_id,optional"` // 竞赛场景可读私有赛题
 }
 
 type PortalProblemInfo struct {
@@ -261,6 +409,9 @@ type PortalSubmissionInfo struct {
 	ProblemId    string `json:"problem_id"`
 	ProblemKey   string `json:"problem_key"`
 	ProblemTitle string `json:"problem_title"`
+	Source       string `json:"source"` // problem|contest
+	ContestId    string `json:"contest_id"`
+	ContestTitle string `json:"contest_title"`
 	Language     string `json:"language"`
 	SubmitKind   string `json:"submit_kind"`
 	Status       string `json:"status"`
@@ -281,7 +432,7 @@ type PortalSubmissionPageReq struct {
 	UserId    string `form:"user_id,optional"`
 	Language  string `form:"language,optional"`
 	Verdict   string `form:"verdict,optional"`
-	Mine      string `form:"mine,optional"` // 1=仅当前登录用户
+	Mine string `form:"mine,optional"` // 1=仅当前登录用户；列表仍仅题库提交
 }
 
 type PortalSubmissionPageResp struct {
@@ -296,6 +447,7 @@ type PortalSubmitReq struct {
 	Language   string `json:"language"`
 	SourceCode string `json:"source_code"`
 	SubmitKind string `json:"submit_kind,optional"`
+	ContestId  string `json:"contest_id,optional"`
 }
 
 type PortalTagItem struct {
@@ -334,20 +486,24 @@ type PortalWorkbenchCaseStat struct {
 }
 
 type PortalWorkbenchHistoryItem struct {
-	Id         string `json:"id"`
-	Language   string `json:"language"`
-	SubmitKind string `json:"submit_kind"`
-	Status     string `json:"status"`
-	Verdict    string `json:"verdict"`
-	TimeMs     string `json:"time_ms"`
-	MemoryKb   string `json:"memory_kb"`
-	PassCount  string `json:"pass_count"`
-	TotalCount string `json:"total_count"`
-	CreatedAt  string `json:"created_at"`
+	Id           string `json:"id"`
+	Source       string `json:"source"` // problem|contest
+	ContestId    string `json:"contest_id"`
+	ContestTitle string `json:"contest_title"`
+	Language     string `json:"language"`
+	SubmitKind   string `json:"submit_kind"`
+	Status       string `json:"status"`
+	Verdict      string `json:"verdict"`
+	TimeMs       string `json:"time_ms"`
+	MemoryKb     string `json:"memory_kb"`
+	PassCount    string `json:"pass_count"`
+	TotalCount   string `json:"total_count"`
+	CreatedAt    string `json:"created_at"`
 }
 
 type PortalWorkbenchHistoryReq struct {
 	ProblemId string `form:"problem_id"`
+	ContestId string `form:"contest_id,optional"` // 有值则仅该竞赛；无值则仅练习
 	Page      string `form:"page"`
 	PageSize  string `form:"page_size"`
 }
@@ -361,6 +517,9 @@ type PortalWorkbenchHistoryResp struct {
 
 type PortalWorkbenchResult struct {
 	Id           string `json:"id"`
+	Source       string `json:"source"` // problem|contest
+	ContestId    string `json:"contest_id"`
+	ContestTitle string `json:"contest_title"`
 	Language     string `json:"language"`
 	SubmitKind   string `json:"submit_kind"`
 	Status       string `json:"status"`
@@ -381,6 +540,10 @@ type PortalWorkbenchResultReq struct {
 type PortalWorkbenchResultResp struct {
 	Result    PortalWorkbenchResult     `json:"result"`
 	CaseStats []PortalWorkbenchCaseStat `json:"case_stats"`
+}
+
+type ProfileAvatarGetReq struct {
+	Id string `form:"id"`
 }
 
 type ProfileAvatarUpdateReq struct {

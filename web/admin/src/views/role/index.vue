@@ -656,7 +656,7 @@ usePageReload(bootstrap)
       v-model:open="modalOpen"
       :title="modalTitle"
       :confirm-loading="modalSubmitting"
-      destroy-on-close
+      destroy-on-hidden
       @ok="submitForm"
     >
       <AForm ref="formRef" :model="formState" :label-col="{ span: 6 }" :wrapper-col="{ span: 16 }">
@@ -694,7 +694,7 @@ usePageReload(bootstrap)
       :title="`授权资源 - ${grantRole?.name || ''}`"
       :confirm-loading="grantSubmitting"
       width="960px"
-      destroy-on-close
+      destroy-on-hidden
       :styles="{ body: { maxHeight: 'none', overflow: 'hidden' } }"
       @ok="submitGrantResource"
     >
@@ -752,7 +752,7 @@ usePageReload(bootstrap)
       v-model:open="scopeOpen"
       :title="`数据范围 - ${scopeRole?.name || ''}`"
       :confirm-loading="scopeSubmitting"
-      destroy-on-close
+      destroy-on-hidden
       @ok="submitGrantScope"
     >
       <AForm :label-col="{ span: 6 }" :wrapper-col="{ span: 16 }">

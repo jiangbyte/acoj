@@ -75,10 +75,24 @@ type FileUploadAbortReq {
 	UploadId  string `json:"upload_id"`
 }
 
+type FilePutPartReq {
+	Key        string `form:"key"`
+	UploadId   string `form:"upload_id"`
+	PartNumber string `form:"part_number"`
+}
+
 type FilePutPartResp {
 	PartNumber string `json:"part_number"`
 	Size       string `json:"size"`
 	Sha256     string `json:"sha256"`
+}
+
+type FileDownloadReq {
+	Key string `form:"key"`
+}
+
+type FilePublicReq {
+	Key string `form:"key"`
 }
 
 type FileDownloadUrlReq {
@@ -113,4 +127,19 @@ service portal {
 
 	@handler FileDownloadUrl
 	get /file/download_url (FileDownloadUrlReq) returns (FileDownloadUrlResp)
+
+	@handler FilePutPart
+	put /file/upload/part (FilePutPartReq) returns (FilePutPartResp)
+
+	@handler FileDownload
+	get /file/download (FileDownloadReq)
+}
+
+@server (
+	prefix: /api/v1
+	group:  file
+)
+service portal {
+	@handler FilePublic
+	get /file/public (FilePublicReq)
 }

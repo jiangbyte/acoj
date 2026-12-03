@@ -40,6 +40,10 @@ type UserAvatarUpdateReq {
 	Avatar string `json:"avatar"`
 }
 
+type UserAvatarGetReq {
+	Id string `form:"id"`
+}
+
 type UserUnlockReq {
 	Id string `json:"id"`
 }
@@ -127,4 +131,14 @@ service system {
 
 	@handler UserAvatarUpdate
 	post /user/avatar/update (UserAvatarUpdateReq)
+}
+
+@server (
+	prefix: /api/v1
+	group:  user
+)
+service system {
+	// 公开流式头像
+	@handler UserAvatarGet
+	get /user/avatar (UserAvatarGetReq)
 }

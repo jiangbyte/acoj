@@ -186,7 +186,8 @@ func (w *Worker) judgeOne(ctx context.Context, sub *ojmodel.Submission) error {
 	}
 	_ = w.svc.OjRepo.ReplaceSubmissionCases(ctx, sub.Id, caseRows)
 	// 仅门户正式提交 AC 计入通过数；debug/sample 不计公开统计
-	if final == ojmodel.VerdictAC && sub.SubmitKind == ojmodel.SubmitKindFormal {
+	// 竞赛提交不计入题库公开 AC 统计
+	if final == ojmodel.VerdictAC && sub.SubmitKind == ojmodel.SubmitKindFormal && sub.ContestId == 0 {
 		_ = w.svc.OjRepo.IncrAcceptCount(ctx, sub.ProblemId)
 	}
 	return nil

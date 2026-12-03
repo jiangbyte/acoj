@@ -21,11 +21,18 @@ export const constantRoutes: RouteRecordRaw[] = [
     meta: { title: '忘记密码', public: true },
   },
   {
-    // 题目工作台：独立壳（无站点导航/页脚），整页锁死不滚动
+    // 练习提交工作台：独立壳（无站点导航/页脚），整页锁死不滚动
     path: '/problems/:id',
     name: 'ProblemDetail',
-    component: () => import('@/views/oj/problem/detail.vue'),
+    component: () => import('@/views/biz/oj/problem/detail.vue'),
     meta: { title: '题面', public: true },
+  },
+  {
+    // 竞赛提交工作台：独立壳；题面走竞赛模块接口
+    path: '/contests/:contestId/problems/:problemId',
+    name: 'ContestProblem',
+    component: () => import('@/views/biz/oj/contest/problem.vue'),
+    meta: { title: '竞赛题面', public: true },
   },
   {
     path: '/',
@@ -42,8 +49,20 @@ export const constantRoutes: RouteRecordRaw[] = [
       {
         path: 'problems',
         name: 'Problems',
-        component: () => import('@/views/oj/problem/list.vue'),
+        component: () => import('@/views/biz/oj/problem/list.vue'),
         meta: { title: '题库', public: true },
+      },
+      {
+        path: 'contests',
+        name: 'Contests',
+        component: () => import('@/views/biz/oj/contest/list.vue'),
+        meta: { title: '竞赛', public: true },
+      },
+      {
+        path: 'contests/:id',
+        name: 'ContestDetail',
+        component: () => import('@/views/biz/oj/contest/detail.vue'),
+        meta: { title: '竞赛详情', public: true },
       },
       {
         path: 'problems/:id/submit',
@@ -52,19 +71,19 @@ export const constantRoutes: RouteRecordRaw[] = [
       {
         path: 'status',
         name: 'Status',
-        component: () => import('@/views/oj/status/list.vue'),
+        component: () => import('@/views/biz/oj/status/list.vue'),
         meta: { title: '评测', public: true },
       },
       {
         path: 'status/:id',
         name: 'StatusDetail',
-        component: () => import('@/views/oj/status/detail.vue'),
+        component: () => import('@/views/biz/oj/status/detail.vue'),
         meta: { title: '提交详情' },
       },
       {
         path: 'user/:id',
         name: 'UserHome',
-        component: () => import('@/views/oj/user/index.vue'),
+        component: () => import('@/views/biz/oj/user/index.vue'),
         meta: { title: '用户主页', public: true },
       },
       {

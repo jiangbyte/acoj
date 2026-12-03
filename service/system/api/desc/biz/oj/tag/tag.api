@@ -1,0 +1,62 @@
+syntax = "v1"
+
+type TagInfo {
+	Id        string `json:"id"`
+	Name      string `json:"name"`
+	RefCount  string `json:"ref_count"`
+	CreatedAt string `json:"created_at"`
+}
+
+type TagCreateReq {
+	Name string `json:"name"`
+}
+
+type TagUpdateReq {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type TagPageReq {
+	Page     string `form:"page"`
+	PageSize string `form:"page_size"`
+	Name     string `form:"name,optional"`
+}
+
+type TagPageResp {
+	Items    []TagInfo `json:"items"`
+	Page     string    `json:"page"`
+	PageSize string    `json:"page_size"`
+	Total    string    `json:"total"`
+}
+
+// 题目编辑取用的轻量标签选项。
+type TagOption {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type TagOptionsResp {
+	Items []TagOption `json:"items"`
+}
+
+@server (
+	prefix:     /api/v1
+	group:      biz/oj/tag
+	middleware: Auth,OperLog
+)
+service system {
+	@handler TagCreate
+	post /oj/tag/create (TagCreateReq) returns (IdResp)
+
+	@handler TagUpdate
+	post /oj/tag/update (TagUpdateReq)
+
+	@handler TagDelete
+	post /oj/tag/delete (IdsReq)
+
+	@handler TagPage
+	get /oj/tag/page (TagPageReq) returns (TagPageResp)
+
+	@handler TagOptions
+	get /oj/tag/options returns (TagOptionsResp)
+}

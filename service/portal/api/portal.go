@@ -50,7 +50,6 @@ func main() {
 	}
 
 	handler.RegisterHandlers(server, ctx)
-	handler.RegisterRawFileHandlers(server, ctx)
 
 	// 3. 业务侧判题 worker（对接 light-sandbox）
 	workerCtx, cancelWorker := context.WithCancel(context.Background())

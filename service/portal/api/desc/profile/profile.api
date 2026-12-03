@@ -19,6 +19,10 @@ type ProfileAvatarUpdateReq {
 	Avatar string `json:"avatar"`
 }
 
+type ProfileAvatarGetReq {
+	Id string `form:"id"`
+}
+
 @server (
 	prefix:     /api/v1
 	group:      profile
@@ -33,4 +37,13 @@ service portal {
 
 	@handler ProfileAvatarUpdate
 	post /profile/avatar/update (ProfileAvatarUpdateReq)
+}
+
+@server (
+	prefix: /api/v1
+	group:  profile
+)
+service portal {
+	@handler ProfileAvatarGet
+	get /profile/avatar (ProfileAvatarGetReq)
 }

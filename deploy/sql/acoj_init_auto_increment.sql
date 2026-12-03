@@ -23,6 +23,9 @@ DROP TABLE IF EXISTS sys_role;
 DROP TABLE IF EXISTS sys_user;
 DROP TABLE IF EXISTS biz_user;
 DROP TABLE IF EXISTS oj_judge_task;
+DROP TABLE IF EXISTS oj_contest_registration;
+DROP TABLE IF EXISTS oj_contest_problem;
+DROP TABLE IF EXISTS oj_contest;
 DROP TABLE IF EXISTS oj_submission_case;
 DROP TABLE IF EXISTS oj_submission;
 DROP TABLE IF EXISTS oj_import_job;
@@ -517,6 +520,7 @@ CREATE TABLE IF NOT EXISTS oj_problem (
     category_id      BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '分类 ID，0=未分类',
     allowed_languages VARCHAR(64)    NOT NULL DEFAULT '' COMMENT '允许语言，空=全部；如 c,cpp,go',
     status           TINYINT         NOT NULL DEFAULT 0 COMMENT '0草稿 1已发布 2下线',
+    visibility       TINYINT         NOT NULL DEFAULT 0 COMMENT '0公开 1私有',
     spj_mode         VARCHAR(16)     NOT NULL DEFAULT 'none' COMMENT 'none|legacy|testlib',
     checker_object_key VARCHAR(512)  NOT NULL DEFAULT '' COMMENT 'SPJ 对象键（预留）',
     sync_version     BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '测例同步版本',
@@ -530,6 +534,7 @@ CREATE TABLE IF NOT EXISTS oj_problem (
     PRIMARY KEY (id),
     UNIQUE KEY uk_oj_problem_key (problem_key),
     KEY idx_oj_problem_status (status),
+    KEY idx_oj_problem_visibility (visibility),
     KEY idx_oj_problem_difficulty (difficulty),
     KEY idx_oj_problem_category (category_id),
     KEY idx_oj_problem_updated (updated_at)
@@ -615,6 +620,8 @@ CREATE TABLE IF NOT EXISTS oj_submission (
     id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     user_id      BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'biz_user.id',
     problem_id   BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    contest_id   BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '竞赛ID，0=练习',
+    contest_problem_id BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '竞赛题目行ID',
     language     VARCHAR(16)     NOT NULL DEFAULT '',
     submit_kind  TINYINT         NOT NULL DEFAULT 0 COMMENT '0正式 1样例测试',
     source_code  MEDIUMTEXT      NOT NULL,
@@ -632,8 +639,58 @@ CREATE TABLE IF NOT EXISTS oj_submission (
     KEY idx_oj_sub_problem (problem_id, created_at),
     KEY idx_oj_sub_user_problem (user_id, problem_id, id),
     KEY idx_oj_sub_status (status, created_at),
-    KEY idx_oj_sub_verdict (verdict)
+    KEY idx_oj_sub_verdict (verdict),
+    KEY idx_oj_sub_contest_user_problem (contest_id, user_id, problem_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='OJ 提交';
+
+CREATE TABLE IF NOT EXISTS oj_contest (
+    id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    title             VARCHAR(200)    NOT NULL DEFAULT '' COMMENT '标题',
+    mode              VARCHAR(16)     NOT NULL DEFAULT 'acm' COMMENT 'acm|oi|homework',
+    description       MEDIUMTEXT      NOT NULL COMMENT '简介/规则说明',
+    start_at          DATETIME(3)     NOT NULL COMMENT '开始时间',
+    end_at            DATETIME(3)     NOT NULL COMMENT '结束时间',
+    register_type     TINYINT         NOT NULL DEFAULT 0 COMMENT '0公开报名 1需密码',
+    register_password VARCHAR(64)     NOT NULL DEFAULT '' COMMENT '报名密码',
+    visibility        TINYINT         NOT NULL DEFAULT 0 COMMENT '0公开 1私有',
+    freeze_minutes    INT             NOT NULL DEFAULT 0 COMMENT '结束前封榜分钟，0=不封',
+    penalty_minutes   INT             NOT NULL DEFAULT 20 COMMENT 'ACM 每次非CE罚时分钟',
+    oi_score_policy   VARCHAR(16)     NOT NULL DEFAULT 'last' COMMENT 'last|best',
+    status            TINYINT         NOT NULL DEFAULT 0 COMMENT '0草稿 1已发布 2已结束',
+    created_by        BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    updated_by        BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    created_at        DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at        DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (id),
+    KEY idx_oj_contest_status_time (status, start_at, end_at),
+    KEY idx_oj_contest_visibility (visibility),
+    KEY idx_oj_contest_updated (updated_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='OJ 竞赛';
+
+CREATE TABLE IF NOT EXISTS oj_contest_problem (
+    id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    contest_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    problem_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    label      VARCHAR(8)      NOT NULL DEFAULT '' COMMENT '赛内题号 A/B/C',
+    score      INT             NOT NULL DEFAULT 100 COMMENT 'OI/作业分值',
+    sort       INT             NOT NULL DEFAULT 0,
+    created_at DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_oj_cp_contest_problem (contest_id, problem_id),
+    UNIQUE KEY uk_oj_cp_contest_label (contest_id, label),
+    KEY idx_oj_cp_contest_sort (contest_id, sort)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='OJ 竞赛题目';
+
+CREATE TABLE IF NOT EXISTS oj_contest_registration (
+    id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    contest_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    user_id    BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    created_at DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_oj_cr_contest_user (contest_id, user_id),
+    KEY idx_oj_cr_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='OJ 竞赛报名';
 
 CREATE TABLE IF NOT EXISTS oj_submission_case (
     id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -822,10 +879,10 @@ INSERT INTO sys_resources
 (id, parent_id, name, type, perm_code, path, component_path, redirect, route_name, icon, hidden, keep_alive, affix, sort, status, created_by, updated_by)
 VALUES
 (@dir_oj, 0, '在线判题', 'directory', NULL, '/oj', '', '/oj/problem', 'Oj', 'code', 0, 0, 0, 3, 1, @sys, @sys),
-(@menu_oj_problem, @dir_oj, '题目管理', 'menu', NULL, 'problem', 'oj/problem/index', '', 'OjProblem', 'book-open', 0, 1, 0, 1, 1, @sys, @sys),
-(@menu_oj_submission, @dir_oj, '提交记录', 'menu', NULL, 'submission', 'oj/submission/index', '', 'OjSubmission', 'file-search', 0, 1, 0, 2, 1, @sys, @sys),
-(330, @dir_oj, '分类管理', 'menu', NULL, 'category', 'oj/category/index', '', 'OjCategory', 'folder-open', 0, 1, 0, 3, 1, @sys, @sys),
-(331, @dir_oj, '标签管理', 'menu', NULL, 'tag', 'oj/tag/index', '', 'OjTag', 'tag', 0, 1, 0, 4, 1, @sys, @sys),
+(@menu_oj_problem, @dir_oj, '题目管理', 'menu', NULL, 'problem', 'biz/oj/problem/index', '', 'OjProblem', 'book-open', 0, 1, 0, 1, 1, @sys, @sys),
+(@menu_oj_submission, @dir_oj, '提交记录', 'menu', NULL, 'submission', 'biz/oj/submission/index', '', 'OjSubmission', 'file-search', 0, 1, 0, 2, 1, @sys, @sys),
+(330, @dir_oj, '分类管理', 'menu', NULL, 'category', 'biz/oj/category/index', '', 'OjCategory', 'folder-open', 0, 1, 0, 3, 1, @sys, @sys),
+(331, @dir_oj, '标签管理', 'menu', NULL, 'tag', 'biz/oj/tag/index', '', 'OjTag', 'tag', 0, 1, 0, 4, 1, @sys, @sys),
 (@btn_oj_p_c, @menu_oj_problem, '题目创建', 'button', 'oj:problem:create', '', '', '', '', '', 1, 0, 0, 1, 1, @sys, @sys),
 (@btn_oj_p_u, @menu_oj_problem, '题目更新', 'button', 'oj:problem:update', '', '', '', '', '', 1, 0, 0, 2, 1, @sys, @sys),
 (@btn_oj_p_d, @menu_oj_problem, '题目删除', 'button', 'oj:problem:delete', '', '', '', '', '', 1, 0, 0, 3, 1, @sys, @sys),
@@ -846,7 +903,18 @@ VALUES
 (336, 331, '标签创建', 'button', 'oj:tag:create', '', '', '', '', '', 1, 0, 0, 1, 1, @sys, @sys),
 (337, 331, '标签更新', 'button', 'oj:tag:update', '', '', '', '', '', 1, 0, 0, 2, 1, @sys, @sys),
 (338, 331, '标签删除', 'button', 'oj:tag:delete', '', '', '', '', '', 1, 0, 0, 3, 1, @sys, @sys),
-(339, 331, '标签分页', 'button', 'oj:tag:page', '', '', '', '', '', 1, 0, 0, 4, 1, @sys, @sys);
+(339, 331, '标签分页', 'button', 'oj:tag:page', '', '', '', '', '', 1, 0, 0, 4, 1, @sys, @sys),
+(340, @dir_oj, '竞赛管理', 'menu', NULL, 'contest', 'biz/oj/contest/index', '', 'OjContest', 'trophy', 0, 1, 0, 5, 1, @sys, @sys),
+(341, 340, '竞赛分页', 'button', 'oj:contest:page', '', '', '', '', '', 1, 0, 0, 1, 1, @sys, @sys),
+(342, 340, '竞赛详情', 'button', 'oj:contest:detail', '', '', '', '', '', 1, 0, 0, 2, 1, @sys, @sys),
+(343, 340, '竞赛创建', 'button', 'oj:contest:create', '', '', '', '', '', 1, 0, 0, 3, 1, @sys, @sys),
+(344, 340, '竞赛更新', 'button', 'oj:contest:update', '', '', '', '', '', 1, 0, 0, 4, 1, @sys, @sys),
+(345, 340, '竞赛发布', 'button', 'oj:contest:publish', '', '', '', '', '', 1, 0, 0, 5, 1, @sys, @sys),
+(346, 340, '竞赛组题', 'button', 'oj:contest:problem-bind', '', '', '', '', '', 1, 0, 0, 6, 1, @sys, @sys),
+(347, 340, '竞赛报名管理', 'button', 'oj:contest:registration', '', '', '', '', '', 1, 0, 0, 7, 1, @sys, @sys),
+(348, 340, '竞赛榜单', 'button', 'oj:contest:rank', '', '', '', '', '', 1, 0, 0, 8, 1, @sys, @sys),
+(349, 340, '竞赛结束', 'button', 'oj:contest:end', '', '', '', '', '', 1, 0, 0, 9, 1, @sys, @sys),
+(350, 340, '竞赛删除', 'button', 'oj:contest:delete', '', '', '', '', '', 1, 0, 0, 10, 1, @sys, @sys);
 
 INSERT INTO rel_user_role (id, user_id, role_id, created_by) VALUES (@rel_ur, @user_id, @role_id, @sys);
 

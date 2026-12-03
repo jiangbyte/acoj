@@ -7,9 +7,11 @@ import (
 	"net/http"
 
 	auth "github.com/jiangbyte/acoj/service/portal/api/internal/handler/auth"
+	bizojcontest "github.com/jiangbyte/acoj/service/portal/api/internal/handler/biz/oj/contest"
+	bizojproblem "github.com/jiangbyte/acoj/service/portal/api/internal/handler/biz/oj/problem"
+	bizojsubmission "github.com/jiangbyte/acoj/service/portal/api/internal/handler/biz/oj/submission"
 	config "github.com/jiangbyte/acoj/service/portal/api/internal/handler/config"
 	file "github.com/jiangbyte/acoj/service/portal/api/internal/handler/file"
-	oj "github.com/jiangbyte/acoj/service/portal/api/internal/handler/oj"
 	profile "github.com/jiangbyte/acoj/service/portal/api/internal/handler/profile"
 	user "github.com/jiangbyte/acoj/service/portal/api/internal/handler/user"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
@@ -94,6 +96,118 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 	)
 
 	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.AuthOptional},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/contest/detail",
+					Handler: bizojcontest.PortalContestDetailHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/contest/page",
+					Handler: bizojcontest.PortalContestPageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/contest/rank",
+					Handler: bizojcontest.PortalContestRankHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/contest/problem/detail",
+					Handler: bizojcontest.PortalContestProblemDetailHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth},
+			[]rest.Route{
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/contest/register",
+					Handler: bizojcontest.PortalContestRegisterHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		[]rest.Route{
+			{
+				Method:  http.MethodGet,
+				Path:    "/oj/category/list",
+				Handler: bizojproblem.PortalCategoryListHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
+				Path:    "/oj/problem/detail",
+				Handler: bizojproblem.PortalProblemDetailHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
+				Path:    "/oj/problem/page",
+				Handler: bizojproblem.PortalProblemPageHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
+				Path:    "/oj/tag/list",
+				Handler: bizojproblem.PortalTagListHandler(serverCtx),
+			},
+		},
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.AuthOptional},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/submission/page",
+					Handler: bizojsubmission.PortalSubmissionPageHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth},
+			[]rest.Route{
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/submission/create",
+					Handler: bizojsubmission.PortalSubmitHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/submission/detail",
+					Handler: bizojsubmission.PortalSubmissionDetailHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/workbench/submission/history",
+					Handler: bizojsubmission.PortalWorkbenchHistoryHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/workbench/submission/result",
+					Handler: bizojsubmission.PortalWorkbenchResultHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
 		[]rest.Route{
 			{
 				Method:  http.MethodGet,
@@ -108,6 +222,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 		rest.WithMiddlewares(
 			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
 			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/file/download",
+					Handler: file.FileDownloadHandler(serverCtx),
+				},
 				{
 					Method:  http.MethodGet,
 					Path:    "/file/download_url",
@@ -129,6 +248,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Handler: file.FileUploadInitHandler(serverCtx),
 				},
 				{
+					Method:  http.MethodPut,
+					Path:    "/file/upload/part",
+					Handler: file.FilePutPartHandler(serverCtx),
+				},
+				{
 					Method:  http.MethodPost,
 					Path:    "/file/upload/part_url",
 					Handler: file.FileUploadPartUrlHandler(serverCtx),
@@ -147,68 +271,10 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 		[]rest.Route{
 			{
 				Method:  http.MethodGet,
-				Path:    "/oj/category/list",
-				Handler: oj.PortalCategoryListHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/oj/problem/detail",
-				Handler: oj.PortalProblemDetailHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/oj/problem/page",
-				Handler: oj.PortalProblemPageHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/oj/tag/list",
-				Handler: oj.PortalTagListHandler(serverCtx),
+				Path:    "/file/public",
+				Handler: file.FilePublicHandler(serverCtx),
 			},
 		},
-		rest.WithPrefix("/api/v1"),
-	)
-
-	server.AddRoutes(
-		rest.WithMiddlewares(
-			[]rest.Middleware{serverCtx.AuthOptional},
-			[]rest.Route{
-				{
-					Method:  http.MethodGet,
-					Path:    "/oj/submission/page",
-					Handler: oj.PortalSubmissionPageHandler(serverCtx),
-				},
-			}...,
-		),
-		rest.WithPrefix("/api/v1"),
-	)
-
-	server.AddRoutes(
-		rest.WithMiddlewares(
-			[]rest.Middleware{serverCtx.Auth},
-			[]rest.Route{
-				{
-					Method:  http.MethodPost,
-					Path:    "/oj/submission/create",
-					Handler: oj.PortalSubmitHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/oj/submission/detail",
-					Handler: oj.PortalSubmissionDetailHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/oj/workbench/submission/history",
-					Handler: oj.PortalWorkbenchHistoryHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/oj/workbench/submission/result",
-					Handler: oj.PortalWorkbenchResultHandler(serverCtx),
-				},
-			}...,
-		),
 		rest.WithPrefix("/api/v1"),
 	)
 
@@ -233,6 +299,17 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 			}...,
 		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		[]rest.Route{
+			{
+				Method:  http.MethodGet,
+				Path:    "/profile/avatar",
+				Handler: profile.ProfileAvatarGetHandler(serverCtx),
+			},
+		},
 		rest.WithPrefix("/api/v1"),
 	)
 

@@ -108,5 +108,5 @@ func formatLoginAt(unix int64) string {
 	if unix <= 0 {
 		return ""
 	}
-	return time.Unix(unix, 0).Format("2006-01-02 15:04:05")
+	return convert.TimeToString(time.Unix(unix, 0))
 }

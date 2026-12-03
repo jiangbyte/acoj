@@ -43,10 +43,7 @@ func (l *BizUserDetailLogic) BizUserDetail(req *types.BizUserDetailReq) (resp *t
 }
 
 func toBizUserItem(u *bizusermodel.BizUser) *types.BizUserItem {
-	lockedUntil := ""
-	if u.LockedUntil != nil {
-		lockedUntil = convert.TimeToString(*u.LockedUntil)
-	}
+	lockedUntil := convert.TimePtrToString(u.LockedUntil)
 	return &types.BizUserItem{
 		Id: idconvert.FormatID(u.Id), Username: u.Username, Nickname: u.Nickname,
 		Status: convert.Int64ToString(u.Status), FailCount: convert.Int64ToString(u.FailCount),

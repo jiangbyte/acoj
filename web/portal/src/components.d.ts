@@ -33,6 +33,7 @@ declare module 'vue' {
     ALayoutHeader: typeof import('antdv-next')['LayoutHeader']
     AModal: typeof import('antdv-next')['Modal']
     APagination: typeof import('antdv-next')['Pagination']
+    ARadioGroup: typeof import('antdv-next')['RadioGroup']
     AResult: typeof import('antdv-next')['Result']
     ASegmented: typeof import('antdv-next')['Segmented']
     ASelect: typeof import('antdv-next')['Select']
@@ -58,6 +59,7 @@ declare module 'vue' {
     IconParkHamburgerButton: typeof import('~icons/icon-park-outline/hamburger-button')['default']
     IconParkHistory: typeof import('~icons/icon-park-outline/history')['default']
     IconParkInbox: typeof import('~icons/icon-park-outline/inbox')['default']
+    IconParkList: typeof import('~icons/icon-park-outline/list')['default']
     IconParkLock: typeof import('~icons/icon-park-outline/lock')['default']
     IconParkLog: typeof import('~icons/icon-park-outline/log')['default']
     IconParkMail: typeof import('~icons/icon-park-outline/mail')['default']
@@ -71,5 +73,6 @@ declare module 'vue' {
     IconParkVolumeNotice: typeof import('~icons/icon-park-outline/volume-notice')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
+    SubmitWorkbench: typeof import('./components/biz/oj/submit-workbench/index.vue')['default']
   }
 }

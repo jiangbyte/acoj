@@ -101,6 +101,16 @@ const (
 	OjTagDelete       = "oj:tag:delete"
 	OjTagPage         = "oj:tag:page"
 
+	OjContestPage         = "oj:contest:page"
+	OjContestDetail       = "oj:contest:detail"
+	OjContestCreate       = "oj:contest:create"
+	OjContestUpdate       = "oj:contest:update"
+	OjContestDelete       = "oj:contest:delete"
+	OjContestPublish      = "oj:contest:publish"
+	OjContestProblemBind  = "oj:contest:problem-bind"
+	OjContestRegistration = "oj:contest:registration"
+	OjContestRank         = "oj:contest:rank"
+	OjContestEnd          = "oj:contest:end"
 
 	SystemSessionPage   = "system:session:page"
 	SystemSessionStats  = "system:session:stats"

@@ -77,10 +77,24 @@ type FileUploadAbortReq {
 	UploadId  string `json:"upload_id"`
 }
 
+type FilePutPartReq {
+	Key         string `form:"key"`
+	UploadId    string `form:"upload_id"`
+	PartNumber  string `form:"part_number"`
+}
+
 type FilePutPartResp {
 	PartNumber string `json:"part_number"`
 	Size       string `json:"size"`
 	Sha256     string `json:"sha256"`
+}
+
+type FileDownloadReq {
+	Key string `form:"key"`
+}
+
+type FilePublicReq {
+	Key string `form:"key"`
 }
 
 // ---------- 管理 / 下载 ----------
@@ -173,4 +187,22 @@ service system {
 
 	@handler FileDownloadUrl
 	get /file/download_url (FileDownloadUrlReq) returns (FileDownloadUrlResp)
+
+	// 原始分片 PUT：handler 读 body/流，勿改成纯 JSON
+	@handler FilePutPart
+	put /file/upload/part (FilePutPartReq) returns (FilePutPartResp)
+
+	// 鉴权流式下载
+	@handler FileDownload
+	get /file/download (FileDownloadReq)
+}
+
+@server (
+	prefix: /api/v1
+	group:  file
+)
+service system {
+	// 公开直链流式读
+	@handler FilePublic
+	get /file/public (FilePublicReq)
 }

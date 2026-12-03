@@ -198,7 +198,7 @@ usePageReload(loadData)
       v-model:open="editOpen"
       title="编辑配置"
       :confirm-loading="editSubmitting"
-      destroy-on-close
+      destroy-on-hidden
       @ok="submitEdit"
     >
       <AForm

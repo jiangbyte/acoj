@@ -19,10 +19,7 @@ const (
 )
 
 func toNoticeInfo(row *noticemodel.SysNotice) types.NoticeInfo {
-	publishAt := ""
-	if row.PublishAt != nil {
-		publishAt = convert.TimeToString(*row.PublishAt)
-	}
+	publishAt := convert.TimePtrToString(row.PublishAt)
 	return types.NoticeInfo{
 		Id:        idconvert.FormatID(row.Id),
 		Title:     row.Title,

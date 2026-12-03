@@ -5,7 +5,7 @@ SET NAMES utf8mb4;
 SET @sys = 1;
 SET @role_id = 1;
 SET @menu_oj_submission = (
-  SELECT id FROM sys_resources WHERE path = 'submission' AND component_path = 'oj/submission/index' LIMIT 1
+  SELECT id FROM sys_resources WHERE path = 'submission' AND component_path = 'biz/oj/submission/index' LIMIT 1
 );
 SET @btn_oj_sub_rejudge = 322;
 

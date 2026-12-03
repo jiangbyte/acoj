@@ -1,0 +1,76 @@
+syntax = "v1"
+
+type SubmissionInfo {
+	Id               string `json:"id"`
+	UserId           string `json:"user_id"`
+	ProblemId        string `json:"problem_id"`
+	ProblemKey       string `json:"problem_key"`
+	ProblemTitle     string `json:"problem_title"`
+	Source           string `json:"source"` // problem|contest
+	ContestId        string `json:"contest_id"`
+	ContestTitle     string `json:"contest_title"`
+	Language         string `json:"language"`
+	SubmitKind       string `json:"submit_kind"`
+	Status           string `json:"status"`
+	Verdict          string `json:"verdict"`
+	TimeMs           string `json:"time_ms"`
+	MemoryKb         string `json:"memory_kb"`
+	PassCount        string `json:"pass_count"`
+	TotalCount       string `json:"total_count"`
+	JudgeMessage     string `json:"judge_message"`
+	SourceCode       string `json:"source_code,optional"`
+	CreatedAt        string `json:"created_at"`
+	UpdatedAt        string `json:"updated_at"`
+}
+
+type SubmissionCaseInfo {
+	CaseKey  string `json:"case_key"`
+	Verdict  string `json:"verdict"`
+	TimeMs   string `json:"time_ms"`
+	MemoryKb string `json:"memory_kb"`
+	Message  string `json:"message"`
+}
+
+type SubmissionDetailResp {
+	Submission SubmissionInfo       `json:"submission"`
+	Cases      []SubmissionCaseInfo `json:"cases"`
+}
+
+type SubmissionPageReq {
+	Page       string `form:"page"`
+	PageSize   string `form:"page_size"`
+	UserId     string `form:"user_id,optional"`
+	ProblemId  string `form:"problem_id,optional"`
+	Language   string `form:"language,optional"`
+	Verdict    string `form:"verdict,optional"`
+	SubmitKind string `form:"submit_kind,optional"` // formal|sample|debug，空=全部
+	Source     string `form:"source,optional"`      // problem|contest，空=全部
+	ContestId  string `form:"contest_id,optional"`  // 指定竞赛
+}
+
+type SubmissionPageResp {
+	Items    []SubmissionInfo `json:"items"`
+	Page     string           `json:"page"`
+	PageSize string           `json:"page_size"`
+	Total    string           `json:"total"`
+}
+
+type SubmissionDetailReq {
+	Id string `form:"id"`
+}
+
+@server (
+	prefix:     /api/v1
+	group:      biz/oj/submission
+	middleware: Auth,OperLog
+)
+service system {
+	@handler SubmissionPage
+	get /oj/submission/page (SubmissionPageReq) returns (SubmissionPageResp)
+
+	@handler SubmissionDetail
+	get /oj/submission/detail (SubmissionDetailReq) returns (SubmissionDetailResp)
+
+	@handler SubmissionRejudge
+	post /oj/submission/rejudge (IdsReq)
+}

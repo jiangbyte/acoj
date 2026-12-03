@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS oj_problem (
     category_id      BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '分类 ID，0=未分类',
     allowed_languages VARCHAR(64)    NOT NULL DEFAULT '' COMMENT '允许语言，空=全部；如 c,cpp,go',
     status           TINYINT         NOT NULL DEFAULT 0 COMMENT '0草稿 1已发布 2下线',
+    visibility       TINYINT         NOT NULL DEFAULT 0 COMMENT '0公开 1私有',
     spj_mode         VARCHAR(16)     NOT NULL DEFAULT 'none' COMMENT 'none|legacy|testlib',
     checker_object_key VARCHAR(512)  NOT NULL DEFAULT '' COMMENT 'SPJ 对象键（预留）',
     sync_version     BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '测例同步版本',
@@ -31,6 +32,7 @@ CREATE TABLE IF NOT EXISTS oj_problem (
     PRIMARY KEY (id),
     UNIQUE KEY uk_oj_problem_key (problem_key),
     KEY idx_oj_problem_status (status),
+    KEY idx_oj_problem_visibility (visibility),
     KEY idx_oj_problem_difficulty (difficulty),
     KEY idx_oj_problem_category (category_id),
     KEY idx_oj_problem_updated (updated_at)
@@ -175,8 +177,8 @@ INSERT INTO sys_resources
 (id, parent_id, name, type, perm_code, path, component_path, redirect, route_name, icon, hidden, keep_alive, affix, sort, status, created_by, updated_by)
 VALUES
 (@dir_oj, 0, '在线判题', 'directory', NULL, '/oj', '', '/oj/problem', 'Oj', 'code', 0, 0, 0, 3, 1, @sys, @sys),
-(@menu_oj_problem, @dir_oj, '题目管理', 'menu', NULL, 'problem', 'oj/problem/index', '', 'OjProblem', 'book-open', 0, 1, 0, 1, 1, @sys, @sys),
-(@menu_oj_submission, @dir_oj, '提交记录', 'menu', NULL, 'submission', 'oj/submission/index', '', 'OjSubmission', 'file-search', 0, 1, 0, 2, 1, @sys, @sys),
+(@menu_oj_problem, @dir_oj, '题目管理', 'menu', NULL, 'problem', 'biz/oj/problem/index', '', 'OjProblem', 'book-open', 0, 1, 0, 1, 1, @sys, @sys),
+(@menu_oj_submission, @dir_oj, '提交记录', 'menu', NULL, 'submission', 'biz/oj/submission/index', '', 'OjSubmission', 'file-search', 0, 1, 0, 2, 1, @sys, @sys),
 (@btn_oj_p_c, @menu_oj_problem, '题目创建', 'button', 'oj:problem:create', '', '', '', '', '', 1, 0, 0, 1, 1, @sys, @sys),
 (@btn_oj_p_u, @menu_oj_problem, '题目更新', 'button', 'oj:problem:update', '', '', '', '', '', 1, 0, 0, 2, 1, @sys, @sys),
 (@btn_oj_p_d, @menu_oj_problem, '题目删除', 'button', 'oj:problem:delete', '', '', '', '', '', 1, 0, 0, 3, 1, @sys, @sys),
