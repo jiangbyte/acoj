@@ -64,7 +64,10 @@ const joinedDate = computed(() => {
 })
 
 /** 通过题预览来自公开主页接口的固定上限字段，不再前端用提交分页拼 */
-const solvedPins = computed(() => profile.value?.accepted_items ?? [])
+const solvedPins = computed<any[]>(() => {
+  const items = profile.value?.accepted_items
+  return Array.isArray(items) ? items : []
+})
 
 const solvedColumns = [
   { title: '题号', dataIndex: 'problem_key', width: 100 },

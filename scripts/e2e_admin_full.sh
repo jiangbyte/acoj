@@ -193,12 +193,16 @@ UPID="$(printf '%s' "$UC" | json_get "['data']['id']")"
 register_cleanup "user:$UPID"
 assert_ok user_detail "$(http_auth GET "/user/detail?id=$UPID")"
 assert_ok user_update "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/update" -d "{\"id\":\"$UPID\",\"nickname\":\"E2E用户改\"}")"
-# bind/unlock 无 reauth → 403；绑非保护角色 sys_admin
-SYS_ADMIN_RID="$(curl -sS "${AUTH[@]}" "$BASE/role/page?page=1&page_size=50" | python3 -c "import sys,json; items=json.load(sys.stdin)['data']['items']; print(next(i['id'] for i in items if i.get('code')=='sys_admin'))")"
-expect_code user_bind_no_reauth 403 "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/bind_roles" -d "{\"user_id\":\"$UPID\",\"role_ids\":[\"$SYS_ADMIN_RID\"]}")"
+# bind/unlock 无 reauth → 403；绑非保护角色（自建临时角色，不依赖库内是否已有 sys_admin）
+BIND_ROLE_CODE="e2e_bind_role_${TS}"
+BIND_ROLE_BODY="$(curl -sS -X POST "${AUTH[@]}" "$BASE/role/create" -d "{\"name\":\"E2E绑定角色\",\"code\":\"$BIND_ROLE_CODE\",\"data_scope\":\"1\",\"status\":\"1\",\"remark\":\"e2e bind\"}")"
+assert_ok bind_role_create "$BIND_ROLE_BODY"
+BIND_ROLE_ID="$(printf '%s' "$BIND_ROLE_BODY" | json_get "['data']['id']")"
+register_cleanup "role:$BIND_ROLE_ID"
+expect_code user_bind_no_reauth 403 "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/bind_roles" -d "{\"user_id\":\"$UPID\",\"role_ids\":[\"$BIND_ROLE_ID\"]}")"
 refresh_reauth user_bind
-assert_ok user_bind "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/user/bind_roles" -d "{\"user_id\":\"$UPID\",\"role_ids\":[\"$SYS_ADMIN_RID\"]}")"
-assert_ok user_unbind "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/unbind_roles" -d "{\"user_id\":\"$UPID\",\"role_ids\":[\"$SYS_ADMIN_RID\"]}")"
+assert_ok user_bind "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/user/bind_roles" -d "{\"user_id\":\"$UPID\",\"role_ids\":[\"$BIND_ROLE_ID\"]}")"
+assert_ok user_unbind "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/unbind_roles" -d "{\"user_id\":\"$UPID\",\"role_ids\":[\"$BIND_ROLE_ID\"]}")"
 expect_code user_unlock_no_reauth 403 "$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/unlock" -d "{\"id\":\"$UPID\"}")"
 refresh_reauth user_unlock
 assert_ok user_unlock "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/user/unlock" -d "{\"id\":\"$UPID\"}")"

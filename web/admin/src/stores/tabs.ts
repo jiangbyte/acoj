@@ -24,12 +24,6 @@ export const useTabsStore = defineStore('tabs', () => {
   /** 对外合并列表：affix 在左，动态在右 */
   const tabs = computed(() => [...affixTabs.value, ...dynamicTabs.value])
 
-  function findExisting(path: string): TabItem | undefined {
-    return (
-      affixTabs.value.find((t) => t.path === path) || dynamicTabs.value.find((t) => t.path === path)
-    )
-  }
-
   function patchTab(exist: TabItem, tab: TabItem) {
     if (tab.title) exist.title = tab.title
     if (tab.fullPath) exist.fullPath = tab.fullPath
