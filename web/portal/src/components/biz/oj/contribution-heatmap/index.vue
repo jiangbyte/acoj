@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 用户主页全年贡献热力图：近 53 周题库正式提交按日着色。
+ * 用户主页贡献热力图：近 12 个自然月按月分块，横向铺满宽度。
  */
 import { message } from 'antdv-next'
 import dayjs from 'dayjs'
@@ -10,29 +10,47 @@ import { getSubmissionCalendar } from '@/api/biz/oj'
 
 const props = defineProps<{ userId: string }>()
 
+type DayCell = { date: string; count: number } | null
+type MonthBlock = { key: string; label: string; weeks: DayCell[][] }
+
 const loading = ref(false)
 const countByDate = ref<Record<string, number>>({})
 
-const end = dayjs().startOf('day')
-const start = end.subtract(52, 'week').startOf('week') // 周日起
-const gridEnd = end.endOf('week')
+const today = dayjs().startOf('day')
+/** 含当月共 12 个自然月 */
+const rangeStart = today.subtract(11, 'month').startOf('month')
+const rangeEnd = today
 
-const weeks = computed(() => {
-  const cols: { date: string; count: number }[][] = []
-  let cursor = start
-  while (!cursor.isAfter(gridEnd, 'day')) {
-    const week: { date: string; count: number }[] = []
-    for (let i = 0; i < 7; i++) {
-      const key = cursor.format('YYYY-MM-DD')
-      week.push({
-        date: key,
-        count: cursor.isAfter(end, 'day') ? -1 : countByDate.value[key] || 0,
-      })
-      cursor = cursor.add(1, 'day')
+const months = computed<MonthBlock[]>(() => {
+  // 1. 逐月生成周列：列=周、行=周日~周六；非本月格置空以保持日历错位
+  const blocks: MonthBlock[] = []
+  for (let i = 0; i < 12; i++) {
+    const monthStart = rangeStart.add(i, 'month').startOf('month')
+    const monthEnd = monthStart.endOf('month')
+    const weeks: DayCell[][] = []
+    let cursor = monthStart.startOf('week') // 周日为一周起点
+    while (!cursor.isAfter(monthEnd, 'day')) {
+      const week: DayCell[] = []
+      for (let d = 0; d < 7; d++) {
+        if (cursor.month() !== monthStart.month()) {
+          week.push(null)
+        } else if (cursor.isAfter(today, 'day')) {
+          week.push({ date: cursor.format('YYYY-MM-DD'), count: -1 })
+        } else {
+          const key = cursor.format('YYYY-MM-DD')
+          week.push({ date: key, count: countByDate.value[key] || 0 })
+        }
+        cursor = cursor.add(1, 'day')
+      }
+      weeks.push(week)
     }
-    cols.push(week)
+    blocks.push({
+      key: monthStart.format('YYYY-MM'),
+      label: `${monthStart.month() + 1}月`,
+      weeks,
+    })
   }
-  return cols
+  return blocks
 })
 
 const totalCount = computed(() =>
@@ -48,16 +66,23 @@ function levelClass(count: number) {
   return 'hm-cell hm-1'
 }
 
+function cellTitle(cell: DayCell) {
+  if (!cell || cell.count < 0) return undefined
+  return `${cell.date}: ${cell.count} 次`
+}
+
 async function load() {
+  // 1. 无用户时清空
   if (!props.userId) {
     countByDate.value = {}
     return
   }
+  // 2. 拉近 12 个月题库提交按日计数
   loading.value = true
   try {
     const resp = await getSubmissionCalendar({
-      from: start.format('YYYY-MM-DD'),
-      to: end.format('YYYY-MM-DD'),
+      from: rangeStart.format('YYYY-MM-DD'),
+      to: rangeEnd.format('YYYY-MM-DD'),
       user_id: props.userId,
     })
     const map: Record<string, number> = {}
@@ -89,18 +114,21 @@ onMounted(() => {
   <ASpin :spinning="loading">
     <div class="hm-wrap">
       <div class="hm-meta">近一年题库提交 {{ totalCount }} 次</div>
-      <div class="hm-scroll">
-        <div class="hm-grid">
-          <div v-for="(week, wi) in weeks" :key="wi" class="hm-week">
-            <div
-              v-for="(d, di) in week"
-              :key="di"
-              class="hm-cell-wrap"
-              :title="d.count < 0 ? '' : `${d.date}: ${d.count} 次`"
-            >
-              <div :class="levelClass(d.count)" />
+      <div class="hm-months">
+        <div v-for="m in months" :key="m.key" class="hm-month">
+          <div class="hm-month-weeks">
+            <div v-for="(week, wi) in m.weeks" :key="wi" class="hm-week">
+              <template v-for="(cell, di) in week" :key="di">
+                <div v-if="!cell" class="hm-cell hm-pad" />
+                <div
+                  v-else
+                  :class="levelClass(cell.count)"
+                  :title="cellTitle(cell)"
+                />
+              </template>
             </div>
           </div>
+          <div class="hm-month-label">{{ m.label }}</div>
         </div>
       </div>
       <div class="hm-legend">
@@ -118,9 +146,12 @@ onMounted(() => {
 
 <style scoped lang="less">
 .hm-wrap {
+  --hm-cell: 11px;
+  --hm-gap: 3px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  width: 100%;
 }
 
 .hm-meta {
@@ -128,33 +159,47 @@ onMounted(() => {
   color: rgba(0, 0, 0, 0.55);
 }
 
-.hm-scroll {
+/* 固定格子尺寸；月份间距均分剩余宽度，避免按月拉伸导致大小不一 */
+.hm-months {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 4px;
   overflow-x: auto;
-  padding-bottom: 4px;
+  overflow-y: hidden;
 }
 
-.hm-grid {
+.hm-month {
   display: flex;
-  gap: 3px;
-  width: max-content;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.hm-month-weeks {
+  display: flex;
+  gap: var(--hm-gap);
 }
 
 .hm-week {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-}
-
-.hm-cell-wrap {
-  width: 11px;
-  height: 11px;
+  gap: var(--hm-gap);
 }
 
 .hm-cell {
   display: block;
-  width: 11px;
-  height: 11px;
+  width: var(--hm-cell);
+  height: var(--hm-cell);
+  flex: none;
   border-radius: 2px;
+  box-sizing: border-box;
+}
+
+.hm-pad {
+  visibility: hidden;
 }
 
 .hm-empty {
@@ -179,6 +224,14 @@ onMounted(() => {
 
 .hm-4 {
   background: #196127;
+}
+
+.hm-month-label {
+  font-size: 12px;
+  line-height: 1;
+  text-align: center;
+  color: rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
 }
 
 .hm-legend {

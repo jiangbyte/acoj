@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 公开用户主页：资料卡 + 贡献热力图 / 近期竞赛 / 通过题 / 最近提交。
+ * 公开用户主页：资料卡；右侧贡献热力图 + Tab（近期竞赛 / 通过题目 / 最近提交）。
  */
 import { normalizeVerdict, verdictColor, verdictLabel } from '@light/shared/oj/verdict'
 import { message } from 'antdv-next'
@@ -28,6 +28,8 @@ const recentItems = ref<any[]>([])
 const tableLoading = ref(false)
 const contestLoading = ref(false)
 const recentContests = ref<any[]>([])
+/** 右侧内容 Tab：竞赛 / 通过题 / 提交 */
+const activeTab = ref<'contests' | 'solved' | 'submissions'>('contests')
 
 const phaseText: Record<string, string> = {
   upcoming: '未开始',
@@ -39,7 +41,7 @@ const phaseColor: Record<string, string> = {
   running: 'green',
   ended: 'default',
 }
-const modeText: Record<string, string> = { acm: 'ACM', oi: 'OI', homework: '作业' }
+const modeText: Record<string, string> = { acm: 'ACM', oi: 'OI', ioi: 'IOI', homework: '作业' }
 
 const avatarSrc = computed(() => {
   if (!profile.value?.id) return ''
@@ -136,6 +138,7 @@ async function loadContests() {
 }
 
 async function reload() {
+  activeTab.value = 'contests'
   await loadProfile()
   await Promise.all([loadSubmissions(), loadContests()])
 }
@@ -171,7 +174,7 @@ onMounted(() => {
     <ASpin :spinning="loading">
       <template v-if="profile">
         <AFlex :gap="16" align="flex-start" wrap="wrap">
-          <!-- 左侧：资料卡 + 贡献热力图 -->
+          <!-- 左侧：资料卡 -->
           <AFlex vertical :gap="16" class="left-col">
             <ACard variant="outlined">
               <AFlex vertical :gap="12" align="center">
@@ -204,91 +207,92 @@ onMounted(() => {
                 去题库看看
               </AButton>
             </ACard>
+          </AFlex>
 
+          <!-- 右侧 Overview：贡献 + Tab 切换内容 -->
+          <AFlex vertical :gap="16" style="flex: 1; min-width: 280px">
             <ACard title="贡献" variant="outlined">
               <ContributionHeatmap v-if="profile?.id" :user-id="String(profile.id)" />
             </ACard>
-          </AFlex>
 
-          <!-- 右侧 Overview -->
-          <AFlex vertical :gap="16" style="flex: 1; min-width: 280px">
-            <ACard title="近期竞赛" variant="outlined">
-              <ASpin :spinning="contestLoading">
-                <AEmpty v-if="!recentContests.length" description="暂无可见竞赛" />
-                <div v-else class="contest-list">
-                  <button
-                    v-for="it in recentContests"
-                    :key="it.id"
-                    type="button"
-                    class="contest-item"
-                    @click="openContest(it)"
-                  >
-                    <div class="contest-title">{{ it.title }}</div>
-                    <div class="contest-meta">
-                      <ATag :color="phaseColor[it.phase] || 'default'">
-                        {{ phaseText[it.phase] || it.phase }}
-                      </ATag>
-                      <span>{{ modeText[it.mode] || it.mode }}</span>
-                      <span>{{ it.start_at }} ~ {{ it.end_at }}</span>
+            <ACard variant="outlined" class="overview-tabs-card">
+              <ATabs v-model:active-key="activeTab">
+                <ATabPane key="contests" tab="近期竞赛">
+                  <ASpin :spinning="contestLoading">
+                    <AEmpty v-if="!recentContests.length" description="暂无可见竞赛" />
+                    <div v-else class="contest-list">
+                      <button
+                        v-for="it in recentContests"
+                        :key="it.id"
+                        type="button"
+                        class="contest-item"
+                        @click="openContest(it)"
+                      >
+                        <div class="contest-title">{{ it.title }}</div>
+                        <div class="contest-meta">
+                          <ATag :color="phaseColor[it.phase] || 'default'">
+                            {{ phaseText[it.phase] || it.phase }}
+                          </ATag>
+                          <span>{{ modeText[it.mode] || it.mode }}</span>
+                          <span>{{ it.start_at }} ~ {{ it.end_at }}</span>
+                        </div>
+                      </button>
                     </div>
-                  </button>
-                </div>
-              </ASpin>
-            </ACard>
+                  </ASpin>
+                </ATabPane>
 
-            <ACard
-              v-if="solvedPins.length"
-              title="通过题目"
-              variant="outlined"
-              :extra="`展示近期 ${solvedPins.length} 题`"
-            >
-              <ATable
-                :columns="solvedColumns"
-                :data-source="solvedPins"
-                :loading="loading"
-                row-key="problem_id"
-                size="small"
-                :pagination="false"
-                :custom-row="(record: any) => ({ onClick: () => openProblem(record) })"
-                style="cursor: pointer"
-              >
-                <template #bodyCell="{ column, record }">
-                  <template v-if="column.dataIndex === 'problem_key'">
-                    <a @click.prevent.stop="openProblem(record)">{{ record.problem_key }}</a>
-                  </template>
-                  <template v-else-if="column.dataIndex === 'problem_title'">
-                    <a @click.prevent.stop="openProblem(record)">{{ record.problem_title || '-' }}</a>
-                  </template>
-                </template>
-              </ATable>
-            </ACard>
+                <ATabPane key="solved" :tab="`通过题目${solvedPins.length ? ` (${solvedPins.length})` : ''}`">
+                  <AEmpty v-if="!solvedPins.length" description="暂无通过题目" />
+                  <ATable
+                    v-else
+                    :columns="solvedColumns"
+                    :data-source="solvedPins"
+                    :loading="loading"
+                    row-key="problem_id"
+                    size="small"
+                    :pagination="false"
+                    :custom-row="(record: any) => ({ onClick: () => openProblem(record) })"
+                    style="cursor: pointer"
+                  >
+                    <template #bodyCell="{ column, record }">
+                      <template v-if="column.dataIndex === 'problem_key'">
+                        <a @click.prevent.stop="openProblem(record)">{{ record.problem_key }}</a>
+                      </template>
+                      <template v-else-if="column.dataIndex === 'problem_title'">
+                        <a @click.prevent.stop="openProblem(record)">{{ record.problem_title || '-' }}</a>
+                      </template>
+                    </template>
+                  </ATable>
+                </ATabPane>
 
-            <ACard title="最近提交" variant="outlined" :extra="`共 ${total} 条`">
-              <ATable
-                :columns="recentColumns"
-                :data-source="recentItems"
-                :loading="tableLoading"
-                row-key="id"
-                size="small"
-                :pagination="false"
-                :locale="{ emptyText: '暂无提交记录' }"
-                :custom-row="(record: any) => ({ onClick: () => openSubmission(record) })"
-                style="cursor: pointer"
-              >
-                <template #bodyCell="{ column, record }">
-                  <template v-if="column.dataIndex === 'verdict'">
-                    <ATag :color="verdictColor(normalizeVerdict(record.status, record.verdict))">
-                      {{ verdictLabel(normalizeVerdict(record.status, record.verdict)) }}
-                    </ATag>
-                  </template>
-                  <template v-else-if="column.dataIndex === 'problem_key'">
-                    <a @click.prevent.stop="openProblem(record)">{{ record.problem_key }}</a>
-                  </template>
-                  <template v-else-if="column.dataIndex === 'problem_title'">
-                    <a @click.prevent.stop="openProblem(record)">{{ record.problem_title || '-' }}</a>
-                  </template>
-                </template>
-              </ATable>
+                <ATabPane key="submissions" :tab="`最近提交${total ? ` (${total})` : ''}`">
+                  <ATable
+                    :columns="recentColumns"
+                    :data-source="recentItems"
+                    :loading="tableLoading"
+                    row-key="id"
+                    size="small"
+                    :pagination="false"
+                    :locale="{ emptyText: '暂无提交记录' }"
+                    :custom-row="(record: any) => ({ onClick: () => openSubmission(record) })"
+                    style="cursor: pointer"
+                  >
+                    <template #bodyCell="{ column, record }">
+                      <template v-if="column.dataIndex === 'verdict'">
+                        <ATag :color="verdictColor(normalizeVerdict(record.status, record.verdict))">
+                          {{ verdictLabel(normalizeVerdict(record.status, record.verdict)) }}
+                        </ATag>
+                      </template>
+                      <template v-else-if="column.dataIndex === 'problem_key'">
+                        <a @click.prevent.stop="openProblem(record)">{{ record.problem_key }}</a>
+                      </template>
+                      <template v-else-if="column.dataIndex === 'problem_title'">
+                        <a @click.prevent.stop="openProblem(record)">{{ record.problem_title || '-' }}</a>
+                      </template>
+                    </template>
+                  </ATable>
+                </ATabPane>
+              </ATabs>
             </ACard>
           </AFlex>
         </AFlex>
@@ -314,6 +318,9 @@ onMounted(() => {
   width: 320px;
   flex: 0 0 320px;
   min-width: 0;
+}
+.overview-tabs-card :deep(.ant-card-body) {
+  padding-top: 8px;
 }
 .contest-list {
   display: flex;

@@ -26,6 +26,8 @@ func normalizeContestMode(raw string) string {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
 	case ojmodel.ContestModeOI:
 		return ojmodel.ContestModeOI
+	case ojmodel.ContestModeIOI:
+		return ojmodel.ContestModeIOI
 	case ojmodel.ContestModeHomework:
 		return ojmodel.ContestModeHomework
 	default:

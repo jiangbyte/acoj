@@ -218,7 +218,7 @@ usePageReload(loadData)
           name="config_value"
           :rules="[{ required: true, message: '请输入配置值' }]"
         >
-          <AInput v-model:value="editForm.config_value" />
+          <AInput v-model:value="editForm.config_value" placeholder="请输入配置值" />
         </AFormItem>
         <AFormItem label="备注">
           <ATextarea v-model:value="editForm.remark" :rows="2" disabled />

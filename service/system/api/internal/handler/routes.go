@@ -234,6 +234,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 				{
 					Method:  http.MethodGet,
+					Path:    "/oj/contest/rank/scroll",
+					Handler: bizojcontest.ContestRankScrollHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
 					Path:    "/oj/contest/registration/page",
 					Handler: bizojcontest.ContestRegistrationPageHandler(serverCtx),
 				},
@@ -251,6 +256,41 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodPost,
 					Path:    "/oj/contest/update",
 					Handler: bizojcontest.ContestUpdateHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/contest/announcement/create",
+					Handler: bizojcontest.ContestAnnouncementCreateHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/contest/announcement/update",
+					Handler: bizojcontest.ContestAnnouncementUpdateHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/contest/announcement/delete",
+					Handler: bizojcontest.ContestAnnouncementDeleteHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/contest/announcement/publish",
+					Handler: bizojcontest.ContestAnnouncementPublishHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/contest/announcement/page",
+					Handler: bizojcontest.ContestAnnouncementPageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/contest/question/page",
+					Handler: bizojcontest.ContestQuestionPageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/contest/question/reply",
+					Handler: bizojcontest.ContestQuestionReplyHandler(serverCtx),
 				},
 			}...,
 		),

@@ -646,7 +646,7 @@ CREATE TABLE IF NOT EXISTS oj_submission (
 CREATE TABLE IF NOT EXISTS oj_contest (
     id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
     title             VARCHAR(200)    NOT NULL DEFAULT '' COMMENT '标题',
-    mode              VARCHAR(16)     NOT NULL DEFAULT 'acm' COMMENT 'acm|oi|homework',
+    mode              VARCHAR(16)     NOT NULL DEFAULT 'acm' COMMENT 'acm|oi|ioi|homework',
     description       MEDIUMTEXT      NOT NULL COMMENT '简介/规则说明',
     start_at          DATETIME(3)     NOT NULL COMMENT '开始时间',
     end_at            DATETIME(3)     NOT NULL COMMENT '结束时间',

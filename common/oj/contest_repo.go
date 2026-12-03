@@ -69,12 +69,15 @@ func (r *Repo) DeleteContests(ctx context.Context, ids []uint64) error {
 		return nil
 	}
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		// 1. 分批删组题、报名，避免单次 IN 过大
+		// 1. 分批删组题、报名、公告/提问，避免单次 IN 过大
 		for _, batch := range batchutil.Chunk(ids, batchutil.InSize) {
 			if err := tx.Where("contest_id IN ?", batch).Delete(&ContestProblem{}).Error; err != nil {
 				return err
 			}
 			if err := tx.Where("contest_id IN ?", batch).Delete(&ContestRegistration{}).Error; err != nil {
+				return err
+			}
+			if err := r.deleteContestAnnounceAndQuestions(tx, batch); err != nil {
 				return err
 			}
 			// 2. 提交保留练习痕迹：仅解开竞赛关联

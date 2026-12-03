@@ -60,6 +60,35 @@ export function pageContestRank(params: any) {
   return http.get('/api/portal/v1/oj/contest/rank', { params }) as Promise<any>
 }
 
+export function getContestRankScroll(contestId: string) {
+  return http.get('/api/portal/v1/oj/contest/rank/scroll', {
+    params: { contest_id: contestId },
+  }) as Promise<any>
+}
+
+export function listContestAnnouncements(contestId: string) {
+  return http.get('/api/portal/v1/oj/contest/announcement/list', {
+    params: { contest_id: contestId },
+  }) as Promise<any>
+}
+
+export function pageContestQuestion(params: {
+  contest_id: string
+  page: string
+  page_size: string
+  mine_only?: string
+}) {
+  return http.get('/api/portal/v1/oj/contest/question/page', { params }) as Promise<any>
+}
+
+export function createContestQuestion(data: {
+  contest_id: string
+  title: string
+  content?: string
+}) {
+  return http.post('/api/portal/v1/oj/contest/question/create', data) as Promise<any>
+}
+
 export function pageSubmission(params: any) {
   return http.get('/api/portal/v1/oj/submission/page', { params }) as Promise<any>
 }

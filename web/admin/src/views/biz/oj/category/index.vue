@@ -237,7 +237,7 @@ usePageReload(loadData)
     >
       <AForm ref="formRef" :model="formState" layout="vertical">
         <AFormItem label="名称" name="name" :rules="[{ required: true, message: '请输入名称' }]">
-          <AInput v-model:value="formState.name" :maxlength="64" show-count allow-clear />
+          <AInput v-model:value="formState.name" :maxlength="64" show-count allow-clear placeholder="请输入名称" />
         </AFormItem>
         <AFormItem label="排序" name="sort">
           <AInput v-model:value="formState.sort" placeholder="数字越小越靠前" />

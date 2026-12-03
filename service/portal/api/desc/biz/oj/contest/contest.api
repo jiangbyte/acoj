@@ -100,6 +100,75 @@ type PortalContestRankResp {
 	ProblemLabels []string               `json:"problem_labels"`
 }
 
+type PortalContestAnnouncementListReq {
+	ContestId string `form:"contest_id"`
+}
+
+type PortalContestAnnouncementItem {
+	Id        string `json:"id"`
+	Title     string `json:"title"`
+	Content   string `json:"content"`
+	PublishAt string `json:"publish_at"`
+}
+
+type PortalContestAnnouncementListResp {
+	Items []PortalContestAnnouncementItem `json:"items"`
+}
+
+type PortalContestQuestionPageReq {
+	ContestId string `form:"contest_id"`
+	Page      string `form:"page"`
+	PageSize  string `form:"page_size"`
+	MineOnly  string `form:"mine_only,optional"` // 1=只看我的提问
+}
+
+type PortalContestQuestionItem {
+	Id           string `json:"id"`
+	UserId       string `json:"user_id"`
+	Nickname     string `json:"nickname"`
+	Title        string `json:"title"`
+	Content      string `json:"content"`
+	ReplyContent string `json:"reply_content"`
+	RepliedAt    string `json:"replied_at"`
+	Status       string `json:"status"`
+	IsPublic     string `json:"is_public"`
+	Mine         string `json:"mine"`
+	CreatedAt    string `json:"created_at"`
+}
+
+type PortalContestQuestionPageResp {
+	Items    []PortalContestQuestionItem `json:"items"`
+	Page     string                      `json:"page"`
+	PageSize string                      `json:"page_size"`
+	Total    string                      `json:"total"`
+}
+
+type PortalContestQuestionCreateReq {
+	ContestId string `json:"contest_id"`
+	Title     string `json:"title"`
+	Content   string `json:"content,optional"`
+}
+
+type PortalContestRankScrollReq {
+	ContestId string `form:"contest_id"`
+}
+
+type PortalContestRankScrollEvent {
+	UserId     string `json:"user_id"`
+	Nickname   string `json:"nickname"`
+	Label      string `json:"label"`
+	AcceptedAt string `json:"accepted_at"`
+}
+
+type PortalContestRankScrollResp {
+	ProblemLabels []string                       `json:"problem_labels"`
+	FreezeAt      string                         `json:"freeze_at"`
+	Mode          string                         `json:"mode"`
+	FrozenItems   []PortalContestRankRow         `json:"frozen_items"`
+	FinalItems    []PortalContestRankRow         `json:"final_items"`
+	Events        []PortalContestRankScrollEvent `json:"events"`
+}
+
 type PortalContestProblemDetailReq {
 	ContestId string `form:"contest_id"`
 	ProblemId string `form:"problem_id"`
@@ -145,8 +214,17 @@ service portal {
 	@handler PortalContestRank
 	get /oj/contest/rank (PortalContestRankReq) returns (PortalContestRankResp)
 
+	@handler PortalContestRankScroll
+	get /oj/contest/rank/scroll (PortalContestRankScrollReq) returns (PortalContestRankScrollResp)
+
 	@handler PortalContestProblemDetail
 	get /oj/contest/problem/detail (PortalContestProblemDetailReq) returns (PortalContestProblemDetail)
+
+	@handler PortalContestAnnouncementList
+	get /oj/contest/announcement/list (PortalContestAnnouncementListReq) returns (PortalContestAnnouncementListResp)
+
+	@handler PortalContestQuestionPage
+	get /oj/contest/question/page (PortalContestQuestionPageReq) returns (PortalContestQuestionPageResp)
 }
 
 @server (
@@ -157,4 +235,7 @@ service portal {
 service portal {
 	@handler PortalContestRegister
 	post /oj/contest/register (PortalContestRegisterReq)
+
+	@handler PortalContestQuestionCreate
+	post /oj/contest/question/create (PortalContestQuestionCreateReq) returns (IdResp)
 }

@@ -168,8 +168,7 @@ usePageReload(loadData)
           v-model:value="queryForm.range"
           show-time
           style="width: 360px"
-          :allow-clear="false"
-        />
+          :allow-clear="false" :placeholder="['开始时间', '结束时间']" />
       </AFormItem>
     </PageSearch>
 

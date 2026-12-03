@@ -208,6 +208,56 @@ INSERT INTO oj_submission (
 -- Eve: 全 0
 (@u5, @p1, @c_oi, @oi_a, 'cpp', 0, '// demo', 2, 'WA', 5, 800, 0, 10, DATE_ADD(DATE_SUB(NOW(), INTERVAL 2 HOUR), INTERVAL 25 MINUTE));
 
-SELECT @c_acm AS acm_contest_id, @c_oi AS oi_contest_id,
+-- 6. IOI 榜单赛：进行中，固定取最高分（与 OI last 对照：Carol B 先 80 后 30 → IOI 记 80）
+INSERT INTO oj_contest (
+  title, mode, description, start_at, end_at,
+  register_type, register_password, visibility,
+  freeze_minutes, penalty_minutes, oi_score_policy, status
+) VALUES (
+  '[Demo] IOI 榜单演示', 'ioi',
+  '演示 IOI 榜单：按题取最高分。管理端竞赛详情 → 榜单 可查看。',
+  DATE_SUB(NOW(), INTERVAL 90 MINUTE), DATE_ADD(NOW(), INTERVAL 5 HOUR),
+  0, '', 0, 0, 20, 'best', 1
+);
+SET @c_ioi = LAST_INSERT_ID();
+
+INSERT INTO oj_contest_problem (contest_id, problem_id, label, score, sort) VALUES
+(@c_ioi, @p1, 'A', 100, 0),
+(@c_ioi, @p2, 'B', 100, 1),
+(@c_ioi, @p3, 'C', 100, 2),
+(@c_ioi, @p5, 'D', 100, 3);
+
+SET @ioi_a = (SELECT id FROM oj_contest_problem WHERE contest_id = @c_ioi AND label = 'A');
+SET @ioi_b = (SELECT id FROM oj_contest_problem WHERE contest_id = @c_ioi AND label = 'B');
+SET @ioi_c = (SELECT id FROM oj_contest_problem WHERE contest_id = @c_ioi AND label = 'C');
+SET @ioi_d = (SELECT id FROM oj_contest_problem WHERE contest_id = @c_ioi AND label = 'D');
+
+INSERT INTO oj_contest_registration (contest_id, user_id) VALUES
+(@c_ioi, @u1), (@c_ioi, @u2), (@c_ioi, @u3), (@c_ioi, @u4), (@c_ioi, @u5);
+
+INSERT INTO oj_submission (
+  user_id, problem_id, contest_id, contest_problem_id, language, submit_kind,
+  source_code, status, verdict, time_ms, memory_kb, pass_count, total_count, created_at
+) VALUES
+-- Alice: A100 + B60 + C40 = 200
+(@u1, @p1, @c_ioi, @ioi_a, 'cpp', 0, '// demo', 2, 'AC', 10, 1000, 10, 10, DATE_ADD(DATE_SUB(NOW(), INTERVAL 90 MINUTE), INTERVAL 15 MINUTE)),
+(@u1, @p2, @c_ioi, @ioi_b, 'cpp', 0, '// demo', 2, 'WA', 20, 1100, 6, 10, DATE_ADD(DATE_SUB(NOW(), INTERVAL 90 MINUTE), INTERVAL 40 MINUTE)),
+(@u1, @p3, @c_ioi, @ioi_c, 'cpp', 0, '// demo', 2, 'WA', 25, 1200, 4, 10, DATE_ADD(DATE_SUB(NOW(), INTERVAL 90 MINUTE), INTERVAL 70 MINUTE)),
+-- Bob: A100 + B100 + C80 + D50 = 330
+(@u2, @p1, @c_ioi, @ioi_a, 'cpp', 0, '// demo', 2, 'AC', 12, 1000, 10, 10, DATE_ADD(DATE_SUB(NOW(), INTERVAL 90 MINUTE), INTERVAL 10 MINUTE)),
+(@u2, @p2, @c_ioi, @ioi_b, 'cpp', 0, '// demo', 2, 'AC', 18, 1050, 10, 10, DATE_ADD(DATE_SUB(NOW(), INTERVAL 90 MINUTE), INTERVAL 35 MINUTE)),
+(@u2, @p3, @c_ioi, @ioi_c, 'cpp', 0, '// demo', 2, 'WA', 22, 1100, 8, 10, DATE_ADD(DATE_SUB(NOW(), INTERVAL 90 MINUTE), INTERVAL 55 MINUTE)),
+(@u2, @p5, @c_ioi, @ioi_d, 'cpp', 0, '// demo', 2, 'WA', 30, 1300, 5, 10, DATE_ADD(DATE_SUB(NOW(), INTERVAL 90 MINUTE), INTERVAL 80 MINUTE)),
+-- Carol: B 先 80 后 30 → IOI 取 best=80，总分 180（OI last 则为 130）
+(@u3, @p1, @c_ioi, @ioi_a, 'cpp', 0, '// demo', 2, 'AC', 11, 1000, 10, 10, DATE_ADD(DATE_SUB(NOW(), INTERVAL 90 MINUTE), INTERVAL 20 MINUTE)),
+(@u3, @p2, @c_ioi, @ioi_b, 'cpp', 0, '// demo', 2, 'WA', 16, 1000, 8, 10, DATE_ADD(DATE_SUB(NOW(), INTERVAL 90 MINUTE), INTERVAL 45 MINUTE)),
+(@u3, @p2, @c_ioi, @ioi_b, 'cpp', 0, '// demo', 2, 'WA', 19, 1000, 3, 10, DATE_ADD(DATE_SUB(NOW(), INTERVAL 90 MINUTE), INTERVAL 75 MINUTE)),
+-- Dave: 仅 A 部分分
+(@u4, @p1, @c_ioi, @ioi_a, 'cpp', 0, '// demo', 2, 'WA', 9, 900, 7, 10, DATE_ADD(DATE_SUB(NOW(), INTERVAL 90 MINUTE), INTERVAL 50 MINUTE)),
+-- Eve: 全 0
+(@u5, @p1, @c_ioi, @ioi_a, 'cpp', 0, '// demo', 2, 'WA', 5, 800, 0, 10, DATE_ADD(DATE_SUB(NOW(), INTERVAL 90 MINUTE), INTERVAL 25 MINUTE));
+
+SELECT @c_acm AS acm_contest_id, @c_oi AS oi_contest_id, @c_ioi AS ioi_contest_id,
        (SELECT COUNT(*) FROM oj_submission WHERE contest_id = @c_acm) AS acm_subs,
-       (SELECT COUNT(*) FROM oj_submission WHERE contest_id = @c_oi) AS oi_subs;
+       (SELECT COUNT(*) FROM oj_submission WHERE contest_id = @c_oi) AS oi_subs,
+       (SELECT COUNT(*) FROM oj_submission WHERE contest_id = @c_ioi) AS ioi_subs;

@@ -1,13 +1,24 @@
 <script setup lang="ts">
 /**
- * 门户竞赛详情：公开赛直接展示；密码仅挡报名；私有未报名由接口 404。
+ * 门户竞赛详情：主区 Tab（题目/榜单/答疑）+ 右侧公告栏；ACM 赛后可滚榜。
  */
 import { message } from 'antdv-next'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import { getContestDetail, pageContestRank, registerContest } from '@/api/biz/oj'
+import {
+  createContestQuestion,
+  getContestDetail,
+  getContestRankScroll,
+  listContestAnnouncements,
+  pageContestQuestion,
+  pageContestRank,
+  registerContest,
+} from '@/api/biz/oj'
+import ContestRankBoard from '@/components/biz/oj/contest-rank-board/index.vue'
+import ContestScrollboard from '@/components/biz/oj/contest-scrollboard/index.vue'
 import { useUserStore } from '@/stores/user'
+import { MdViewer } from '@light/shared/markdown'
 
 defineOptions({ name: 'PortalContestDetail' })
 
@@ -29,6 +40,22 @@ const rankRows = ref<any[]>([])
 const rankLabels = ref<string[]>([])
 const rankMeta = ref({ frozen: '0', freeze_at: '', mode: '' })
 const rankLoading = ref(false)
+const scrollOpen = ref(false)
+
+const announcements = ref<any[]>([])
+const annLoading = ref(false)
+const annViewOpen = ref(false)
+const annView = ref<{ id?: string; title?: string; content?: string; publish_at?: string }>({})
+
+const questions = ref<any[]>([])
+const qaLoading = ref(false)
+const qaPage = ref(1)
+const qaSize = ref(10)
+const qaTotal = ref(0)
+const qaMineOnly = ref(false)
+const askOpen = ref(false)
+const askSaving = ref(false)
+const askForm = reactive({ title: '', content: '' })
 
 const phaseText: Record<string, string> = {
   upcoming: '未开始',
@@ -40,6 +67,12 @@ const phaseColor: Record<string, string> = {
   running: 'green',
   ended: 'default',
 }
+const modeText: Record<string, string> = {
+  acm: 'ACM',
+  oi: 'OI',
+  ioi: 'IOI',
+  homework: '作业',
+}
 
 const needPassword = computed(() => detail.value?.need_password === '1')
 const canSelfRegister = computed(
@@ -49,34 +82,86 @@ const canSelfRegister = computed(
     detail.value.phase !== 'ended' &&
     detail.value.visibility !== '1',
 )
+const canAsk = computed(
+  () =>
+    detail.value?.registered === '1' &&
+    detail.value?.phase !== 'upcoming' &&
+    detail.value?.phase !== 'draft',
+)
+const canScrollboard = computed(
+  () => detail.value?.phase === 'ended' && detail.value?.mode === 'acm',
+)
 
-const problemColumns = [
-  { title: '题号', dataIndex: 'label', width: 80 },
-  { title: '题目', dataIndex: 'title' },
-  { title: '分值', dataIndex: 'score', width: 80 },
-]
+const problemColumns = computed(() => {
+  const cols = [
+    { title: '题号', dataIndex: 'label', width: 80 },
+    { title: '题目', dataIndex: 'title' },
+  ]
+  if (detail.value?.mode && detail.value.mode !== 'acm') {
+    cols.push({ title: '分值', dataIndex: 'score', width: 80 })
+  }
+  return cols
+})
 
-const rankBaseColumns = [
-  { title: '#', dataIndex: 'rank', width: 60 },
-  { title: '选手', dataIndex: 'nickname', width: 140 },
-  { title: '通过', dataIndex: 'solved', width: 70 },
-  { title: '罚时', dataIndex: 'penalty', width: 90 },
-  { title: '总分', dataIndex: 'score', width: 80 },
-]
+const rankLabelScores = computed(() => {
+  const map: Record<string, number> = {}
+  for (const p of detail.value?.problems || []) {
+    if (p?.label) map[String(p.label)] = Number(p.score) || 100
+  }
+  return map
+})
 
-const rankColumns = computed(() => [
-  ...rankBaseColumns,
-  ...rankLabels.value.map((lb) => ({ title: lb, dataIndex: `cell_${lb}`, width: 90 })),
-])
+async function loadAnnouncements() {
+  if (!id.value) return
+  annLoading.value = true
+  try {
+    const resp = await listContestAnnouncements(id.value)
+    announcements.value = resp.items || []
+  } catch {
+    announcements.value = []
+  } finally {
+    annLoading.value = false
+  }
+}
+
+async function loadQuestions() {
+  qaLoading.value = true
+  try {
+    const resp = await pageContestQuestion({
+      contest_id: id.value,
+      page: String(qaPage.value),
+      page_size: String(qaSize.value),
+      mine_only: qaMineOnly.value ? '1' : undefined,
+    })
+    questions.value = resp.items || []
+    qaTotal.value = Number(resp.total || 0)
+  } catch (e: unknown) {
+    const err = e as { message?: string }
+    message.error(err.message || '加载答疑失败')
+  } finally {
+    qaLoading.value = false
+  }
+}
+
+function onQaPageChange(page: number, size: number) {
+  qaPage.value = page
+  qaSize.value = size
+  void loadQuestions()
+}
+
+function onQaMineOnlyChange() {
+  qaPage.value = 1
+  void loadQuestions()
+}
 
 async function loadDetail() {
   loading.value = true
   notFound.value = false
   try {
     detail.value = await getContestDetail(id.value)
-    if (activeTab.value === 'rank') {
-      await loadRank()
-    }
+    void loadAnnouncements()
+    if (activeTab.value === 'rank') await loadRank()
+    if (activeTab.value === 'qa') await loadQuestions()
   } catch (e: unknown) {
     const err = e as { message?: string; code?: number }
     detail.value = null
@@ -124,20 +209,14 @@ async function loadRank() {
       page: String(rankPage.value),
       page_size: String(rankSize.value),
     })
+    const mode = String(resp.mode || detail.value?.mode || 'acm')
     rankLabels.value = resp.problem_labels || []
-    rankRows.value = (resp.items || []).map((row: any) => {
-      const mapped: any = { ...row }
-      for (const cell of row.cells || []) {
-        const scorePart = Number(cell.score) > 0 ? `/${cell.score}` : ''
-        mapped[`cell_${cell.label}`] = `${cell.verdict || '-'}${scorePart}`
-      }
-      return mapped
-    })
+    rankRows.value = resp.items || []
     rankTotal.value = Number(resp.total || 0)
     rankMeta.value = {
       frozen: resp.frozen || '0',
       freeze_at: resp.freeze_at || '',
-      mode: resp.mode || '',
+      mode,
     }
   } catch (e: unknown) {
     const err = e as { message?: string; code?: number }
@@ -154,6 +233,7 @@ async function loadRank() {
 function onTabChange(key: string | number) {
   activeTab.value = String(key)
   if (String(key) === 'rank') void loadRank()
+  if (String(key) === 'qa') void loadQuestions()
 }
 
 function canOpenProblem(p: any) {
@@ -171,7 +251,6 @@ function problemTitleText(p: any) {
 }
 
 function openProblem(p: any) {
-  // 1. 未报名不可进工作台；无 problem_id 表示未开赛/未授权
   if (detail.value?.registered !== '1') {
     message.warning('请先报名竞赛')
     return
@@ -180,7 +259,6 @@ function openProblem(p: any) {
     message.info('竞赛未开始，暂不可查看题面')
     return
   }
-  // 2. 跳转竞赛专用工作台（不走练习题面）
   router.push({
     path: `/contests/${id.value}/problems/${p.problem_id}`,
   })
@@ -190,6 +268,58 @@ function onRankPageChange(page: number, size: number) {
   rankPage.value = page
   rankSize.value = size
   loadRank()
+}
+
+function openAnnouncement(item: any) {
+  annView.value = {
+    id: item.id,
+    title: item.title || '',
+    content: item.content || '',
+    publish_at: item.publish_at || '',
+  }
+  annViewOpen.value = true
+}
+
+function openAsk() {
+  if (!userStore.isLogin) {
+    router.push({ path: '/login', query: { redirect: `/contests/${id.value}` } })
+    return
+  }
+  if (!canAsk.value) {
+    message.warning('开赛后已报名选手可提问')
+    return
+  }
+  askForm.title = ''
+  askForm.content = ''
+  askOpen.value = true
+}
+
+async function submitAsk() {
+  if (!askForm.title.trim()) {
+    message.warning('请输入标题')
+    return
+  }
+  askSaving.value = true
+  try {
+    await createContestQuestion({
+      contest_id: id.value,
+      title: askForm.title,
+      content: askForm.content,
+    })
+    message.success('已提交提问')
+    askOpen.value = false
+    qaPage.value = 1
+    await loadQuestions()
+  } catch (e: unknown) {
+    const err = e as { message?: string }
+    message.error(err.message || '提问失败')
+  } finally {
+    askSaving.value = false
+  }
+}
+
+function loadScrollboardData() {
+  return getContestRankScroll(id.value)
 }
 
 onMounted(loadDetail)
@@ -206,95 +336,204 @@ onMounted(loadDetail)
         </div>
       </ACard>
 
-      <ACard v-else-if="detail" variant="outlined">
-        <div class="head">
-          <div>
-            <h1>{{ detail.title }}</h1>
-            <ASpace wrap>
-              <ATag>{{ detail.mode?.toUpperCase() }}</ATag>
-              <ATag :color="phaseColor[detail.phase] || 'default'">
-                {{ phaseText[detail.phase] || detail.phase }}
-              </ATag>
-              <ATag v-if="detail.visibility === '1'">私有</ATag>
-              <span>{{ detail.start_at }} ~ {{ detail.end_at }}</span>
-              <span>报名 {{ detail.register_count }}</span>
-            </ASpace>
-          </div>
-          <div class="actions">
-            <template v-if="canSelfRegister">
-              <AInputPassword
-                v-if="needPassword"
-                v-model:value="password"
-                placeholder="报名密码"
-                style="width: 160px"
-                allow-clear
-                @press-enter="onRegister"
-              />
-              <AButton type="primary" :loading="registering" @click="onRegister">报名参赛</AButton>
-            </template>
-            <ATag v-else-if="detail.registered === '1'" color="green">已报名</ATag>
-            <ATag v-else-if="detail.visibility === '1'" color="orange">仅限邀请</ATag>
-          </div>
-        </div>
-
-        <p v-if="detail.description" class="desc">{{ detail.description }}</p>
-
-        <ATabs v-model:active-key="activeTab" @change="onTabChange">
-          <ATabPane key="problems" tab="题目">
-            <ATable
-              :columns="problemColumns"
-              :data-source="detail.problems || []"
-              :pagination="false"
-              row-key="id"
-              size="middle"
-            >
-              <template #bodyCell="{ column, record }">
-                <template v-if="column.dataIndex === 'title'">
-                  <a
-                    v-if="canOpenProblem(record)"
-                    class="title-link"
-                    @click.prevent="openProblem(record)"
-                  >
-                    {{ problemTitleText(record) }}
-                  </a>
-                  <span v-else class="title-muted">{{ problemTitleText(record) }}</span>
-                </template>
-              </template>
-            </ATable>
-          </ATabPane>
-          <ATabPane key="rank" tab="榜单">
-            <div class="rank-toolbar">
-              <ASpace>
-                <ATag v-if="rankMeta.mode">{{ rankMeta.mode.toUpperCase() }}</ATag>
-                <ATag v-if="rankMeta.frozen === '1'" color="orange">
-                  封榜中 {{ rankMeta.freeze_at }}
+      <div v-else-if="detail" class="layout">
+        <ACard class="main" variant="outlined">
+          <div class="head">
+            <div>
+              <h1>{{ detail.title }}</h1>
+              <ASpace wrap>
+                <ATag>{{ modeText[detail.mode] || detail.mode }}</ATag>
+                <ATag :color="phaseColor[detail.phase] || 'default'">
+                  {{ phaseText[detail.phase] || detail.phase }}
                 </ATag>
+                <ATag v-if="detail.visibility === '1'">私有</ATag>
+                <span>{{ detail.start_at }} ~ {{ detail.end_at }}</span>
+                <span>报名 {{ detail.register_count }}</span>
               </ASpace>
-              <AButton size="small" @click="loadRank">刷新</AButton>
             </div>
-            <ATable
-              :columns="rankColumns"
-              :data-source="rankRows"
-              :loading="rankLoading"
-              row-key="user_id"
-              size="small"
-              :pagination="false"
-              :scroll="{ x: 720 }"
-            />
-            <div class="pager">
-              <APagination
-                v-model:current="rankPage"
-                v-model:page-size="rankSize"
-                :total="rankTotal"
-                show-size-changer
-                :show-total="(t: number) => `共 ${t} 条`"
-                @change="onRankPageChange"
+            <div class="actions">
+              <template v-if="canSelfRegister">
+                <AInputPassword
+                  v-if="needPassword"
+                  v-model:value="password"
+                  placeholder="报名密码"
+                  style="width: 160px"
+                  allow-clear
+                  @press-enter="onRegister"
+                />
+                <AButton type="primary" :loading="registering" @click="onRegister">报名参赛</AButton>
+              </template>
+              <ATag v-else-if="detail.registered === '1'" color="green">已报名</ATag>
+              <ATag v-else-if="detail.visibility === '1'" color="orange">仅限邀请</ATag>
+            </div>
+          </div>
+
+          <p v-if="detail.description" class="desc">{{ detail.description }}</p>
+
+          <ATabs v-model:active-key="activeTab" @change="onTabChange">
+            <ATabPane key="problems" tab="题目">
+              <ATable
+                :columns="problemColumns"
+                :data-source="detail.problems || []"
+                :pagination="false"
+                row-key="id"
+                size="middle"
+              >
+                <template #bodyCell="{ column, record }">
+                  <template v-if="column.dataIndex === 'title'">
+                    <a
+                      v-if="canOpenProblem(record)"
+                      class="title-link"
+                      @click.prevent="openProblem(record)"
+                    >
+                      {{ problemTitleText(record) }}
+                    </a>
+                    <span v-else class="title-muted">{{ problemTitleText(record) }}</span>
+                  </template>
+                </template>
+              </ATable>
+            </ATabPane>
+            <ATabPane key="rank" tab="榜单">
+              <div class="rank-toolbar">
+                <ASpace>
+                  <ATag v-if="rankMeta.mode">{{ modeText[rankMeta.mode] || rankMeta.mode }}</ATag>
+                  <ATag v-if="rankMeta.frozen === '1'" color="orange">
+                    封榜中 {{ rankMeta.freeze_at }}
+                  </ATag>
+                </ASpace>
+                <ASpace>
+                  <AButton v-if="canScrollboard" type="primary" ghost size="small" @click="scrollOpen = true">
+                    滚榜
+                  </AButton>
+                  <AButton size="small" @click="loadRank">刷新</AButton>
+                </ASpace>
+              </div>
+              <ContestRankBoard
+                :mode="rankMeta.mode || detail.mode || 'acm'"
+                :labels="rankLabels"
+                :rows="rankRows"
+                :loading="rankLoading"
+                :start-at="detail.start_at"
+                :label-scores="rankLabelScores"
               />
-            </div>
-          </ATabPane>
-        </ATabs>
-      </ACard>
+              <div class="pager">
+                <APagination
+                  v-model:current="rankPage"
+                  v-model:page-size="rankSize"
+                  :total="rankTotal"
+                  show-size-changer
+                  :show-total="(t: number) => `共 ${t} 条`"
+                  @change="onRankPageChange"
+                />
+              </div>
+            </ATabPane>
+            <ATabPane key="qa" tab="答疑">
+              <div class="qa-toolbar">
+                <ASpace wrap>
+                  <ACheckbox v-model:checked="qaMineOnly" @change="onQaMineOnlyChange">
+                    只看我的提问
+                  </ACheckbox>
+                  <span class="qa-hint">默认含公开答疑</span>
+                </ASpace>
+                <ASpace>
+                  <AButton size="small" :loading="qaLoading" @click="loadQuestions">刷新</AButton>
+                  <AButton type="primary" size="small" :disabled="!canAsk" @click="openAsk">我要提问</AButton>
+                </ASpace>
+              </div>
+              <ASpin :spinning="qaLoading">
+                <AEmpty v-if="!questions.length" description="暂无答疑" />
+                <div v-else class="qa-list">
+                  <div v-for="item in questions" :key="item.id" class="qa-item">
+                    <div class="qa-item-head">
+                      <ASpace wrap>
+                        <span class="qa-item-title">{{ item.title }}</span>
+                        <ATag v-if="item.mine === '1'" color="blue">我的</ATag>
+                        <ATag v-if="item.is_public === '1'">公开</ATag>
+                        <ATag :color="item.status === '1' ? 'green' : 'orange'">
+                          {{ item.status === '1' ? '已回复' : '待回复' }}
+                        </ATag>
+                      </ASpace>
+                      <div class="qa-item-meta">{{ item.nickname || '选手' }} · {{ item.created_at }}</div>
+                    </div>
+                    <div class="qa-body">{{ item.content }}</div>
+                    <div v-if="item.status === '1'" class="qa-reply">
+                      <div class="qa-reply-label">回复</div>
+                      <div>{{ item.reply_content }}</div>
+                      <div v-if="item.replied_at" class="qa-reply-time">{{ item.replied_at }}</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="pager">
+                  <APagination
+                    v-model:current="qaPage"
+                    v-model:page-size="qaSize"
+                    :total="qaTotal"
+                    show-size-changer
+                    :show-total="(t: number) => `共 ${t} 条`"
+                    @change="onQaPageChange"
+                  />
+                </div>
+              </ASpin>
+            </ATabPane>
+          </ATabs>
+        </ACard>
+
+        <aside class="side-col">
+          <ACard class="side-card" title="竞赛公告" size="small" variant="outlined">
+            <ASpin :spinning="annLoading">
+              <AEmpty v-if="!announcements.length" description="暂无公告" />
+              <div v-else class="ann-list">
+                <div
+                  v-for="item in announcements"
+                  :key="item.id"
+                  class="ann-item"
+                  @click="openAnnouncement(item)"
+                >
+                  <div class="ann-title">{{ item.title }}</div>
+                  <div class="ann-time">{{ item.publish_at }}</div>
+                </div>
+              </div>
+            </ASpin>
+          </ACard>
+        </aside>
+      </div>
     </ASpin>
+
+    <AModal
+      v-model:open="annViewOpen"
+      :title="annView.title || '竞赛公告'"
+      :footer="null"
+      destroy-on-hidden
+      width="720px"
+      centered
+    >
+      <div v-if="annView.publish_at" class="ann-view-time">{{ annView.publish_at }}</div>
+      <MdViewer :value="annView.content || ''" editor-id="contest-ann-view" />
+    </AModal>
+
+    <AModal
+      v-model:open="askOpen"
+      title="提出问题"
+      :confirm-loading="askSaving"
+      ok-text="提交"
+      destroy-on-hidden
+      @ok="submitAsk"
+    >
+      <AForm layout="vertical">
+        <AFormItem label="标题" required>
+          <AInput v-model:value="askForm.title" :maxlength="200" show-count allow-clear placeholder="请输入标题" />
+        </AFormItem>
+        <AFormItem label="内容">
+          <ATextarea v-model:value="askForm.content" :rows="6" allow-clear placeholder="请输入内容" />
+        </AFormItem>
+      </AForm>
+    </AModal>
+
+    <ContestScrollboard
+      v-model:open="scrollOpen"
+      :load-data="loadScrollboardData"
+      :start-at="detail?.start_at || ''"
+    />
   </div>
 </template>
 
@@ -303,6 +542,22 @@ onMounted(loadDetail)
   width: 100%;
   box-sizing: border-box;
   padding: 24px 20px 48px;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 16px;
+  align-items: start;
+}
+.main {
+  min-width: 0;
+}
+.side-col {
+  min-width: 0;
+}
+.side-card {
+  position: sticky;
+  top: 16px;
 }
 .miss-card {
   max-width: 520px;
@@ -353,16 +608,99 @@ onMounted(loadDetail)
 .title-link:hover {
   color: #1677ff;
 }
-.rank-toolbar {
+.rank-toolbar,
+.qa-toolbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 8px;
   gap: 8px;
 }
+.qa-hint {
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 13px;
+}
+.qa-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.qa-item {
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+.qa-item:last-child {
+  border-bottom: none;
+}
+.qa-item-title {
+  font-weight: 600;
+}
+.qa-item-meta {
+  margin-top: 4px;
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+}
+.qa-body {
+  white-space: pre-wrap;
+  margin: 8px 0;
+}
+.qa-reply {
+  padding: 10px 12px;
+  background: rgba(0, 0, 0, 0.02);
+  border-radius: 6px;
+  white-space: pre-wrap;
+}
+.qa-reply-label {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.qa-reply-time {
+  margin-top: 6px;
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+}
+.ann-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ann-item {
+  cursor: pointer;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+.ann-item:last-child {
+  border-bottom: none;
+}
+.ann-title {
+  font-weight: 500;
+}
+.ann-time,
+.ann-view-time {
+  margin-top: 4px;
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+}
+.ann-view-time {
+  margin: 0 0 12px;
+}
 .pager {
   display: flex;
   justify-content: flex-end;
   margin-top: 16px;
+}
+@media (max-width: 767px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .side-col {
+    order: 2;
+  }
+  .main {
+    order: 1;
+  }
+  .side-card {
+    position: static;
+  }
 }
 </style>

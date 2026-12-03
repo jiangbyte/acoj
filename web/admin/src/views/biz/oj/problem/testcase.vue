@@ -383,12 +383,12 @@ onMounted(async () => {
           </ACol>
           <ACol :span="8">
             <AFormItem label="排序">
-              <AInput v-model:value="form.sort" />
+              <AInput v-model:value="form.sort" placeholder="请输入排序" />
             </AFormItem>
           </ACol>
           <ACol :span="8">
             <AFormItem label="分数">
-              <AInput v-model:value="form.score" />
+              <AInput v-model:value="form.score" placeholder="请输入分值" />
             </AFormItem>
           </ACol>
         </ARow>
@@ -398,8 +398,7 @@ onMounted(async () => {
             :options="[
               { label: '启用', value: '1' },
               { label: '禁用', value: '0' },
-            ]"
-          />
+            ]" placeholder="请选择状态" />
         </AFormItem>
         <AFormItem label="选择 .in 文件（可选）">
           <input type="file" accept=".in,text/plain" @change="onPickIn" />
@@ -410,12 +409,12 @@ onMounted(async () => {
         <ARow :gutter="16">
           <ACol :xs="24" :md="12">
             <AFormItem label="输入 (.in)" required>
-              <ATextarea v-model:value="form.input" :rows="10" class="mono" />
+              <ATextarea v-model:value="form.input" :rows="10" class="mono" placeholder="请输入输入数据" />
             </AFormItem>
           </ACol>
           <ACol :xs="24" :md="12">
             <AFormItem label="输出 (.out)" required>
-              <ATextarea v-model:value="form.output" :rows="10" class="mono" />
+              <ATextarea v-model:value="form.output" :rows="10" class="mono" placeholder="请输入输出数据" />
             </AFormItem>
           </ACol>
         </ARow>

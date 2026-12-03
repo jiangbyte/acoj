@@ -754,8 +754,7 @@ onBeforeUnmount(stopPoll)
                     :options="languageOptions"
                     size="small"
                     class="lang-select"
-                    @change="onLanguageChange"
-                  />
+                    @change="onLanguageChange" placeholder="请选择语言" />
                   <ASpace :size="6">
                     <ATooltip
                       title="重置"

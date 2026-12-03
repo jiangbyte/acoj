@@ -726,7 +726,7 @@ usePageReload(loadData)
     >
       <AForm ref="btnFormRef" :model="btnForm" :label-col="{ span: 6 }" :wrapper-col="{ span: 16 }">
         <AFormItem label="名称" name="name" :rules="[{ required: true, message: '请输入名称' }]">
-          <AInput v-model:value="btnForm.name" />
+          <AInput v-model:value="btnForm.name" placeholder="请输入名称" />
         </AFormItem>
         <AFormItem
           label="编码"
@@ -736,7 +736,7 @@ usePageReload(loadData)
           <AInput v-model:value="btnForm.perm_code" placeholder="module:resource:action" />
         </AFormItem>
         <AFormItem label="排序" name="sort">
-          <AInput v-model:value="btnForm.sort" />
+          <AInput v-model:value="btnForm.sort" placeholder="请输入排序" />
         </AFormItem>
         <AFormItem label="状态" name="status">
           <ASelect
@@ -744,8 +744,7 @@ usePageReload(loadData)
             :options="[
               { label: '启用', value: '1' },
               { label: '禁用', value: '0' },
-            ]"
-          />
+            ]" placeholder="请选择状态" />
         </AFormItem>
       </AForm>
     </AModal>

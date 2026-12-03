@@ -8,22 +8,33 @@ import { useRoute, useRouter } from 'vue-router'
 
 import {
   bindContestProblems,
+  createContestAnnouncement,
+  deleteContestAnnouncement,
   endContest,
   forceUnregister,
   getContestDetail,
+  getContestRankScroll,
   inviteContestUsers,
+  pageContestAnnouncement,
+  pageContestQuestion,
   pageContestRank,
   pageContestRegistration,
   publishContest,
+  publishContestAnnouncement,
+  replyContestQuestion,
   updateContest,
+  updateContestAnnouncement,
 } from '@/api/biz/oj-contest'
 import { pageBizUser } from '@/api/biz/user'
+import ContestRankBoard from '@/components/biz/oj/contest-rank-board/index.vue'
+import ContestScrollboard from '@/components/biz/oj/contest-scrollboard/index.vue'
 import ProblemPicker, {
   type ProblemPickerValue,
 } from '@/components/biz/oj/problem-picker/index.vue'
 import SubmissionPanel from '@/components/biz/oj/submission-panel/index.vue'
 import EllipsisText from '@/components/ellipsis-text/index.vue'
 import { withEllipsisColumns } from '@/lib/table'
+import { MdEditor } from '@light/shared/markdown'
 
 const DATETIME_FMT = 'YYYY-MM-DD HH:mm:ss'
 
@@ -54,8 +65,10 @@ const phaseColor: Record<string, string> = {
 const modeOptions = [
   { label: 'ACM', value: 'acm' },
   { label: 'OI', value: 'oi' },
+  { label: 'IOI', value: 'ioi' },
   { label: '作业', value: 'homework' },
 ]
+const modeText: Record<string, string> = { acm: 'ACM', oi: 'OI', ioi: 'IOI', homework: '作业' }
 const registerOptions = [
   { label: '公开报名', value: '0' },
   { label: '密码报名', value: '1' },
@@ -358,24 +371,41 @@ const rankRows = ref<any[]>([])
 const rankLabels = ref<string[]>([])
 const rankMeta = ref({ mode: '', frozen: '0', freeze_at: '' })
 const rankLoading = ref(false)
-
-const rankColumns = computed(() =>
-  withEllipsisColumns([
-    { title: '#', dataIndex: 'rank', width: 60 },
-    { title: '选手', dataIndex: 'nickname', width: 140 },
-    { title: '通过', dataIndex: 'solved', width: 70 },
-    { title: '罚时/用时', dataIndex: 'penalty', width: 110 },
-    { title: '总分', dataIndex: 'score', width: 80 },
-    ...rankLabels.value.map((lb) => ({ title: lb, dataIndex: `cell_${lb}`, width: 100 })),
-  ]),
+const scrollOpen = ref(false)
+const canScrollboard = computed(
+  () => detail.value?.phase === 'ended' && (form.mode || detail.value?.mode) === 'acm',
 )
 
-function cellText(record: any, label: string) {
-  const cell = (record.cells || []).find((c: any) => c.label === label)
-  if (!cell) return '-'
-  const score = cell.score && cell.score !== '0' ? `/${cell.score}` : ''
-  return `${cell.verdict || '-'}${score}`
+function loadScrollboardData() {
+  return getContestRankScroll(contestId.value)
 }
+
+const annPage = ref(1)
+const annSize = ref(10)
+const annTotal = ref(0)
+const annRows = ref<any[]>([])
+const annLoading = ref(false)
+const annModalOpen = ref(false)
+const annSaving = ref(false)
+const annForm = reactive({ id: '', title: '', content: '' })
+
+const qaPage = ref(1)
+const qaSize = ref(20)
+const qaTotal = ref(0)
+const qaRows = ref<any[]>([])
+const qaLoading = ref(false)
+const replyOpen = ref(false)
+const replySaving = ref(false)
+const replyForm = reactive({ id: '', title: '', content: '', reply_content: '', is_public: false })
+
+/** 分制赛题号满分，供榜单区分满分/部分分底色 */
+const rankLabelScores = computed(() => {
+  const map: Record<string, number> = {}
+  for (const p of problems.value || []) {
+    if (p?.label) map[String(p.label)] = Number(p.score) || 100
+  }
+  return map
+})
 
 async function loadRank() {
   rankLoading.value = true
@@ -385,17 +415,12 @@ async function loadRank() {
       page: String(rankPage.value),
       page_size: String(rankSize.value),
     })
+    const mode = String(resp.mode || form.mode || 'acm')
     rankLabels.value = resp.problem_labels || []
-    rankRows.value = (resp.items || []).map((row: any) => {
-      const mapped: any = { ...row }
-      for (const lb of rankLabels.value) {
-        mapped[`cell_${lb}`] = cellText(row, lb)
-      }
-      return mapped
-    })
+    rankRows.value = resp.items || []
     rankTotal.value = Number(resp.total || 0)
     rankMeta.value = {
-      mode: resp.mode || '',
+      mode,
       frozen: resp.frozen || '0',
       freeze_at: resp.freeze_at || '',
     }
@@ -413,6 +438,157 @@ function onRankPageChange(page: number, size: number) {
   loadRank()
 }
 
+async function loadAnnouncements() {
+  annLoading.value = true
+  try {
+    const resp = await pageContestAnnouncement({
+      contest_id: contestId.value,
+      page: String(annPage.value),
+      page_size: String(annSize.value),
+    })
+    annRows.value = resp.items || []
+    annTotal.value = Number(resp.total || 0)
+  } catch (e: unknown) {
+    const err = e as { message?: string }
+    message.error(err.message || '加载公告失败')
+  } finally {
+    annLoading.value = false
+  }
+}
+
+function openAnnCreate() {
+  Object.assign(annForm, { id: '', title: '', content: '' })
+  annModalOpen.value = true
+}
+
+function openAnnEdit(row: any) {
+  Object.assign(annForm, {
+    id: row.id,
+    title: row.title || '',
+    content: row.content || '',
+  })
+  annModalOpen.value = true
+}
+
+async function saveAnnouncement() {
+  if (!annForm.title.trim()) {
+    message.warning('请输入标题')
+    return
+  }
+  annSaving.value = true
+  try {
+    if (annForm.id) {
+      await updateContestAnnouncement({
+        id: annForm.id,
+        title: annForm.title,
+        content: annForm.content,
+      })
+    } else {
+      await createContestAnnouncement({
+        contest_id: contestId.value,
+        title: annForm.title,
+        content: annForm.content,
+      })
+    }
+    message.success('已保存')
+    annModalOpen.value = false
+    await loadAnnouncements()
+  } catch (e: unknown) {
+    const err = e as { message?: string }
+    message.error(err.message || '保存失败')
+  } finally {
+    annSaving.value = false
+  }
+}
+
+function onPublishAnnouncement(row: any) {
+  Modal.confirm({
+    title: '发布公告',
+    content: `确认发布「${row.title}」？`,
+    onOk: async () => {
+      await publishContestAnnouncement(row.id)
+      message.success('已发布')
+      await loadAnnouncements()
+    },
+  })
+}
+
+function onDeleteAnnouncement(row: any) {
+  Modal.confirm({
+    title: '删除公告',
+    content: `确认删除「${row.title}」？`,
+    onOk: async () => {
+      await deleteContestAnnouncement(row.id)
+      message.success('已删除')
+      await loadAnnouncements()
+    },
+  })
+}
+
+function onAnnPageChange(page: number, size: number) {
+  annPage.value = page
+  annSize.value = size
+  loadAnnouncements()
+}
+
+function onQaPageChange(page: number, size: number) {
+  qaPage.value = page
+  qaSize.value = size
+  loadQuestions()
+}
+
+async function loadQuestions() {
+  qaLoading.value = true
+  try {
+    const resp = await pageContestQuestion({
+      contest_id: contestId.value,
+      page: String(qaPage.value),
+      page_size: String(qaSize.value),
+    })
+    qaRows.value = resp.items || []
+    qaTotal.value = Number(resp.total || 0)
+  } catch (e: unknown) {
+    const err = e as { message?: string }
+    message.error(err.message || '加载提问失败')
+  } finally {
+    qaLoading.value = false
+  }
+}
+
+function openReply(row: any) {
+  Object.assign(replyForm, {
+    id: row.id,
+    title: row.title || '',
+    content: row.content || '',
+    reply_content: row.reply_content || '',
+    is_public: row.is_public === '1',
+  })
+  replyOpen.value = true
+}
+
+async function submitReply() {
+  if (!replyForm.reply_content.trim()) {
+    message.warning('请输入回复内容')
+    return
+  }
+  replySaving.value = true
+  try {
+    await replyContestQuestion({
+      id: replyForm.id,
+      reply_content: replyForm.reply_content,
+      is_public: replyForm.is_public ? '1' : '0',
+    })
+    message.success('已回复')
+    replyOpen.value = false
+    await loadQuestions()
+  } catch (e: unknown) {
+    const err = e as { message?: string }
+    message.error(err.message || '回复失败')
+  } finally {
+    replySaving.value = false
+  }
+}
+
 const subPanelRef = ref<InstanceType<typeof SubmissionPanel> | null>(null)
 
 function onTabChange(key: string | number) {
@@ -421,6 +597,8 @@ function onTabChange(key: string | number) {
   if (k === 'reg') loadRegs()
   if (k === 'rank') loadRank()
   if (k === 'submissions') subPanelRef.value?.reload()
+  if (k === 'announcement') loadAnnouncements()
+  if (k === 'question') loadQuestions()
 }
 
 function onPublish() {
@@ -509,6 +687,7 @@ onMounted(async () => {
                           <AInput
                             v-model:value="form.title"
                             class="field-control"
+                            placeholder="请输入竞赛标题"
                             :maxlength="128"
                             show-count
                             allow-clear
@@ -520,6 +699,7 @@ onMounted(async () => {
                           <ASelect
                             v-model:value="form.mode"
                             class="field-control"
+                            placeholder="请选择赛制"
                             :options="modeOptions"
                           />
                         </AFormItem>
@@ -536,7 +716,7 @@ onMounted(async () => {
                             show-time
                             :format="DATETIME_FMT"
                             :value-format="DATETIME_FMT"
-                            placeholder="选择开始时间"
+                            placeholder="请选择开始时间"
                           />
                         </AFormItem>
                       </ACol>
@@ -552,7 +732,7 @@ onMounted(async () => {
                             show-time
                             :format="DATETIME_FMT"
                             :value-format="DATETIME_FMT"
-                            placeholder="选择结束时间"
+                            placeholder="请选择结束时间"
                           />
                         </AFormItem>
                       </ACol>
@@ -561,6 +741,7 @@ onMounted(async () => {
                           <ASelect
                             v-model:value="form.visibility"
                             class="field-control"
+                            placeholder="请选择可见性"
                             :options="visibilityOptions"
                           />
                         </AFormItem>
@@ -570,6 +751,7 @@ onMounted(async () => {
                           <ASelect
                             v-model:value="form.register_type"
                             class="field-control"
+                            placeholder="请选择报名方式"
                             :options="registerOptions"
                             :disabled="form.visibility === '1'"
                           />
@@ -580,6 +762,7 @@ onMounted(async () => {
                           <AInput
                             v-model:value="form.register_password"
                             class="field-control"
+                            placeholder="请输入报名密码"
                             allow-clear
                           />
                         </AFormItem>
@@ -593,24 +776,40 @@ onMounted(async () => {
                           />
                         </AFormItem>
                       </ACol>
-                      <ACol :xs="24" :md="12">
+                      <ACol v-if="form.mode === 'acm'" :xs="24" :md="12">
                         <AFormItem label="ACM 罚时分钟" name="penalty_minutes">
-                          <AInput v-model:value="form.penalty_minutes" class="field-control" />
+                          <AInput
+                            v-model:value="form.penalty_minutes"
+                            class="field-control"
+                            placeholder="每次非 CE 罚时分钟"
+                          />
                         </AFormItem>
                       </ACol>
-                      <ACol :xs="24" :md="12">
-                        <AFormItem label="OI 计分" name="oi_score_policy">
+                      <ACol v-else-if="form.mode === 'homework'" :xs="24" :md="12">
+                        <AFormItem label="作业计分" name="oi_score_policy">
                           <ASelect
                             v-model:value="form.oi_score_policy"
                             class="field-control"
+                            placeholder="请选择计分策略"
                             :options="oiPolicyOptions"
                           />
+                        </AFormItem>
+                      </ACol>
+                      <ACol v-else-if="form.mode === 'oi'" :xs="24" :md="12">
+                        <AFormItem label="计分规则">
+                          <span class="mode-hint">OI：按末次提交计分</span>
+                        </AFormItem>
+                      </ACol>
+                      <ACol v-else-if="form.mode === 'ioi'" :xs="24" :md="12">
+                        <AFormItem label="计分规则">
+                          <span class="mode-hint">IOI：按最高分计分</span>
                         </AFormItem>
                       </ACol>
                       <ACol :span="24">
                         <AFormItem label="简介" name="description">
                           <ATextarea
                             v-model:value="form.description"
+                            placeholder="请输入竞赛简介 / 规则说明"
                             :rows="4"
                             class="field-wide"
                             allow-clear
@@ -649,7 +848,7 @@ onMounted(async () => {
                   >
                     <template #bodyCell="slotProps">
                       <template v-if="slotProps?.column?.dataIndex === 'label'">
-                        <AInput v-model:value="slotProps.record.label" style="width: 72px" />
+                        <AInput v-model:value="slotProps.record.label" style="width: 72px" placeholder="请输入标签" />
                       </template>
                       <template v-else-if="slotProps?.column?.dataIndex === 'problem_id'">
                         <ProblemPicker
@@ -661,7 +860,7 @@ onMounted(async () => {
                         />
                       </template>
                       <template v-else-if="slotProps?.column?.dataIndex === 'score'">
-                        <AInput v-model:value="slotProps.record.score" style="width: 80px" />
+                        <AInput v-model:value="slotProps.record.score" style="width: 80px" placeholder="请输入分值" />
                       </template>
                       <template v-else-if="slotProps?.column?.dataIndex === 'action'">
                         <AButton
@@ -751,27 +950,32 @@ onMounted(async () => {
                     <div class="section-title" style="margin-bottom: 0">
                       榜单
                       <ATag v-if="rankMeta.mode" style="margin-inline-start: 8px">
-                        {{ rankMeta.mode.toUpperCase() }}
+                        {{ modeText[rankMeta.mode] || rankMeta.mode }}
                       </ATag>
                       <ATag v-if="rankMeta.frozen === '1'" color="orange">
                         封榜中 {{ rankMeta.freeze_at }}
                       </ATag>
                     </div>
-                    <AButton type="text" @click="loadRank">
-                      <template #icon>
-                        <IconParkRefresh />
-                      </template>
-                    </AButton>
+                    <ASpace>
+                      <AButton v-if="canScrollboard" type="primary" ghost @click="scrollOpen = true">
+                        滚榜
+                      </AButton>
+                      <AButton type="text" @click="loadRank">
+                        <template #icon>
+                          <IconParkRefresh />
+                        </template>
+                      </AButton>
+                    </ASpace>
                   </div>
-                  <ATable
-                    :columns="rankColumns"
-                    :data-source="rankRows"
+                  <ContestRankBoard
+                    :mode="rankMeta.mode || form.mode || 'acm'"
+                    :labels="rankLabels"
+                    :rows="rankRows"
                     :loading="rankLoading"
-                    row-key="user_id"
-                    size="small"
+                    :start-at="form.start_at || detail?.start_at"
+                    :label-scores="rankLabelScores"
+                    scroll-x="max-content"
                     bordered
-                    :pagination="false"
-                    :scroll="{ x: 'max-content' }"
                   />
                   <div class="pager">
                     <APagination
@@ -782,6 +986,119 @@ onMounted(async () => {
                       show-size-changer
                       :show-total="(t: number) => `共 ${t} 条`"
                       @change="onRankPageChange"
+                    />
+                  </div>
+                </div>
+              </ATabPane>
+
+              <ATabPane key="announcement" tab="公告">
+                <div class="panel">
+                  <div class="section-head">
+                    <div class="section-title" style="margin-bottom: 0">竞赛公告</div>
+                    <AButton type="primary" @click="openAnnCreate">新建公告</AButton>
+                  </div>
+                  <ATable
+                    :loading="annLoading"
+                    :data-source="annRows"
+                    :pagination="false"
+                    row-key="id"
+                    size="small"
+                    :columns="[
+                      { title: '标题', dataIndex: 'title' },
+                      { title: '状态', dataIndex: 'status', width: 90 },
+                      { title: '发布时间', dataIndex: 'publish_at', width: 180 },
+                      { title: '操作', dataIndex: 'action', width: 220 },
+                    ]"
+                  >
+                    <template #bodyCell="{ column, record }">
+                      <template v-if="column.dataIndex === 'status'">
+                        <ATag :color="record.status === '1' ? 'green' : 'default'">
+                          {{ record.status === '1' ? '已发布' : '草稿' }}
+                        </ATag>
+                      </template>
+                      <template v-else-if="column.dataIndex === 'action'">
+                        <ASpace>
+                          <AButton type="link" size="small" @click="openAnnEdit(record)">编辑</AButton>
+                          <AButton
+                            v-if="record.status !== '1'"
+                            type="link"
+                            size="small"
+                            @click="onPublishAnnouncement(record)"
+                          >
+                            发布
+                          </AButton>
+                          <AButton type="link" size="small" danger @click="onDeleteAnnouncement(record)">
+                            删除
+                          </AButton>
+                        </ASpace>
+                      </template>
+                    </template>
+                  </ATable>
+                  <div class="pager">
+                    <APagination
+                      v-model:current="annPage"
+                      v-model:page-size="annSize"
+                      :total="annTotal"
+                      size="small"
+                      show-size-changer
+                      :show-total="(t: number) => `共 ${t} 条`"
+                      @change="onAnnPageChange"
+                    />
+                  </div>
+                </div>
+              </ATabPane>
+
+              <ATabPane key="question" tab="答疑">
+                <div class="panel">
+                  <div class="section-head">
+                    <div class="section-title" style="margin-bottom: 0">提问答疑</div>
+                    <AButton type="text" @click="loadQuestions">
+                      <template #icon>
+                        <IconParkRefresh />
+                      </template>
+                    </AButton>
+                  </div>
+                  <ATable
+                    :loading="qaLoading"
+                    :data-source="qaRows"
+                    :pagination="false"
+                    row-key="id"
+                    size="small"
+                    :columns="[
+                      { title: '选手', dataIndex: 'nickname', width: 120 },
+                      { title: '标题', dataIndex: 'title' },
+                      { title: '状态', dataIndex: 'status', width: 90 },
+                      { title: '公开', dataIndex: 'is_public', width: 80 },
+                      { title: '提问时间', dataIndex: 'created_at', width: 180 },
+                      { title: '操作', dataIndex: 'action', width: 100 },
+                    ]"
+                  >
+                    <template #bodyCell="{ column, record }">
+                      <template v-if="column.dataIndex === 'nickname'">
+                        {{ record.nickname || record.username || record.user_id }}
+                      </template>
+                      <template v-else-if="column.dataIndex === 'status'">
+                        <ATag :color="record.status === '1' ? 'green' : 'orange'">
+                          {{ record.status === '1' ? '已回复' : '待回复' }}
+                        </ATag>
+                      </template>
+                      <template v-else-if="column.dataIndex === 'is_public'">
+                        {{ record.is_public === '1' ? '是' : '否' }}
+                      </template>
+                      <template v-else-if="column.dataIndex === 'action'">
+                        <AButton type="link" size="small" @click="openReply(record)">回复</AButton>
+                      </template>
+                    </template>
+                  </ATable>
+                  <div class="pager">
+                    <APagination
+                      v-model:current="qaPage"
+                      v-model:page-size="qaSize"
+                      :total="qaTotal"
+                      size="small"
+                      show-size-changer
+                      :show-total="(t: number) => `共 ${t} 条`"
+                      @change="onQaPageChange"
                     />
                   </div>
                 </div>
@@ -879,6 +1196,66 @@ onMounted(async () => {
         </div>
       </div>
     </AModal>
+
+    <AModal
+      v-model:open="annModalOpen"
+      :title="annForm.id ? '编辑公告' : '新建公告'"
+      :confirm-loading="annSaving"
+      ok-text="保存"
+      destroy-on-hidden
+      width="880px"
+      @ok="saveAnnouncement"
+    >
+      <AForm layout="vertical">
+        <AFormItem label="标题" required>
+          <AInput
+            v-model:value="annForm.title"
+            placeholder="请输入公告标题"
+            :maxlength="200"
+            show-count
+            allow-clear
+          />
+        </AFormItem>
+        <AFormItem label="正文（Markdown）">
+          <MdEditor v-model="annForm.content" editor-id="contest-ann-md" height="360px" />
+        </AFormItem>
+      </AForm>
+    </AModal>
+
+    <AModal
+      v-model:open="replyOpen"
+      title="回复提问"
+      :confirm-loading="replySaving"
+      ok-text="提交回复"
+      destroy-on-hidden
+      width="640px"
+      @ok="submitReply"
+    >
+      <div class="reply-meta">
+        <div><strong>{{ replyForm.title }}</strong></div>
+        <pre class="reply-q">{{ replyForm.content }}</pre>
+      </div>
+      <AForm layout="vertical">
+        <AFormItem label="回复内容" required>
+          <ATextarea
+            v-model:value="replyForm.reply_content"
+            placeholder="请输入回复内容"
+            :rows="6"
+            allow-clear
+          />
+        </AFormItem>
+        <AFormItem label="公开答疑">
+          <ASwitch v-model:checked="replyForm.is_public" />
+          <span style="margin-inline-start: 8px; color: rgba(0, 0, 0, 0.45)">勾选后全体参赛可见</span>
+        </AFormItem>
+      </AForm>
+    </AModal>
+
+    <ContestScrollboard
+      v-model:open="scrollOpen"
+      :load-data="loadScrollboardData"
+      :start-at="form.start_at || detail?.start_at || ''"
+    />
   </div>
 </template>
 
@@ -980,6 +1357,11 @@ onMounted(async () => {
   max-width: 420px;
 }
 
+.mode-hint {
+  color: rgba(0, 0, 0, 0.45);
+  line-height: 32px;
+}
+
 .field-wide {
   width: 100%;
   max-width: 860px;
@@ -1007,5 +1389,19 @@ onMounted(async () => {
 
 .top-tabs :deep(.ant-tabs-content) {
   min-height: 0;
+}
+
+.reply-meta {
+  margin-bottom: 12px;
+}
+
+.reply-q {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  white-space: pre-wrap;
+  background: rgba(0, 0, 0, 0.02);
+  border-radius: 6px;
+  max-height: 160px;
+  overflow: auto;
 }
 </style>

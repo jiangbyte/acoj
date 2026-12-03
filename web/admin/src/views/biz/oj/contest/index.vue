@@ -58,10 +58,11 @@ const phaseColor: Record<string, string> = {
   running: 'green',
   ended: 'default',
 }
-const modeText: Record<string, string> = { acm: 'ACM', oi: 'OI', homework: '作业' }
+const modeText: Record<string, string> = { acm: 'ACM', oi: 'OI', ioi: 'IOI', homework: '作业' }
 const modeOptions = [
   { label: 'ACM', value: 'acm' },
   { label: 'OI', value: 'oi' },
+  { label: 'IOI', value: 'ioi' },
   { label: '作业', value: 'homework' },
 ]
 const statusOptions = [
@@ -253,7 +254,7 @@ usePageReload(loadData)
       <AFormItem label="标题">
         <AInput
           v-model:value="queryForm.title"
-          placeholder="标题"
+          placeholder="请输入标题关键词"
           allow-clear
           style="width: 180px"
         />
@@ -262,7 +263,7 @@ usePageReload(loadData)
         <ASelect
           v-model:value="queryForm.mode"
           allow-clear
-          placeholder="请选择"
+          placeholder="请选择赛制"
           :options="modeOptions"
           style="width: 140px"
         />
@@ -271,7 +272,7 @@ usePageReload(loadData)
         <ASelect
           v-model:value="queryForm.status"
           allow-clear
-          placeholder="请选择"
+          placeholder="请选择状态"
           :options="statusOptions"
           style="width: 140px"
         />
@@ -377,10 +378,20 @@ usePageReload(loadData)
     >
       <AForm ref="formRef" :model="formState" layout="vertical">
         <AFormItem label="标题" name="title" :rules="[{ required: true, message: '请输入标题' }]">
-          <AInput v-model:value="formState.title" :maxlength="128" show-count allow-clear />
+          <AInput
+            v-model:value="formState.title"
+            placeholder="请输入竞赛标题"
+            :maxlength="128"
+            show-count
+            allow-clear
+          />
         </AFormItem>
         <AFormItem label="模式" name="mode">
-          <ASelect v-model:value="formState.mode" :options="modeOptions" />
+          <ASelect
+            v-model:value="formState.mode"
+            placeholder="请选择赛制"
+            :options="modeOptions"
+          />
         </AFormItem>
         <AFormItem
           label="开始时间"
@@ -393,7 +404,7 @@ usePageReload(loadData)
             :format="DATETIME_FMT"
             :value-format="DATETIME_FMT"
             style="width: 100%"
-            placeholder="选择开始时间"
+            placeholder="请选择开始时间"
           />
         </AFormItem>
         <AFormItem
@@ -407,14 +418,23 @@ usePageReload(loadData)
             :format="DATETIME_FMT"
             :value-format="DATETIME_FMT"
             style="width: 100%"
-            placeholder="选择结束时间"
+            placeholder="请选择结束时间"
           />
         </AFormItem>
         <AFormItem label="可见性" name="visibility">
-          <ASelect v-model:value="formState.visibility" :options="visibilityOptions" />
+          <ASelect
+            v-model:value="formState.visibility"
+            placeholder="请选择可见性"
+            :options="visibilityOptions"
+          />
         </AFormItem>
         <AFormItem label="简介" name="description">
-          <ATextarea v-model:value="formState.description" :rows="3" allow-clear />
+          <ATextarea
+            v-model:value="formState.description"
+            placeholder="请输入竞赛简介 / 规则说明"
+            :rows="3"
+            allow-clear
+          />
         </AFormItem>
       </AForm>
     </AModal>

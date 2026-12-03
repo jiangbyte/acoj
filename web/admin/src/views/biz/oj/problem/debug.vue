@@ -160,8 +160,7 @@ onBeforeUnmount(stopPoll)
           v-model:value="language"
           class="lang"
           :options="languageOptions"
-          @change="onLanguageChange"
-        />
+          @change="onLanguageChange" placeholder="请选择语言" />
         <ASpace>
           <AButton
             type="primary"

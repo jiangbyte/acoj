@@ -13,6 +13,7 @@ type RankCell struct {
 	Penalty    int64
 	AcceptedAt time.Time
 	Verdict    string
+	FirstBlood bool
 }
 
 // RankRow 榜单行。
@@ -35,6 +36,23 @@ type RankOptions struct {
 	// ViewerUserId>0 且封榜时：该用户可见自己最新结果，他人冻结到 FreezeAt
 	ViewerUserId uint64
 	Now          time.Time
+}
+
+// effectiveScorePolicy 按赛制锁定计分策略：OI=last、IOI=best、作业沿用配置。
+func effectiveScorePolicy(mode, policy string) string {
+	switch mode {
+	case ContestModeIOI:
+		return OIScoreBest
+	case ContestModeOI:
+		return OIScoreLast
+	case ContestModeHomework:
+		if policy == OIScoreBest {
+			return OIScoreBest
+		}
+		return OIScoreLast
+	default:
+		return OIScoreLast
+	}
 }
 
 // BuildContestRank 内存计分：一次提交列表 + 题目绑定，禁止 N+1。
@@ -69,6 +87,7 @@ func BuildContestRank(subs []Submission, opts RankOptions) []RankRow {
 
 	// 封榜：到达封榜点后对非本人隐藏之后提交；结束后由调用方清 FreezeAt 解封
 	frozen := !opts.FreezeAt.IsZero() && !opts.Now.Before(opts.FreezeAt)
+	scorePolicy := effectiveScorePolicy(opts.Mode, opts.OiScorePolicy)
 
 	for _, s := range subs {
 		if s.Status != SubmissionDone {
@@ -91,6 +110,7 @@ func BuildContestRank(subs []Submission, opts RankOptions) []RankRow {
 		pp.hasSubmit = true
 		switch opts.Mode {
 		case ContestModeACM:
+			// 1. 已 AC 后忽略后续；CE 不计尝试与罚时
 			if pp.accepted {
 				continue
 			}
@@ -107,14 +127,14 @@ func BuildContestRank(subs []Submission, opts RankOptions) []RankRow {
 			} else {
 				pp.verdict = visible.Verdict
 			}
-		default: // OI / homework
+		default: // OI / IOI / homework：测点折分
 			score := oiSubmissionScore(visible, scoreByPid[visible.ProblemId])
 			pp.attempts++
 			pp.lastScore = score
 			if score > pp.bestScore {
 				pp.bestScore = score
 			}
-			if opts.OiScorePolicy == OIScoreBest {
+			if scorePolicy == OIScoreBest {
 				pp.score = pp.bestScore
 			} else {
 				pp.score = pp.lastScore
@@ -182,6 +202,7 @@ func BuildContestRank(subs []Submission, opts RankOptions) []RankRow {
 			}
 			return a.UserId < b.UserId
 		}
+		// 分制：总分优先，用时（Penalty 存首 AC 分钟和）作并列
 		if a.Score != b.Score {
 			return a.Score > b.Score
 		}
@@ -190,7 +211,33 @@ func BuildContestRank(subs []Submission, opts RankOptions) []RankRow {
 		}
 		return a.UserId < b.UserId
 	})
+	markFirstBlood(rows)
 	return rows
+}
+
+// markFirstBlood 按题标记最早 AC（AcceptedAt）；并列取 UserId 更小。
+func markFirstBlood(rows []RankRow) {
+	type hit struct {
+		ri, ci int
+		at     time.Time
+		uid    uint64
+	}
+	best := map[string]hit{}
+	for ri := range rows {
+		for ci := range rows[ri].Cells {
+			c := rows[ri].Cells[ci]
+			if c.AcceptedAt.IsZero() {
+				continue
+			}
+			prev, ok := best[c.Label]
+			if !ok || c.AcceptedAt.Before(prev.at) || (c.AcceptedAt.Equal(prev.at) && rows[ri].UserId < prev.uid) {
+				best[c.Label] = hit{ri: ri, ci: ci, at: c.AcceptedAt, uid: rows[ri].UserId}
+			}
+		}
+	}
+	for _, h := range best {
+		rows[h.ri].Cells[h.ci].FirstBlood = true
+	}
 }
 
 // oiSubmissionScore 按通过测点比例折算题目分值。

@@ -190,45 +190,41 @@ usePageReload(loadData)
   <div class="page">
     <PageSearch @search="onSearch" @reset="onReset">
       <AFormItem label="用户 ID">
-        <AInput v-model:value="queryForm.user_id" allow-clear style="width: 140px" />
+        <AInput v-model:value="queryForm.user_id" allow-clear style="width: 140px" placeholder="请输入用户 ID" />
       </AFormItem>
       <AFormItem label="题目 ID">
-        <AInput v-model:value="queryForm.problem_id" allow-clear style="width: 140px" />
+        <AInput v-model:value="queryForm.problem_id" allow-clear style="width: 140px" placeholder="请输入题目 ID" />
       </AFormItem>
       <AFormItem label="竞赛 ID">
-        <AInput v-model:value="queryForm.contest_id" allow-clear style="width: 140px" />
+        <AInput v-model:value="queryForm.contest_id" allow-clear style="width: 140px" placeholder="请输入竞赛 ID" />
       </AFormItem>
       <AFormItem label="来源">
         <ASelect
           v-model:value="queryForm.source"
           allow-clear
           style="width: 120px"
-          :options="sourceOptions"
-        />
+          :options="sourceOptions" placeholder="请选择来源" />
       </AFormItem>
       <AFormItem label="语言">
         <ASelect
           v-model:value="queryForm.language"
           allow-clear
           style="width: 120px"
-          :options="languageOptions"
-        />
+          :options="languageOptions" placeholder="请选择语言" />
       </AFormItem>
       <AFormItem label="结果">
         <ASelect
           v-model:value="queryForm.verdict"
           allow-clear
           style="width: 140px"
-          :options="verdictOptions"
-        />
+          :options="verdictOptions" placeholder="请选择结果" />
       </AFormItem>
       <AFormItem label="类型">
         <ASelect
           v-model:value="queryForm.submit_kind"
           allow-clear
           style="width: 120px"
-          :options="submitKindOptions"
-        />
+          :options="submitKindOptions" placeholder="请选择提交类型" />
       </AFormItem>
     </PageSearch>
 

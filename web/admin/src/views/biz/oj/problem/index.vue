@@ -413,8 +413,7 @@ usePageReload(loadData)
               { label: '自动识别', value: 'auto' },
               { label: 'FPS', value: 'fps' },
               { label: 'Hydro', value: 'hydro' },
-            ]"
-          />
+            ]" placeholder="请选择导入格式" />
         </AFormItem>
         <AFormItem label="文件">
           <AUpload

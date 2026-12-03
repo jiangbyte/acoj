@@ -168,6 +168,7 @@ const (
 const (
 	ContestModeACM      = "acm"
 	ContestModeOI       = "oi"
+	ContestModeIOI      = "ioi"
 	ContestModeHomework = "homework"
 	OIScoreLast         = "last"
 	OIScoreBest         = "best"
@@ -231,6 +232,52 @@ type ContestRegistration struct {
 }
 
 func (ContestRegistration) TableName() string { return "oj_contest_registration" }
+
+// 竞赛公告状态。
+const (
+	AnnouncementStatusDraft     int64 = 0
+	AnnouncementStatusPublished int64 = 1
+)
+
+// ContestAnnouncement 竞赛公告。
+type ContestAnnouncement struct {
+	Id        uint64     `gorm:"column:id;primaryKey;autoIncrement"`
+	ContestId uint64     `gorm:"column:contest_id;not null;default:0"`
+	Title     string     `gorm:"column:title;size:200;not null;default:''"`
+	Content   string     `gorm:"column:content;type:mediumtext;not null"`
+	Status    int64      `gorm:"column:status;not null;default:0"` // 0草稿 1已发布
+	PublishAt *time.Time `gorm:"column:publish_at"`
+	CreatedBy uint64     `gorm:"column:created_by;not null;default:0"`
+	UpdatedBy uint64     `gorm:"column:updated_by;not null;default:0"`
+	CreatedAt time.Time  `gorm:"column:created_at"`
+	UpdatedAt time.Time  `gorm:"column:updated_at"`
+}
+
+func (ContestAnnouncement) TableName() string { return "oj_contest_announcement" }
+
+// 竞赛提问状态。
+const (
+	QuestionStatusPending int64 = 0
+	QuestionStatusReplied int64 = 1
+)
+
+// ContestQuestion 竞赛提问与答疑。
+type ContestQuestion struct {
+	Id           uint64     `gorm:"column:id;primaryKey;autoIncrement"`
+	ContestId    uint64     `gorm:"column:contest_id;not null;default:0"`
+	UserId       uint64     `gorm:"column:user_id;not null;default:0"`
+	Title        string     `gorm:"column:title;size:200;not null;default:''"`
+	Content      string     `gorm:"column:content;type:mediumtext;not null"`
+	ReplyContent string     `gorm:"column:reply_content;type:mediumtext;not null"`
+	RepliedBy    uint64     `gorm:"column:replied_by;not null;default:0"`
+	RepliedAt    *time.Time `gorm:"column:replied_at"`
+	Status       int64      `gorm:"column:status;not null;default:0"` // 0待回复 1已回复
+	IsPublic     int64      `gorm:"column:is_public;not null;default:0"`
+	CreatedAt    time.Time  `gorm:"column:created_at"`
+	UpdatedAt    time.Time  `gorm:"column:updated_at"`
+}
+
+func (ContestQuestion) TableName() string { return "oj_contest_question" }
 
 // Submission 提交。
 type Submission struct {

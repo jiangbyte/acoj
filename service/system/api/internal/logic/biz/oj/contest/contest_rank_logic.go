@@ -120,6 +120,10 @@ func (l *ContestRankLogic) ContestRank(req *types.ContestRankReq) (*types.Contes
 			it.Nickname = u.Nickname
 		}
 		for _, cell := range r.Cells {
+			fb := "0"
+			if cell.FirstBlood {
+				fb = "1"
+			}
 			it.Cells = append(it.Cells, types.ContestRankCell{
 				Label:      cell.Label,
 				Score:      strconv.FormatInt(cell.Score, 10),
@@ -127,6 +131,7 @@ func (l *ContestRankLogic) ContestRank(req *types.ContestRankReq) (*types.Contes
 				Penalty:    strconv.FormatInt(cell.Penalty, 10),
 				AcceptedAt: convert.TimeToString(cell.AcceptedAt),
 				Verdict:    cell.Verdict,
+				FirstBlood: fb,
 			})
 		}
 		items = append(items, it)

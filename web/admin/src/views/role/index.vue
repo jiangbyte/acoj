@@ -665,17 +665,17 @@ usePageReload(bootstrap)
           name="name"
           :rules="[{ required: true, message: '请输入角色名称' }]"
         >
-          <AInput v-model:value="formState.name" />
+          <AInput v-model:value="formState.name" placeholder="请输入名称" />
         </AFormItem>
         <AFormItem
           label="角色编码"
           name="code"
           :rules="[{ required: true, message: '请输入角色编码' }]"
         >
-          <AInput v-model:value="formState.code" :disabled="!!editingId" />
+          <AInput v-model:value="formState.code" :disabled="!!editingId" placeholder="请输入编码" />
         </AFormItem>
         <AFormItem label="备注" name="remark">
-          <ATextarea v-model:value="formState.remark" :rows="3" />
+          <ATextarea v-model:value="formState.remark" :rows="3" placeholder="请输入备注" />
         </AFormItem>
         <AFormItem label="状态" name="status">
           <ASelect
@@ -683,8 +683,7 @@ usePageReload(bootstrap)
             :options="[
               { label: '启用', value: '1' },
               { label: '禁用', value: '0' },
-            ]"
-          />
+            ]" placeholder="请选择状态" />
         </AFormItem>
       </AForm>
     </AModal>
@@ -757,7 +756,7 @@ usePageReload(bootstrap)
     >
       <AForm :label-col="{ span: 6 }" :wrapper-col="{ span: 16 }">
         <AFormItem label="数据范围">
-          <ASelect v-model:value="scopeForm.data_scope" :options="dataScopeOptions" />
+          <ASelect v-model:value="scopeForm.data_scope" :options="dataScopeOptions" placeholder="请选择数据范围" />
         </AFormItem>
         <AFormItem v-if="scopeForm.data_scope === '4'" label="指定部门">
           <ATreeSelect

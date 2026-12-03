@@ -498,17 +498,17 @@ usePageReload(loadData)
           name="dict_code"
           :rules="editingTypeId ? [] : [{ required: true, message: '请输入字典编码' }]"
         >
-          <AInput v-model:value="typeForm.dict_code" :disabled="!!editingTypeId" />
+          <AInput v-model:value="typeForm.dict_code" :disabled="!!editingTypeId" placeholder="请输入字典编码" />
         </AFormItem>
         <AFormItem
           label="字典名称"
           name="label"
           :rules="[{ required: true, message: '请输入字典名称' }]"
         >
-          <AInput v-model:value="typeForm.label" />
+          <AInput v-model:value="typeForm.label" placeholder="请输入标签" />
         </AFormItem>
         <AFormItem label="备注" name="remark">
-          <ATextarea v-model:value="typeForm.remark" :rows="3" />
+          <ATextarea v-model:value="typeForm.remark" :rows="3" placeholder="请输入备注" />
         </AFormItem>
       </AForm>
     </AModal>
@@ -623,16 +623,16 @@ usePageReload(loadData)
         :wrapper-col="{ span: 16 }"
       >
         <AFormItem label="值" name="value" :rules="[{ required: true, message: '请输入值' }]">
-          <AInput v-model:value="itemForm.value" />
+          <AInput v-model:value="itemForm.value" placeholder="请输入值" />
         </AFormItem>
         <AFormItem label="名称" name="label" :rules="[{ required: true, message: '请输入名称' }]">
-          <AInput v-model:value="itemForm.label" />
+          <AInput v-model:value="itemForm.label" placeholder="请输入标签" />
         </AFormItem>
         <AFormItem label="排序" name="sort">
-          <AInput v-model:value="itemForm.sort" />
+          <AInput v-model:value="itemForm.sort" placeholder="请输入排序" />
         </AFormItem>
         <AFormItem label="备注" name="remark">
-          <ATextarea v-model:value="itemForm.remark" :rows="2" />
+          <ATextarea v-model:value="itemForm.remark" :rows="2" placeholder="请输入备注" />
         </AFormItem>
         <AFormItem label="状态" name="status">
           <ASelect
@@ -640,8 +640,7 @@ usePageReload(loadData)
             :options="[
               { label: '启用', value: '1' },
               { label: '禁用', value: '0' },
-            ]"
-          />
+            ]" placeholder="请选择状态" />
         </AFormItem>
       </AForm>
     </AModal>

@@ -116,6 +116,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 				{
 					Method:  http.MethodGet,
+					Path:    "/oj/contest/rank/scroll",
+					Handler: bizojcontest.PortalContestRankScrollHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
 					Path:    "/oj/contest/problem/detail",
 					Handler: bizojcontest.PortalContestProblemDetailHandler(serverCtx),
 				},
@@ -123,6 +128,16 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodGet,
 					Path:    "/oj/contest/user/recent",
 					Handler: bizojcontest.PortalContestUserRecentHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/contest/announcement/list",
+					Handler: bizojcontest.PortalContestAnnouncementListHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/contest/question/page",
+					Handler: bizojcontest.PortalContestQuestionPageHandler(serverCtx),
 				},
 			}...,
 		),
@@ -142,6 +157,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodGet,
 					Path:    "/oj/contest/mine/page",
 					Handler: bizojcontest.PortalContestMinePageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/contest/question/create",
+					Handler: bizojcontest.PortalContestQuestionCreateHandler(serverCtx),
 				},
 			}...,
 		),

@@ -52,6 +52,8 @@ declare module 'vue' {
     ATypographyText: typeof import('antdv-next')['TypographyText']
     ATypographyTitle: typeof import('antdv-next')['TypographyTitle']
     AvatarCropper: typeof import('./components/avatar-cropper/index.vue')['default']
+    ContestRankBoard: typeof import('./components/biz/oj/contest-rank-board/index.vue')['default']
+    ContestScrollboard: typeof import('./components/biz/oj/contest-scrollboard/index.vue')['default']
     ContributionHeatmap: typeof import('./components/biz/oj/contribution-heatmap/index.vue')['default']
     IconParkBack: typeof import('~icons/icon-park-outline/back')['default']
     IconParkBookOpen: typeof import('~icons/icon-park-outline/book-open')['default']

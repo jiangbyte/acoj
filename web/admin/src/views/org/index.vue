@@ -331,8 +331,7 @@ usePageReload(loadData)
             :options="[
               { label: '启用', value: '1' },
               { label: '禁用', value: '0' },
-            ]"
-          />
+            ]" placeholder="请选择状态" />
         </AFormItem>
       </AForm>
     </AModal>

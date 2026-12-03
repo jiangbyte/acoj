@@ -511,7 +511,7 @@ usePageReload(bootstrap)
           />
         </AFormItem>
         <AFormItem label="昵称" name="nickname">
-          <AInput v-model:value="formState.nickname" />
+          <AInput v-model:value="formState.nickname" placeholder="请输入昵称" />
         </AFormItem>
         <AFormItem
           label="密码"
@@ -524,7 +524,7 @@ usePageReload(bootstrap)
           />
         </AFormItem>
         <AFormItem label="状态" name="status">
-          <ASelect v-model:value="formState.status" :options="[...statusOptions]" />
+          <ASelect v-model:value="formState.status" :options="[...statusOptions]" placeholder="请选择状态" />
         </AFormItem>
       </AForm>
     </AModal>

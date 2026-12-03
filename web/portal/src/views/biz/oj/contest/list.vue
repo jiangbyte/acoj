@@ -35,7 +35,7 @@ const phaseColor: Record<string, string> = {
   running: 'green',
   ended: 'default',
 }
-const modeText: Record<string, string> = { acm: 'ACM', oi: 'OI', homework: '作业' }
+const modeText: Record<string, string> = { acm: 'ACM', oi: 'OI', ioi: 'IOI', homework: '作业' }
 
 const phaseOptions = [
   { label: '全部', value: '' },

@@ -117,6 +117,10 @@ func (l *PortalContestRankLogic) PortalContestRank(req *types.PortalContestRankR
 			it.Username = u.Nickname
 		}
 		for _, cell := range r.Cells {
+			fb := "0"
+			if cell.FirstBlood {
+				fb = "1"
+			}
 			it.Cells = append(it.Cells, types.PortalContestRankCell{
 				Label:      cell.Label,
 				Score:      strconv.FormatInt(cell.Score, 10),
@@ -124,6 +128,7 @@ func (l *PortalContestRankLogic) PortalContestRank(req *types.PortalContestRankR
 				Penalty:    strconv.FormatInt(cell.Penalty, 10),
 				AcceptedAt: convert.TimeToString(cell.AcceptedAt),
 				Verdict:    cell.Verdict,
+				FirstBlood: fb,
 			})
 		}
 		items = append(items, it)

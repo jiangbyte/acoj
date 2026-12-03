@@ -144,6 +144,7 @@ type ContestRankCell {
 	Penalty    string `json:"penalty"`
 	AcceptedAt string `json:"accepted_at"`
 	Verdict    string `json:"verdict"`
+	FirstBlood string `json:"first_blood"`
 }
 
 type ContestRankRow {
@@ -166,6 +167,104 @@ type ContestRankResp {
 	FreezeAt    string           `json:"freeze_at"`
 	Mode        string           `json:"mode"`
 	ProblemLabels []string       `json:"problem_labels"`
+}
+
+type ContestAnnouncementCreateReq {
+	ContestId string `json:"contest_id"`
+	Title     string `json:"title"`
+	Content   string `json:"content,optional"`
+}
+
+type ContestAnnouncementUpdateReq {
+	Id      string `json:"id"`
+	Title   string `json:"title,optional"`
+	Content string `json:"content,optional"`
+}
+
+type ContestAnnouncementIdReq {
+	Id string `json:"id"`
+}
+
+type ContestAnnouncementPageReq {
+	ContestId string `form:"contest_id"`
+	Page      string `form:"page"`
+	PageSize  string `form:"page_size"`
+	Status    string `form:"status,optional"`
+}
+
+type ContestAnnouncementItem {
+	Id        string `json:"id"`
+	ContestId string `json:"contest_id"`
+	Title     string `json:"title"`
+	Content   string `json:"content"`
+	Status    string `json:"status"`
+	PublishAt string `json:"publish_at"`
+	CreatedAt string `json:"created_at"`
+	UpdatedAt string `json:"updated_at"`
+}
+
+type ContestAnnouncementPageResp {
+	Items    []ContestAnnouncementItem `json:"items"`
+	Page     string                    `json:"page"`
+	PageSize string                    `json:"page_size"`
+	Total    string                    `json:"total"`
+}
+
+type ContestQuestionPageReq {
+	ContestId string `form:"contest_id"`
+	Page      string `form:"page"`
+	PageSize  string `form:"page_size"`
+	Status    string `form:"status,optional"`
+}
+
+type ContestQuestionItem {
+	Id           string `json:"id"`
+	ContestId    string `json:"contest_id"`
+	UserId       string `json:"user_id"`
+	Username     string `json:"username"`
+	Nickname     string `json:"nickname"`
+	Title        string `json:"title"`
+	Content      string `json:"content"`
+	ReplyContent string `json:"reply_content"`
+	RepliedBy    string `json:"replied_by"`
+	RepliedAt    string `json:"replied_at"`
+	Status       string `json:"status"`
+	IsPublic     string `json:"is_public"`
+	CreatedAt    string `json:"created_at"`
+	UpdatedAt    string `json:"updated_at"`
+}
+
+type ContestQuestionPageResp {
+	Items    []ContestQuestionItem `json:"items"`
+	Page     string                `json:"page"`
+	PageSize string                `json:"page_size"`
+	Total    string                `json:"total"`
+}
+
+type ContestQuestionReplyReq {
+	Id           string `json:"id"`
+	ReplyContent string `json:"reply_content"`
+	IsPublic     string `json:"is_public,optional"`
+}
+
+type ContestRankScrollReq {
+	ContestId string `form:"contest_id"`
+}
+
+type ContestRankScrollEvent {
+	UserId     string `json:"user_id"`
+	Nickname   string `json:"nickname"`
+	Label      string `json:"label"`
+	AcceptedAt string `json:"accepted_at"`
+}
+
+type ContestRankScrollResp {
+	ProblemLabels []string                 `json:"problem_labels"`
+	FreezeAt      string                   `json:"freeze_at"`
+	Mode          string                   `json:"mode"`
+	FrozenItems   []ContestRankRow         `json:"frozen_items"`
+	FinalItems    []ContestRankRow         `json:"final_items"`
+	Events        []ContestRankScrollEvent `json:"events"`
 }
 
 @server (
@@ -209,4 +308,28 @@ service system {
 
 	@handler ContestRank
 	get /oj/contest/rank (ContestRankReq) returns (ContestRankResp)
+
+	@handler ContestRankScroll
+	get /oj/contest/rank/scroll (ContestRankScrollReq) returns (ContestRankScrollResp)
+
+	@handler ContestAnnouncementCreate
+	post /oj/contest/announcement/create (ContestAnnouncementCreateReq) returns (IdResp)
+
+	@handler ContestAnnouncementUpdate
+	post /oj/contest/announcement/update (ContestAnnouncementUpdateReq)
+
+	@handler ContestAnnouncementDelete
+	post /oj/contest/announcement/delete (ContestAnnouncementIdReq)
+
+	@handler ContestAnnouncementPublish
+	post /oj/contest/announcement/publish (ContestAnnouncementIdReq)
+
+	@handler ContestAnnouncementPage
+	get /oj/contest/announcement/page (ContestAnnouncementPageReq) returns (ContestAnnouncementPageResp)
+
+	@handler ContestQuestionPage
+	get /oj/contest/question/page (ContestQuestionPageReq) returns (ContestQuestionPageResp)
+
+	@handler ContestQuestionReply
+	post /oj/contest/question/reply (ContestQuestionReplyReq)
 }
