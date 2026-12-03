@@ -22,7 +22,7 @@
 //	public + local：PublicURL 为稳定 HTTP API 直链（无 TTL/签名），形如
 //	  {PublicBaseURL}{LocalPublicPathPrefix}?key=...
 //	  默认 Prefix=/api/v1/file/public；system/portal 经 Manager 设为网关路径
-//	  （/api/system|portal/v1/file/public）。由 file 模块无登录 handler 内部 Open。
+//	  （/api/v1/file/public）。由 file 模块无登录 handler 内部 Open。
 //	public + s3：PublicURL 指向 CDN/桶公网域，无签名。
 //
 // # 完整性

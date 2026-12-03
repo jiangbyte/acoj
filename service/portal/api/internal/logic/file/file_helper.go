@@ -1,3 +1,3 @@
 package file
 
-const gatewayAPIPrefix = "/api/portal/v1"
+const apiV1Prefix = "/api/v1"

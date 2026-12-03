@@ -90,7 +90,7 @@ async function onCropConfirm(blob: Blob) {
   try {
     const done = await uploadMultipartFile({
       http,
-      apiBase: '/api/portal/v1',
+      apiBase: '/api/v1',
       file: blob,
       originalName: 'avatar.jpg',
       contentType: 'image/jpeg',

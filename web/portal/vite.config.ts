@@ -61,10 +61,10 @@ export default defineConfig(({ mode }) => {
       host,
       port,
       proxy: {
-        '/api/portal': {
+        // 应用 API 统一 /api/v1/... → portal
+        '/api': {
           target: proxyPortal,
           changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/api\/portal/, '/api'),
         },
       },
     },

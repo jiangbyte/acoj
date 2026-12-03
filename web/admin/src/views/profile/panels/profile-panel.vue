@@ -90,7 +90,7 @@ async function onCropConfirm(blob: Blob) {
     // 1. 上传到 sys_file，biz_type=avatar
     const done = await uploadMultipartFile({
       http,
-      apiBase: '/api/system/v1',
+      apiBase: '/api/v1',
       file: blob,
       originalName: 'avatar.jpg',
       contentType: 'image/jpeg',

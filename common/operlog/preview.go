@@ -75,15 +75,42 @@ func LooksSensitiveRaw(raw []byte) bool {
 	return strings.Contains(low, "password") || strings.Contains(low, "private_key") || strings.Contains(low, "token")
 }
 
-// SplitModuleAction 从 URL 路径拆 module/action（期望 /api/v1/{module}/{action}/...）。
+// SplitModuleAction 从 URL 路径拆 module/action。
+// 先剥掉 api / vN，再取首段为 module、其余用 / 拼接为 action，避免深层路径被截断。
 func SplitModuleAction(path string) (module, action string) {
+	// 1. 规范化并去掉空段、api、版本段
 	path = strings.Trim(path, "/")
-	parts := strings.Split(path, "/")
-	if len(parts) >= 4 {
-		return parts[2], parts[3]
+	if path == "" {
+		return "", ""
 	}
-	if len(parts) >= 2 {
-		return parts[len(parts)-2], parts[len(parts)-1]
+	raw := strings.Split(path, "/")
+	parts := make([]string, 0, len(raw))
+	for _, p := range raw {
+		if p == "" || p == "api" {
+			continue
+		}
+		// 跳过版本段：v1 / v2 / ...
+		if len(p) >= 2 && p[0] == 'v' {
+			allDigit := true
+			for i := 1; i < len(p); i++ {
+				if p[i] < '0' || p[i] > '9' {
+					allDigit = false
+					break
+				}
+			}
+			if allDigit {
+				continue
+			}
+		}
+		parts = append(parts, p)
 	}
-	return "", path
+	// 2. 首段 module，其余拼为 action
+	switch len(parts) {
+	case 0:
+		return "", path
+	case 1:
+		return parts[0], parts[0]
+	default:
+		return parts[0], strings.Join(parts[1:], "/")
+	}
 }

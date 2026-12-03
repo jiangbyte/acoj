@@ -71,6 +71,6 @@ func (l *FileDownloadUrlLogic) FileDownloadUrl(req *types.FileDownloadUrlReq) (r
 	q := url.Values{}
 	q.Set("key", row.ObjectKey)
 	return &types.FileDownloadUrlResp{
-		DownloadUrl: gatewayAPIPrefix + "/file/download?" + q.Encode(),
+		DownloadUrl: apiV1Prefix + "/file/download?" + q.Encode(),
 	}, nil
 }

@@ -68,10 +68,7 @@ func (l *FileUploadPartUrlLogic) FileUploadPartUrl(req *types.FileUploadPartUrlR
 		if req.ChunkSha256 != "" {
 			headers["X-Chunk-SHA256"] = req.ChunkSha256
 		}
-		expire := time.Now().UTC().Add(time.Duration(l.svcCtx.Config.Storage.UploadExpireSeconds) * time.Second)
-		if l.svcCtx.Config.Storage.UploadExpireSeconds <= 0 {
-			expire = time.Now().UTC().Add(24 * time.Hour)
-		}
+		expire := storage.ExpireAtUTC(int(l.svcCtx.Config.Storage.UploadExpireSeconds), 86400)
 		return &types.FileUploadPartUrlResp{
 			UploadUrl: "/api/v1/file/upload/part?" + q.Encode(),
 			Headers:   headers,

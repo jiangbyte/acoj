@@ -92,7 +92,7 @@ func (l *FileUploadPartUrlLogic) FileUploadPartUrl(req *types.FileUploadPartUrlR
 			headers["X-Chunk-SHA256"] = req.ChunkSha256
 		}
 		return &types.FileUploadPartUrlResp{
-			UploadUrl: gatewayAPIPrefix + "/file/upload/part?" + q.Encode(),
+			UploadUrl: apiV1Prefix + "/file/upload/part?" + q.Encode(),
 			Headers:   headers,
 			ExpiresAt: sess.ExpireAt.UTC().Format(time.RFC3339),
 		}, nil

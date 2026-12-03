@@ -3,6 +3,7 @@ package reauth
 import (
 	"context"
 	"net/http"
+	"strings"
 
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/errorx"
@@ -15,7 +16,7 @@ func TicketFromRequest(r *http.Request) string {
 	if r == nil {
 		return ""
 	}
-	return r.Header.Get(HeaderTicket)
+	return strings.TrimSpace(r.Header.Get(HeaderTicket))
 }
 
 // Require 消费当前用户的二次确认票据；失败返回业务错误。

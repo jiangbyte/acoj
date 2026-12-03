@@ -10,6 +10,18 @@ import (
 	"github.com/zeromicro/go-zero/core/stores/redis"
 )
 
+func TestAllowWhenMustChange(t *testing.T) {
+	if !AllowWhenMustChange("/api/v1/auth/change_password") {
+		t.Fatal("want allow change_password")
+	}
+	if !AllowWhenMustChange("/api/v1/auth/logout") {
+		t.Fatal("want allow logout with gateway prefix")
+	}
+	if AllowWhenMustChange("/api/v1/user/page") {
+		t.Fatal("user/page must be blocked")
+	}
+}
+
 func testRedis(t *testing.T) (*miniredis.Miniredis, *redis.Redis) {
 	t.Helper()
 	mr, err := miniredis.Run()

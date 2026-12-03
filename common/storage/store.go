@@ -16,13 +16,13 @@ const (
 	AccessPrivate = "private"
 	AccessPublic  = "public"
 
-	DefaultChunkSizeBytes    = 8 << 20  // 8MiB
-	DefaultMaxObjectBytes    = 32 << 30 // 32GiB
-	DefaultUploadExpireSec   = 86400
-	DefaultPresignExpireSec  = 900
-	DefaultMaxPartsCap       = 10000
-	MinS3ChunkSizeBytes      = 5 << 20 // S3 非最后分片下限
-	// LocalPublicAPIPathPrefix 默认 demoservice 路径；生产 system/portal 经 Manager 覆盖为网关前缀。
+	DefaultChunkSizeBytes   = 8 << 20  // 8MiB
+	DefaultMaxObjectBytes   = 32 << 30 // 32GiB
+	DefaultUploadExpireSec  = 86400
+	DefaultPresignExpireSec = 900
+	DefaultMaxPartsCap      = 10000
+	MinS3ChunkSizeBytes     = 5 << 20 // S3 非最后分片下限
+	// LocalPublicAPIPathPrefix 各服务统一公开读路径前缀。
 	LocalPublicAPIPathPrefix = "/api/v1/file/public"
 )
 

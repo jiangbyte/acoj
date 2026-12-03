@@ -15,7 +15,7 @@ const (
 	sourceSys = "sys"
 	sourceBiz = "biz"
 
-	gatewayAPIPrefix = "/api/system/v1"
+	apiV1Prefix = "/api/v1"
 )
 
 func parseSource(s string) (string, error) {

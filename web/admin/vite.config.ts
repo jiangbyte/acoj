@@ -66,17 +66,16 @@ export default defineConfig(({ mode }) => {
       host,
       port,
       proxy: {
-        // /api/system/v1/... → system /api/v1/...
-        '/api/system': {
-          target: proxySystem,
-          changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/api\/system/, '/api'),
-        },
-        // /api/demo/v1/... → demoservice /api/v1/...
+        // demoservice 单独前缀；须写在 /api 之前
         '/api/demo': {
           target: proxyDemo,
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/api\/demo/, '/api'),
+        },
+        // 应用 API 统一 /api/v1/... → system
+        '/api': {
+          target: proxySystem,
+          changeOrigin: true,
         },
       },
     },
