@@ -38,29 +38,51 @@ export const useTabsStore = defineStore('tabs', () => {
     if (tab.keepAlive !== undefined) exist.keepAlive = tab.keepAlive
   }
 
+  function setActive(path: string) {
+    activePath.value = path
+  }
+
   function openTab(tab: TabItem) {
-    // 1. 两边按 path 查重，已存在则回写元数据
-    const exist = findExisting(tab.path)
-    if (exist) {
-      patchTab(exist, tab)
+    // 1. 已在固定区：只回写元数据，禁止挪到动态区
+    const inAffix = affixTabs.value.find((t) => t.path === tab.path)
+    if (inAffix) {
+      patchTab(inAffix, tab)
+      inAffix.affix = true
       activePath.value = tab.path
       return
     }
-    // 2. 按 affix 落入对应列表，保证固定页签不会混进动态区
+    // 2. 路由声明为固定，但从动态区打开过：提升到固定区
+    const dynIdx = dynamicTabs.value.findIndex((t) => t.path === tab.path)
     if (tab.affix) {
-      affixTabs.value.push(tab)
-    } else {
-      dynamicTabs.value.push(tab)
+      if (dynIdx >= 0) {
+        const [moved] = dynamicTabs.value.splice(dynIdx, 1)
+        patchTab(moved, tab)
+        moved.affix = true
+        affixTabs.value.push(moved)
+      } else {
+        affixTabs.value.push({ ...tab, affix: true })
+      }
+      activePath.value = tab.path
+      return
     }
+    // 3. 动态页：已存在则回写，否则追加
+    if (dynIdx >= 0) {
+      patchTab(dynamicTabs.value[dynIdx], tab)
+      activePath.value = tab.path
+      return
+    }
+    dynamicTabs.value.push({ ...tab, affix: false })
     activePath.value = tab.path
   }
 
   function closeTab(path: string) {
-    // 1. 只允许关闭动态页签
+    // 1. 固定页签一律不关
+    if (affixTabs.value.some((t) => t.path === path)) return
+    // 2. 只从动态列表移除
     const idx = dynamicTabs.value.findIndex((t) => t.path === path)
     if (idx < 0) return
     dynamicTabs.value.splice(idx, 1)
-    // 2. 关闭的是当前页时，优先同下标邻居，再动态末项，再最后一个 affix
+    // 3. 关的是当前高亮时，优先同下标邻居 → 动态末项 → 固定末项
     if (activePath.value === path) {
       const next =
         dynamicTabs.value[idx] ||
@@ -72,13 +94,13 @@ export const useTabsStore = defineStore('tabs', () => {
   }
 
   function closeOthers(path: string) {
-    // 保留全部 affix；动态区只留当前 path（若它在动态中）
+    // 保留全部固定页签；动态区只留指定 path（且该 path 本身不是固定）
     dynamicTabs.value = dynamicTabs.value.filter((t) => t.path === path)
     activePath.value = path
   }
 
   function closeAll() {
-    // 只清动态，affix 保留在左侧
+    // 只清动态，固定页签保留在左侧
     dynamicTabs.value = []
     activePath.value = affixTabs.value[0]?.path || ''
   }
@@ -102,6 +124,7 @@ export const useTabsStore = defineStore('tabs', () => {
   return {
     tabs,
     activePath,
+    setActive,
     openTab,
     closeTab,
     closeOthers,

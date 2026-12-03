@@ -31,10 +31,10 @@ const cssVars = computed(() => ({
       <ADropdown :trigger="['contextmenu']" :menu="operateMenu">
         <div class="page-tag">
           <ATabs
-            v-model:active-key="activeKey"
+            :active-key="activeKey"
             tab-position="top"
             size="small"
-            @tab-click="selectTab"
+            @change="selectTab"
           >
             <ATabPane v-for="item in tabsStore.tabs" :key="item.path">
               <template #tab>
@@ -50,7 +50,8 @@ const cssVars = computed(() => ({
                     v-if="!item.affix"
                     class="page-tag-close"
                     :size="12"
-                    @click.stop="closeTab(item.path, $event)"
+                    @mousedown.stop.prevent
+                    @click.stop.prevent="closeTab(item.path, $event)"
                   />
                 </span>
               </template>
