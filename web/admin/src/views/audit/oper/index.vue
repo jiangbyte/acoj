@@ -168,7 +168,9 @@ usePageReload(loadData)
           v-model:value="queryForm.range"
           show-time
           style="width: 360px"
-          :allow-clear="false" :placeholder="['开始时间', '结束时间']" />
+          :allow-clear="false"
+          :placeholder="['开始时间', '结束时间']"
+        />
       </AFormItem>
     </PageSearch>
 
@@ -244,8 +246,6 @@ usePageReload(loadData)
   display: flex;
   flex-direction: column;
   height: 100%;
-  min-height: 0;
-  overflow: hidden;
   gap: 10px;
   min-height: 0;
   overflow: hidden;

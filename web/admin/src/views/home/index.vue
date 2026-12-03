@@ -435,6 +435,7 @@ onBeforeUnmount(() => {
         variant="borderless"
         class="panel shortcut-panel"
         :class="{ 'span-full': !canKpiSection }"
+        :bordered="false"
       >
         <template #title>快捷入口</template>
         <template #extra>
@@ -512,6 +513,7 @@ onBeforeUnmount(() => {
         v-if="canLoginAudit"
         variant="borderless"
         class="panel panel-fill"
+        :bordered="false"
         title="近 7 日登录趋势"
       >
         <VChart class="chart" :option="loginTrendOption" autoresize />
@@ -557,7 +559,7 @@ onBeforeUnmount(() => {
       :title="formTitle"
       :width="480"
       :confirm-loading="formSubmitting"
-      destroy-on-hidden
+      destroy-on-close
       ok-text="确定"
       cancel-text="取消"
       @ok="submitForm"

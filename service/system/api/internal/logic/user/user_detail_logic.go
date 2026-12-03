@@ -54,7 +54,10 @@ func (l *UserDetailLogic) UserDetail(req *types.UserDetailReq) (resp *types.User
 }
 
 func toUserItem(u *usermodel.SysUser, roleIds []uint64) *types.UserItem {
-	lockedUntil := convert.TimePtrToString(u.LockedUntil)
+	lockedUntil := ""
+	if u.LockedUntil != nil {
+		lockedUntil = convert.TimeToString(*u.LockedUntil)
+	}
 	return &types.UserItem{
 		Id: idconvert.FormatID(u.Id), OrgId: idconvert.FormatID(u.OrgId), Username: u.Username, Nickname: u.Nickname,
 		Avatar: u.Avatar, Status: convert.Int64ToString(u.Status), FailCount: convert.Int64ToString(u.FailCount),

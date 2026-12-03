@@ -354,7 +354,7 @@ usePageReload(loadData)
       v-model:open="modalOpen"
       :title="modalTitle"
       :confirm-loading="modalSubmitting"
-      destroy-on-hidden
+      destroy-on-close
       ok-text="确定"
       cancel-text="取消"
       @ok="submitForm"
@@ -401,7 +401,6 @@ usePageReload(loadData)
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  overflow: hidden;
   gap: 10px;
   overflow: hidden;
 }

@@ -162,7 +162,7 @@ usePageReload(loadData)
 <template>
   <div class="page">
     <ASpin :spinning="loading" class="page-spin">
-      <ACard variant="borderless" class="form-card">
+      <ACard variant="borderless" class="form-card" :bordered="false">
         <AForm ref="formRef" :model="formState" layout="vertical" class="sec-form">
           <div class="sec-body">
             <ATabs v-model:active-key="activeTab" class="top-tabs" tab-position="top">
@@ -183,7 +183,9 @@ usePageReload(loadData)
                           :max="20"
                           :precision="0"
                           class="field-control"
-                          addon-after="次" placeholder="请输入最大连续登录失败次数" />
+                          addon-after="次"
+                          placeholder="请输入最大连续登录失败次数"
+                        />
                         <div class="hint">连续登录失败超过该次数后锁定账号；默认 5 次</div>
                       </AFormItem>
                     </ACol>
@@ -200,7 +202,9 @@ usePageReload(loadData)
                           :max="1440"
                           :precision="0"
                           class="field-control"
-                          addon-after="分钟" placeholder="请输入连续登录失败锁定分钟" />
+                          addon-after="分钟"
+                          placeholder="请输入连续登录失败锁定分钟"
+                        />
                         <div class="hint">连续登录失败锁定时长；默认 30 分钟</div>
                       </AFormItem>
                     </ACol>
@@ -217,7 +221,9 @@ usePageReload(loadData)
                           :max="10080"
                           :precision="0"
                           class="field-control"
-                          addon-after="分钟" placeholder="请输入会话 Token 有效期" />
+                          addon-after="分钟"
+                          placeholder="请输入会话 Token 有效期"
+                        />
                         <div class="hint">
                           对应 auth.token_ttl_seconds；例如 60 表示 1 小时后需重新登录；默认 1440
                           分钟
@@ -237,7 +243,9 @@ usePageReload(loadData)
                           :max="1440"
                           :precision="0"
                           class="field-control"
-                          addon-after="分钟" placeholder="请输入会话空闲超时" />
+                          addon-after="分钟"
+                          placeholder="请输入会话空闲超时"
+                        />
                         <div class="hint">
                           无操作超过该时长自动失效；0 表示关闭空闲检测；默认 30
                           分钟；不得超过会话有效期
@@ -257,7 +265,9 @@ usePageReload(loadData)
                           :max="50"
                           :precision="0"
                           class="field-control"
-                          addon-after="个" placeholder="请输入单账号最大并发会话" />
+                          addon-after="个"
+                          placeholder="请输入单账号最大并发会话"
+                        />
                         <div class="hint">超过上限时踢掉最早登录的会话；0 表示不限制；默认 5</div>
                       </AFormItem>
                     </ACol>
@@ -292,7 +302,9 @@ usePageReload(loadData)
                           :max="64"
                           :precision="0"
                           class="field-control"
-                          addon-after="位" placeholder="请输入密码最小长度" />
+                          addon-after="位"
+                          placeholder="请输入密码最小长度"
+                        />
                         <div class="hint">新建/修改密码时的最小长度；默认 8 位</div>
                       </AFormItem>
                     </ACol>
@@ -309,7 +321,9 @@ usePageReload(loadData)
                           :max="3650"
                           :precision="0"
                           class="field-control"
-                          addon-after="天" placeholder="请输入密码过期天数" />
+                          addon-after="天"
+                          placeholder="请输入密码过期天数"
+                        />
                         <div class="hint">超过该天数需强制修改；0 表示不过期；默认 90 天</div>
                       </AFormItem>
                     </ACol>
@@ -326,7 +340,9 @@ usePageReload(loadData)
                           :max="24"
                           :precision="0"
                           class="field-control"
-                          addon-after="条" placeholder="请输入禁止复用历史密码条数" />
+                          addon-after="条"
+                          placeholder="请输入禁止复用历史密码条数"
+                        />
                         <div class="hint">禁止与最近 N 次历史密码相同；0 表示不限制</div>
                       </AFormItem>
                     </ACol>
@@ -351,7 +367,9 @@ usePageReload(loadData)
                           :max="600"
                           :precision="0"
                           class="field-control"
-                          addon-after="秒" placeholder="请输入验证码有效期" />
+                          addon-after="秒"
+                          placeholder="请输入验证码有效期"
+                        />
                         <div class="hint">图形验证码有效时间；默认 120 秒</div>
                       </AFormItem>
                     </ACol>
@@ -368,7 +386,9 @@ usePageReload(loadData)
                           :max="8"
                           :precision="0"
                           class="field-control"
-                          addon-after="位" placeholder="请输入验证码位数" />
+                          addon-after="位"
+                          placeholder="请输入验证码位数"
+                        />
                         <div class="hint">图形验证码字符数；默认 4 位</div>
                       </AFormItem>
                     </ACol>
@@ -393,7 +413,9 @@ usePageReload(loadData)
                           :max="3600"
                           :precision="0"
                           class="field-control"
-                          addon-after="秒" placeholder="请输入限流周期" />
+                          addon-after="秒"
+                          placeholder="请输入限流周期"
+                        />
                         <div class="hint">B/C 端共用周期窗口；默认 60 秒</div>
                       </AFormItem>
                     </ACol>
@@ -408,7 +430,9 @@ usePageReload(loadData)
                           :max="10000"
                           :precision="0"
                           class="field-control"
-                          addon-after="次" placeholder="请输入登录/发码/找回配额" />
+                          addon-after="次"
+                          placeholder="请输入登录/发码/找回配额"
+                        />
                       </AFormItem>
                     </ACol>
                     <ACol :span="24">
@@ -419,7 +443,9 @@ usePageReload(loadData)
                           :max="10000"
                           :precision="0"
                           class="field-control"
-                          addon-after="次" placeholder="请输入图形验证码配额" />
+                          addon-after="次"
+                          placeholder="请输入图形验证码配额"
+                        />
                       </AFormItem>
                     </ACol>
                     <ACol :span="24">
@@ -430,7 +456,9 @@ usePageReload(loadData)
                           :max="10000"
                           :precision="0"
                           class="field-control"
-                          addon-after="次" placeholder="请输入公钥配额" />
+                          addon-after="次"
+                          placeholder="请输入公钥配额"
+                        />
                       </AFormItem>
                     </ACol>
                     <ACol :span="24">
@@ -444,7 +472,9 @@ usePageReload(loadData)
                           :max="10000"
                           :precision="0"
                           class="field-control"
-                          addon-after="次" placeholder="请输入登录/注册/发码/找回配额" />
+                          addon-after="次"
+                          placeholder="请输入登录/注册/发码/找回配额"
+                        />
                       </AFormItem>
                     </ACol>
                     <ACol :span="24">
@@ -455,7 +485,9 @@ usePageReload(loadData)
                           :max="10000"
                           :precision="0"
                           class="field-control"
-                          addon-after="次" placeholder="请输入图形验证码配额" />
+                          addon-after="次"
+                          placeholder="请输入图形验证码配额"
+                        />
                       </AFormItem>
                     </ACol>
                     <ACol :span="24">
@@ -466,7 +498,9 @@ usePageReload(loadData)
                           :max="10000"
                           :precision="0"
                           class="field-control"
-                          addon-after="次" placeholder="请输入公钥配额" />
+                          addon-after="次"
+                          placeholder="请输入公钥配额"
+                        />
                       </AFormItem>
                     </ACol>
                   </ARow>

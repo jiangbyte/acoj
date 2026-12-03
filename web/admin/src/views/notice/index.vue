@@ -301,7 +301,7 @@ usePageReload(loadData)
       v-model:open="modalOpen"
       :title="modalTitle"
       :confirm-loading="modalSubmitting"
-      destroy-on-hidden
+      destroy-on-close
       width="640px"
       @ok="submitForm"
     >
@@ -351,10 +351,9 @@ usePageReload(loadData)
 <style scoped>
 .page {
   display: flex;
-  flex-direction: column;
   height: 100%;
   min-height: 0;
-  overflow: hidden;
+  flex-direction: column;
   gap: 10px;
   overflow: hidden;
 }

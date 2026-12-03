@@ -198,7 +198,7 @@ usePageReload(loadData)
       v-model:open="editOpen"
       title="编辑配置"
       :confirm-loading="editSubmitting"
-      destroy-on-hidden
+      destroy-on-close
       @ok="submitEdit"
     >
       <AForm
@@ -233,8 +233,6 @@ usePageReload(loadData)
   display: flex;
   flex-direction: column;
   height: 100%;
-  min-height: 0;
-  overflow: hidden;
   gap: 10px;
   min-height: 0;
   overflow: hidden;

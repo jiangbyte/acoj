@@ -129,7 +129,7 @@ const showTotal = (t: number) => `共 ${t} 条`
 </script>
 
 <template>
-  <ACard size="small" variant="borderless" class="page-table">
+  <ACard size="small" :bordered="false" class="page-table">
     <div v-if="$slots.toolbar || $slots.toolbarRight" class="page-table-toolbar">
       <div class="page-table-toolbar-left">
         <slot name="toolbar" />

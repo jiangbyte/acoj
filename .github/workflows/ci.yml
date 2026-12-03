@@ -84,7 +84,7 @@ jobs:
         image: mysql:8
         env:
           MYSQL_ROOT_PASSWORD: infra123!
-          MYSQL_DATABASE: acoj
+          MYSQL_DATABASE: acoj_gozero
         ports:
           - 3306:3306
         options: >-

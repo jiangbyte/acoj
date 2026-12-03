@@ -123,7 +123,7 @@ async function onConfirm() {
     :confirm-loading="confirming"
     ok-text="确定"
     cancel-text="取消"
-    destroy-on-hidden
+    destroy-on-close
     width="520px"
     @ok="onConfirm"
   >

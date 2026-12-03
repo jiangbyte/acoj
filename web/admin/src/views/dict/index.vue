@@ -484,7 +484,7 @@ usePageReload(loadData)
       v-model:open="typeModalOpen"
       :title="typeModalTitle"
       :confirm-loading="typeSubmitting"
-      destroy-on-hidden
+      destroy-on-close
       @ok="submitType"
     >
       <AForm
@@ -613,7 +613,7 @@ usePageReload(loadData)
       v-model:open="itemFormOpen"
       :title="editingItemId ? '编辑字典值' : '新建字典值'"
       :confirm-loading="itemFormSubmitting"
-      destroy-on-hidden
+      destroy-on-close
       @ok="submitItem"
     >
       <AForm
@@ -640,7 +640,9 @@ usePageReload(loadData)
             :options="[
               { label: '启用', value: '1' },
               { label: '禁用', value: '0' },
-            ]" placeholder="请选择状态" />
+            ]"
+            placeholder="请选择状态"
+          />
         </AFormItem>
       </AForm>
     </AModal>
@@ -652,8 +654,6 @@ usePageReload(loadData)
   display: flex;
   flex-direction: column;
   height: 100%;
-  min-height: 0;
-  overflow: hidden;
   gap: 10px;
   min-height: 0;
   overflow: hidden;

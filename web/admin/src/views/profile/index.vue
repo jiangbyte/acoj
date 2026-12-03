@@ -53,7 +53,7 @@ const activeMenu = computed(() => menus.find((m) => m.key === activeKey.value))
 
 <template>
   <div class="profile-page">
-    <ACard variant="borderless" class="profile-sider">
+    <ACard :bordered="false" class="profile-sider">
       <div class="sider-title">个人中心</div>
       <div
         v-for="m in menus"

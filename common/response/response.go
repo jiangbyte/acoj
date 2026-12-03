@@ -73,8 +73,6 @@ func isRequestParseError(err error) bool {
 	}
 	msg := err.Error()
 	return strings.Contains(msg, "is not set") ||
-		strings.Contains(msg, "unmarshal") ||
-		strings.Contains(msg, "invalid character") ||
 		strings.Contains(msg, "wrong type for field") ||
 		strings.Contains(msg, "field too long") ||
 		strings.HasPrefix(msg, "field ")

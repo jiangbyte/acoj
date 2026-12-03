@@ -21,11 +21,11 @@ func parseExportRange(fromStr, toStr string) (from, to time.Time, err error) {
 	}
 	from, err = time.ParseInLocation(convert.TimeLayout, fromStr, time.Local)
 	if err != nil {
-		return time.Time{}, time.Time{}, errorx.New(400, "created_from 格式须为 "+convert.DateTimeLayout)
+		return time.Time{}, time.Time{}, errorx.New(400, "created_from 格式须为 2006-01-02 15:04:05")
 	}
 	to, err = time.ParseInLocation(convert.TimeLayout, toStr, time.Local)
 	if err != nil {
-		return time.Time{}, time.Time{}, errorx.New(400, "created_to 格式须为 "+convert.DateTimeLayout)
+		return time.Time{}, time.Time{}, errorx.New(400, "created_to 格式须为 2006-01-02 15:04:05")
 	}
 	if !to.After(from) {
 		return time.Time{}, time.Time{}, errorx.New(400, "结束时间须晚于开始时间")

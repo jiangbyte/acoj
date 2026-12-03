@@ -480,7 +480,7 @@ usePageReload(bootstrap)
       v-model:open="modalOpen"
       :title="modalTitle"
       :confirm-loading="modalSubmitting"
-      destroy-on-hidden
+      destroy-on-close
       @ok="submitForm"
     >
       <AForm ref="formRef" :model="formState" :label-col="{ span: 6 }" :wrapper-col="{ span: 16 }">
@@ -530,7 +530,7 @@ usePageReload(bootstrap)
       title="分配角色"
       :width="960"
       :confirm-loading="roleSubmitting"
-      destroy-on-hidden
+      destroy-on-close
       ok-text="确定"
       cancel-text="取消"
       @ok="submitBindRoles"
@@ -568,7 +568,6 @@ usePageReload(bootstrap)
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  overflow: hidden;
   gap: 10px;
   overflow: hidden;
 }

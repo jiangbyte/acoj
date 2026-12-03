@@ -66,11 +66,10 @@ export default defineConfig(({ mode }) => {
       host,
       port,
       proxy: {
-        // /api/v1 直达 system；/api/system/v1（OJ 管理端）改写为 /api/v1
+        // 应用 API 统一 /api/v1/... → system
         '/api': {
           target: proxySystem,
           changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/api\/system/, '/api'),
         },
       },
     },

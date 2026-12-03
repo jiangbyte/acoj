@@ -530,7 +530,7 @@ usePageReload(loadData)
       :title="formTitle"
       :width="880"
       :confirm-loading="formSubmitting"
-      destroy-on-hidden
+      destroy-on-close
       ok-text="确定"
       cancel-text="取消"
       @ok="submitForm"
@@ -721,7 +721,7 @@ usePageReload(loadData)
       v-model:open="btnFormOpen"
       :title="editingBtnId ? '编辑按钮' : '新增按钮'"
       :confirm-loading="btnFormSubmitting"
-      destroy-on-hidden
+      destroy-on-close
       @ok="submitBtn"
     >
       <AForm ref="btnFormRef" :model="btnForm" :label-col="{ span: 6 }" :wrapper-col="{ span: 16 }">
@@ -744,7 +744,9 @@ usePageReload(loadData)
             :options="[
               { label: '启用', value: '1' },
               { label: '禁用', value: '0' },
-            ]" placeholder="请选择状态" />
+            ]"
+            placeholder="请选择状态"
+          />
         </AFormItem>
       </AForm>
     </AModal>
@@ -756,8 +758,6 @@ usePageReload(loadData)
   display: flex;
   flex-direction: column;
   height: 100%;
-  min-height: 0;
-  overflow: hidden;
   gap: 10px;
   min-height: 0;
   overflow: hidden;

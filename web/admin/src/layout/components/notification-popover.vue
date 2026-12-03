@@ -249,7 +249,7 @@ const iconStyle = computed(() =>
     v-model:open="detailOpen"
     title="通知公告详情"
     :footer="null"
-    destroy-on-hidden
+    destroy-on-close
     width="640px"
   >
     <ASpin :spinning="detailLoading">

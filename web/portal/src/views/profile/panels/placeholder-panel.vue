@@ -7,7 +7,7 @@ defineProps<{ title: string; description: string }>()
 </script>
 
 <template>
-  <ACard size="small" variant="borderless" class="panel-card" :title="title">
+  <ACard size="small" :bordered="false" class="panel-card" :title="title">
     <div class="panel-scroll">
       <AEmpty :description="description" class="placeholder-empty">
         <template #image>
