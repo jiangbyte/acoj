@@ -122,7 +122,13 @@ func (r *Repo) ListEnabledItemsByCode(ctx context.Context, dictCode string) ([]S
 }
 
 func (r *Repo) Create(ctx context.Context, row *SysDict) error {
-	return r.withCtx(ctx).Create(row).Error
+	// Create 会跳过零值且可能回填默认 status；先固定目标值再补写
+	wantStatus := row.Status
+	db := r.withCtx(ctx)
+	if err := db.Create(row).Error; err != nil {
+		return err
+	}
+	return db.Exec("UPDATE sys_dict SET status = ? WHERE id = ?", wantStatus, row.Id).Error
 }
 
 func (r *Repo) Save(ctx context.Context, row *SysDict) error {

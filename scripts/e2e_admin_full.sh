@@ -310,7 +310,20 @@ assert_ok dict_item_page "$(http_auth GET "/dict/item/page?page=1&page_size=20&p
 assert_ok dict_item_detail "$(http_auth GET "/dict/item/detail?id=$IID")"
 assert_ok dict_item_update "$(curl -sS -X POST "${AUTH[@]}" "$BASE/dict/item/update" -d "{\"id\":\"$IID\",\"label\":\"项A改\"}")"
 assert_ok dict_type_update "$(curl -sS -X POST "${AUTH[@]}" "$BASE/dict/type/update" -d "{\"id\":\"$DID\",\"label\":\"E2E字典改\"}")"
-assert_ok dict_by_code "$(http_auth GET "/dict/by_code?dict_code=$NEW_CODE")"
+DBC="$(http_auth GET "/dict/by_code?dict_code=$NEW_CODE")"
+assert_ok dict_by_code "$DBC"
+printf '%s' "$DBC" | python3 -c "
+import sys, json
+d=json.load(sys.stdin)
+assert d.get('code')==0, d
+items=(d.get('data') or {}).get('items') or []
+assert isinstance(items, list) and len(items)>=1, items
+for it in items:
+  for k in ('label','value','sort'):
+    assert k in it and isinstance(it[k], str) and it[k]!='', (k, it)
+assert any(it.get('value')=='a' for it in items), items
+" || { echo "FAIL dict_by_code.items_shape body=$DBC" >&2; exit 1; }
+echo "OK   dict_by_code.items_shape"
 assert_ok dict_item_delete "$(curl -sS -X POST "${AUTH[@]}" "$BASE/dict/item/delete" -d "{\"ids\":[\"$IID\"]}")"
 assert_ok dict_type_delete "$(curl -sS -X POST "${AUTH[@]}" "$BASE/dict/type/delete" -d "{\"ids\":[\"$DID\"]}")"
 CLEANUP_IDS=($(printf '%s\n' "${CLEANUP_IDS[@]+"${CLEANUP_IDS[@]}"}" | grep -vE "dict_(item|type):(IID|DID|$IID|$DID)" || true))
