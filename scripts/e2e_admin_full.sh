@@ -141,8 +141,8 @@ assert_ok shortcut_create "$SC"
 SCID="$(printf '%s' "$SC" | json_get "['data']['id']")"
 register_cleanup "shortcut:$SCID"
 assert_ok shortcut_update "$(curl -sS -X POST "${AUTH[@]}" "$BASE/shortcut/update" -d "{\"id\":\"$SCID\",\"sort\":\"2\"}")"
-check_authz home_pub_notice GET "/notice/published_page?page=1&page_size=10" "" 1
-PP="$(http_auth GET "/notice/published_page?page=1&page_size=10")"
+check_authz home_pub_notice GET "/notice/published_page?page=1&page_size=10&side=admin" "" 1
+PP="$(http_auth GET "/notice/published_page?page=1&page_size=10&side=admin")"
 assert_ok notice_published_page "$PP"
 assert_page_shape notice_published_page "$PP"
 PUB_ID="$(printf '%s' "$PP" | python3 -c "import sys,json; d=json.load(sys.stdin); items=d['data']['items']; print(items[0]['id'] if items else '')")"
@@ -332,16 +332,18 @@ fi
 # ---------------------------------------------------------------------------
 if should_run notice; then
 echo "======== 通知公告 ========"
-check_authz notice_page GET "/notice/page?page=1&page_size=10"
-NP="$(http_auth GET "/notice/page?page=1&page_size=20")"
+check_authz notice_page GET "/notice/page?page=1&page_size=10&side=admin"
+NP="$(http_auth GET "/notice/page?page=1&page_size=20&side=admin")"
 assert_ok notice_page "$NP"; assert_page_shape notice_page "$NP"
-expect_code notice_create_400 400 "$(curl -sS -X POST "${AUTH[@]}" "$BASE/notice/create" -d '{"title":"","content":"","type":"1","status":"1","sort":"0"}')"
-NC="$(curl -sS -X POST "${AUTH[@]}" "$BASE/notice/create" -d "{\"title\":\"E2E公告\",\"content\":\"内容\",\"type\":\"1\",\"status\":\"1\",\"sort\":\"0\"}")"
+expect_code notice_create_400 400 "$(curl -sS -X POST "${AUTH[@]}" "$BASE/notice/create" -d '{"title":"","content":"","type":"1","side":"admin","sort":"0"}')"
+NC="$(curl -sS -X POST "${AUTH[@]}" "$BASE/notice/create" -d "{\"title\":\"E2E公告\",\"content\":\"内容\",\"type\":\"1\",\"side\":\"admin\",\"sort\":\"0\"}")"
 assert_ok notice_create "$NC"
 NID="$(printf '%s' "$NC" | json_get "['data']['id']")"
 register_cleanup "notice:$NID"
 assert_ok notice_detail "$(http_auth GET "/notice/detail?id=$NID")"
+assert_ok notice_publish "$(curl -sS -X POST "${AUTH[@]}" "$BASE/notice/update" -d "{\"id\":\"$NID\",\"status\":\"1\"}")"
 assert_ok notice_update "$(curl -sS -X POST "${AUTH[@]}" "$BASE/notice/update" -d "{\"id\":\"$NID\",\"title\":\"E2E公告改\"}")"
+assert_ok notice_offline "$(curl -sS -X POST "${AUTH[@]}" "$BASE/notice/update" -d "{\"id\":\"$NID\",\"status\":\"0\"}")"
 assert_ok notice_delete "$(curl -sS -X POST "${AUTH[@]}" "$BASE/notice/delete" -d "{\"ids\":[\"$NID\"]}")"
 CLEANUP_IDS=($(printf '%s\n' "${CLEANUP_IDS[@]+"${CLEANUP_IDS[@]}"}" | grep -v "^notice:$NID$" || true))
 fi
