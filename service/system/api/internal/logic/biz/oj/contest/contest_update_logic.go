@@ -92,6 +92,12 @@ func (l *ContestUpdateLogic) ContestUpdate(req *types.ContestUpdateReq) error {
 	if strings.TrimSpace(req.OiScorePolicy) != "" {
 		row.OiScorePolicy = normalizeOiPolicy(req.OiScorePolicy)
 	}
+	if strings.TrimSpace(req.PortalShowRank) != "" {
+		row.PortalShowRank = normalizePortalShowFlag(req.PortalShowRank, row.PortalShowRank)
+	}
+	if strings.TrimSpace(req.PortalShowSubmission) != "" {
+		row.PortalShowSubmission = normalizePortalShowFlag(req.PortalShowSubmission, row.PortalShowSubmission)
+	}
 	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
 	row.UpdatedBy = uid
 

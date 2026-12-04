@@ -98,6 +98,8 @@ const form = reactive({
   freeze_minutes: '0',
   penalty_minutes: '20',
   oi_score_policy: 'last',
+  portal_show_rank: '1',
+  portal_show_submission: '1',
 })
 
 const problems = ref<any[]>([])
@@ -133,6 +135,8 @@ async function loadDetail() {
       freeze_minutes: d.freeze_minutes || '0',
       penalty_minutes: d.penalty_minutes || '20',
       oi_score_policy: d.oi_score_policy || 'last',
+      portal_show_rank: d.portal_show_rank ?? '1',
+      portal_show_submission: d.portal_show_submission ?? '1',
     })
     problems.value = (d.problems || []).map((p: any, idx: number) => ({
       _key: `p-${p.id || idx}-${++problemRowSeq}`,
@@ -144,8 +148,12 @@ async function loadDetail() {
       sort: p.sort || String(idx),
     }))
   } catch (e: unknown) {
-    const err = e as { message?: string }
+    const err = e as { message?: string; code?: number }
     message.error(err.message || '加载竞赛失败')
+    // 竞赛已删除或不存在时退出编辑页，避免刷新后空壳页反复报错
+    if (err.code === 404 || err.message === '竞赛不存在') {
+      router.replace('/oj/contest')
+    }
   } finally {
     loading.value = false
   }
@@ -379,6 +387,26 @@ const canScrollboard = computed(
 
 function loadScrollboardData() {
   return getContestRankScroll(contestId.value)
+}
+
+/** 新标签打开榜单投屏页 */
+function openRankFullscreen() {
+  if (!contestId.value) return
+  const href = router.resolve({
+    path: '/oj/contest/rank-board',
+    query: { id: contestId.value },
+  }).href
+  window.open(href, '_blank')
+}
+
+/** 新标签打开滚榜投屏页 */
+function openScrollFullscreen() {
+  if (!contestId.value || !canScrollboard.value) return
+  const href = router.resolve({
+    path: '/oj/contest/scroll-board',
+    query: { id: contestId.value },
+  }).href
+  window.open(href, '_blank')
 }
 
 const annPage = ref(1)
@@ -813,6 +841,34 @@ onMounted(async () => {
                           <span class="mode-hint">IOI：按最高分计分</span>
                         </AFormItem>
                       </ACol>
+                      <ACol :xs="24" :md="12">
+                        <AFormItem label="门户可看榜单" name="portal_show_rank">
+                          <ASwitch
+                            :checked="form.portal_show_rank === '1'"
+                            checked-children="开"
+                            un-checked-children="关"
+                            @update:checked="(v: boolean) => (form.portal_show_rank = v ? '1' : '0')"
+                          />
+                          <span class="mode-hint" style="margin-inline-start: 8px"
+                            >关闭后门户选手不可看榜单</span
+                          >
+                        </AFormItem>
+                      </ACol>
+                      <ACol :xs="24" :md="12">
+                        <AFormItem label="门户可看提交" name="portal_show_submission">
+                          <ASwitch
+                            :checked="form.portal_show_submission === '1'"
+                            checked-children="开"
+                            un-checked-children="关"
+                            @update:checked="
+                              (v: boolean) => (form.portal_show_submission = v ? '1' : '0')
+                            "
+                          />
+                          <span class="mode-hint" style="margin-inline-start: 8px"
+                            >关闭后不可看他人竞赛提交</span
+                          >
+                        </AFormItem>
+                      </ACol>
                       <ACol :span="24">
                         <AFormItem label="简介" name="description">
                           <ATextarea
@@ -1018,6 +1074,10 @@ onMounted(async () => {
                       >
                         滚榜
                       </AButton>
+                      <AButton v-if="canScrollboard" @click="openScrollFullscreen">
+                        滚榜全屏
+                      </AButton>
+                      <AButton @click="openRankFullscreen">榜单全屏</AButton>
                       <AButton type="text" @click="loadRank">
                         <template #icon>
                           <IconParkRefresh />

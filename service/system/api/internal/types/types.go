@@ -311,17 +311,19 @@ type ContestAnnouncementUpdateReq struct {
 }
 
 type ContestCreateReq struct {
-	Title            string `json:"title"`
-	Mode             string `json:"mode,optional"`
-	Description      string `json:"description,optional"`
-	StartAt          string `json:"start_at"`
-	EndAt            string `json:"end_at"`
-	RegisterType     string `json:"register_type,optional"`
-	RegisterPassword string `json:"register_password,optional"`
-	Visibility       string `json:"visibility,optional"` // 0公开 1私有
-	FreezeMinutes    string `json:"freeze_minutes,optional"`
-	PenaltyMinutes   string `json:"penalty_minutes,optional"`
-	OiScorePolicy    string `json:"oi_score_policy,optional"`
+	Title                  string `json:"title"`
+	Mode                   string `json:"mode,optional"`
+	Description            string `json:"description,optional"`
+	StartAt                string `json:"start_at"`
+	EndAt                  string `json:"end_at"`
+	RegisterType           string `json:"register_type,optional"`
+	RegisterPassword       string `json:"register_password,optional"`
+	Visibility             string `json:"visibility,optional"` // 0公开 1私有
+	FreezeMinutes          string `json:"freeze_minutes,optional"`
+	PenaltyMinutes         string `json:"penalty_minutes,optional"`
+	OiScorePolicy          string `json:"oi_score_policy,optional"`
+	PortalShowRank         string `json:"portal_show_rank,optional"` // 0否 1是，默认1
+	PortalShowSubmission   string `json:"portal_show_submission,optional"` // 0否 1是，默认1
 }
 
 type ContestDetailReq struct {
@@ -338,25 +340,27 @@ type ContestIdReq struct {
 }
 
 type ContestInfo struct {
-	Id               string               `json:"id"`
-	Title            string               `json:"title"`
-	Mode             string               `json:"mode"`
-	Description      string               `json:"description"`
-	StartAt          string               `json:"start_at"`
-	EndAt            string               `json:"end_at"`
-	RegisterType     string               `json:"register_type"`
-	RegisterPassword string               `json:"register_password,optional"`
-	Visibility       string               `json:"visibility"` // 0公开 1私有
-	FreezeMinutes    string               `json:"freeze_minutes"`
-	PenaltyMinutes   string               `json:"penalty_minutes"`
-	OiScorePolicy    string               `json:"oi_score_policy"`
-	Status           string               `json:"status"`
-	Phase            string               `json:"phase"` // draft|upcoming|running|ended
-	ProblemCount     string               `json:"problem_count"`
-	RegisterCount    string               `json:"register_count"`
-	Problems         []ContestProblemItem `json:"problems,optional"`
-	CreatedAt        string               `json:"created_at"`
-	UpdatedAt        string               `json:"updated_at"`
+	Id                     string               `json:"id"`
+	Title                  string               `json:"title"`
+	Mode                   string               `json:"mode"`
+	Description            string               `json:"description"`
+	StartAt                string               `json:"start_at"`
+	EndAt                  string               `json:"end_at"`
+	RegisterType           string               `json:"register_type"`
+	RegisterPassword       string               `json:"register_password,optional"`
+	Visibility             string               `json:"visibility"` // 0公开 1私有
+	FreezeMinutes          string               `json:"freeze_minutes"`
+	PenaltyMinutes         string               `json:"penalty_minutes"`
+	OiScorePolicy          string               `json:"oi_score_policy"`
+	PortalShowRank         string               `json:"portal_show_rank"` // 0否 1是
+	PortalShowSubmission   string               `json:"portal_show_submission"` // 0否 1是
+	Status                 string               `json:"status"`
+	Phase                  string               `json:"phase"` // draft|upcoming|running|ended
+	ProblemCount           string               `json:"problem_count"`
+	RegisterCount          string               `json:"register_count"`
+	Problems               []ContestProblemItem `json:"problems,optional"`
+	CreatedAt              string               `json:"created_at"`
+	UpdatedAt              string               `json:"updated_at"`
 }
 
 type ContestInviteReq struct {
@@ -621,18 +625,20 @@ type ContestSimilarityStatusResp struct {
 }
 
 type ContestUpdateReq struct {
-	Id               string `json:"id"`
-	Title            string `json:"title,optional"`
-	Mode             string `json:"mode,optional"`
-	Description      string `json:"description,optional"`
-	StartAt          string `json:"start_at,optional"`
-	EndAt            string `json:"end_at,optional"`
-	RegisterType     string `json:"register_type,optional"`
-	RegisterPassword string `json:"register_password,optional"`
-	Visibility       string `json:"visibility,optional"` // 0公开 1私有
-	FreezeMinutes    string `json:"freeze_minutes,optional"`
-	PenaltyMinutes   string `json:"penalty_minutes,optional"`
-	OiScorePolicy    string `json:"oi_score_policy,optional"`
+	Id                     string `json:"id"`
+	Title                  string `json:"title,optional"`
+	Mode                   string `json:"mode,optional"`
+	Description            string `json:"description,optional"`
+	StartAt                string `json:"start_at,optional"`
+	EndAt                  string `json:"end_at,optional"`
+	RegisterType           string `json:"register_type,optional"`
+	RegisterPassword       string `json:"register_password,optional"`
+	Visibility             string `json:"visibility,optional"` // 0公开 1私有
+	FreezeMinutes          string `json:"freeze_minutes,optional"`
+	PenaltyMinutes         string `json:"penalty_minutes,optional"`
+	OiScorePolicy          string `json:"oi_score_policy,optional"`
+	PortalShowRank         string `json:"portal_show_rank,optional"` // 0否 1是
+	PortalShowSubmission   string `json:"portal_show_submission,optional"` // 0否 1是
 }
 
 type DictByCodeItem struct {

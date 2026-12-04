@@ -196,11 +196,13 @@ type Contest struct {
 	EndAt            time.Time `gorm:"column:end_at"`
 	RegisterType     int64     `gorm:"column:register_type;not null;default:0"`
 	RegisterPassword string    `gorm:"column:register_password;size:64;not null;default:''"`
-	Visibility       int64     `gorm:"column:visibility;not null;default:0"` // 0公开 1私有
-	FreezeMinutes    int64     `gorm:"column:freeze_minutes;not null;default:0"`
-	PenaltyMinutes   int64     `gorm:"column:penalty_minutes;not null;default:20"`
-	OiScorePolicy    string    `gorm:"column:oi_score_policy;size:16;not null;default:last"`
-	Status           int64     `gorm:"column:status;not null;default:0"`
+	Visibility            int64  `gorm:"column:visibility;not null;default:0"` // 0公开 1私有
+	FreezeMinutes         int64  `gorm:"column:freeze_minutes;not null;default:0"`
+	PenaltyMinutes        int64  `gorm:"column:penalty_minutes;not null;default:20"`
+	OiScorePolicy         string `gorm:"column:oi_score_policy;size:16;not null;default:last"`
+	PortalShowRank        int64  `gorm:"column:portal_show_rank;not null;default:1"`        // 门户可看榜单 0否 1是
+	PortalShowSubmission  int64  `gorm:"column:portal_show_submission;not null;default:1"` // 门户可看他人提交 0否 1是
+	Status                int64  `gorm:"column:status;not null;default:0"`
 	CreatedBy        uint64    `gorm:"column:created_by;not null;default:0"`
 	UpdatedBy        uint64    `gorm:"column:updated_by;not null;default:0"`
 	CreatedAt        time.Time `gorm:"column:created_at"`

@@ -58,23 +58,27 @@ func (l *ContestCreateLogic) ContestCreate(req *types.ContestCreateReq) (resp *t
 	if penalty < 0 {
 		penalty = 0
 	}
+	portalShowRank := normalizePortalShowFlag(req.PortalShowRank, 1)
+	portalShowSubmission := normalizePortalShowFlag(req.PortalShowSubmission, 1)
 
 	// 2. 落库草稿
 	row := &ojmodel.Contest{
-		Title:            title,
-		Mode:             normalizeContestMode(req.Mode),
-		Description:      req.Description,
-		StartAt:          startAt,
-		EndAt:            endAt,
-		RegisterType:     regType,
-		RegisterPassword: strings.TrimSpace(req.RegisterPassword),
-		Visibility:       visibility,
-		FreezeMinutes:    freeze,
-		PenaltyMinutes:   penalty,
-		OiScorePolicy:    normalizeOiPolicy(req.OiScorePolicy),
-		Status:           ojmodel.ContestStatusDraft,
-		CreatedBy:        uid,
-		UpdatedBy:        uid,
+		Title:                title,
+		Mode:                 normalizeContestMode(req.Mode),
+		Description:          req.Description,
+		StartAt:              startAt,
+		EndAt:                endAt,
+		RegisterType:         regType,
+		RegisterPassword:     strings.TrimSpace(req.RegisterPassword),
+		Visibility:           visibility,
+		FreezeMinutes:        freeze,
+		PenaltyMinutes:       penalty,
+		OiScorePolicy:        normalizeOiPolicy(req.OiScorePolicy),
+		PortalShowRank:       portalShowRank,
+		PortalShowSubmission: portalShowSubmission,
+		Status:               ojmodel.ContestStatusDraft,
+		CreatedBy:            uid,
+		UpdatedBy:            uid,
 	}
 	if err := l.svcCtx.OjRepo.CreateContest(l.ctx, row); err != nil {
 		return nil, err

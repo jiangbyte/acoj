@@ -39,15 +39,22 @@ func (l *PortalSubmissionDetailLogic) PortalSubmissionDetail(req *types.PortalSu
 		return nil, errorx.New(400, "提交 ID 无效")
 	}
 
-	// 2. 取提交；竞赛提交不开放门户公开详情；样例仅本人；练习正式允许他人看结果
+	// 2. 取提交；竞赛提交默认不开放门户公开详情；关闭 portal_show_submission 时禁止看他人竞赛提交；样例仅本人
 	row, err := l.svcCtx.OjRepo.FindSubmission(l.ctx, id)
 	if err != nil || row == nil {
 		return nil, errorx.New(404, "提交不存在")
 	}
+	isOwner := row.UserId == uid
 	if row.ContestId > 0 {
+		// 竞赛提交不开放门户公开详情（本人走工作台）；关闭开关时对他人明确 403
+		if !isOwner {
+			c, e := l.svcCtx.OjRepo.FindContestById(l.ctx, row.ContestId)
+			if e != nil || c == nil || c.PortalShowSubmission != 1 {
+				return nil, errorx.New(403, "赛期暂不开放他人提交")
+			}
+		}
 		return nil, errorx.New(404, "提交不存在")
 	}
-	isOwner := row.UserId == uid
 	if row.SubmitKind == ojmodel.SubmitKindSample && !isOwner {
 		return nil, errorx.New(404, "提交不存在")
 	}

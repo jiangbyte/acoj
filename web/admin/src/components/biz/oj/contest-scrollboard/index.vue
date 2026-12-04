@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
  * ACM 滚榜播放：从封榜快照出发，按 AC 时间线揭晓并重排。
+ * variant=modal 用于编辑页弹窗；variant=page 用于投屏整页。
  */
 import { message } from 'antdv-next'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import ContestRankBoard, {
   type RankBoardCell,
@@ -19,7 +20,9 @@ type ScrollEvent = {
 
 const props = withDefaults(
   defineProps<{
-    open: boolean
+    /** modal 时由 open 控制；page 时挂载即加载 */
+    open?: boolean
+    variant?: 'modal' | 'page'
     loadData: () => Promise<{
       problem_labels?: string[]
       freeze_at?: string
@@ -30,15 +33,21 @@ const props = withDefaults(
     }>
     startAt?: string
     intervalMs?: number
+    /** 投屏页附加工具栏插槽旁的操作（如浏览器全屏）由父级传入可不需要 */
+    title?: string
   }>(),
   {
+    open: false,
+    variant: 'modal',
     startAt: '',
     intervalMs: 1200,
+    title: '',
   },
 )
 
 const emit = defineEmits<{
   'update:open': [boolean]
+  'load-error': [message: string]
 }>()
 
 const loading = ref(false)
@@ -55,6 +64,7 @@ const highlightLabel = ref('')
 let timer: ReturnType<typeof setInterval> | null = null
 
 const progressText = computed(() => `${cursor.value}/${events.value.length}`)
+const isPage = computed(() => props.variant === 'page')
 
 function cloneRows(rows: RankBoardRow[]): RankBoardRow[] {
   return (rows || []).map((r) => ({
@@ -179,7 +189,6 @@ function togglePlay() {
     return
   }
   if (cursor.value >= events.value.length) {
-    // 重播
     resetToFrozen()
   }
   playing.value = true
@@ -222,8 +231,10 @@ async function bootstrap() {
     highlightLabel.value = ''
   } catch (e: unknown) {
     const err = e as { message?: string }
-    message.error(err.message || '加载滚榜数据失败')
-    emit('update:open', false)
+    const msg = err.message || '加载滚榜数据失败'
+    message.error(msg)
+    emit('load-error', msg)
+    if (!isPage.value) emit('update:open', false)
   } finally {
     loading.value = false
   }
@@ -237,16 +248,22 @@ function close() {
 watch(
   () => props.open,
   (v) => {
+    if (isPage.value) return
     if (v) void bootstrap()
     else stopPlayback(false)
   },
 )
+
+onMounted(() => {
+  if (isPage.value) void bootstrap()
+})
 
 onBeforeUnmount(() => clearTimer())
 </script>
 
 <template>
   <AModal
+    v-if="!isPage"
     :open="open"
     title="滚榜"
     width="96vw"
@@ -280,11 +297,77 @@ onBeforeUnmount(() => clearTimer())
       bordered
     />
   </AModal>
+
+  <div v-else class="scroll-page">
+    <div class="scroll-page-bar">
+      <div class="scroll-page-title">
+        <span v-if="title" class="title-text">{{ title }}</span>
+        <ATag v-if="freezeAt">封榜于 {{ freezeAt }}</ATag>
+        <ATag>进度 {{ progressText }}</ATag>
+      </div>
+      <ASpace wrap>
+        <slot name="extra" />
+        <AButton type="primary" :disabled="loading" @click="togglePlay">
+          {{ playing ? '暂停' : '播放' }}
+        </AButton>
+        <AButton :disabled="loading || playing" @click="stepOnce">下一步</AButton>
+        <AButton :disabled="loading" @click="stopPlayback(true)">结束回终榜</AButton>
+        <AButton :disabled="loading" @click="resetToFrozen">重置</AButton>
+      </ASpace>
+    </div>
+    <div class="scroll-page-body">
+      <ContestRankBoard
+        mode="acm"
+        :labels="labels"
+        :rows="boardRows"
+        :loading="loading"
+        :start-at="startAt"
+        :highlight-user-id="highlightUserId"
+        :highlight-label="highlightLabel"
+        scroll-x="max-content"
+        bordered
+      />
+    </div>
+  </div>
 </template>
 
 <style scoped>
 .scroll-toolbar {
   margin-bottom: 12px;
+}
+.scroll-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-height: 0;
+  background: #fff;
+  padding: 12px 16px;
+  box-sizing: border-box;
+}
+.scroll-page-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+.scroll-page-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.title-text {
+  font-size: 18px;
+  font-weight: 600;
+  margin-inline-end: 4px;
+}
+.scroll-page-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
 }
 </style>
 

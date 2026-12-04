@@ -88,8 +88,10 @@ const canAsk = computed(
     detail.value?.phase !== 'upcoming' &&
     detail.value?.phase !== 'draft',
 )
+const canShowRank = computed(() => detail.value?.portal_show_rank !== '0')
 const canScrollboard = computed(
-  () => detail.value?.phase === 'ended' && detail.value?.mode === 'acm',
+  () =>
+    canShowRank.value && detail.value?.phase === 'ended' && detail.value?.mode === 'acm',
 )
 
 const problemColumns = computed(() => {
@@ -395,7 +397,7 @@ onMounted(loadDetail)
                 </template>
               </ATable>
             </ATabPane>
-            <ATabPane key="rank" tab="榜单">
+            <ATabPane v-if="canShowRank" key="rank" tab="榜单">
               <div class="rank-toolbar">
                 <ASpace>
                   <ATag v-if="rankMeta.mode">{{ modeText[rankMeta.mode] || rankMeta.mode }}</ATag>

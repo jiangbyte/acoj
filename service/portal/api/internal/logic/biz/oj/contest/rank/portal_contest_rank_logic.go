@@ -52,6 +52,9 @@ func (l *PortalContestRankLogic) PortalContestRank(req *types.PortalContestRankR
 	if err := shared.RequireContestVisible(l.ctx, l.svcCtx, c); err != nil {
 		return nil, err
 	}
+	if c.PortalShowRank != 1 {
+		return nil, errorx.New(403, "赛期暂不开放榜单")
+	}
 
 	// 2. 计分
 	probs, err := l.svcCtx.OjRepo.ListContestProblems(l.ctx, cid)

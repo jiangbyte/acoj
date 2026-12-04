@@ -15,6 +15,20 @@ export const constantRoutes: RouteRecordRaw[] = [
     meta: { title: '忘记密码', public: true },
   },
   {
+    // 榜单投屏：无侧栏顶栏，需登录
+    path: '/oj/contest/rank-board',
+    name: 'OjContestRankBoardDisplay',
+    component: () => import('@/views/biz/oj/contest/rank-board.vue'),
+    meta: { title: '榜单投屏', hidden: true },
+  },
+  {
+    // 滚榜投屏：无侧栏顶栏，需登录
+    path: '/oj/contest/scroll-board',
+    name: 'OjContestScrollBoardDisplay',
+    component: () => import('@/views/biz/oj/contest/scroll-board.vue'),
+    meta: { title: '滚榜投屏', hidden: true },
+  },
+  {
     path: '/',
     name: 'RootLayout',
     component: () => import('@/layout/index.vue'),

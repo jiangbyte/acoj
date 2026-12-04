@@ -45,6 +45,9 @@ func (l *PortalContestRankScrollLogic) PortalContestRankScroll(req *types.Portal
 	if err := shared.RequireContestVisible(l.ctx, l.svcCtx, c); err != nil {
 		return nil, err
 	}
+	if c.PortalShowRank != 1 {
+		return nil, errorx.New(403, "赛期暂不开放榜单")
+	}
 	now := time.Now()
 	if ojmodel.ContestPhase(c, now) != "ended" {
 		return nil, errorx.New(400, "竞赛未结束，暂不可滚榜")
