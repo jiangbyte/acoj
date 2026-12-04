@@ -46,6 +46,7 @@ async function loadData() {
     const resp = await pagePublishedNotice({
       page: String(pageNum.value),
       page_size: String(pageSize.value),
+      side: 'admin',
       title: queryForm.title || undefined,
       type: queryForm.type,
     })

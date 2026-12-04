@@ -530,7 +530,7 @@ type NoticeCreateReq struct {
 	Title   string `json:"title"`
 	Content string `json:"content"`
 	Type    string `json:"type"`
-	Status  string `json:"status,optional"`
+	Side    string `json:"side"`
 	Sort    string `json:"sort,optional"`
 	Remark  string `json:"remark,optional"`
 }
@@ -545,6 +545,7 @@ type NoticeInfo struct {
 	Content   string `json:"content"`
 	Type      string `json:"type"`
 	Status    string `json:"status"`
+	Side      string `json:"side"`
 	Sort      string `json:"sort"`
 	PublishAt string `json:"publish_at"`
 	Remark    string `json:"remark"`
@@ -557,6 +558,7 @@ type NoticeInfo struct {
 type NoticePageReq struct {
 	Page     string `form:"page"`
 	PageSize string `form:"page_size"`
+	Side     string `form:"side,optional"`
 	Title    string `form:"title,optional"`
 	Type     string `form:"type,optional"`
 	Status   string `form:"status,optional"`
@@ -576,6 +578,7 @@ type NoticePublishedDetailReq struct {
 type NoticePublishedPageReq struct {
 	Page     string `form:"page"`
 	PageSize string `form:"page_size"`
+	Side     string `form:"side,optional"`
 	Title    string `form:"title,optional"`
 	Type     string `form:"type,optional"`
 }
@@ -586,6 +589,7 @@ type NoticeUpdateReq struct {
 	Content string `json:"content,optional"`
 	Type    string `json:"type,optional"`
 	Status  string `json:"status,optional"`
+	Side    string `json:"side,optional"`
 	Sort    string `json:"sort,optional"`
 	Remark  string `json:"remark,optional"`
 }

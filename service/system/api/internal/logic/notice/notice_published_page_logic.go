@@ -7,6 +7,7 @@ import (
 
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/pageutil"
+	noticemodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/notice"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -22,8 +23,12 @@ func NewNoticePublishedPageLogic(ctx context.Context, svcCtx *svc.ServiceContext
 }
 
 func (l *NoticePublishedPageLogic) NoticePublishedPage(req *types.NoticePublishedPageReq) (resp *types.NoticePageResp, err error) {
-	// 1. 仅需登录；强制已发布
+	// 1. 仅需登录；按端侧过滤已发布，缺省管理端
 	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	if err != nil {
+		return nil, err
+	}
+	side, err := parseNoticeSide(req.Side, noticemodel.SideAdmin)
 	if err != nil {
 		return nil, err
 	}
@@ -37,7 +42,7 @@ func (l *NoticePublishedPageLogic) NoticePublishedPage(req *types.NoticePublishe
 		hasType = true
 	}
 	list, total, err := l.svcCtx.Repo.Notice.PagePublished(
-		l.ctx, req.Title, typ, hasType, pageutil.Offset(page, pageSize), pageSize,
+		l.ctx, side, req.Title, typ, hasType, pageutil.Offset(page, pageSize), pageSize,
 	)
 	if err != nil {
 		return nil, err

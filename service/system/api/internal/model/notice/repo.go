@@ -17,10 +17,12 @@ func NewRepo(db *gorm.DB) *Repo { return &Repo{db: db} }
 
 func (r *Repo) withCtx(ctx context.Context) *gorm.DB { return r.db.WithContext(ctx) }
 
+const noticeSelect = "id, title, content, type, status, side, sort, publish_at, remark, created_by, updated_by, created_at, updated_at"
+
 func (r *Repo) FindById(ctx context.Context, id uint64) (*SysNotice, error) {
 	var row SysNotice
 	err := r.withCtx(ctx).
-		Select("id", "title", "content", "type", "status", "sort", "publish_at", "remark", "created_by", "updated_by", "created_at", "updated_at").
+		Select(noticeSelect).
 		Where("id = ?", id).First(&row).Error
 	if err != nil {
 		return nil, err
@@ -38,7 +40,7 @@ func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]SysNotice, error)
 	for _, part := range batchutil.Chunk(ids, batchutil.InSize) {
 		var chunk []SysNotice
 		if err := r.withCtx(ctx).
-			Select("id", "title", "content", "type", "status", "sort", "publish_at", "remark", "created_by", "updated_by", "created_at", "updated_at").
+			Select(noticeSelect).
 			Where("id IN ?", part).Find(&chunk).Error; err != nil {
 			return nil, err
 		}
@@ -47,9 +49,9 @@ func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]SysNotice, error)
 	return list, nil
 }
 
-// Page 管理端分页；status 仅在 hasStatus 时过滤。
-func (r *Repo) Page(ctx context.Context, title string, typ, status int64, hasType, hasStatus bool, offset, limit int) ([]SysNotice, int64, error) {
-	q := r.withCtx(ctx).Model(&SysNotice{})
+// Page 管理端分页；按 side 过滤，status 仅在 hasStatus 时过滤。
+func (r *Repo) Page(ctx context.Context, side, title string, typ, status int64, hasType, hasStatus bool, offset, limit int) ([]SysNotice, int64, error) {
+	q := r.withCtx(ctx).Model(&SysNotice{}).Where("side = ?", side)
 	if title != "" {
 		q = q.Where("title LIKE ?", "%"+title+"%")
 	}
@@ -64,15 +66,15 @@ func (r *Repo) Page(ctx context.Context, title string, typ, status int64, hasTyp
 		return nil, 0, err
 	}
 	var list []SysNotice
-	err := q.Select("id", "title", "content", "type", "status", "sort", "publish_at", "remark", "created_by", "updated_by", "created_at", "updated_at").
+	err := q.Select(noticeSelect).
 		Order("sort asc, publish_at desc, created_at desc").
 		Offset(offset).Limit(limit).Find(&list).Error
 	return list, total, err
 }
 
-// PagePublished 仅已发布分页。
-func (r *Repo) PagePublished(ctx context.Context, title string, typ int64, hasType bool, offset, limit int) ([]SysNotice, int64, error) {
-	q := r.withCtx(ctx).Model(&SysNotice{}).Where("status = ?", StatusPublished)
+// PagePublished 指定端侧的已发布分页。
+func (r *Repo) PagePublished(ctx context.Context, side, title string, typ int64, hasType bool, offset, limit int) ([]SysNotice, int64, error) {
+	q := r.withCtx(ctx).Model(&SysNotice{}).Where("side = ? AND status = ?", side, StatusPublished)
 	if title != "" {
 		q = q.Where("title LIKE ?", "%"+title+"%")
 	}
@@ -84,7 +86,7 @@ func (r *Repo) PagePublished(ctx context.Context, title string, typ int64, hasTy
 		return nil, 0, err
 	}
 	var list []SysNotice
-	err := q.Select("id", "title", "content", "type", "status", "sort", "publish_at", "remark", "created_by", "updated_by", "created_at", "updated_at").
+	err := q.Select(noticeSelect).
 		Order("sort asc, publish_at desc, created_at desc").
 		Offset(offset).Limit(limit).Find(&list).Error
 	return list, total, err

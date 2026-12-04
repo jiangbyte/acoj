@@ -178,6 +178,7 @@ CREATE TABLE sys_notice (
     content    TEXT         NOT NULL COMMENT '正文',
     type       TINYINT      NOT NULL DEFAULT 1 COMMENT '类型：1通知 2公告',
     status     TINYINT      NOT NULL DEFAULT 0 COMMENT '状态：0草稿 1已发布',
+    side       VARCHAR(16)  NOT NULL DEFAULT 'admin' COMMENT '端侧：admin|portal',
     sort       INT          NOT NULL DEFAULT 0 COMMENT '排序',
     publish_at DATETIME(3)  NULL COMMENT '发布时间',
     remark     VARCHAR(255) NOT NULL DEFAULT '' COMMENT '备注',
@@ -186,7 +187,7 @@ CREATE TABLE sys_notice (
     created_at DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     updated_at DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
     PRIMARY KEY (id),
-    KEY idx_sys_notice_status_publish (status, publish_at)
+    KEY idx_sys_notice_side_status_publish (side, status, publish_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='通知公告';
 
 CREATE TABLE sys_file (
@@ -583,9 +584,9 @@ VALUES
 (@btn_file_delete, @menu_file, '文件删除', 'button', 'system:file:delete', '', '', '', '', '', 1, 0, 0, 4, 1, @sys, @sys),
 (@btn_file_download_url, @menu_file, '文件下载链接', 'button', 'system:file:download_url', '', '', '', '', '', 1, 0, 0, 5, 1, @sys, @sys);
 
-INSERT INTO sys_notice (id, title, content, type, status, sort, publish_at, remark, created_by, updated_by) VALUES
-(@notice_welcome, '欢迎使用 light-gozero', '本系统已内置组织、用户、角色、资源、字典、配置与通知公告等基础能力，可按业务继续扩展。', 2, 1, 1, NOW(3), '', @sys, @sys),
-(@notice_maintain, '系统维护通知', '计划于业务低峰期进行例行维护，届时可能短暂中断服务，请提前做好安排。', 1, 1, 2, NOW(3), '', @sys, @sys);
+INSERT INTO sys_notice (id, title, content, type, status, side, sort, publish_at, remark, created_by, updated_by) VALUES
+(@notice_welcome, '欢迎使用 light-gozero', '本系统已内置组织、用户、角色、资源、字典、配置与通知公告等基础能力，可按业务继续扩展。', 2, 1, 'admin', 1, NOW(3), '', @sys, @sys),
+(@notice_maintain, '系统维护通知', '计划于业务低峰期进行例行维护，届时可能短暂中断服务，请提前做好安排。', 1, 1, 'admin', 2, NOW(3), '', @sys, @sys);
 
 INSERT INTO sys_config (id, config_key, config_value, value_type, group_name, remark, status, created_by, updated_by) VALUES
 (@cfg_token_ttl, 'auth.token_ttl_seconds', '86400', 'int', 'auth', '会话 Token 有效期（秒）', 1, @sys, @sys),

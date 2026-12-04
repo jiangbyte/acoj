@@ -9,6 +9,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/pageutil"
 	"github.com/jiangbyte/light-gozero/common/perm"
+	noticemodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/notice"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -32,7 +33,11 @@ func (l *NoticePageLogic) NoticePage(req *types.NoticePageReq) (resp *types.Noti
 	if err != nil {
 		return nil, err
 	}
-	// 2. 可选过滤
+	// 2. 端侧与可选过滤；side 缺省管理端
+	side, err := parseNoticeSide(req.Side, noticemodel.SideAdmin)
+	if err != nil {
+		return nil, err
+	}
 	var typ, status int64
 	hasType, hasStatus := false, false
 	if req.Type != "" {
@@ -50,7 +55,7 @@ func (l *NoticePageLogic) NoticePage(req *types.NoticePageReq) (resp *types.Noti
 		hasStatus = true
 	}
 	list, total, err := l.svcCtx.Repo.Notice.Page(
-		l.ctx, req.Title, typ, status, hasType, hasStatus, pageutil.Offset(page, pageSize), pageSize,
+		l.ctx, side, req.Title, typ, status, hasType, hasStatus, pageutil.Offset(page, pageSize), pageSize,
 	)
 	if err != nil {
 		return nil, err

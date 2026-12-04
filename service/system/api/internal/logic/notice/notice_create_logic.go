@@ -3,7 +3,6 @@ package notice
 import (
 	"context"
 	"strings"
-	"time"
 
 	"github.com/zeromicro/go-zero/core/logx"
 
@@ -37,7 +36,7 @@ func (l *NoticeCreateLogic) NoticeCreate(req *types.NoticeCreateReq) (resp *type
 	if err != nil {
 		return nil, err
 	}
-	// 2. 解析类型 / 状态 / 排序
+	// 2. 解析类型 / 端侧 / 排序；创建一律草稿，忽略客户端 status
 	if strings.TrimSpace(req.Type) == "" {
 		return nil, errorx.New(400, "类型不能为空")
 	}
@@ -45,7 +44,7 @@ func (l *NoticeCreateLogic) NoticeCreate(req *types.NoticeCreateReq) (resp *type
 	if err != nil {
 		return nil, err
 	}
-	status, err := parseNoticeStatus(req.Status, noticemodel.StatusDraft)
+	side, err := parseNoticeSide(req.Side, "")
 	if err != nil {
 		return nil, err
 	}
@@ -55,11 +54,10 @@ func (l *NoticeCreateLogic) NoticeCreate(req *types.NoticeCreateReq) (resp *type
 	}
 	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
 	row := &noticemodel.SysNotice{
-		Title: title, Content: content, Type: typ, Status: status,
-		Sort: sort, Remark: remark, CreatedBy: op, UpdatedBy: op,
+		Title: title, Content: content, Type: typ, Status: noticemodel.StatusDraft,
+		Side: side, Sort: sort, Remark: remark, CreatedBy: op, UpdatedBy: op,
 	}
-	// 3. 已发布则补发布时间
-	applyPublishAt(row, time.Now())
+	// 3. 落库（草稿无 publish_at）
 	if err := l.svcCtx.Repo.Notice.Create(l.ctx, row); err != nil {
 		return nil, err
 	}

@@ -312,106 +312,12 @@ function isChecked(id: string) {
   return checkedIds.value.has(id)
 }
 
-function menuIdsOfDir(dirId: string) {
-  return grantRows.value.filter((r) => r.dirId === dirId).map((r) => r.menuId)
-}
-
-function buttonIdsOfMenu(menuId: string) {
-  const row = grantRows.value.find((r) => r.menuId === menuId)
-  return row ? row.buttons.map((b) => b.id) : []
-}
-
-/** 菜单节点资源：菜单本身 + 其下全部按钮 */
-function menuResourceIds(menuId: string) {
-  return [menuId, ...buttonIdsOfMenu(menuId)]
-}
-
-/** 目录节点资源：目录本身（虚拟根除外）+ 下属全部菜单资源 */
-function dirResourceIds(dirId: string) {
-  const menus = menuIdsOfDir(dirId).flatMap((mid) => menuResourceIds(mid))
-  if (!dirId || dirId === '__root__') return menus
-  return [dirId, ...menus]
-}
-
-function countChecked(ids: string[]) {
-  let n = 0
-  for (const id of ids) {
-    if (checkedIds.value.has(id)) n += 1
-  }
-  return n
-}
-
-/** 菜单全选：菜单 + 全部按钮都在选中集 */
-function menuChecked(menuId: string) {
-  const ids = menuResourceIds(menuId)
-  return ids.length > 0 && countChecked(ids) === ids.length
-}
-
-/** 菜单半选：有选中但未全选 */
-function menuIndeterminate(menuId: string) {
-  const ids = menuResourceIds(menuId)
-  const n = countChecked(ids)
-  return n > 0 && n < ids.length
-}
-
-/** 目录全选：目录及下属菜单/按钮全部选中 */
-function dirChecked(dirId: string) {
-  const ids = dirResourceIds(dirId)
-  return ids.length > 0 && countChecked(ids) === ids.length
-}
-
-/** 目录半选：下属有选中但未全选 */
-function dirIndeterminate(dirId: string) {
-  const ids = dirResourceIds(dirId)
-  const n = countChecked(ids)
-  return n > 0 && n < ids.length
-}
-
-/** 目录下是否仍有任意选中资源（不含目录 id 自身） */
-function dirHasSelection(next: Set<string>, dirId: string) {
-  return menuIdsOfDir(dirId).some((mid) => menuResourceIds(mid).some((id) => next.has(id)))
-}
-
-/** 按目录下选中情况写入/清除目录 id（保证资源树父节点完整） */
-function syncDirId(next: Set<string>, dirId: string) {
-  if (!dirId || dirId === '__root__') return
-  if (dirHasSelection(next, dirId)) next.add(dirId)
-  else next.delete(dirId)
-}
-
-/** 勾选/取消目录：整枝联动 */
-function onDirCheck(dirId: string, checked: boolean) {
+/** 独立勾选/取消单个资源，不联动父子 */
+function onResourceCheck(id: string, checked: boolean) {
+  if (!id || id === '__root__') return
   const next = new Set(checkedIds.value)
-  for (const id of dirResourceIds(dirId)) {
-    if (checked) next.add(id)
-    else next.delete(id)
-  }
-  checkedIds.value = next
-}
-
-/** 勾选/取消菜单：菜单 + 全部按钮联动，再校正目录 */
-function onMenuCheck(menuId: string, dirId: string, checked: boolean) {
-  const next = new Set(checkedIds.value)
-  for (const id of menuResourceIds(menuId)) {
-    if (checked) next.add(id)
-    else next.delete(id)
-  }
-  syncDirId(next, dirId)
-  checkedIds.value = next
-}
-
-/** 勾选/取消单个按钮：有按钮则保留菜单；全无则去掉菜单；再校正目录 */
-function onButtonCheck(btnId: string, menuId: string, dirId: string, checked: boolean) {
-  const next = new Set(checkedIds.value)
-  if (checked) next.add(btnId)
-  else next.delete(btnId)
-
-  const btns = buttonIdsOfMenu(menuId)
-  const anyBtn = btns.some((id) => next.has(id))
-  if (anyBtn) next.add(menuId)
-  else next.delete(menuId)
-
-  syncDirId(next, dirId)
+  if (checked) next.add(id)
+  else next.delete(id)
   checkedIds.value = next
 }
 
@@ -429,14 +335,8 @@ async function openGrantResource(record: any) {
     const buttons = buttonChunks.flatMap((r) => r.items ?? [])
     grantRows.value = buildGrantRows(treeResp.items ?? [], buttons)
     originIds.value = detail.resource_ids ?? []
-    // 回填时补齐父级：有按钮则带上菜单，有下属则带上目录，保证勾选态与保存一致
-    const next = new Set(originIds.value as string[])
-    for (const row of grantRows.value) {
-      const anyBtn = row.buttons.some((b) => next.has(b.id))
-      if (anyBtn) next.add(row.menuId)
-      syncDirId(next, row.dirId)
-    }
-    checkedIds.value = next
+    // 按已授权 id 原样回填，不补父子
+    checkedIds.value = new Set(originIds.value as string[])
   } catch (e: unknown) {
     const err = e as { message?: string }
     message.error(err.message || '加载资源失败')
@@ -712,18 +612,16 @@ usePageReload(bootstrap)
           <template #bodyCell="{ column, record }">
             <template v-if="column.dataIndex === 'dir'">
               <ACheckbox
-                :checked="dirChecked(record.dirId)"
-                :indeterminate="dirIndeterminate(record.dirId)"
-                @change="(v: any) => onDirCheck(record.dirId, toChecked(v))"
+                :checked="isChecked(record.dirId)"
+                @change="(v: any) => onResourceCheck(record.dirId, toChecked(v))"
               >
                 {{ record.dirName }}
               </ACheckbox>
             </template>
             <template v-if="column.dataIndex === 'menu'">
               <ACheckbox
-                :checked="menuChecked(record.menuId)"
-                :indeterminate="menuIndeterminate(record.menuId)"
-                @change="(v: any) => onMenuCheck(record.menuId, record.dirId, toChecked(v))"
+                :checked="isChecked(record.menuId)"
+                @change="(v: any) => onResourceCheck(record.menuId, toChecked(v))"
               >
                 {{ record.menuName }}
               </ACheckbox>
@@ -734,9 +632,7 @@ usePageReload(bootstrap)
                   v-for="btn in record.buttons"
                   :key="btn.id"
                   :checked="isChecked(btn.id)"
-                  @change="
-                    (v: any) => onButtonCheck(btn.id, record.menuId, record.dirId, toChecked(v))
-                  "
+                  @change="(v: any) => onResourceCheck(btn.id, toChecked(v))"
                 >
                   {{ btn.name }}
                 </ACheckbox>

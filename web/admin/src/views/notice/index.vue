@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * 通知公告管理：标准分页 CRUD。
+ * 通知公告管理：按端侧切换列表；创建强制草稿；操作列发布/下架闭环。
  */
 import { message, Modal } from 'antdv-next'
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 import { createNotice, deleteNotice, pageNotice, updateNotice } from '@/api/system/notice'
 import EllipsisText from '@/components/ellipsis-text/index.vue'
@@ -17,6 +17,10 @@ defineOptions({ name: 'SystemNotice' })
 
 const noticeReadStore = useNoticeReadStore()
 
+const sideOptions = [
+  { label: '管理端', value: 'admin' },
+  { label: '门户端', value: 'portal' },
+]
 const typeOptions = [
   { label: '通知', value: '1' },
   { label: '公告', value: '2' },
@@ -30,6 +34,7 @@ const statusOptions = [
 ]
 
 const defaultQuery = {
+  side: 'admin' as string,
   title: '',
   type: undefined as string | undefined,
   status: undefined as string | undefined,
@@ -50,7 +55,7 @@ const columns = withEllipsisColumns([
   { title: '排序', dataIndex: 'sort', width: 80 },
   { title: '发布时间', dataIndex: 'publish_at', width: 180 },
   { title: '更新时间', dataIndex: 'updated_at', width: 180 },
-  { title: '操作', dataIndex: 'action', width: 140, fixed: 'right' as const },
+  { title: '操作', dataIndex: 'action', width: 220, fixed: 'right' as const },
 ])
 
 const rowSelection = computed(() => ({
@@ -66,6 +71,7 @@ async function loadData() {
     const resp = await pageNotice({
       page: String(pageNum.value),
       page_size: String(pageSize.value),
+      side: queryForm.side || 'admin',
       title: queryForm.title || undefined,
       type: queryForm.type,
       status: queryForm.status,
@@ -97,6 +103,14 @@ function onPageChange(page: number, size: number) {
   loadData()
 }
 
+watch(
+  () => queryForm.side,
+  () => {
+    pageNum.value = 1
+    loadData()
+  },
+)
+
 const modalOpen = ref(false)
 const modalSubmitting = ref(false)
 const editingId = ref<string | null>(null)
@@ -106,7 +120,7 @@ const formState = reactive({
   title: '',
   content: '',
   type: '1',
-  status: '0',
+  side: 'admin',
   sort: '0',
   remark: '',
 })
@@ -117,7 +131,7 @@ function openCreate() {
     title: '',
     content: '',
     type: '1',
-    status: '0',
+    side: queryForm.side || 'admin',
     sort: '0',
     remark: '',
   })
@@ -130,7 +144,7 @@ function openEdit(record: any) {
     title: record.title || '',
     content: record.content || '',
     type: record.type || '1',
-    status: record.status || '0',
+    side: record.side || queryForm.side || 'admin',
     sort: record.sort || '0',
     remark: record.remark || '',
   })
@@ -145,11 +159,12 @@ async function submitForm() {
   }
   modalSubmitting.value = true
   try {
+    // 创建不传 status，服务端强制草稿；编辑不改状态，发布/下架走操作列
     const payload = {
       title: formState.title,
       content: formState.content,
       type: formState.type,
-      status: formState.status,
+      side: formState.side,
       sort: formState.sort,
       remark: formState.remark || undefined,
     }
@@ -168,6 +183,32 @@ async function submitForm() {
     message.error(err.message || '保存失败')
   } finally {
     modalSubmitting.value = false
+  }
+}
+
+/** 发布：草稿 → 已发布 */
+async function publishNotice(record: any) {
+  try {
+    await updateNotice({ id: record.id, status: '1' })
+    message.success('已发布')
+    await loadData()
+    noticeReadStore.bumpList()
+  } catch (e: unknown) {
+    const err = e as { message?: string }
+    message.error(err.message || '发布失败')
+  }
+}
+
+/** 下架：已发布 → 草稿 */
+async function offlineNotice(record: any) {
+  try {
+    await updateNotice({ id: record.id, status: '0' })
+    message.success('已下架')
+    await loadData()
+    noticeReadStore.bumpList()
+  } catch (e: unknown) {
+    const err = e as { message?: string }
+    message.error(err.message || '下架失败')
   }
 }
 
@@ -201,6 +242,13 @@ usePageReload(loadData)
 <template>
   <div class="page">
     <PageSearch @search="onSearch" @reset="onReset">
+      <AFormItem label="来源">
+        <ARadioGroup v-model:value="queryForm.side" button-style="solid">
+          <ARadioButton v-for="opt in sideOptions" :key="opt.value" :value="opt.value">
+            {{ opt.label }}
+          </ARadioButton>
+        </ARadioGroup>
+      </AFormItem>
       <AFormItem label="标题">
         <AInput
           v-model:value="queryForm.title"
@@ -277,6 +325,24 @@ usePageReload(loadData)
         </template>
         <template v-else-if="column.dataIndex === 'action'">
           <AButton
+            v-if="record.status !== '1'"
+            v-privilege="'system:notice:update'"
+            type="link"
+            size="small"
+            @click="publishNotice(record)"
+          >
+            发布
+          </AButton>
+          <AButton
+            v-if="record.status === '1'"
+            v-privilege="'system:notice:update'"
+            type="link"
+            size="small"
+            @click="offlineNotice(record)"
+          >
+            下架
+          </AButton>
+          <AButton
             v-privilege="'system:notice:update'"
             type="link"
             size="small"
@@ -325,11 +391,15 @@ usePageReload(loadData)
             allow-clear
           />
         </AFormItem>
+        <AFormItem label="来源" name="side" :rules="[{ required: true, message: '请选择来源' }]">
+          <ARadioGroup v-model:value="formState.side" button-style="solid">
+            <ARadioButton v-for="opt in sideOptions" :key="opt.value" :value="opt.value">
+              {{ opt.label }}
+            </ARadioButton>
+          </ARadioGroup>
+        </AFormItem>
         <AFormItem label="类型" name="type" :rules="[{ required: true, message: '请选择类型' }]">
           <ASelect v-model:value="formState.type" :options="typeOptions" />
-        </AFormItem>
-        <AFormItem label="状态" name="status">
-          <ASelect v-model:value="formState.status" :options="statusOptions" />
         </AFormItem>
         <AFormItem label="排序" name="sort">
           <AInput v-model:value="formState.sort" placeholder="数字越小越靠前" />
