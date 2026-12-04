@@ -317,6 +317,10 @@ type ContestSimilarityReportPageReq {
 	MinSimilarity string `form:"min_similarity,optional"`
 	GroupBy       string `form:"group_by,optional"` // pair|cluster|cluster_pairs|stats；stats 聚合不走分页
 	ClusterKey    string `form:"cluster_key,optional"` // group_by=cluster_pairs 时必填
+	UserA         string `form:"user_a,optional"`      // 用户 A：用户名/昵称/ID 模糊
+	UserB         string `form:"user_b,optional"`      // 用户 B：用户名/昵称/ID 模糊
+	Language      string `form:"language,optional"`    // 语言精确匹配（pair 明细用）
+	SimOrder      string `form:"sim_order,optional"`   // 相似度排序：desc|asc，默认 desc；对全量过滤结果排序后再分页
 	Page          string `form:"page,optional"`        // pair/cluster/cluster_pairs；stats 忽略
 	PageSize      string `form:"page_size,optional"`   // 默认 20、上限 100；stats 忽略
 }

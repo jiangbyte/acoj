@@ -640,6 +640,10 @@ type ContestSimilarityReportPageReq struct {
 	MinSimilarity string `form:"min_similarity,optional"`
 	GroupBy       string `form:"group_by,optional"`    // pair|cluster|cluster_pairs|stats
 	ClusterKey    string `form:"cluster_key,optional"` // cluster_pairs 必填
+	UserA         string `form:"user_a,optional"`      // 用户名/昵称/ID 模糊
+	UserB         string `form:"user_b,optional"`
+	Language      string `form:"language,optional"`
+	SimOrder      string `form:"sim_order,optional"` // desc|asc，默认 desc；全量排序后再分页
 	Page          string `form:"page,optional"`
 	PageSize      string `form:"page_size,optional"`
 }

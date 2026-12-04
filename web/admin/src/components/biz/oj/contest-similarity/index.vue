@@ -42,9 +42,27 @@ const viewOptions = [
 ]
 
 const filterProblemId = ref('')
+const filterUserA = ref('')
+const filterUserB = ref('')
+const filterLanguage = ref('')
+const simOrder = ref<'desc' | 'asc'>('desc')
 const runProblemId = ref('')
 const threshold = ref('0.3')
 const minSimilarity = ref('0.7')
+
+const languageOptions = [
+  { label: '全部语言', value: '' },
+  { label: 'cpp', value: 'cpp' },
+  { label: 'c', value: 'c' },
+  { label: 'java', value: 'java' },
+  { label: 'python', value: 'python' },
+  { label: 'go', value: 'go' },
+]
+
+const simOrderOptions = [
+  { label: '相似度降序', value: 'desc' },
+  { label: '相似度升序', value: 'asc' },
+]
 const running = ref(false)
 const statusLoading = ref(false)
 const reportLoading = ref(false)
@@ -223,12 +241,6 @@ function clusterTitle(c: any) {
   return `题 ${c.label || c.problem_id} · ${c.language} · ${c.member_count || 0} 人 · 最高 ${Number(c.max_similarity || 0).toFixed(2)} · ${c.pair_count || 0} 对`
 }
 
-function memberText(c: any) {
-  return (c.members || [])
-    .map((m: any) => displayUser(m.username, m.nickname, m.user_id))
-    .join('、')
-}
-
 function stopPoll() {
   if (pollTimer) {
     clearInterval(pollTimer)
@@ -250,6 +262,20 @@ function reportBaseParams() {
   }
   if (selectedBatchId.value) params.batch_id = selectedBatchId.value
   if (filterProblemId.value) params.problem_id = filterProblemId.value
+  return params
+}
+
+/** 明细检索：用户 A/B、语言、相似度全序方向。 */
+function pairSearchParams() {
+  const params: any = {
+    sim_order: simOrder.value || 'desc',
+  }
+  const a = filterUserA.value.trim()
+  const b = filterUserB.value.trim()
+  const lang = filterLanguage.value.trim()
+  if (a) params.user_a = a
+  if (b) params.user_b = b
+  if (lang) params.language = lang
   return params
 }
 
@@ -314,6 +340,9 @@ async function loadReport() {
       page_size: String(pageSize.value),
       group_by: viewMode.value === 'cluster' ? 'cluster' : 'pair',
     }
+    if (viewMode.value === 'pair') {
+      Object.assign(params, pairSearchParams())
+    }
     const res = await pageContestSimilarityReport(params)
     if (viewMode.value === 'cluster') {
       clusters.value = res?.clusters || []
@@ -352,8 +381,11 @@ async function loadClusterPairs() {
   }
   clusterPairsLoading.value = true
   try {
+    const search = pairSearchParams()
+    delete search.language // 团内语言已定
     const res = await pageContestSimilarityReport({
       ...reportBaseParams(),
+      ...search,
       group_by: 'cluster_pairs',
       cluster_key: key,
       page: String(clusterPairPage.value),
@@ -469,6 +501,25 @@ function onPageChange(p: number, ps: number) {
 function onFilterChange() {
   pageNum.value = 1
   void loadReport()
+}
+
+/** 明细用户/语言检索：对视图整表刷新；团视图只刷右侧。 */
+function onPairSearch() {
+  if (viewMode.value === 'cluster') {
+    clusterPairPage.value = 1
+    void loadClusterPairs()
+    return
+  }
+  pageNum.value = 1
+  void loadReport()
+}
+
+function onPairSearchReset() {
+  filterUserA.value = ''
+  filterUserB.value = ''
+  filterLanguage.value = ''
+  simOrder.value = 'desc'
+  onPairSearch()
 }
 
 function rowKey(r: any) {
@@ -610,7 +661,32 @@ defineExpose({ reload })
             <template v-if="selectedCluster">
               <div class="cluster-main-head">
                 <div class="cluster-main-title">{{ clusterTitle(selectedCluster) }}</div>
-                <div class="cluster-members">成员：{{ memberText(selectedCluster) }}</div>
+              </div>
+              <div class="detail-search">
+                <ASpace wrap>
+                  <AInput
+                    v-model:value="filterUserA"
+                    allow-clear
+                    placeholder="用户 A"
+                    style="width: 140px"
+                    @press-enter="onPairSearch"
+                  />
+                  <AInput
+                    v-model:value="filterUserB"
+                    allow-clear
+                    placeholder="用户 B"
+                    style="width: 140px"
+                    @press-enter="onPairSearch"
+                  />
+                  <ASelect
+                    v-model:value="simOrder"
+                    :options="simOrderOptions"
+                    style="width: 130px"
+                    @change="onPairSearch"
+                  />
+                  <AButton type="primary" @click="onPairSearch">搜索</AButton>
+                  <AButton @click="onPairSearchReset">重置</AButton>
+                </ASpace>
               </div>
               <ASpin :spinning="clusterPairsLoading">
                 <ATable
@@ -675,6 +751,39 @@ defineExpose({ reload })
       </template>
 
       <template v-else>
+        <div class="detail-search">
+          <ASpace wrap>
+            <AInput
+              v-model:value="filterUserA"
+              allow-clear
+              placeholder="用户 A"
+              style="width: 140px"
+              @press-enter="onPairSearch"
+            />
+            <AInput
+              v-model:value="filterUserB"
+              allow-clear
+              placeholder="用户 B"
+              style="width: 140px"
+              @press-enter="onPairSearch"
+            />
+            <ASelect
+              v-model:value="filterLanguage"
+              :options="languageOptions"
+              style="width: 120px"
+              allow-clear
+              placeholder="语言"
+            />
+            <ASelect
+              v-model:value="simOrder"
+              :options="simOrderOptions"
+              style="width: 130px"
+              @change="onPairSearch"
+            />
+            <AButton type="primary" @click="onPairSearch">搜索</AButton>
+            <AButton @click="onPairSearchReset">重置</AButton>
+          </ASpace>
+        </div>
         <ATable
           size="small"
           bordered
@@ -857,7 +966,7 @@ defineExpose({ reload })
   gap: 12px;
   min-height: 420px;
   border: 1px solid rgba(0, 0, 0, 0.06);
-  border-radius: 8px;
+  border-radius: 0;
   overflow: hidden;
 }
 .cluster-aside {
@@ -883,6 +992,7 @@ defineExpose({ reload })
   width: 100%;
   text-align: left;
   border: 0;
+  border-radius: 0;
   border-bottom: 1px solid rgba(0, 0, 0, 0.04);
   background: transparent;
   padding: 10px 12px;
@@ -919,10 +1029,8 @@ defineExpose({ reload })
   font-weight: 600;
   font-size: 14px;
 }
-.cluster-members {
-  color: var(--ant-color-text-secondary, #666);
-  font-size: 13px;
-  line-height: 1.5;
+.detail-search {
+  margin-bottom: 8px;
 }
 .cluster-pager {
   display: flex;
@@ -985,7 +1093,7 @@ defineExpose({ reload })
 }
 .chart-block {
   border: 1px solid rgba(0, 0, 0, 0.06);
-  border-radius: 8px;
+  border-radius: 0;
   padding: 12px;
 }
 .chart-title {

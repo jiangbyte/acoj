@@ -39,7 +39,7 @@ func NewContestSimilarityReportPageLogic(ctx context.Context, svcCtx *svc.Servic
 
 /**
  * 可疑对报告：group_by=pair|cluster|cluster_pairs|stats。
- * pair/cluster/cluster_pairs 强制分页（page_size≤100）；stats 流式聚合，不走分页参数。
+ * pair/cluster/cluster_pairs 强制分页（page_size 上限 100）；stats 流式聚合，不走分页参数。
  */
 func (l *ContestSimilarityReportPageLogic) ContestSimilarityReportPage(req *types.ContestSimilarityReportPageReq) (*types.ContestSimilarityReportPageResp, error) {
 	// 1. 权限与竞赛
@@ -107,6 +107,13 @@ func (l *ContestSimilarityReportPageLogic) ContestSimilarityReportPage(req *type
 		}
 	}
 
+	search := pairSearchFilter{
+		UserA:    strings.TrimSpace(req.UserA),
+		UserB:    strings.TrimSpace(req.UserB),
+		Language: strings.TrimSpace(req.Language),
+		SimOrder: parseSimOrder(req.SimOrder),
+	}
+
 	switch groupBy {
 	case "stats":
 		// 4a. 流式聚合：不缓存全量边、不要求分页
@@ -126,12 +133,84 @@ func (l *ContestSimilarityReportPageLogic) ContestSimilarityReportPage(req *type
 		// 4b. 按团分页；列表不带对明细
 		return l.pageSimilarityClusters(batch, problemFilter, minSim, page, pageSize)
 	case "cluster_pairs":
-		// 4c. 指定团内对分页
-		return l.pageSimilarityClusterPairs(batch, problemFilter, minSim, req.ClusterKey, page, pageSize)
+		// 4c. 指定团内对分页（支持用户检索）
+		return l.pageSimilarityClusterPairs(batch, problemFilter, minSim, req.ClusterKey, search, page, pageSize)
 	default:
-		// 4d. 流式收集轻量边 → 排序后截当前页 → 仅 enrich 当前页
-		return l.pageSimilarityPairs(batch, problemFilter, minSim, page, pageSize)
+		// 4d. 对明细分页（支持用户/语言检索）
+		return l.pageSimilarityPairs(batch, problemFilter, minSim, search, page, pageSize)
 	}
+}
+
+// pairSearchFilter 明细检索：用户 A/B 模糊、语言精确、相似度全序方向。
+type pairSearchFilter struct {
+	UserA    string
+	UserB    string
+	Language string
+	SimOrder string // asc|desc
+}
+
+func (f pairSearchFilter) isEmpty() bool {
+	return f.UserA == "" && f.UserB == "" && f.Language == ""
+}
+
+func parseSimOrder(raw string) string {
+	if strings.EqualFold(strings.TrimSpace(raw), "asc") {
+		return "asc"
+	}
+	return "desc"
+}
+
+// matchUserKeyword 用户关键字匹配 ID / 用户名 / 昵称（大小写不敏感包含）。
+func matchUserKeyword(keyword string, userID uint64, umap map[uint64]struct{ Username, Nickname string }) bool {
+	kw := strings.TrimSpace(strings.ToLower(keyword))
+	if kw == "" {
+		return true
+	}
+	if idconvert.FormatID(userID) == kw {
+		return true
+	}
+	u, ok := umap[userID]
+	if !ok {
+		return false
+	}
+	if strings.Contains(strings.ToLower(u.Username), kw) {
+		return true
+	}
+	return strings.Contains(strings.ToLower(u.Nickname), kw)
+}
+
+func filterReportPairs(pairs []reportPairRow, umap map[uint64]struct{ Username, Nickname string }, f pairSearchFilter) []reportPairRow {
+	if f.isEmpty() {
+		return pairs
+	}
+	out := make([]reportPairRow, 0, len(pairs))
+	lang := strings.ToLower(f.Language)
+	for _, p := range pairs {
+		if lang != "" && strings.ToLower(p.Language) != lang {
+			continue
+		}
+		if !matchUserKeyword(f.UserA, p.UserAId, umap) {
+			continue
+		}
+		if !matchUserKeyword(f.UserB, p.UserBId, umap) {
+			continue
+		}
+		out = append(out, p)
+	}
+	return out
+}
+
+func paginatePairs(pairs []reportPairRow, page, pageSize int) (pageRows []reportPairRow, total int) {
+	total = len(pairs)
+	start := (page - 1) * pageSize
+	if start > total {
+		start = total
+	}
+	end := start + pageSize
+	if end > total {
+		end = total
+	}
+	return pairs[start:end], total
 }
 
 func fallbackPage(raw, def string) string {
@@ -153,12 +232,17 @@ func emptySimilarityStats() types.ContestSimilarityStats {
 }
 
 /**
- * 可疑对全序：相似度降序，其余升序；键唯一后分页跨请求稳定。
+ * 可疑对全序（对过滤后的全集排序，再分页）：
+ * 相似度按 simOrder（desc|asc），其余键升序保证跨请求稳定。
  */
-func sortReportPairs(pairs []reportPairRow) {
+func sortReportPairs(pairs []reportPairRow, simOrder string) {
+	asc := strings.EqualFold(simOrder, "asc")
 	sort.SliceStable(pairs, func(i, j int) bool {
 		a, b := pairs[i], pairs[j]
 		if a.Similarity != b.Similarity {
+			if asc {
+				return a.Similarity < b.Similarity
+			}
 			return a.Similarity > b.Similarity
 		}
 		if a.ProblemId != b.ProblemId {
@@ -174,16 +258,16 @@ func sortReportPairs(pairs []reportPairRow) {
 	})
 }
 
-/**
- * 对视图分页：流式扫轻量边，排序后只取当前页并补用户。
- */
+// 对视图分页：扫边 → 补用户 → 按检索过滤 → 排序分页（page_size≤100）。
+// 
 func (l *ContestSimilarityReportPageLogic) pageSimilarityPairs(
 	batch *ojmodel.ContestSimilarityBatch,
 	problemFilter uint64,
 	minSim float64,
+	search pairSearchFilter,
 	page, pageSize int,
 ) (*types.ContestSimilarityReportPageResp, error) {
-	// 1. 流式收集轻量边（无 matches、无用户）
+	// 1. 流式收集轻量边
 	var pairs []reportPairRow
 	err := forEachBatchReportPair(l.ctx, l.svcCtx, batch, problemFilter, minSim, func(p reportPairRow) error {
 		pairs = append(pairs, p)
@@ -193,30 +277,21 @@ func (l *ContestSimilarityReportPageLogic) pageSimilarityPairs(
 		return nil, err
 	}
 
-	// 2. 全局按相似度排序后做页切片（禁止把 page_size 调大当 list）
-	sortReportPairs(pairs)
-	total := len(pairs)
-	start := (page - 1) * pageSize
-	if start > total {
-		start = total
-	}
-	end := start + pageSize
-	if end > total {
-		end = total
-	}
-	pageRows := pairs[start:end]
-
-	// 3. 仅当前页补提交归属与用户信息
-	if err := enrichReportPairUsers(l.ctx, l.svcCtx, pageRows); err != nil {
+	// 2. 先补归属再过滤（用户检索依赖 username/nickname），再稳定排序分页
+	if err := enrichReportPairUsers(l.ctx, l.svcCtx, pairs); err != nil {
 		return nil, err
 	}
-	umap, err := loadUserBriefMap(l.ctx, l.svcCtx, pageRows)
+	umapAll, err := loadUserBriefMap(l.ctx, l.svcCtx, pairs)
 	if err != nil {
 		return nil, err
 	}
+	pairs = filterReportPairs(pairs, umapAll, search)
+	sortReportPairs(pairs, search.SimOrder)
+	pageRows, total := paginatePairs(pairs, page, pageSize)
+
 	items := make([]types.ContestSimilarityReportItem, 0, len(pageRows))
 	for _, p := range pageRows {
-		items = append(items, toReportItem(p, umap))
+		items = append(items, toReportItem(p, umapAll))
 	}
 	return &types.ContestSimilarityReportPageResp{
 		Items:    items,
@@ -227,9 +302,8 @@ func (l *ContestSimilarityReportPageLogic) pageSimilarityPairs(
 	}, nil
 }
 
-/**
- * 团列表分页：只返回团摘要与成员，不带对明细（明细走 cluster_pairs）。
- */
+// 团列表分页：只返回团摘要与成员，不带对明细（明细走 cluster_pairs）。
+// 
 func (l *ContestSimilarityReportPageLogic) pageSimilarityClusters(
 	batch *ojmodel.ContestSimilarityBatch,
 	problemFilter uint64,
@@ -276,14 +350,14 @@ func (l *ContestSimilarityReportPageLogic) pageSimilarityClusters(
 	}, nil
 }
 
-/**
- * 团内对分页：按 cluster_key 定位团，对明细单独分页。
- */
+// 团内对分页：按 cluster_key 定位团，支持用户检索后再分页。
+// 
 func (l *ContestSimilarityReportPageLogic) pageSimilarityClusterPairs(
 	batch *ojmodel.ContestSimilarityBatch,
 	problemFilter uint64,
 	minSim float64,
 	clusterKey string,
+	search pairSearchFilter,
 	page, pageSize int,
 ) (*types.ContestSimilarityReportPageResp, error) {
 	// 1. 解析 cluster_key = problem_id:language:min_member_id
@@ -317,21 +391,18 @@ func (l *ContestSimilarityReportPageLogic) pageSimilarityClusterPairs(
 		}, nil
 	}
 
-	// 3. 团内边已按相似度降序；截当前页并 enrich
-	total := len(target.pairs)
-	start := (page - 1) * pageSize
-	if start > total {
-		start = total
-	}
-	end := start + pageSize
-	if end > total {
-		end = total
-	}
-	pageRows := target.pairs[start:end]
-	umap, err := loadUserBriefMap(l.ctx, l.svcCtx, pageRows)
+	// 3. 补用户映射 → 检索过滤 → 稳定排序分页
+	pairs := append([]reportPairRow(nil), target.pairs...)
+	umap, err := loadUserBriefMap(l.ctx, l.svcCtx, pairs)
 	if err != nil {
 		return nil, err
 	}
+	// 团内语言已定；忽略 language 条件以免误空
+	search.Language = ""
+	pairs = filterReportPairs(pairs, umap, search)
+	sortReportPairs(pairs, search.SimOrder)
+	pageRows, total := paginatePairs(pairs, page, pageSize)
+
 	items := make([]types.ContestSimilarityReportItem, 0, len(pageRows))
 	for _, p := range pageRows {
 		items = append(items, toReportItem(p, umap))
@@ -345,9 +416,8 @@ func (l *ContestSimilarityReportPageLogic) pageSimilarityClusterPairs(
 	}, nil
 }
 
-/**
- * 流式扫边 → 补 userId → 并查集建团（团内边按相似度降序）。
- */
+// 流式扫边 → 补 userId → 并查集建团（团内边按相似度降序）。
+// 
 func (l *ContestSimilarityReportPageLogic) loadRawClusters(
 	batch *ojmodel.ContestSimilarityBatch,
 	problemFilter uint64,
@@ -367,9 +437,8 @@ func (l *ContestSimilarityReportPageLogic) loadRawClusters(
 	return buildRawClusters(pairs), nil
 }
 
-/**
- * 分析汇总：流式扫轻量边后一次聚合；不返回明细 list，不用分页参数冒充全量。
- */
+// 分析汇总：流式扫轻量边后一次聚合；不返回明细 list，不用分页参数冒充全量。
+// 
 func (l *ContestSimilarityReportPageLogic) scanSimilarityStats(
 	batch *ojmodel.ContestSimilarityBatch,
 	problemFilter uint64,
@@ -681,7 +750,7 @@ func buildRawClusters(pairs []reportPairRow) []*rawCluster {
 		}
 	}
 	for _, cl := range clusters {
-		sortReportPairs(cl.pairs)
+		sortReportPairs(cl.pairs, "desc")
 	}
 	// 团全序：规模降序 → 最高相似度降序 → 题/语言/最小成员升序，避免同分团翻页抖动
 	sort.SliceStable(clusters, func(i, j int) bool {
@@ -735,7 +804,7 @@ func parseClusterKey(raw string) (problemID uint64, language string, minMember u
 	return problemID, parts[1], minMember, nil
 }
 
-/** 团摘要（不含对明细）。 */
+// 团摘要（不含对明细）。
 func toClusterItemSummary(cl *rawCluster, umap map[uint64]struct{ Username, Nickname string }) types.ContestSimilarityClusterItem {
 	memberIDs := make([]uint64, 0, len(cl.members))
 	for id := range cl.members {
