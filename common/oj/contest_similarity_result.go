@@ -76,7 +76,46 @@ func WriteSimilarityResultFiles(dir string, pairs, manifest, parseErrors []byte)
 	return nil
 }
 
-// ReadSimilarityPairs 读取本地 pairs.jsonl。
+// SimilarityPairBrief 报告扫描用轻量对（不含 matches，避免大行占内存）。
+type SimilarityPairBrief struct {
+	A          string  `json:"a"`
+	B          string  `json:"b"`
+	Similarity float64 `json:"similarity"`
+}
+
+// ScanSimilarityPairBriefs 流式扫描 pairs.jsonl；逐行回调，不整文件装载、不解析 matches。
+func ScanSimilarityPairBriefs(dir string, fn func(SimilarityPairBrief) error) error {
+	// 1. 打开文件；不存在视为空结果
+	f, err := os.Open(filepath.Join(dir, "pairs.jsonl"))
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return err
+	}
+	defer f.Close()
+
+	// 2. 按行扫描；单行可能很大，抬高 buffer
+	sc := bufio.NewScanner(f)
+	buf := make([]byte, 0, 64*1024)
+	sc.Buffer(buf, 8*1024*1024)
+	for sc.Scan() {
+		line := strings.TrimSpace(sc.Text())
+		if line == "" {
+			continue
+		}
+		var p SimilarityPairBrief
+		if err := json.Unmarshal([]byte(line), &p); err != nil {
+			return err
+		}
+		if err := fn(p); err != nil {
+			return err
+		}
+	}
+	return sc.Err()
+}
+
+// ReadSimilarityPairs 读取本地 pairs.jsonl（含 matches；详情对比用）。
 func ReadSimilarityPairs(dir string) ([]SimilarityPair, error) {
 	raw, err := os.ReadFile(filepath.Join(dir, "pairs.jsonl"))
 	if err != nil {

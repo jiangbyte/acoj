@@ -315,8 +315,10 @@ type ContestSimilarityReportPageReq {
 	BatchId       string `form:"batch_id,optional"`
 	ProblemId     string `form:"problem_id,optional"`
 	MinSimilarity string `form:"min_similarity,optional"`
-	Page          string `form:"page"`
-	PageSize      string `form:"page_size"`
+	GroupBy       string `form:"group_by,optional"` // pair|cluster|cluster_pairs|stats；stats 聚合不走分页
+	ClusterKey    string `form:"cluster_key,optional"` // group_by=cluster_pairs 时必填
+	Page          string `form:"page,optional"`        // pair/cluster/cluster_pairs；stats 忽略
+	PageSize      string `form:"page_size,optional"`   // 默认 20、上限 100；stats 忽略
 }
 
 type ContestSimilarityReportItem {
@@ -334,11 +336,59 @@ type ContestSimilarityReportItem {
 	SubmissionBId string `json:"submission_b_id"`
 }
 
+type ContestSimilarityClusterMember {
+	UserId   string `json:"user_id"`
+	Username string `json:"username"`
+	Nickname string `json:"nickname"`
+}
+
+type ContestSimilarityClusterItem {
+	ProblemId     string                           `json:"problem_id"`
+	Label         string                           `json:"label"`
+	Language      string                           `json:"language"`
+	ClusterKey    string                           `json:"cluster_key"` // problem_id:language:min_member_id，拉团内对用
+	MemberCount   string                           `json:"member_count"`
+	PairCount     string                           `json:"pair_count"`
+	MaxSimilarity string                           `json:"max_similarity"`
+	Members       []ContestSimilarityClusterMember `json:"members"`
+	Pairs         []ContestSimilarityReportItem    `json:"pairs,optional"` // 列表不再带明细；请 group_by=cluster_pairs 分页拉
+}
+
+type ContestSimilarityHistBucket {
+	From  string `json:"from"`
+	To    string `json:"to"`
+	Count string `json:"count"`
+}
+
+type ContestSimilarityProblemStat {
+	ProblemId     string `json:"problem_id"`
+	Label         string `json:"label"`
+	PairCount     string `json:"pair_count"`
+	UserCount     string `json:"user_count"`
+	MaxSimilarity string `json:"max_similarity"`
+}
+
+type ContestSimilaritySizeBucket {
+	Label string `json:"label"` // 2|3-5|6+
+	Count string `json:"count"`
+}
+
+type ContestSimilarityStats {
+	PairCount     string                           `json:"pair_count"`
+	ClusterCount  string                           `json:"cluster_count"`
+	MaxSimilarity string                           `json:"max_similarity"`
+	HistBuckets   []ContestSimilarityHistBucket    `json:"hist_buckets"`
+	ProblemStats  []ContestSimilarityProblemStat   `json:"problem_stats"`
+	SizeBuckets   []ContestSimilaritySizeBucket    `json:"size_buckets"`
+}
+
 type ContestSimilarityReportPageResp {
-	Items    []ContestSimilarityReportItem `json:"items"`
-	Page     string                        `json:"page"`
-	PageSize string                        `json:"page_size"`
-	Total    string                        `json:"total"`
+	Items    []ContestSimilarityReportItem  `json:"items,optional"`
+	Clusters []ContestSimilarityClusterItem  `json:"clusters,optional"`
+	Stats    ContestSimilarityStats          `json:"stats,optional"`
+	Page     string                          `json:"page"`
+	PageSize string                          `json:"page_size"`
+	Total    string                          `json:"total"`
 }
 
 type ContestSimilarityPairDetailReq {

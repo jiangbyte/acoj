@@ -1,10 +1,15 @@
 <script setup lang="ts">
 /**
- * 竞赛相似检测：选题一键查重 → 可疑对报告 → 双栏对比。
+ * 竞赛相似检测：选题查重 → 团/对双视图报告 → 分析图表 → 双栏对比。
  */
 import { CodeEditor } from '@light/shared/code-editor'
 import { message } from 'antdv-next'
+import { BarChart } from 'echarts/charts'
+import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
+import { use } from 'echarts/core'
+import { CanvasRenderer } from 'echarts/renderers'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import VChart from 'vue-echarts'
 
 import {
   getContestSimilarityPairDetail,
@@ -14,6 +19,8 @@ import {
 } from '@/api/biz/oj-contest'
 import EllipsisText from '@/components/ellipsis-text/index.vue'
 import { withEllipsisColumns } from '@/lib/table'
+
+use([CanvasRenderer, BarChart, GridComponent, TooltipComponent, LegendComponent])
 
 const props = defineProps<{
   contestId: string
@@ -27,6 +34,12 @@ const problemOptions = computed(() => [
     value: String(p.problem_id),
   })),
 ])
+
+const viewMode = ref<'cluster' | 'pair'>('cluster')
+const viewOptions = [
+  { label: '按团查看', value: 'cluster' },
+  { label: '按对查看', value: 'pair' },
+]
 
 const filterProblemId = ref('')
 const runProblemId = ref('')
@@ -43,10 +56,23 @@ const pageNum = ref(1)
 const pageSize = ref(20)
 const total = ref(0)
 const rows = ref<any[]>([])
+const clusters = ref<any[]>([])
+
+/** 团内对明细：展开后单独分页拉取 */
+const activeClusterKey = ref<string | string[]>('')
+const clusterPairs = ref<any[]>([])
+const clusterPairsLoading = ref(false)
+const clusterPairPage = ref(1)
+const clusterPairPageSize = ref(20)
+const clusterPairTotal = ref(0)
 
 const modalOpen = ref(false)
 const detailLoading = ref(false)
 const detail = ref<any>(null)
+
+const chartsOpen = ref(false)
+const chartsLoading = ref(false)
+const stats = ref<any>(null)
 
 let pollTimer: ReturnType<typeof setInterval> | null = null
 
@@ -57,6 +83,13 @@ const columns = withEllipsisColumns([
   { title: '语言', dataIndex: 'language', width: 80 },
   { title: '相似度', dataIndex: 'similarity', width: 100 },
   { title: '操作', dataIndex: 'action', width: 90, fixed: 'right' as const },
+])
+
+const pairInnerColumns = withEllipsisColumns([
+  { title: '用户 A', dataIndex: 'user_a', width: 140 },
+  { title: '用户 B', dataIndex: 'user_b', width: 140 },
+  { title: '相似度', dataIndex: 'similarity', width: 100 },
+  { title: '操作', dataIndex: 'action', width: 90 },
 ])
 
 const progressText = computed(() => {
@@ -100,9 +133,99 @@ const highlightB = computed(() =>
   })),
 )
 
+const histOption = computed(() => {
+  const buckets = stats.value?.hist_buckets || []
+  return {
+    tooltip: { trigger: 'axis' },
+    grid: { left: 48, right: 24, top: 32, bottom: 40 },
+    xAxis: {
+      type: 'category',
+      data: buckets.map((b: any) => `${b.from}-${b.to}`),
+      axisLabel: { rotate: 30 },
+    },
+    yAxis: { type: 'value', minInterval: 1, name: '对数' },
+    series: [
+      {
+        type: 'bar',
+        data: buckets.map((b: any) => Number(b.count || 0)),
+        itemStyle: { color: '#1677ff' },
+      },
+    ],
+  }
+})
+
+const problemOption = computed(() => {
+  const list = stats.value?.problem_stats || []
+  return {
+    tooltip: { trigger: 'axis' },
+    legend: { data: ['可疑对数', '最高相似度'] },
+    grid: { left: 48, right: 56, top: 40, bottom: 40 },
+    xAxis: {
+      type: 'category',
+      data: list.map((p: any) => p.label || p.problem_id),
+    },
+    yAxis: [
+      { type: 'value', name: '对数', minInterval: 1 },
+      { type: 'value', name: '相似度', min: 0, max: 1 },
+    ],
+    series: [
+      {
+        name: '可疑对数',
+        type: 'bar',
+        data: list.map((p: any) => Number(p.pair_count || 0)),
+        itemStyle: { color: '#1677ff' },
+      },
+      {
+        name: '最高相似度',
+        type: 'bar',
+        yAxisIndex: 1,
+        data: list.map((p: any) => Number(p.max_similarity || 0)),
+        itemStyle: { color: '#fa8c16' },
+      },
+    ],
+  }
+})
+
+const sizeOption = computed(() => {
+  const list = stats.value?.size_buckets || []
+  return {
+    tooltip: { trigger: 'axis' },
+    grid: { left: 48, right: 24, top: 32, bottom: 32 },
+    xAxis: {
+      type: 'category',
+      data: list.map((b: any) => `${b.label} 人`),
+    },
+    yAxis: { type: 'value', minInterval: 1, name: '团数' },
+    series: [
+      {
+        type: 'bar',
+        data: list.map((b: any) => Number(b.count || 0)),
+        itemStyle: { color: '#52c41a' },
+      },
+    ],
+  }
+})
+
 function displayUser(username: string, nickname: string, id: string) {
   const name = nickname || username || id
   return username && nickname && nickname !== username ? `${nickname} (${username})` : name
+}
+
+function similarityClass(v: unknown) {
+  const n = Number(v || 0)
+  if (n >= 0.9) return 'sim-high'
+  if (n >= 0.7) return 'sim-mid'
+  return 'sim-low'
+}
+
+function clusterTitle(c: any) {
+  return `题 ${c.label || c.problem_id} · ${c.language} · ${c.member_count || 0} 人 · 最高 ${Number(c.max_similarity || 0).toFixed(2)} · ${c.pair_count || 0} 对`
+}
+
+function memberText(c: any) {
+  return (c.members || [])
+    .map((m: any) => displayUser(m.username, m.nickname, m.user_id))
+    .join('、')
 }
 
 function stopPoll() {
@@ -117,6 +240,16 @@ function startPoll() {
   pollTimer = setInterval(() => {
     void loadStatus(true)
   }, 2000)
+}
+
+function reportBaseParams() {
+  const params: any = {
+    contest_id: props.contestId,
+    min_similarity: minSimilarity.value || '0',
+  }
+  if (selectedBatchId.value) params.batch_id = selectedBatchId.value
+  if (filterProblemId.value) params.problem_id = filterProblemId.value
+  return params
 }
 
 async function loadStatus(fromPoll = false) {
@@ -150,26 +283,111 @@ async function loadStatus(fromPoll = false) {
   }
 }
 
+function resetClusterPairs() {
+  activeClusterKey.value = ''
+  clusterPairs.value = []
+  clusterPairPage.value = 1
+  clusterPairTotal.value = 0
+}
+
 async function loadReport() {
   if (!props.contestId) return
   reportLoading.value = true
   try {
     const params: any = {
-      contest_id: props.contestId,
+      ...reportBaseParams(),
       page: String(pageNum.value),
       page_size: String(pageSize.value),
-      min_similarity: minSimilarity.value || '0',
+      group_by: viewMode.value === 'cluster' ? 'cluster' : 'pair',
     }
-    if (selectedBatchId.value) params.batch_id = selectedBatchId.value
-    if (filterProblemId.value) params.problem_id = filterProblemId.value
     const res = await pageContestSimilarityReport(params)
-    rows.value = res?.items || []
+    if (viewMode.value === 'cluster') {
+      clusters.value = res?.clusters || []
+      rows.value = []
+      resetClusterPairs()
+    } else {
+      rows.value = res?.items || []
+      clusters.value = []
+      resetClusterPairs()
+    }
     total.value = Number(res?.total || 0)
   } catch (e: unknown) {
     const err = e as { message?: string }
     message.error(err.message || '加载报告失败')
   } finally {
     reportLoading.value = false
+  }
+}
+
+/**
+ * 展开某团后分页拉团内对；收起则清空。
+ */
+async function loadClusterPairs() {
+  const key = Array.isArray(activeClusterKey.value)
+    ? activeClusterKey.value[0]
+    : activeClusterKey.value
+  if (!props.contestId || !key) {
+    clusterPairs.value = []
+    clusterPairTotal.value = 0
+    return
+  }
+  clusterPairsLoading.value = true
+  try {
+    const res = await pageContestSimilarityReport({
+      ...reportBaseParams(),
+      group_by: 'cluster_pairs',
+      cluster_key: key,
+      page: String(clusterPairPage.value),
+      page_size: String(clusterPairPageSize.value),
+    })
+    clusterPairs.value = res?.items || []
+    clusterPairTotal.value = Number(res?.total || 0)
+  } catch (e: unknown) {
+    const err = e as { message?: string }
+    message.error(err.message || '加载团内对失败')
+    clusterPairs.value = []
+    clusterPairTotal.value = 0
+  } finally {
+    clusterPairsLoading.value = false
+  }
+}
+
+function onClusterExpand(key: string | string[]) {
+  activeClusterKey.value = key
+  const opened = Array.isArray(key) ? key[0] : key
+  if (!opened) {
+    clusterPairs.value = []
+    clusterPairTotal.value = 0
+    return
+  }
+  clusterPairPage.value = 1
+  void loadClusterPairs()
+}
+
+function onClusterPairPageChange(p: number, ps: number) {
+  clusterPairPage.value = p
+  clusterPairPageSize.value = ps
+  void loadClusterPairs()
+}
+
+async function openCharts() {
+  if (!props.contestId) return
+  chartsOpen.value = true
+  chartsLoading.value = true
+  stats.value = null
+  try {
+    // stats 为聚合接口，不传分页（禁止大 page 当 list）
+    const res = await pageContestSimilarityReport({
+      ...reportBaseParams(),
+      group_by: 'stats',
+    })
+    stats.value = res?.stats || null
+  } catch (e: unknown) {
+    const err = e as { message?: string }
+    message.error(err.message || '加载分析失败')
+    chartsOpen.value = false
+  } finally {
+    chartsLoading.value = false
   }
 }
 
@@ -242,10 +460,29 @@ function rowKey(r: any) {
   return `${r.submission_a_id}-${r.submission_b_id}-${r.language}-${r.problem_id}`
 }
 
+function clusterPanelKey(c: any) {
+  return String(c.cluster_key || `${c.problem_id}:${c.language}`)
+}
+
+function openedClusterKey() {
+  const key = activeClusterKey.value
+  return Array.isArray(key) ? String(key[0] || '') : String(key || '')
+}
+
+function isClusterOpen(c: any) {
+  return openedClusterKey() === clusterPanelKey(c)
+}
+
 function reload() {
   void loadStatus()
   void loadReport()
 }
+
+watch(viewMode, () => {
+  pageNum.value = 1
+  resetClusterPairs()
+  void loadReport()
+})
 
 watch(
   () => props.contestId,
@@ -267,10 +504,15 @@ defineExpose({ reload })
     <div class="section-head">
       <div class="section-title" style="margin-bottom: 0">相似检测</div>
       <ASpace>
+        <AButton :disabled="!selectedBatchId && !batch?.id" @click="openCharts">分析</AButton>
         <AButton type="text" :loading="statusLoading || reportLoading" @click="reload">
           刷新
         </AButton>
       </ASpace>
+    </div>
+
+    <div class="hint">
+      判定规则：仅正式 AC；每用户每题每语言取最新一份源码；同题同语言至少 2 份才比对。启动「阈值」交给引擎，报告再用「最低相似度」过滤。
     </div>
 
     <div class="toolbar">
@@ -327,49 +569,131 @@ defineExpose({ reload })
           style="width: 100px"
           @change="onFilterChange"
         />
+        <ASegmented v-model:value="viewMode" :options="viewOptions" />
       </ASpace>
     </div>
 
-    <ATable
-      size="small"
-      bordered
-      :row-key="rowKey"
-      :columns="columns"
-      :data-source="rows"
-      :loading="reportLoading"
-      :pagination="false"
-      :scroll="{ x: 800 }"
-    >
-      <template #bodyCell="{ column, record }">
-        <template v-if="column.dataIndex === 'user_a'">
-          <EllipsisText
-            :text="
-              displayUser(record.user_a_username, record.user_a_nickname, record.user_a_id)
-            "
-          />
-        </template>
-        <template v-else-if="column.dataIndex === 'user_b'">
-          <EllipsisText
-            :text="
-              displayUser(record.user_b_username, record.user_b_nickname, record.user_b_id)
-            "
-          />
-        </template>
-        <template v-else-if="column.dataIndex === 'similarity'">
-          {{ Number(record.similarity || 0).toFixed(4) }}
-        </template>
-        <template v-else-if="column.dataIndex === 'action'">
-          <AButton type="link" size="small" @click="openPair(record)">对比</AButton>
-        </template>
+    <ASpin :spinning="reportLoading">
+      <template v-if="viewMode === 'cluster'">
+        <AEmpty v-if="!clusters.length" description="暂无嫌疑团" />
+        <ACollapse
+          v-else
+          accordion
+          :active-key="activeClusterKey"
+          @update:active-key="onClusterExpand"
+        >
+          <ACollapsePanel
+            v-for="c in clusters"
+            :key="clusterPanelKey(c)"
+            :header="clusterTitle(c)"
+          >
+            <div class="cluster-members">成员：{{ memberText(c) }}</div>
+            <ASpin :spinning="clusterPairsLoading && isClusterOpen(c)">
+              <ATable
+                size="small"
+                bordered
+                :row-key="rowKey"
+                :columns="pairInnerColumns"
+                :data-source="isClusterOpen(c) ? clusterPairs : []"
+                :pagination="false"
+                :scroll="{ x: 520 }"
+              >
+                <template #bodyCell="{ column, record }">
+                  <template v-if="column.dataIndex === 'user_a'">
+                    <EllipsisText
+                      :text="
+                        displayUser(
+                          record.user_a_username,
+                          record.user_a_nickname,
+                          record.user_a_id,
+                        )
+                      "
+                    />
+                  </template>
+                  <template v-else-if="column.dataIndex === 'user_b'">
+                    <EllipsisText
+                      :text="
+                        displayUser(
+                          record.user_b_username,
+                          record.user_b_nickname,
+                          record.user_b_id,
+                        )
+                      "
+                    />
+                  </template>
+                  <template v-else-if="column.dataIndex === 'similarity'">
+                    <span :class="similarityClass(record.similarity)">
+                      {{ Number(record.similarity || 0).toFixed(4) }}
+                    </span>
+                  </template>
+                  <template v-else-if="column.dataIndex === 'action'">
+                    <AButton type="link" size="small" @click="openPair(record)">对比</AButton>
+                  </template>
+                </template>
+              </ATable>
+              <div v-if="isClusterOpen(c)" class="cluster-pager">
+                <APagination
+                  v-model:current="clusterPairPage"
+                  v-model:page-size="clusterPairPageSize"
+                  size="small"
+                  :total="clusterPairTotal"
+                  show-size-changer
+                  :page-size-options="['10', '20', '50', '100']"
+                  :show-total="(t: number) => `共 ${t} 对`"
+                  @change="onClusterPairPageChange"
+                />
+              </div>
+            </ASpin>
+          </ACollapsePanel>
+        </ACollapse>
       </template>
-    </ATable>
+
+      <template v-else>
+        <ATable
+          size="small"
+          bordered
+          :row-key="rowKey"
+          :columns="columns"
+          :data-source="rows"
+          :pagination="false"
+          :scroll="{ x: 800 }"
+        >
+          <template #bodyCell="{ column, record }">
+            <template v-if="column.dataIndex === 'user_a'">
+              <EllipsisText
+                :text="
+                  displayUser(record.user_a_username, record.user_a_nickname, record.user_a_id)
+                "
+              />
+            </template>
+            <template v-else-if="column.dataIndex === 'user_b'">
+              <EllipsisText
+                :text="
+                  displayUser(record.user_b_username, record.user_b_nickname, record.user_b_id)
+                "
+              />
+            </template>
+            <template v-else-if="column.dataIndex === 'similarity'">
+              <span :class="similarityClass(record.similarity)">
+                {{ Number(record.similarity || 0).toFixed(4) }}
+              </span>
+            </template>
+            <template v-else-if="column.dataIndex === 'action'">
+              <AButton type="link" size="small" @click="openPair(record)">对比</AButton>
+            </template>
+          </template>
+        </ATable>
+      </template>
+    </ASpin>
+
     <div class="pager">
       <APagination
         v-model:current="pageNum"
         v-model:page-size="pageSize"
         :total="total"
         show-size-changer
-        :show-total="(t: number) => `共 ${t} 条`"
+        :page-size-options="['10', '20', '50', '100']"
+        :show-total="(t: number) => (viewMode === 'cluster' ? `共 ${t} 团` : `共 ${t} 对`)"
         @change="onPageChange"
       />
     </div>
@@ -423,6 +747,42 @@ defineExpose({ reload })
         </div>
       </ASpin>
     </AModal>
+
+    <AModal
+      v-model:open="chartsOpen"
+      title="相似检测分析"
+      width="960px"
+      :footer="null"
+      destroy-on-hidden
+      :styles="{ body: { maxHeight: '80vh', overflow: 'auto' } }"
+    >
+      <ASpin :spinning="chartsLoading">
+        <div v-if="stats" class="charts-body">
+          <div class="charts-summary">
+            <AStatistic title="可疑对数" :value="Number(stats.pair_count || 0)" />
+            <AStatistic title="嫌疑团数" :value="Number(stats.cluster_count || 0)" />
+            <AStatistic
+              title="最高相似度"
+              :value="Number(stats.max_similarity || 0)"
+              :precision="4"
+            />
+          </div>
+          <div class="chart-block">
+            <div class="chart-title">相似度分布</div>
+            <VChart class="chart" :option="histOption" autoresize />
+          </div>
+          <div class="chart-block">
+            <div class="chart-title">按题统计</div>
+            <VChart class="chart" :option="problemOption" autoresize />
+          </div>
+          <div class="chart-block">
+            <div class="chart-title">嫌疑团规模</div>
+            <VChart class="chart chart-sm" :option="sizeOption" autoresize />
+          </div>
+        </div>
+        <AEmpty v-else-if="!chartsLoading" description="暂无分析数据" />
+      </ASpin>
+    </AModal>
   </div>
 </template>
 
@@ -440,6 +800,11 @@ defineExpose({ reload })
 .section-title {
   font-weight: 600;
   font-size: 15px;
+}
+.hint {
+  color: var(--ant-color-text-secondary, #8c8c8c);
+  font-size: 12px;
+  line-height: 1.5;
 }
 .toolbar {
   display: flex;
@@ -460,6 +825,27 @@ defineExpose({ reload })
 .pager {
   display: flex;
   justify-content: flex-end;
+}
+.cluster-members {
+  margin-bottom: 8px;
+  color: var(--ant-color-text-secondary, #666);
+  font-size: 13px;
+}
+.cluster-pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.sim-high {
+  color: #cf1322;
+  font-weight: 600;
+}
+.sim-mid {
+  color: #d46b08;
+  font-weight: 500;
+}
+.sim-low {
+  color: rgba(0, 0, 0, 0.65);
 }
 .compare-meta {
   margin-bottom: 12px;
@@ -484,8 +870,37 @@ defineExpose({ reload })
   flex: 1;
   min-height: 60vh;
 }
+.charts-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.charts-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.chart-block {
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 8px;
+  padding: 12px;
+}
+.chart-title {
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+.chart {
+  height: 280px;
+  width: 100%;
+}
+.chart-sm {
+  height: 220px;
+}
 @media (max-width: 960px) {
   .compare-grid {
+    grid-template-columns: 1fr;
+  }
+  .charts-summary {
     grid-template-columns: 1fr;
   }
 }

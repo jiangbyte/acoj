@@ -587,20 +587,70 @@ type ContestSimilarityReportItem struct {
 	SubmissionBId string `json:"submission_b_id"`
 }
 
+type ContestSimilarityClusterMember struct {
+	UserId   string `json:"user_id"`
+	Username string `json:"username"`
+	Nickname string `json:"nickname"`
+}
+
+type ContestSimilarityClusterItem struct {
+	ProblemId     string                           `json:"problem_id"`
+	Label         string                           `json:"label"`
+	Language      string                           `json:"language"`
+	ClusterKey    string                           `json:"cluster_key"`
+	MemberCount   string                           `json:"member_count"`
+	PairCount     string                           `json:"pair_count"`
+	MaxSimilarity string                           `json:"max_similarity"`
+	Members       []ContestSimilarityClusterMember `json:"members"`
+	Pairs         []ContestSimilarityReportItem    `json:"pairs,optional"`
+}
+
+type ContestSimilarityHistBucket struct {
+	From  string `json:"from"`
+	To    string `json:"to"`
+	Count string `json:"count"`
+}
+
+type ContestSimilarityProblemStat struct {
+	ProblemId     string `json:"problem_id"`
+	Label         string `json:"label"`
+	PairCount     string `json:"pair_count"`
+	UserCount     string `json:"user_count"`
+	MaxSimilarity string `json:"max_similarity"`
+}
+
+type ContestSimilaritySizeBucket struct {
+	Label string `json:"label"`
+	Count string `json:"count"`
+}
+
+type ContestSimilarityStats struct {
+	PairCount     string                         `json:"pair_count"`
+	ClusterCount  string                         `json:"cluster_count"`
+	MaxSimilarity string                         `json:"max_similarity"`
+	HistBuckets   []ContestSimilarityHistBucket  `json:"hist_buckets"`
+	ProblemStats  []ContestSimilarityProblemStat `json:"problem_stats"`
+	SizeBuckets   []ContestSimilaritySizeBucket  `json:"size_buckets"`
+}
+
 type ContestSimilarityReportPageReq struct {
 	ContestId     string `form:"contest_id"`
 	BatchId       string `form:"batch_id,optional"`
 	ProblemId     string `form:"problem_id,optional"`
 	MinSimilarity string `form:"min_similarity,optional"`
-	Page          string `form:"page"`
-	PageSize      string `form:"page_size"`
+	GroupBy       string `form:"group_by,optional"`    // pair|cluster|cluster_pairs|stats
+	ClusterKey    string `form:"cluster_key,optional"` // cluster_pairs 必填
+	Page          string `form:"page,optional"`
+	PageSize      string `form:"page_size,optional"`
 }
 
 type ContestSimilarityReportPageResp struct {
-	Items    []ContestSimilarityReportItem `json:"items"`
-	Page     string                        `json:"page"`
-	PageSize string                        `json:"page_size"`
-	Total    string                        `json:"total"`
+	Items    []ContestSimilarityReportItem `json:"items,optional"`
+	Clusters []ContestSimilarityClusterItem `json:"clusters,optional"`
+	Stats    ContestSimilarityStats         `json:"stats,optional"`
+	Page     string                         `json:"page"`
+	PageSize string                         `json:"page_size"`
+	Total    string                         `json:"total"`
 }
 
 type ContestSimilarityRunReq struct {

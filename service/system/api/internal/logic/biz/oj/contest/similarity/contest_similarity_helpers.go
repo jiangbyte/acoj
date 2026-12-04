@@ -260,7 +260,7 @@ func truncateMsg(s string, n int) string {
 	return s[:n] + "..."
 }
 
-// loadReportPairs 合并批次下已完成 run 的 pairs，并附带题号语言。
+// reportPairRow 报告用可疑对（轻量字段，不含 matches）。
 type reportPairRow struct {
 	ProblemId     uint64
 	Label         string
@@ -272,20 +272,33 @@ type reportPairRow struct {
 	UserBId       uint64
 }
 
-func loadBatchReportPairs(ctx context.Context, svcCtx *svc.ServiceContext, batch *ojmodel.ContestSimilarityBatch, problemFilter uint64, minSim float64) ([]reportPairRow, error) {
+/**
+ * 流式扫描批次下已完成 run 的 pairs.jsonl（按题/最低相似度过滤）。
+ * 不整文件装载、不解析 matches；禁止用大 page 当全量 list。
+ */
+func forEachBatchReportPair(
+	ctx context.Context,
+	svcCtx *svc.ServiceContext,
+	batch *ojmodel.ContestSimilarityBatch,
+	problemFilter uint64,
+	minSim float64,
+	fn func(reportPairRow) error,
+) error {
+	// 1. 列出 run 与题号标签
 	runs, err := svcCtx.OjRepo.ListSimilarityRunsByBatch(ctx, batch.Id)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	probs, err := svcCtx.OjRepo.ListContestProblems(ctx, batch.ContestId)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	labelByPid := make(map[uint64]string, len(probs))
 	for _, p := range probs {
 		labelByPid[p.ProblemId] = p.Label
 	}
-	var out []reportPairRow
+
+	// 2. 逐 run 流式扫描；过滤未完成 / 非目标题 / 低于阈值
 	for _, run := range runs {
 		if run.Status != ojmodel.SimilarityStatusDone || run.ResultDir == "" {
 			continue
@@ -293,28 +306,28 @@ func loadBatchReportPairs(ctx context.Context, svcCtx *svc.ServiceContext, batch
 		if problemFilter > 0 && run.ProblemId != problemFilter {
 			continue
 		}
-		pairs, err := ojmodel.ReadSimilarityPairs(run.ResultDir)
-		if err != nil {
-			return nil, err
-		}
-		for _, p := range pairs {
+		label := labelByPid[run.ProblemId]
+		pid, lang := run.ProblemId, run.Language
+		if err := ojmodel.ScanSimilarityPairBriefs(run.ResultDir, func(p ojmodel.SimilarityPairBrief) error {
 			if p.Similarity < minSim {
-				continue
+				return nil
 			}
 			aID, errA := idconvert.ParseID(p.A)
 			bID, errB := idconvert.ParseID(p.B)
 			if errA != nil || errB != nil || aID == 0 || bID == 0 {
-				continue
+				return nil
 			}
-			out = append(out, reportPairRow{
-				ProblemId:     run.ProblemId,
-				Label:         labelByPid[run.ProblemId],
-				Language:      run.Language,
+			return fn(reportPairRow{
+				ProblemId:     pid,
+				Label:         label,
+				Language:      lang,
 				Similarity:    p.Similarity,
 				SubmissionAId: aID,
 				SubmissionBId: bID,
 			})
+		}); err != nil {
+			return err
 		}
 	}
-	return out, nil
+	return nil
 }
