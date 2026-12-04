@@ -58,8 +58,9 @@ const total = ref(0)
 const rows = ref<any[]>([])
 const clusters = ref<any[]>([])
 
-/** 团内对明细：展开后单独分页拉取 */
-const activeClusterKey = ref<string | string[]>('')
+/** 左侧选中团 + 右侧团内对分页 */
+const selectedClusterKey = ref('')
+const selectedCluster = ref<any>(null)
 const clusterPairs = ref<any[]>([])
 const clusterPairsLoading = ref(false)
 const clusterPairPage = ref(1)
@@ -283,11 +284,24 @@ async function loadStatus(fromPoll = false) {
   }
 }
 
-function resetClusterPairs() {
-  activeClusterKey.value = ''
+function resetClusterSelection() {
+  selectedClusterKey.value = ''
+  selectedCluster.value = null
   clusterPairs.value = []
   clusterPairPage.value = 1
   clusterPairTotal.value = 0
+}
+
+function clusterPanelKey(c: any) {
+  return String(c.cluster_key || `${c.problem_id}:${c.language}`)
+}
+
+function clusterListTitle(c: any) {
+  return `题 ${c.label || c.problem_id} · ${c.language}`
+}
+
+function clusterListMeta(c: any) {
+  return `${c.member_count || 0} 人 · 最高 ${Number(c.max_similarity || 0).toFixed(2)} · ${c.pair_count || 0} 对`
 }
 
 async function loadReport() {
@@ -304,11 +318,20 @@ async function loadReport() {
     if (viewMode.value === 'cluster') {
       clusters.value = res?.clusters || []
       rows.value = []
-      resetClusterPairs()
+      // 优先保留当前选中；否则默认第一项
+      const keep = clusters.value.find((c: any) => clusterPanelKey(c) === selectedClusterKey.value)
+      if (keep) {
+        selectedCluster.value = keep
+        void loadClusterPairs()
+      } else if (clusters.value.length) {
+        selectCluster(clusters.value[0])
+      } else {
+        resetClusterSelection()
+      }
     } else {
       rows.value = res?.items || []
       clusters.value = []
-      resetClusterPairs()
+      resetClusterSelection()
     }
     total.value = Number(res?.total || 0)
   } catch (e: unknown) {
@@ -319,13 +342,9 @@ async function loadReport() {
   }
 }
 
-/**
- * 展开某团后分页拉团内对；收起则清空。
- */
+/** 右侧团内对分页拉取。 */
 async function loadClusterPairs() {
-  const key = Array.isArray(activeClusterKey.value)
-    ? activeClusterKey.value[0]
-    : activeClusterKey.value
+  const key = selectedClusterKey.value
   if (!props.contestId || !key) {
     clusterPairs.value = []
     clusterPairTotal.value = 0
@@ -352,14 +371,10 @@ async function loadClusterPairs() {
   }
 }
 
-function onClusterExpand(key: string | string[]) {
-  activeClusterKey.value = key
-  const opened = Array.isArray(key) ? key[0] : key
-  if (!opened) {
-    clusterPairs.value = []
-    clusterPairTotal.value = 0
-    return
-  }
+function selectCluster(c: any) {
+  const key = clusterPanelKey(c)
+  selectedClusterKey.value = key
+  selectedCluster.value = c
   clusterPairPage.value = 1
   void loadClusterPairs()
 }
@@ -460,19 +475,6 @@ function rowKey(r: any) {
   return `${r.submission_a_id}-${r.submission_b_id}-${r.language}-${r.problem_id}`
 }
 
-function clusterPanelKey(c: any) {
-  return String(c.cluster_key || `${c.problem_id}:${c.language}`)
-}
-
-function openedClusterKey() {
-  const key = activeClusterKey.value
-  return Array.isArray(key) ? String(key[0] || '') : String(key || '')
-}
-
-function isClusterOpen(c: any) {
-  return openedClusterKey() === clusterPanelKey(c)
-}
-
 function reload() {
   void loadStatus()
   void loadReport()
@@ -480,7 +482,7 @@ function reload() {
 
 watch(viewMode, () => {
   pageNum.value = 1
-  resetClusterPairs()
+  resetClusterSelection()
   void loadReport()
 })
 
@@ -576,76 +578,100 @@ defineExpose({ reload })
     <ASpin :spinning="reportLoading">
       <template v-if="viewMode === 'cluster'">
         <AEmpty v-if="!clusters.length" description="暂无嫌疑团" />
-        <ACollapse
-          v-else
-          accordion
-          :active-key="activeClusterKey"
-          @update:active-key="onClusterExpand"
-        >
-          <ACollapsePanel
-            v-for="c in clusters"
-            :key="clusterPanelKey(c)"
-            :header="clusterTitle(c)"
-          >
-            <div class="cluster-members">成员：{{ memberText(c) }}</div>
-            <ASpin :spinning="clusterPairsLoading && isClusterOpen(c)">
-              <ATable
-                size="small"
-                bordered
-                :row-key="rowKey"
-                :columns="pairInnerColumns"
-                :data-source="isClusterOpen(c) ? clusterPairs : []"
-                :pagination="false"
-                :scroll="{ x: 520 }"
+        <div v-else class="cluster-split">
+          <aside class="cluster-aside">
+            <div class="cluster-aside-head">嫌疑团</div>
+            <div class="cluster-list">
+              <button
+                v-for="c in clusters"
+                :key="clusterPanelKey(c)"
+                type="button"
+                class="cluster-item"
+                :class="{ active: selectedClusterKey === clusterPanelKey(c) }"
+                @click="selectCluster(c)"
               >
-                <template #bodyCell="{ column, record }">
-                  <template v-if="column.dataIndex === 'user_a'">
-                    <EllipsisText
-                      :text="
-                        displayUser(
-                          record.user_a_username,
-                          record.user_a_nickname,
-                          record.user_a_id,
-                        )
-                      "
-                    />
-                  </template>
-                  <template v-else-if="column.dataIndex === 'user_b'">
-                    <EllipsisText
-                      :text="
-                        displayUser(
-                          record.user_b_username,
-                          record.user_b_nickname,
-                          record.user_b_id,
-                        )
-                      "
-                    />
-                  </template>
-                  <template v-else-if="column.dataIndex === 'similarity'">
-                    <span :class="similarityClass(record.similarity)">
-                      {{ Number(record.similarity || 0).toFixed(4) }}
-                    </span>
-                  </template>
-                  <template v-else-if="column.dataIndex === 'action'">
-                    <AButton type="link" size="small" @click="openPair(record)">对比</AButton>
-                  </template>
-                </template>
-              </ATable>
-              <div v-if="isClusterOpen(c)" class="cluster-pager">
-                <APagination
-                  v-model:current="clusterPairPage"
-                  v-model:page-size="clusterPairPageSize"
-                  size="small"
-                  :total="clusterPairTotal"
-                  show-size-changer
-                  :page-size-options="['10', '20', '50', '100']"
-                  :show-total="(t: number) => `共 ${t} 对`"
-                  @change="onClusterPairPageChange"
-                />
+                <div class="cluster-item-title">{{ clusterListTitle(c) }}</div>
+                <div class="cluster-item-meta">{{ clusterListMeta(c) }}</div>
+              </button>
+            </div>
+            <div class="cluster-aside-pager">
+              <APagination
+                v-model:current="pageNum"
+                v-model:page-size="pageSize"
+                size="small"
+                :total="total"
+                simple
+                :show-total="(t: number) => `共 ${t} 团`"
+                @change="onPageChange"
+              />
+            </div>
+          </aside>
+          <section class="cluster-main">
+            <template v-if="selectedCluster">
+              <div class="cluster-main-head">
+                <div class="cluster-main-title">{{ clusterTitle(selectedCluster) }}</div>
+                <div class="cluster-members">成员：{{ memberText(selectedCluster) }}</div>
               </div>
-            </ASpin>
-          </ACollapsePanel>
-        </ACollapse>
+              <ASpin :spinning="clusterPairsLoading">
+                <ATable
+                  size="small"
+                  bordered
+                  :row-key="rowKey"
+                  :columns="pairInnerColumns"
+                  :data-source="clusterPairs"
+                  :pagination="false"
+                  :scroll="{ x: 520 }"
+                >
+                  <template #bodyCell="{ column, record }">
+                    <template v-if="column.dataIndex === 'user_a'">
+                      <EllipsisText
+                        :text="
+                          displayUser(
+                            record.user_a_username,
+                            record.user_a_nickname,
+                            record.user_a_id,
+                          )
+                        "
+                      />
+                    </template>
+                    <template v-else-if="column.dataIndex === 'user_b'">
+                      <EllipsisText
+                        :text="
+                          displayUser(
+                            record.user_b_username,
+                            record.user_b_nickname,
+                            record.user_b_id,
+                          )
+                        "
+                      />
+                    </template>
+                    <template v-else-if="column.dataIndex === 'similarity'">
+                      <span :class="similarityClass(record.similarity)">
+                        {{ Number(record.similarity || 0).toFixed(4) }}
+                      </span>
+                    </template>
+                    <template v-else-if="column.dataIndex === 'action'">
+                      <AButton type="link" size="small" @click="openPair(record)">对比</AButton>
+                    </template>
+                  </template>
+                </ATable>
+                <div class="cluster-pager">
+                  <APagination
+                    v-model:current="clusterPairPage"
+                    v-model:page-size="clusterPairPageSize"
+                    size="small"
+                    :total="clusterPairTotal"
+                    show-size-changer
+                    :page-size-options="['10', '20', '50', '100']"
+                    :show-total="(t: number) => `共 ${t} 对`"
+                    @change="onClusterPairPageChange"
+                  />
+                </div>
+              </ASpin>
+            </template>
+            <AEmpty v-else description="请选择左侧嫌疑团" />
+          </section>
+        </div>
       </template>
 
       <template v-else>
@@ -683,20 +709,19 @@ defineExpose({ reload })
             </template>
           </template>
         </ATable>
+        <div class="pager">
+          <APagination
+            v-model:current="pageNum"
+            v-model:page-size="pageSize"
+            :total="total"
+            show-size-changer
+            :page-size-options="['10', '20', '50', '100']"
+            :show-total="(t: number) => `共 ${t} 对`"
+            @change="onPageChange"
+          />
+        </div>
       </template>
     </ASpin>
-
-    <div class="pager">
-      <APagination
-        v-model:current="pageNum"
-        v-model:page-size="pageSize"
-        :total="total"
-        show-size-changer
-        :page-size-options="['10', '20', '50', '100']"
-        :show-total="(t: number) => (viewMode === 'cluster' ? `共 ${t} 团` : `共 ${t} 对`)"
-        @change="onPageChange"
-      />
-    </div>
 
     <AModal
       v-model:open="modalOpen"
@@ -826,15 +851,93 @@ defineExpose({ reload })
   display: flex;
   justify-content: flex-end;
 }
+.cluster-split {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 12px;
+  min-height: 420px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.cluster-aside {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid rgba(0, 0, 0, 0.06);
+  background: rgba(0, 0, 0, 0.02);
+  min-height: 0;
+}
+.cluster-aside-head {
+  padding: 10px 12px;
+  font-weight: 600;
+  font-size: 13px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+.cluster-list {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+}
+.cluster-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+  background: transparent;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+.cluster-item:hover {
+  background: rgba(22, 119, 255, 0.06);
+}
+.cluster-item.active {
+  background: rgba(22, 119, 255, 0.1);
+}
+.cluster-item-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.88);
+}
+.cluster-item-meta {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--ant-color-text-secondary, #8c8c8c);
+}
+.cluster-aside-pager {
+  padding: 8px;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+.cluster-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  min-width: 0;
+}
+.cluster-main-title {
+  font-weight: 600;
+  font-size: 14px;
+}
 .cluster-members {
-  margin-bottom: 8px;
   color: var(--ant-color-text-secondary, #666);
   font-size: 13px;
+  line-height: 1.5;
 }
 .cluster-pager {
   display: flex;
   justify-content: flex-end;
   margin-top: 8px;
+}
+@media (max-width: 960px) {
+  .cluster-split {
+    grid-template-columns: 1fr;
+  }
+  .cluster-aside {
+    border-right: 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    max-height: 240px;
+  }
 }
 .sim-high {
   color: #cf1322;

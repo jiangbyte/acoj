@@ -152,15 +152,25 @@ func emptySimilarityStats() types.ContestSimilarityStats {
 	}
 }
 
+/**
+ * 可疑对全序：相似度降序，其余升序；键唯一后分页跨请求稳定。
+ */
 func sortReportPairs(pairs []reportPairRow) {
-	sort.Slice(pairs, func(i, j int) bool {
-		if pairs[i].Similarity == pairs[j].Similarity {
-			if pairs[i].ProblemId == pairs[j].ProblemId {
-				return pairs[i].SubmissionAId < pairs[j].SubmissionAId
-			}
-			return pairs[i].ProblemId < pairs[j].ProblemId
+	sort.SliceStable(pairs, func(i, j int) bool {
+		a, b := pairs[i], pairs[j]
+		if a.Similarity != b.Similarity {
+			return a.Similarity > b.Similarity
 		}
-		return pairs[i].Similarity > pairs[j].Similarity
+		if a.ProblemId != b.ProblemId {
+			return a.ProblemId < b.ProblemId
+		}
+		if a.Language != b.Language {
+			return a.Language < b.Language
+		}
+		if a.SubmissionAId != b.SubmissionAId {
+			return a.SubmissionAId < b.SubmissionAId
+		}
+		return a.SubmissionBId < b.SubmissionBId
 	})
 }
 
@@ -671,21 +681,24 @@ func buildRawClusters(pairs []reportPairRow) []*rawCluster {
 		}
 	}
 	for _, cl := range clusters {
-		sort.Slice(cl.pairs, func(i, j int) bool {
-			return cl.pairs[i].Similarity > cl.pairs[j].Similarity
-		})
+		sortReportPairs(cl.pairs)
 	}
-	sort.Slice(clusters, func(i, j int) bool {
-		if len(clusters[i].members) != len(clusters[j].members) {
-			return len(clusters[i].members) > len(clusters[j].members)
+	// 团全序：规模降序 → 最高相似度降序 → 题/语言/最小成员升序，避免同分团翻页抖动
+	sort.SliceStable(clusters, func(i, j int) bool {
+		a, b := clusters[i], clusters[j]
+		if len(a.members) != len(b.members) {
+			return len(a.members) > len(b.members)
 		}
-		if clusters[i].maxSim != clusters[j].maxSim {
-			return clusters[i].maxSim > clusters[j].maxSim
+		if a.maxSim != b.maxSim {
+			return a.maxSim > b.maxSim
 		}
-		if clusters[i].key.ProblemId != clusters[j].key.ProblemId {
-			return clusters[i].key.ProblemId < clusters[j].key.ProblemId
+		if a.key.ProblemId != b.key.ProblemId {
+			return a.key.ProblemId < b.key.ProblemId
 		}
-		return clusters[i].key.Language < clusters[j].key.Language
+		if a.key.Language != b.key.Language {
+			return a.key.Language < b.key.Language
+		}
+		return clusterMinMember(a) < clusterMinMember(b)
 	})
 	return clusters
 }
