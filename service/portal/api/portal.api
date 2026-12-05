@@ -10,9 +10,13 @@ info (
 import (
 	"desc/common.api"
 	"desc/auth/auth.api"
+	"desc/auth/email/email.api"
+	"desc/auth/password/password.api"
 	"desc/profile/profile.api"
+	"desc/profile/avatar/avatar.api"
 	"desc/config/config.api"
 	"desc/dict/dict.api"
-	"desc/file/file.api"
+	"desc/file/download/download.api"
+	"desc/file/upload/upload.api"
 )
 

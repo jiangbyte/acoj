@@ -1,0 +1,39 @@
+syntax = "v1"
+
+type UserResourcesReq {
+	UserId string `form:"user_id,optional"`
+}
+
+type ResourceNode {
+	Id            string         `json:"id"`
+	ParentId      string         `json:"parent_id"`
+	Name          string         `json:"name"`
+	Type          string         `json:"type"`
+	PermCode      string         `json:"perm_code"`
+	Path          string         `json:"path"`
+	ComponentPath string         `json:"component_path"`
+	Redirect      string         `json:"redirect"`
+	RouteName     string         `json:"route_name"`
+	Icon          string         `json:"icon"`
+	Hidden        string         `json:"hidden"`
+	KeepAlive     string         `json:"keep_alive"`
+	Affix         string         `json:"affix"`
+	Sort          string         `json:"sort"`
+	Status        string         `json:"status"`
+	Children      []ResourceNode `json:"children"`
+}
+
+type UserResourcesResp {
+	Resources []ResourceNode `json:"resources"`
+	Perms     []string       `json:"perms"`
+}
+
+@server (
+	prefix:     /api/v1
+	group:      user/resource
+	middleware: Auth,OperLog
+)
+service system {
+	@handler UserResources
+	get /user/resources (UserResourcesReq) returns (UserResourcesResp)
+}

@@ -35,7 +35,7 @@ func (l *FileDetailLogic) FileDetail(req *types.FileDetailReq) (resp *types.File
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemFileDetail); err != nil {
 		return nil, err
 	}
-	source, err := parseSource(req.Source)
+	source, err := ParseSource(req.Source)
 	if err != nil {
 		return nil, err
 	}
@@ -49,7 +49,7 @@ func (l *FileDetailLogic) FileDetail(req *types.FileDetailReq) (resp *types.File
 	}
 
 	// 2. 查表
-	if source == sourceBiz {
+	if source == SourceBiz {
 		row, qErr := l.svcCtx.Repo.BizFile.FindById(l.ctx, id)
 		if qErr != nil {
 			if qErr == gorm.ErrRecordNotFound {

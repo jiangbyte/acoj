@@ -38,7 +38,7 @@ func (l *FileDeleteLogic) FileDelete(req *types.FileDeleteReq) error {
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemFileDelete); err != nil {
 		return err
 	}
-	source, err := parseSource(req.Source)
+	source, err := ParseSource(req.Source)
 	if err != nil {
 		return err
 	}
@@ -56,7 +56,7 @@ func (l *FileDeleteLogic) FileDelete(req *types.FileDeleteReq) error {
 	}
 
 	// 2. 加载元数据 → Delete 对象 → 删行
-	if source == sourceBiz {
+	if source == SourceBiz {
 		list, qErr := l.svcCtx.Repo.BizFile.ListByIds(l.ctx, ids)
 		if qErr != nil {
 			return qErr

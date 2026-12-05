@@ -6,7 +6,7 @@ var SecurityConfigGroups = []string{"auth", "captcha", "otp", "audit", "ratelimi
 // ManagedConfigGroups 已有硬编码 KEY 管理页的分组，通用「系统配置」列表不再展示。
 var ManagedConfigGroups = append([]string{"storage"}, SecurityConfigGroups...)
 
-func isSecurityConfigGroup(group string) bool {
+func IsSecurityConfigGroup(group string) bool {
 	for _, g := range SecurityConfigGroups {
 		if g == group {
 			return true

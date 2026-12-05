@@ -58,14 +58,14 @@ func (l *ConfigPageLogic) ConfigPage(req *types.ConfigPageReq) (resp *types.Conf
 	}
 	items := make([]types.ConfigItem, 0, len(list))
 	for i := range list {
-		items = append(items, *toConfigItem(&list[i]))
+		items = append(items, *ToConfigItem(&list[i]))
 	}
 	return &types.ConfigPageResp{
 		Items: items, Page: convert.Int64ToString(int64(page)), PageSize: convert.Int64ToString(int64(pageSize)), Total: convert.Int64ToString(total),
 	}, nil
 }
 
-func toConfigItem(row *cfgmodel.SysConfig) *types.ConfigItem {
+func ToConfigItem(row *cfgmodel.SysConfig) *types.ConfigItem {
 	val := row.ConfigValue
 	if IsSecretConfigKey(row.ConfigKey) {
 		val = convert.MaskTail(val, 4)

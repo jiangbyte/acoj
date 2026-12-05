@@ -1,8 +1,8 @@
 package upload
 
 import (
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/file"
 	"context"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/file"
 	"net/url"
 	"time"
 

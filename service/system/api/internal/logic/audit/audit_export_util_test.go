@@ -3,19 +3,19 @@ package audit
 import "testing"
 
 func TestParseExportRange(t *testing.T) {
-	_, _, err := parseExportRange("", "")
+	_, _, err := ParseExportRange("", "")
 	if err == nil {
 		t.Fatal("want error for empty")
 	}
-	_, _, err = parseExportRange("2026-01-01 00:00:00", "2026-01-01 00:00:00")
+	_, _, err = ParseExportRange("2026-01-01 00:00:00", "2026-01-01 00:00:00")
 	if err == nil {
 		t.Fatal("want error when to==from")
 	}
-	_, _, err = parseExportRange("2026-01-01 00:00:00", "2026-03-01 00:00:00")
+	_, _, err = ParseExportRange("2026-01-01 00:00:00", "2026-03-01 00:00:00")
 	if err == nil {
 		t.Fatal("want error for span>31d")
 	}
-	from, to, err := parseExportRange("2026-01-01 00:00:00", "2026-01-02 00:00:00")
+	from, to, err := ParseExportRange("2026-01-01 00:00:00", "2026-01-02 00:00:00")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -25,7 +25,7 @@ func TestParseExportRange(t *testing.T) {
 }
 
 func TestWriteCSV(t *testing.T) {
-	data, err := writeCSV([]string{"a", "b"}, [][]string{{"1", "2"}})
+	data, err := WriteCSV([]string{"a", "b"}, [][]string{{"1", "2"}})
 	if err != nil {
 		t.Fatal(err)
 	}

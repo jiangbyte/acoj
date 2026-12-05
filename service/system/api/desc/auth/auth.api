@@ -35,49 +35,12 @@ type PublicKeyResp {
 	PublicKey string `json:"public_key"`
 }
 
-type ChangePasswordReq {
-	OldPassword string `json:"old_password"`
-	NewPassword string `json:"new_password"`
-}
-
-type SendEmailCodeReq {
-	Email       string `json:"email"`
-	CaptchaId   string `json:"captcha_id"`
-	CaptchaCode string `json:"captcha_code"`
-	Channel     string `json:"channel,optional"`
-}
-
-type ForgotSendCodeReq {
-	Email       string `json:"email"`
-	CaptchaId   string `json:"captcha_id"`
-	CaptchaCode string `json:"captcha_code"`
-	Channel     string `json:"channel,optional"`
-}
-
-type ForgotResetReq {
-	Token       string `json:"token"` // 邮件链接中的一次性令牌，不携带邮箱
-	NewPassword string `json:"new_password"`
-}
-
 type ReauthReq {
 	Password string `json:"password"`
 }
 
 type ReauthResp {
 	ReauthTicket string `json:"reauth_ticket"`
-}
-
-type BindEmailSendReq {
-	Email       string `json:"email"`
-	CaptchaId   string `json:"captcha_id"`
-	CaptchaCode string `json:"captcha_code"`
-	Channel     string `json:"channel,optional"`
-}
-
-type BindEmailConfirmReq {
-	Email   string `json:"email"`
-	OtpCode string `json:"otp_code"`
-	Channel string `json:"channel,optional"`
 }
 
 @server (
@@ -93,15 +56,6 @@ service system {
 
 	@handler Login
 	post /auth/login (LoginReq) returns (LoginResp)
-
-	@handler SendEmailCode
-	post /auth/email/send_code (SendEmailCodeReq)
-
-	@handler ForgotSendCode
-	post /auth/password/forgot/send_code (ForgotSendCodeReq)
-
-	@handler ForgotReset
-	post /auth/password/forgot/reset (ForgotResetReq)
 }
 
 @server (
@@ -113,15 +67,6 @@ service system {
 	@handler Logout
 	post /auth/logout
 
-	@handler ChangePassword
-	post /auth/change_password (ChangePasswordReq)
-
 	@handler Reauth
 	post /auth/reauth (ReauthReq) returns (ReauthResp)
-
-	@handler BindEmailSend
-	post /auth/email/bind/send_code (BindEmailSendReq)
-
-	@handler BindEmailConfirm
-	post /auth/email/bind/confirm (BindEmailConfirmReq)
 }

@@ -1,0 +1,43 @@
+syntax = "v1"
+
+type FileDownloadUrlReq {
+	Id string `form:"id"`
+}
+
+type FileDownloadUrlResp {
+	DownloadUrl string `json:"download_url"`
+	ExpiresAt   string `json:"expires_at,optional"`
+}
+
+type FileKeyReq {
+	Key string `form:"key"`
+}
+
+@server (
+	prefix:     /api/v1
+	group:      file/download
+	middleware: Auth,OperLog
+)
+service portal {
+	@handler FileDownloadUrl
+	get /file/download_url (FileDownloadUrlReq) returns (FileDownloadUrlResp)
+}
+
+@server (
+	prefix:     /api/v1
+	group:      file/download
+	middleware: Auth
+)
+service portal {
+	@handler FileDownload
+	get /file/download (FileKeyReq)
+}
+
+@server (
+	prefix: /api/v1
+	group:  file/download
+)
+service portal {
+	@handler FilePublic
+	get /file/public (FileKeyReq)
+}

@@ -1,0 +1,43 @@
+syntax = "v1"
+
+type SendEmailCodeReq {
+	Email       string `json:"email"`
+	CaptchaId   string `json:"captcha_id"`
+	CaptchaCode string `json:"captcha_code"`
+	Channel     string `json:"channel,optional"`
+}
+
+type BindEmailSendReq {
+	Email       string `json:"email"`
+	CaptchaId   string `json:"captcha_id"`
+	CaptchaCode string `json:"captcha_code"`
+	Channel     string `json:"channel,optional"`
+}
+
+type BindEmailConfirmReq {
+	Email   string `json:"email"`
+	OtpCode string `json:"otp_code"`
+	Channel string `json:"channel,optional"`
+}
+
+@server (
+	prefix: /api/v1
+	group:  auth/email
+)
+service portal {
+	@handler SendEmailCode
+	post /auth/email/send_code (SendEmailCodeReq)
+}
+
+@server (
+	prefix:     /api/v1
+	group:      auth/email
+	middleware: Auth,OperLog
+)
+service portal {
+	@handler BindEmailSend
+	post /auth/email/bind/send_code (BindEmailSendReq)
+
+	@handler BindEmailConfirm
+	post /auth/email/bind/confirm (BindEmailConfirmReq)
+}

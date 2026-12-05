@@ -15,10 +15,6 @@ type ProfileUpdateReq {
 	Nickname string `json:"nickname"`
 }
 
-type ProfileAvatarUpdateReq {
-	Avatar string `json:"avatar"`
-}
-
 @server (
 	prefix:     /api/v1
 	group:      profile
@@ -30,20 +26,4 @@ service portal {
 
 	@handler ProfileUpdate
 	post /profile/update (ProfileUpdateReq)
-
-	@handler ProfileAvatarUpdate
-	post /profile/avatar/update (ProfileAvatarUpdateReq)
-}
-
-type ProfileAvatarGetReq {
-	Id string `form:"id"`
-}
-
-@server (
-	prefix: /api/v1
-	group:  profile
-)
-service portal {
-	@handler ProfileAvatarGet
-	get /profile/avatar (ProfileAvatarGetReq)
 }

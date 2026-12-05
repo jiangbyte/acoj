@@ -40,7 +40,7 @@ func (l *FilePageLogic) FilePage(req *types.FilePageReq) (resp *types.FilePageRe
 	if err != nil {
 		return nil, err
 	}
-	source, err := parseSource(req.Source)
+	source, err := ParseSource(req.Source)
 	if err != nil {
 		return nil, err
 	}
@@ -56,7 +56,7 @@ func (l *FilePageLogic) FilePage(req *types.FilePageReq) (resp *types.FilePageRe
 	// 2. 按来源查表并组装 URL（仅 public）
 	items := make([]types.FileInfo, 0, pageSize)
 	var total int64
-	if source == sourceBiz {
+	if source == SourceBiz {
 		list, t, qErr := l.svcCtx.Repo.BizFile.Page(l.ctx, name, key, bizType, offset, pageSize)
 		if qErr != nil {
 			return nil, qErr
