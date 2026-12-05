@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // MaxExportRows 单次审计导出上限，防止拖库。
@@ -22,9 +23,10 @@ func (r *Repo) withCtx(ctx context.Context) *gorm.DB { return r.db.WithContext(c
 // CreateLoginLog 写入登录审计并串 SM3 哈希链。
 func (r *Repo) CreateLoginLog(ctx context.Context, row *LoginLog) error {
 	return r.withCtx(ctx).Transaction(func(tx *gorm.DB) error {
-		// 1. 取最新一行 row_hash 作为 prev
+		// 1. 锁链尖再取 prev，防并发断链
 		var prev string
-		_ = tx.Model(&LoginLog{}).Select("row_hash").Order("id desc").Limit(1).Scan(&prev).Error
+		_ = tx.Clauses(clause.Locking{Strength: "UPDATE"}).Model(&LoginLog{}).
+			Select("row_hash").Order("id desc").Limit(1).Scan(&prev).Error
 		row.PrevHash = prev
 		// 2. 计算本行摘要并插入
 		sealLogin(row)
@@ -36,7 +38,8 @@ func (r *Repo) CreateLoginLog(ctx context.Context, row *LoginLog) error {
 func (r *Repo) CreateOperLog(ctx context.Context, row *OperLog) error {
 	return r.withCtx(ctx).Transaction(func(tx *gorm.DB) error {
 		var prev string
-		_ = tx.Model(&OperLog{}).Select("row_hash").Order("id desc").Limit(1).Scan(&prev).Error
+		_ = tx.Clauses(clause.Locking{Strength: "UPDATE"}).Model(&OperLog{}).
+			Select("row_hash").Order("id desc").Limit(1).Scan(&prev).Error
 		row.PrevHash = prev
 		sealOper(row)
 		return tx.Create(row).Error

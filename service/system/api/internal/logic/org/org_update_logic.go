@@ -66,6 +66,16 @@ func (l *OrgUpdateLogic) OrgUpdate(req *types.OrgUpdateReq) error {
 			if err := datascope.AllowOrg(scope, sess.OrgId, req.ParentId); err != nil {
 				return err
 			}
+			// 禁止把上级指到自身子孙，避免组织树成环
+			desc, err := l.svcCtx.Repo.Org.ListDescendantIds(l.ctx, []uint64{org.Id})
+			if err != nil {
+				return err
+			}
+			for _, d := range desc {
+				if d == parentId {
+					return errorx.New(400, "上级不能是自身的下级组织")
+				}
+			}
 		}
 		org.ParentId = parentId
 	}

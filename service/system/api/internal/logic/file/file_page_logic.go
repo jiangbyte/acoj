@@ -7,6 +7,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/pageutil"
 	"github.com/jiangbyte/light-gozero/common/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
@@ -30,10 +31,11 @@ func NewFilePageLogic(ctx context.Context, svcCtx *svc.ServiceContext) *FilePage
 	}
 }
 
-// FilePage 统一管理分页；source=sys|biz，默认 sys。
+// FilePage 统一管理分页；source=sys|biz，默认 sys。非全局数据范围仅看本人上传。
 func (l *FilePageLogic) FilePage(req *types.FilePageReq) (resp *types.FilePageResp, err error) {
-	// 1. 权限与分页
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemFilePage); err != nil {
+	// 1. 权限、分页与数据范围
+	uid := authctx.UserId(l.ctx)
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.SystemFilePage); err != nil {
 		return nil, err
 	}
 	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
@@ -48,6 +50,18 @@ func (l *FilePageLogic) FilePage(req *types.FilePageReq) (resp *types.FilePageRe
 	if storeErr != nil {
 		return nil, errorx.New(500, "存储不可用")
 	}
+	scope, err := l.svcCtx.RbacGuard.ResolveDataScope(l.ctx, uid)
+	if err != nil {
+		return nil, err
+	}
+	var ownerOnly uint64
+	if scope == nil || !scope.All {
+		opID, _ := idconvert.ParseID(uid)
+		if opID == 0 {
+			return nil, errorx.New(401, "未登录")
+		}
+		ownerOnly = opID
+	}
 	offset := pageutil.Offset(page, pageSize)
 	name := strings.TrimSpace(req.OriginalName)
 	key := strings.TrimSpace(req.ObjectKey)
@@ -57,7 +71,7 @@ func (l *FilePageLogic) FilePage(req *types.FilePageReq) (resp *types.FilePageRe
 	items := make([]types.FileInfo, 0, pageSize)
 	var total int64
 	if source == SourceBiz {
-		list, t, qErr := l.svcCtx.Repo.BizFile.Page(l.ctx, name, key, bizType, offset, pageSize)
+		list, t, qErr := l.svcCtx.Repo.BizFile.Page(l.ctx, name, key, bizType, ownerOnly, offset, pageSize)
 		if qErr != nil {
 			return nil, qErr
 		}
@@ -66,7 +80,7 @@ func (l *FilePageLogic) FilePage(req *types.FilePageReq) (resp *types.FilePageRe
 			items = append(items, toBizFileInfo(&list[i], storage.AssemblePublicURL(store, list[i].ObjectKey)))
 		}
 	} else {
-		list, t, qErr := l.svcCtx.Repo.SysFile.Page(l.ctx, name, key, bizType, offset, pageSize)
+		list, t, qErr := l.svcCtx.Repo.SysFile.Page(l.ctx, name, key, bizType, ownerOnly, offset, pageSize)
 		if qErr != nil {
 			return nil, qErr
 		}

@@ -132,12 +132,27 @@ func (r *Repo) TrimPasswordHistory(ctx context.Context, userId uint64, keep int)
 	if err != nil {
 		return err
 	}
-	// 2. 删除不在保留集中的历史
-	q := r.withCtx(ctx).Where("user_id = ?", userId)
-	if len(keepIds) > 0 {
-		q = q.Where("id NOT IN ?", keepIds)
+	// 2. 查出全部 id，删掉不在保留集中的（避免 NOT IN）
+	var allIds []uint64
+	if err := r.withCtx(ctx).Model(&PasswordHistory{}).Where("user_id = ?", userId).Pluck("id", &allIds).Error; err != nil {
+		return err
 	}
-	return q.Delete(&PasswordHistory{}).Error
+	keepSet := make(map[uint64]struct{}, len(keepIds))
+	for _, id := range keepIds {
+		keepSet[id] = struct{}{}
+	}
+	delIds := make([]uint64, 0)
+	for _, id := range allIds {
+		if _, ok := keepSet[id]; !ok {
+			delIds = append(delIds, id)
+		}
+	}
+	for _, part := range batchutil.Chunk(delIds, batchutil.InSize) {
+		if err := r.withCtx(ctx).Where("id IN ?", part).Delete(&PasswordHistory{}).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (r *Repo) DeletePasswordHistoryByUserIds(ctx context.Context, userIds []uint64) error {

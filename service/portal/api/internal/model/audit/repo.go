@@ -5,6 +5,7 @@ import (
 
 	"github.com/jiangbyte/light-gozero/common/auditchain"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // Repo 审计日志写入（与 system 共用表，同样串 SM3 链）。
@@ -17,7 +18,8 @@ func NewRepo(db *gorm.DB) *Repo { return &Repo{db: db} }
 func (r *Repo) CreateLoginLog(ctx context.Context, row *LoginLog) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var prev string
-		_ = tx.Model(&LoginLog{}).Select("row_hash").Order("id desc").Limit(1).Scan(&prev).Error
+		_ = tx.Clauses(clause.Locking{Strength: "UPDATE"}).Model(&LoginLog{}).
+			Select("row_hash").Order("id desc").Limit(1).Scan(&prev).Error
 		row.PrevHash = prev
 		row.RowHash = auditchain.LoginRowHash(row.UserId, row.Username, row.Ip, row.UserAgent, row.Result, row.Message, row.PrevHash)
 		return tx.Create(row).Error
@@ -27,7 +29,8 @@ func (r *Repo) CreateLoginLog(ctx context.Context, row *LoginLog) error {
 func (r *Repo) CreateOperLog(ctx context.Context, row *OperLog) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var prev string
-		_ = tx.Model(&OperLog{}).Select("row_hash").Order("id desc").Limit(1).Scan(&prev).Error
+		_ = tx.Clauses(clause.Locking{Strength: "UPDATE"}).Model(&OperLog{}).
+			Select("row_hash").Order("id desc").Limit(1).Scan(&prev).Error
 		row.PrevHash = prev
 		row.RowHash = auditchain.OperRowHash(
 			row.UserId, row.Username, row.Module, row.Action, row.Method, row.Path, row.ReqBody,

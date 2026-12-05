@@ -64,6 +64,15 @@ func (l *ResourceUpdateLogic) ResourceUpdate(req *types.ResourceUpdateReq) error
 			if _, err := l.svcCtx.Repo.Resource.FindById(l.ctx, parentId); err != nil {
 				return errorx.New(400, "上级资源不存在")
 			}
+			desc, err := l.svcCtx.Repo.Resource.ListDescendantIds(l.ctx, []uint64{res.Id})
+			if err != nil {
+				return err
+			}
+			for _, d := range desc {
+				if d == parentId {
+					return errorx.New(400, "上级不能是自身的下级资源")
+				}
+			}
 		}
 		res.ParentId = parentId
 	}
