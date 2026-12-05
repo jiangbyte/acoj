@@ -163,7 +163,7 @@ func (r *Repo) ListUserIdsByRoles(ctx context.Context, roleIds []uint64) ([]uint
 	return batchutil.UniqueUint64s(ids), nil
 }
 
-// ListUserIdsByResources 查出绑定过指定资源的用户（删资源后刷缓存用）。
+// ListUserIdsByResources 查出绑定过指定资源的用户（资源增删改后刷 RBAC 缓存用）。
 func (r *Repo) ListUserIdsByResources(ctx context.Context, resourceIds []uint64) ([]uint64, error) {
 	resourceIds = batchutil.UniqueUint64s(resourceIds)
 	if len(resourceIds) == 0 {

@@ -155,21 +155,27 @@ func (l *LoginLogic) issueSession(user *usermodel.SysUser, now time.Time, ip, ua
 	}
 	_ = l.svcCtx.Repo.User.Save(l.ctx, user)
 
+	// 2. 签发会话
+	uid := idconvert.FormatID(user.Id)
 	token, err := l.svcCtx.SessionStore.Create(l.ctx, session.Info{
-		UserId: idconvert.FormatID(user.Id), Username: user.Username, Nickname: user.Nickname, OrgId: idconvert.FormatID(user.OrgId),
+		UserId: uid, Username: user.Username, Nickname: user.Nickname, OrgId: idconvert.FormatID(user.OrgId),
 		Realm: session.RealmAdmin, Ip: ip, UserAgent: ua,
 		MustChangePassword: mustChange,
 	})
 	if err != nil {
 		return nil, err
 	}
-	l.writeLoginLog(user.Id, user.Username, "success", msg, ip, ua)
 
+	// 3. 刷掉登录前遗留的菜单/权限缓存，保证本次会话拉资源走库
+	l.svcCtx.RbacGuard.InvalidateUser(l.ctx, uid)
+
+	// 4. 写登录成功审计并返回
+	l.writeLoginLog(user.Id, user.Username, "success", msg, ip, ua)
 	return &types.LoginResp{
 		Token:              token,
 		MustChangePassword: convert.Flag01(mustChange),
 		User: types.LoginUser{
-			Id: idconvert.FormatID(user.Id), Username: user.Username, Nickname: user.Nickname,
+			Id: uid, Username: user.Username, Nickname: user.Nickname,
 			Avatar: user.Avatar, OrgId: idconvert.FormatID(user.OrgId), Email: convert.DerefString(user.Email),
 		},
 	}, nil
