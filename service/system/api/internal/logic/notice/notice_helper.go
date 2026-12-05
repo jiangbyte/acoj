@@ -29,6 +29,7 @@ func toNoticeInfo(row *noticemodel.SysNotice) types.NoticeInfo {
 		Content:   row.Content,
 		Type:      convert.Int64ToString(row.Type),
 		Status:    convert.Int64ToString(row.Status),
+		Side:      row.Side,
 		Sort:      convert.Int64ToString(row.Sort),
 		PublishAt: publishAt,
 		Remark:    row.Remark,
@@ -69,6 +70,18 @@ func parseNoticeStatus(s string, def int64) (int64, error) {
 		return 0, errorx.New(400, "状态无效")
 	}
 	return v, nil
+}
+
+/** 解析端侧：admin / portal；空串时回落 def。 */
+func parseNoticeSide(s, def string) (string, error) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		s = def
+	}
+	if s != noticemodel.SideAdmin && s != noticemodel.SidePortal {
+		return "", errorx.New(400, "端侧无效")
+	}
+	return s, nil
 }
 
 /** 发布态补齐 publish_at；退回草稿则清空。 */

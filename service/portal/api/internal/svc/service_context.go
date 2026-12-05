@@ -21,8 +21,8 @@ import (
 	"github.com/jiangbyte/acoj/service/portal/api/internal/config"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/middleware"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/model/audit"
-	bizuser "github.com/jiangbyte/acoj/service/portal/api/internal/model/biz_user"
-	"github.com/jiangbyte/acoj/service/portal/api/internal/model/bizfile"
+	bizfile "github.com/jiangbyte/acoj/service/portal/api/internal/model/biz/file"
+	bizuser "github.com/jiangbyte/acoj/service/portal/api/internal/model/biz/user"
 	sysconfig "github.com/jiangbyte/acoj/service/portal/api/internal/model/config"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/model/dict"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -125,11 +125,11 @@ func NewServiceContext(c config.Config) *ServiceContext {
 
 	authMw := middleware.NewAuthMiddleware(store, func(userId string) (middleware.UserAccess, error) {
 		uid, _ := idconvert.ParseID(userId)
-		u, err := bizRepo.FindById(context.Background(), uid)
+		status, lockedUntil, err := bizRepo.FindAccessById(context.Background(), uid)
 		if err != nil {
 			return middleware.UserAccess{}, err
 		}
-		return middleware.UserAccess{Status: u.Status, LockedUntil: u.LockedUntil}, nil
+		return middleware.UserAccess{Status: status, LockedUntil: lockedUntil}, nil
 	})
 	authMw.SetBindIPProvider(func(ctx context.Context) bool {
 		return appCfg.GetBool(ctx, appcfg.KeySessionBindIP, appcfg.DefaultSessionBindIP)

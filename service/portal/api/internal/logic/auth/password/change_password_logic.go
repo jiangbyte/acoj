@@ -1,0 +1,112 @@
+package password
+
+import (
+	"context"
+	"time"
+
+	"github.com/zeromicro/go-zero/core/logx"
+	"gorm.io/gorm"
+
+	"github.com/jiangbyte/acoj/common/appcfg"
+	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/errorx"
+	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/operlog"
+	"github.com/jiangbyte/acoj/common/passwd"
+	bizuser "github.com/jiangbyte/acoj/service/portal/api/internal/model/biz/user"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
+)
+
+type ChangePasswordLogic struct {
+	logx.Logger
+	ctx    context.Context
+	svcCtx *svc.ServiceContext
+}
+
+func NewChangePasswordLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ChangePasswordLogic {
+	return &ChangePasswordLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
+}
+
+// ChangePassword 自助改密：校验旧密、策略与历史，成功后吊销全部 portal 会话。
+func (l *ChangePasswordLogic) ChangePassword(req *types.ChangePasswordReq) error {
+	// 1. 仅要求登录态
+	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	if uid == 0 {
+		return errorx.New(401, "未登录或登录已失效")
+	}
+	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	if req.OldPassword == "" || req.NewPassword == "" {
+		return errorx.New(400, "旧密码和新密码不能为空")
+	}
+
+	// 2. 解密密文
+	oldPlain, err := l.svcCtx.PwdCipher.Decrypt(req.OldPassword)
+	if err != nil {
+		return errorx.New(400, "密码密文无效")
+	}
+	newPlain, err := l.svcCtx.PwdCipher.Decrypt(req.NewPassword)
+	if err != nil {
+		return errorx.New(400, "密码密文无效")
+	}
+	if oldPlain == newPlain {
+		return errorx.New(400, "新密码不能与旧密码相同")
+	}
+
+	// 3. 最小长度 + 可选复杂度
+	minLen := l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyPasswordMinLen, appcfg.DefaultPasswordMinLen)
+	complexityOn := l.svcCtx.AppConfig.GetBool(l.ctx, appcfg.KeyPasswordComplexityEnabled, appcfg.DefaultPasswordComplexityEnabled)
+	if err := passwd.ValidateComplexity(newPlain, minLen, complexityOn); err != nil {
+		return err
+	}
+
+	user, err := l.svcCtx.BizUser.FindById(l.ctx, uid)
+	if err != nil {
+		return errorx.New(404, "用户不存在")
+	}
+	if !passwd.Match(user.PasswordHash, oldPlain) {
+		return errorx.New(400, "旧密码不正确")
+	}
+
+	// 4. 历史密码（含当前）
+	histN := l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyPasswordHistoryCount, appcfg.DefaultPasswordHistoryCount)
+	if histN <= 0 {
+		histN = appcfg.DefaultPasswordHistoryCount
+	}
+	hashes, err := l.svcCtx.BizUser.ListRecentPasswordHashes(l.ctx, uid, histN)
+	if err != nil {
+		return err
+	}
+	check := append([]string{user.PasswordHash}, hashes...)
+	if passwd.InHistory(newPlain, check) {
+		return errorx.New(400, "不能使用最近用过的密码")
+	}
+
+	newHash, err := passwd.Hash(newPlain)
+	if err != nil {
+		return err
+	}
+	oldHash := user.PasswordHash
+	now := time.Now()
+
+	// 5. 短事务：历史 + 列级更新密码
+	if err := l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
+		repo := bizuser.NewRepo(tx)
+		if err := repo.AddPasswordHistory(l.ctx, &bizuser.PasswordHistory{
+			UserId: uid, PasswordHash: oldHash,
+		}); err != nil {
+			return err
+		}
+		if err := repo.UpdatePassword(l.ctx, uid, op, newHash, now, 0); err != nil {
+			return err
+		}
+		return repo.TrimPasswordHistory(l.ctx, uid, histN)
+	}); err != nil {
+		return err
+	}
+
+	// 6. 事务外吊销全部 portal 会话
+	_ = l.svcCtx.SessionStore.DeleteAllByUser(l.ctx, idconvert.FormatID(uid))
+	operlog.SetSummary(l.ctx, "修改登录密码")
+	return nil
+}

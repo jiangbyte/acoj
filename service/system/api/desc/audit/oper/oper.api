@@ -1,0 +1,56 @@
+syntax = "v1"
+
+type AuditOperPageReq {
+	Page     string `form:"page"`
+	PageSize string `form:"page_size"`
+	Username string `form:"username,optional"`
+	Module   string `form:"module,optional"`
+	Result   string `form:"result,optional"`
+}
+
+type AuditOperItem {
+	Id         string `json:"id"`
+	UserId     string `json:"user_id"`
+	Username   string `json:"username"`
+	Module     string `json:"module"`
+	Action     string `json:"action"`
+	Method     string `json:"method"`
+	Path       string `json:"path"`
+	ReqBody    string `json:"req_body"`
+	Ip         string `json:"ip"`
+	LatencyMs  string `json:"latency_ms"`
+	Result     string `json:"result"`
+	ResultName string `json:"result_name"`
+	Message    string `json:"message"`
+	CreatedAt  string `json:"created_at"`
+}
+
+type AuditOperPageResp {
+	Items    []AuditOperItem `json:"items"`
+	Page     string          `json:"page"`
+	PageSize string          `json:"page_size"`
+	Total    string          `json:"total"`
+}
+
+// AuditOperExportReq 操作日志 CSV 导出（时间窗由逻辑校验必填，后端限制行数）。
+type AuditOperExportReq {
+	Username    string `form:"username,optional"`
+	Module      string `form:"module,optional"`
+	Result      string `form:"result,optional"`
+	CreatedFrom string `form:"created_from,optional"`
+	CreatedTo   string `form:"created_to,optional"`
+}
+
+@server (
+	prefix:     /api/v1
+	group:      audit/oper
+	middleware: Auth,OperLog
+)
+service system {
+	@handler AuditOperPage
+	get /audit/oper_page (AuditOperPageReq) returns (AuditOperPageResp)
+
+	// CSV 导出：handler 内写 text/csv 流，勿改回 OkJson 包络
+	@handler AuditOperExport
+	get /audit/oper_export (AuditOperExportReq)
+}

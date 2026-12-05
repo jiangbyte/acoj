@@ -1,8 +1,8 @@
 package upload
 
 import (
-	"github.com/jiangbyte/acoj/service/portal/api/internal/logic/file"
 	"context"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/logic/file"
 	"net/url"
 	"time"
 
@@ -10,7 +10,7 @@ import (
 	"github.com/jiangbyte/acoj/common/errorx"
 	"github.com/jiangbyte/acoj/common/idconvert"
 	"github.com/jiangbyte/acoj/common/storage"
-	"github.com/jiangbyte/acoj/service/portal/api/internal/model/bizfile"
+	bizfile "github.com/jiangbyte/acoj/service/portal/api/internal/model/biz/file"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 

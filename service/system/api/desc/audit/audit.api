@@ -1,95 +1,5 @@
 syntax = "v1"
 
-type AuditLoginPageReq {
-	Page     string `form:"page"`
-	PageSize string `form:"page_size"`
-	Username string `form:"username,optional"`
-	Result   string `form:"result,optional"`
-}
-
-type AuditLoginItem {
-	Id         string `json:"id"`
-	UserId     string `json:"user_id"`
-	Username   string `json:"username"`
-	Ip         string `json:"ip"`
-	UserAgent  string `json:"user_agent"`
-	Result     string `json:"result"`
-	ResultName string `json:"result_name"`
-	Message    string `json:"message"`
-	CreatedAt  string `json:"created_at"`
-}
-
-type AuditLoginPageResp {
-	Items    []AuditLoginItem `json:"items"`
-	Page     string           `json:"page"`
-	PageSize string           `json:"page_size"`
-	Total    string           `json:"total"`
-}
-
-type AuditOperPageReq {
-	Page     string `form:"page"`
-	PageSize string `form:"page_size"`
-	Username string `form:"username,optional"`
-	Module   string `form:"module,optional"`
-	Result   string `form:"result,optional"`
-}
-
-type AuditOperItem {
-	Id         string `json:"id"`
-	UserId     string `json:"user_id"`
-	Username   string `json:"username"`
-	Module     string `json:"module"`
-	Action     string `json:"action"`
-	Method     string `json:"method"`
-	Path       string `json:"path"`
-	ReqBody    string `json:"req_body"`
-	Ip         string `json:"ip"`
-	LatencyMs  string `json:"latency_ms"`
-	Result     string `json:"result"`
-	ResultName string `json:"result_name"`
-	Message    string `json:"message"`
-	CreatedAt  string `json:"created_at"`
-}
-
-type AuditOperPageResp {
-	Items    []AuditOperItem `json:"items"`
-	Page     string          `json:"page"`
-	PageSize string          `json:"page_size"`
-	Total    string          `json:"total"`
-}
-
-// AuditLoginMyPageReq 我的登录日志：用户名由后端取自登录态，前端不可传。
-type AuditLoginMyPageReq {
-	Page     string `form:"page"`
-	PageSize string `form:"page_size"`
-	Result   string `form:"result,optional"`
-}
-
-// AuditOperMyPageReq 我的操作日志：用户名由后端取自登录态，前端不可传。
-type AuditOperMyPageReq {
-	Page     string `form:"page"`
-	PageSize string `form:"page_size"`
-	Module   string `form:"module,optional"`
-	Result   string `form:"result,optional"`
-}
-
-// AuditLoginExportReq 登录日志 CSV 导出（时间窗由逻辑校验必填，后端限制行数）。
-type AuditLoginExportReq {
-	Username    string `form:"username,optional"`
-	Result      string `form:"result,optional"`
-	CreatedFrom string `form:"created_from,optional"` // 2006-01-02 15:04:05
-	CreatedTo   string `form:"created_to,optional"`
-}
-
-// AuditOperExportReq 操作日志 CSV 导出（时间窗由逻辑校验必填，后端限制行数）。
-type AuditOperExportReq {
-	Username    string `form:"username,optional"`
-	Module      string `form:"module,optional"`
-	Result      string `form:"result,optional"`
-	CreatedFrom string `form:"created_from,optional"`
-	CreatedTo   string `form:"created_to,optional"`
-}
-
 type AuditIntegrityCheckReq {
 	Limit string `form:"limit,optional"`
 }
@@ -108,33 +18,6 @@ type AuditIntegrityCheckResp {
 	middleware: Auth,OperLog
 )
 service system {
-	@handler AuditLoginPage
-	get /audit/login_page (AuditLoginPageReq) returns (AuditLoginPageResp)
-
-	@handler AuditOperPage
-	get /audit/oper_page (AuditOperPageReq) returns (AuditOperPageResp)
-
-	// CSV 导出：handler 内写 text/csv 流，勿改回 OkJson 包络
-	@handler AuditLoginExport
-	get /audit/login_export (AuditLoginExportReq)
-
-	@handler AuditOperExport
-	get /audit/oper_export (AuditOperExportReq)
-
 	@handler AuditIntegrityCheck
 	get /audit/integrity_check (AuditIntegrityCheckReq) returns (AuditIntegrityCheckResp)
-}
-
-@server (
-	prefix:     /api/v1
-	group:      audit
-	middleware: Auth,OperLog
-)
-service system {
-	// 个人中心-我的日志：登录即可，用户名从会话取，不走角色授权
-	@handler AuditMyLoginPage
-	get /audit/my_login_page (AuditLoginMyPageReq) returns (AuditLoginPageResp)
-
-	@handler AuditMyOperPage
-	get /audit/my_oper_page (AuditOperMyPageReq) returns (AuditOperPageResp)
 }

@@ -7,6 +7,7 @@ import (
 	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
+	"github.com/jiangbyte/acoj/common/idconvert"
 	"github.com/jiangbyte/acoj/common/pageutil"
 	"github.com/jiangbyte/acoj/common/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
@@ -30,17 +31,18 @@ func NewFilePageLogic(ctx context.Context, svcCtx *svc.ServiceContext) *FilePage
 	}
 }
 
-// FilePage 统一管理分页；source=sys|biz，默认 sys。
+// FilePage 统一管理分页；source=sys|biz，默认 sys。非全局数据范围仅看本人上传。
 func (l *FilePageLogic) FilePage(req *types.FilePageReq) (resp *types.FilePageResp, err error) {
-	// 1. 权限与分页
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemFilePage); err != nil {
+	// 1. 权限、分页与数据范围
+	uid := authctx.UserId(l.ctx)
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.SystemFilePage); err != nil {
 		return nil, err
 	}
 	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, err
 	}
-	source, err := parseSource(req.Source)
+	source, err := ParseSource(req.Source)
 	if err != nil {
 		return nil, err
 	}
@@ -54,10 +56,12 @@ func (l *FilePageLogic) FilePage(req *types.FilePageReq) (resp *types.FilePageRe
 	bizType := strings.TrimSpace(req.BizType)
 
 	// 2. 按来源查表并组装 URL（仅 public）
+	// biz：有文件权限即可看全量门户文件，不套数据范围/属主
+	// sys：非全局仅看本人上传
 	items := make([]types.FileInfo, 0, pageSize)
 	var total int64
-	if source == sourceBiz {
-		list, t, qErr := l.svcCtx.Repo.BizFile.Page(l.ctx, name, key, bizType, offset, pageSize)
+	if source == SourceBiz {
+		list, t, qErr := l.svcCtx.Repo.BizFile.Page(l.ctx, name, key, bizType, 0, offset, pageSize)
 		if qErr != nil {
 			return nil, qErr
 		}
@@ -66,7 +70,19 @@ func (l *FilePageLogic) FilePage(req *types.FilePageReq) (resp *types.FilePageRe
 			items = append(items, toBizFileInfo(&list[i], storage.AssemblePublicURL(store, list[i].ObjectKey)))
 		}
 	} else {
-		list, t, qErr := l.svcCtx.Repo.SysFile.Page(l.ctx, name, key, bizType, offset, pageSize)
+		var ownerOnly uint64
+		scope, err := l.svcCtx.RbacGuard.ResolveDataScope(l.ctx, uid)
+		if err != nil {
+			return nil, err
+		}
+		if scope == nil || !scope.All {
+			opID, _ := idconvert.ParseID(uid)
+			if opID == 0 {
+				return nil, errorx.New(401, "未登录")
+			}
+			ownerOnly = opID
+		}
+		list, t, qErr := l.svcCtx.Repo.SysFile.Page(l.ctx, name, key, bizType, ownerOnly, offset, pageSize)
 		if qErr != nil {
 			return nil, qErr
 		}

@@ -10,7 +10,7 @@ import (
 	"github.com/jiangbyte/acoj/common/idconvert"
 	"github.com/jiangbyte/acoj/common/operlog"
 	"github.com/jiangbyte/acoj/common/storage"
-	"github.com/jiangbyte/acoj/service/portal/api/internal/model/bizfile"
+	bizfile "github.com/jiangbyte/acoj/service/portal/api/internal/model/biz/file"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 

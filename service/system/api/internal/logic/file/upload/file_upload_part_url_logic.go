@@ -1,8 +1,8 @@
 package upload
 
 import (
-	"github.com/jiangbyte/acoj/service/system/api/internal/logic/file"
 	"context"
+	"github.com/jiangbyte/acoj/service/system/api/internal/logic/file"
 	"net/url"
 	"time"
 

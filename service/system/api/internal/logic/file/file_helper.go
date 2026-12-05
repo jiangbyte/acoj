@@ -6,24 +6,24 @@ import (
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
 	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/service/system/api/internal/model/bizfile"
+	bizfile "github.com/jiangbyte/acoj/service/system/api/internal/model/biz/file"
 	"github.com/jiangbyte/acoj/service/system/api/internal/model/sysfile"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
 
 const (
-	sourceSys = "sys"
-	sourceBiz = "biz"
+	SourceSys = "sys"
+	SourceBiz = "biz"
 
 	ApiV1Prefix = "/api/v1"
 )
 
-func parseSource(s string) (string, error) {
+func ParseSource(s string) (string, error) {
 	s = strings.TrimSpace(strings.ToLower(s))
 	if s == "" {
-		return sourceSys, nil
+		return SourceSys, nil
 	}
-	if s != sourceSys && s != sourceBiz {
+	if s != SourceSys && s != SourceBiz {
 		return "", errorx.New(400, "source 须为 sys 或 biz")
 	}
 	return s, nil
@@ -32,7 +32,7 @@ func parseSource(s string) (string, error) {
 func toSysFileInfo(row *sysfile.SysFile, url string) types.FileInfo {
 	return types.FileInfo{
 		Id:           idconvert.FormatID(row.Id),
-		Source:       sourceSys,
+		Source:       SourceSys,
 		ObjectKey:    row.ObjectKey,
 		OriginalName: row.OriginalName,
 		ContentType:  row.ContentType,
@@ -54,7 +54,7 @@ func toSysFileInfo(row *sysfile.SysFile, url string) types.FileInfo {
 func toBizFileInfo(row *bizfile.BizFile, url string) types.FileInfo {
 	return types.FileInfo{
 		Id:           idconvert.FormatID(row.Id),
-		Source:       sourceBiz,
+		Source:       SourceBiz,
 		ObjectKey:    row.ObjectKey,
 		OriginalName: row.OriginalName,
 		ContentType:  row.ContentType,

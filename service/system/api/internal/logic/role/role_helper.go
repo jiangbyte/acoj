@@ -1,13 +1,36 @@
 package role
 
 import (
+	"context"
+
 	"github.com/jiangbyte/acoj/common/batchutil"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
 	"github.com/jiangbyte/acoj/common/idconvert"
 	rolemodel "github.com/jiangbyte/acoj/service/system/api/internal/model/role"
+	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
+
+// assertGrantOrgsExist 校验指定部门均存在，避免写入幽灵组织。
+func assertGrantOrgsExist(ctx context.Context, svcCtx *svc.ServiceContext, orgIds []string) error {
+	ids, err := idconvert.ParseIDs(orgIds)
+	if err != nil {
+		return errorx.New(400, "组织 id 格式错误")
+	}
+	ids = batchutil.UniqueUint64s(ids)
+	if len(ids) == 0 {
+		return nil
+	}
+	rows, err := svcCtx.Repo.Org.ListByIds(ctx, ids)
+	if err != nil {
+		return err
+	}
+	if len(rows) != len(ids) {
+		return errorx.New(400, "组织不存在")
+	}
+	return nil
+}
 
 func parseDataScope(raw string, def int64) (int64, error) {
 	if raw == "" {

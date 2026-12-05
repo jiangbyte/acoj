@@ -1,0 +1,19 @@
+syntax = "v1"
+
+type UserBindRolesReq {
+	UserId  string   `json:"user_id"`
+	RoleIds []string `json:"role_ids"`
+}
+
+@server (
+	prefix:     /api/v1
+	group:      user/role
+	middleware: Auth,OperLog
+)
+service system {
+	@handler UserBindRoles
+	post /user/bind_roles (UserBindRolesReq)
+
+	@handler UserUnbindRoles
+	post /user/unbind_roles (UserBindRolesReq)
+}

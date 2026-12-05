@@ -9,6 +9,7 @@ type SysNotice struct {
 	Content   string     `gorm:"column:content;type:text;not null" json:"content"`
 	Type      int64      `gorm:"column:type;not null;default:1" json:"type"`
 	Status    int64      `gorm:"column:status;not null;default:0" json:"status"`
+	Side      string     `gorm:"column:side;size:16;not null;default:admin" json:"side"`
 	Sort      int64      `gorm:"column:sort;not null;default:0" json:"sort"`
 	PublishAt *time.Time `gorm:"column:publish_at" json:"publish_at"`
 	Remark    string     `gorm:"column:remark;size:255;not null;default:''" json:"remark"`
@@ -20,10 +21,12 @@ type SysNotice struct {
 
 func (SysNotice) TableName() string { return "sys_notice" }
 
-// 状态与类型约定。
+// 状态、类型与端侧约定。
 const (
 	StatusDraft     int64 = 0
 	StatusPublished int64 = 1
 	TypeNotice      int64 = 1
 	TypeAnnounce    int64 = 2
+	SideAdmin             = "admin"
+	SidePortal            = "portal"
 )

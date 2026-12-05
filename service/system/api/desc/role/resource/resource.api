@@ -1,0 +1,19 @@
+syntax = "v1"
+
+type RoleBindResourcesReq {
+	RoleId      string   `json:"role_id"`
+	ResourceIds []string `json:"resource_ids"`
+}
+
+@server (
+	prefix:     /api/v1
+	group:      role/resource
+	middleware: Auth,OperLog
+)
+service system {
+	@handler RoleBindResources
+	post /role/bind_resources (RoleBindResourcesReq)
+
+	@handler RoleUnbindResources
+	post /role/unbind_resources (RoleBindResourcesReq)
+}

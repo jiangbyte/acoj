@@ -1,0 +1,117 @@
+package password
+
+import (
+	"context"
+	"time"
+
+	"github.com/zeromicro/go-zero/core/logx"
+	"gorm.io/gorm"
+
+	"github.com/jiangbyte/acoj/common/appcfg"
+	"github.com/jiangbyte/acoj/common/errorx"
+	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/otp"
+	"github.com/jiangbyte/acoj/common/passwd"
+	"github.com/jiangbyte/acoj/common/reqmeta"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/model/audit"
+	bizuser "github.com/jiangbyte/acoj/service/portal/api/internal/model/biz/user"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
+)
+
+type ForgotResetLogic struct {
+	logx.Logger
+	ctx    context.Context
+	svcCtx *svc.ServiceContext
+}
+
+func NewForgotResetLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ForgotResetLogic {
+	return &ForgotResetLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
+}
+
+// ForgotReset 凭邮件一次性 token 重置密码并吊销全部会话。
+func (l *ForgotResetLogic) ForgotReset(req *types.ForgotResetReq) error {
+	ip := reqmeta.ClientIP(l.ctx)
+	ua := reqmeta.UserAgent(l.ctx)
+	if req.Token == "" || req.NewPassword == "" {
+		return errorx.New(400, "重置令牌和新密码不能为空")
+	}
+
+	// 1. 解密新密码并做策略校验
+	plain, err := l.svcCtx.PwdCipher.Decrypt(req.NewPassword)
+	if err != nil {
+		return errorx.New(400, "密码密文无效")
+	}
+	minLen := l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyPasswordMinLen, appcfg.DefaultPasswordMinLen)
+	complexityOn := l.svcCtx.AppConfig.GetBool(l.ctx, appcfg.KeyPasswordComplexityEnabled, appcfg.DefaultPasswordComplexityEnabled)
+	if err := passwd.ValidateComplexity(plain, minLen, complexityOn); err != nil {
+		return err
+	}
+
+	// 2. 消费一次性 token，得到绑定邮箱
+	email, ok := l.svcCtx.OtpStore.ConsumeToken(l.ctx, otp.SceneResetPassword, "email", req.Token)
+	if !ok {
+		return errorx.New(400, "重置链接无效或已过期")
+	}
+
+	// 3. 查用户；统一失败文案
+	user, err := l.svcCtx.BizUser.FindByEmail(l.ctx, email)
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return errorx.New(400, "重置链接无效或已过期")
+		}
+		return err
+	}
+	if user.Status != 1 {
+		return errorx.New(400, "重置链接无效或已过期")
+	}
+
+	// 4. 历史密码校验
+	histN := l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyPasswordHistoryCount, appcfg.DefaultPasswordHistoryCount)
+	if histN <= 0 {
+		histN = appcfg.DefaultPasswordHistoryCount
+	}
+	hashes, err := l.svcCtx.BizUser.ListRecentPasswordHashes(l.ctx, user.Id, histN)
+	if err != nil {
+		return err
+	}
+	check := append([]string{user.PasswordHash}, hashes...)
+	if passwd.InHistory(plain, check) {
+		return errorx.New(400, "不能使用最近用过的密码")
+	}
+	newHash, err := passwd.Hash(plain)
+	if err != nil {
+		return err
+	}
+	oldHash := user.PasswordHash
+	now := time.Now()
+
+	// 5. 短事务：历史 + 列级更新密码
+	if err := l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
+		repo := bizuser.NewRepo(tx)
+		if err := repo.AddPasswordHistory(l.ctx, &bizuser.PasswordHistory{
+			UserId: user.Id, PasswordHash: oldHash,
+		}); err != nil {
+			return err
+		}
+		if err := repo.UpdatePassword(l.ctx, user.Id, user.Id, newHash, now, 0); err != nil {
+			return err
+		}
+		return repo.TrimPasswordHistory(l.ctx, user.Id, histN)
+	}); err != nil {
+		return err
+	}
+
+	// 6. 强退全部会话 + 审计
+	_ = l.svcCtx.SessionStore.DeleteAllByUser(l.ctx, idconvert.FormatID(user.Id))
+	_ = l.svcCtx.Audit.CreateLoginLog(l.ctx, &audit.LoginLog{
+		UserId: user.Id, Username: user.Username, Ip: ip, UserAgent: ua,
+		Result: "success", Message: "找回密码重置成功",
+	})
+	_ = l.svcCtx.Audit.CreateOperLog(l.ctx, &audit.OperLog{
+		UserId: user.Id, Username: user.Username, Module: "auth", Action: "forgot_reset",
+		Method: "POST", Path: "/api/v1/auth/password/forgot/reset", Ip: ip,
+		Result: "success", Message: "找回密码重置成功",
+	})
+	return nil
+}

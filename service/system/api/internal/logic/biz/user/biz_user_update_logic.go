@@ -15,7 +15,7 @@ import (
 	"github.com/jiangbyte/acoj/common/passwd"
 	"github.com/jiangbyte/acoj/common/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/model"
-	bizusermodel "github.com/jiangbyte/acoj/service/system/api/internal/model/biz_user"
+	bizuser "github.com/jiangbyte/acoj/service/system/api/internal/model/biz/user"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -109,7 +109,7 @@ func (l *BizUserUpdateLogic) BizUserUpdate(req *types.BizUserUpdateReq) error {
 			histN = appcfg.DefaultPasswordHistoryCount
 		}
 		if err := l.svcCtx.Repo.Transaction(l.ctx, func(tx *model.Repo) error {
-			if err := tx.BizUser.AddPasswordHistory(l.ctx, &bizusermodel.PasswordHistory{
+			if err := tx.BizUser.AddPasswordHistory(l.ctx, &bizuser.PasswordHistory{
 				UserId: user.Id, PasswordHash: oldHash,
 			}); err != nil {
 				return err

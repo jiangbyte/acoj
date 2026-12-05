@@ -13,7 +13,7 @@ import (
 	"github.com/jiangbyte/acoj/common/appcfg"
 	"github.com/jiangbyte/acoj/common/errorx"
 	"github.com/jiangbyte/acoj/common/passwd"
-	bizuser "github.com/jiangbyte/acoj/service/portal/api/internal/model/biz_user"
+	bizuser "github.com/jiangbyte/acoj/service/portal/api/internal/model/biz/user"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 )

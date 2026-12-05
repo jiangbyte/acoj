@@ -14,7 +14,7 @@ import (
 	"github.com/jiangbyte/acoj/common/operlog"
 	"github.com/jiangbyte/acoj/common/passwd"
 	"github.com/jiangbyte/acoj/common/perm"
-	bizusermodel "github.com/jiangbyte/acoj/service/system/api/internal/model/biz_user"
+	bizuser "github.com/jiangbyte/acoj/service/system/api/internal/model/biz/user"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -62,7 +62,7 @@ func (l *BizUserCreateLogic) BizUserCreate(req *types.BizUserCreateReq) (resp *t
 	// 3. 落库；新建强制下次改密；主键由数据库自增填充
 	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
 	now := time.Now()
-	u := &bizusermodel.BizUser{
+	u := &bizuser.BizUser{
 		Username: req.Username, PasswordHash: hash,
 		Nickname: req.Nickname, Status: status, PasswordChangedAt: now, MustChangePassword: 1,
 		CreatedBy: op, UpdatedBy: op,

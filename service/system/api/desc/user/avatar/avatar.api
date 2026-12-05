@@ -1,0 +1,29 @@
+syntax = "v1"
+
+type UserAvatarUpdateReq {
+	Avatar string `json:"avatar"`
+}
+
+type UserAvatarGetReq {
+	Id string `form:"id"`
+}
+
+@server (
+	prefix:     /api/v1
+	group:      user/avatar
+	middleware: Auth,OperLog
+)
+service system {
+	@handler UserAvatarUpdate
+	post /user/avatar/update (UserAvatarUpdateReq)
+}
+
+@server (
+	prefix: /api/v1
+	group:  user/avatar
+)
+service system {
+	// 公开头像流：handler 写图片字节，勿改回 OkJson
+	@handler UserAvatarGet
+	get /user/avatar (UserAvatarGetReq)
+}

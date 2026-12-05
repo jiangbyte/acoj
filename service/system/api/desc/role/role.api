@@ -53,11 +53,6 @@ type RolePageResp {
 	Total    string     `json:"total"`
 }
 
-type RoleBindResourcesReq {
-	RoleId      string   `json:"role_id"`
-	ResourceIds []string `json:"resource_ids"`
-}
-
 @server (
 	prefix:     /api/v1
 	group:      role
@@ -78,10 +73,4 @@ service system {
 
 	@handler RolePage
 	get /role/page (RolePageReq) returns (RolePageResp)
-
-	@handler RoleBindResources
-	post /role/bind_resources (RoleBindResourcesReq)
-
-	@handler RoleUnbindResources
-	post /role/unbind_resources (RoleBindResourcesReq)
 }

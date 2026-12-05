@@ -13,7 +13,7 @@ import (
 const maxExportSpan = 31 * 24 * time.Hour
 
 // parseExportRange 解析导出时间窗：必填、to 须晚于 from、跨度不超过 31 天；返回半开区间 [from, to)。
-func parseExportRange(fromStr, toStr string) (from, to time.Time, err error) {
+func ParseExportRange(fromStr, toStr string) (from, to time.Time, err error) {
 	fromStr = strings.TrimSpace(fromStr)
 	toStr = strings.TrimSpace(toStr)
 	if fromStr == "" || toStr == "" {
@@ -36,7 +36,7 @@ func parseExportRange(fromStr, toStr string) (from, to time.Time, err error) {
 	return from, to, nil
 }
 
-func writeCSV(headers []string, rows [][]string) ([]byte, error) {
+func WriteCSV(headers []string, rows [][]string) ([]byte, error) {
 	var buf bytes.Buffer
 	// Excel 友好 UTF-8 BOM
 	buf.Write([]byte{0xEF, 0xBB, 0xBF})

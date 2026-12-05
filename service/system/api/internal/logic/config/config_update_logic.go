@@ -77,7 +77,7 @@ func (l *ConfigUpdateLogic) ConfigUpdate(req *types.ConfigUpdateReq) error {
 			return errorx.New(404, "配置不存在："+key)
 		}
 		// 安全分组须走 /config/security/update
-		if isSecurityConfigGroup(row.GroupName) {
+		if IsSecurityConfigGroup(row.GroupName) {
 			return errorx.New(403, "安全配置请使用安全配置接口更新："+key)
 		}
 	}
@@ -101,13 +101,13 @@ func (l *ConfigUpdateLogic) ConfigUpdate(req *types.ConfigUpdateReq) error {
 		if IsSecretConfigKey(key) && strings.HasPrefix(value, "****") {
 			return errorx.New(400, "请重新输入完整密钥，勿提交掩码值："+key)
 		}
-		if err := validateConfigValue(row.ValueType, value); err != nil {
+		if err := ValidateConfigValue(row.ValueType, value); err != nil {
 			return err
 		}
-		if err := validateConfigBounds(row.ConfigKey, row.ValueType, value); err != nil {
+		if err := ValidateConfigBounds(row.ConfigKey, row.ValueType, value); err != nil {
 			return err
 		}
-		if err := validateConfigEnums(row.ConfigKey, value); err != nil {
+		if err := ValidateConfigEnums(row.ConfigKey, value); err != nil {
 			return err
 		}
 		row.ConfigValue = value
@@ -144,7 +144,7 @@ func (l *ConfigUpdateLogic) ConfigUpdate(req *types.ConfigUpdateReq) error {
 	return nil
 }
 
-func validateConfigValue(valueType, value string) error {
+func ValidateConfigValue(valueType, value string) error {
 	switch valueType {
 	case "int":
 		if _, err := strconv.Atoi(value); err != nil {
@@ -162,7 +162,7 @@ func validateConfigValue(valueType, value string) error {
 	return nil
 }
 
-func validateConfigBounds(key, valueType, value string) error {
+func ValidateConfigBounds(key, valueType, value string) error {
 	if valueType != "int" {
 		return nil
 	}
@@ -253,7 +253,7 @@ func validateConfigBounds(key, valueType, value string) error {
 }
 
 // validateConfigEnums 校验枚举型 string 配置。
-func validateConfigEnums(key, value string) error {
+func ValidateConfigEnums(key, value string) error {
 	switch key {
 	case appcfg.KeyStorageProvider:
 		if value != "local" && value != "s3" {
@@ -325,7 +325,7 @@ func validateStorageProviderSecrets(ctx context.Context, svcCtx *svc.ServiceCont
 }
 
 // validateIdleVsTokenTTL 保证空闲超时不超过绝对会话有效期（本次提交优先，缺省读库）。
-func validateIdleVsTokenTTL(ctx context.Context, svcCtx *svc.ServiceContext, valueByKey map[string]string) error {
+func ValidateIdleVsTokenTTL(ctx context.Context, svcCtx *svc.ServiceContext, valueByKey map[string]string) error {
 	tokenTTL := svcCtx.AppConfig.GetInt(ctx, appcfg.KeyTokenTTLSeconds, appcfg.DefaultTokenTTLSeconds)
 	idle := svcCtx.AppConfig.GetInt(ctx, appcfg.KeyIdleTimeoutSeconds, appcfg.DefaultIdleTimeoutSeconds)
 	if v, ok := valueByKey[appcfg.KeyTokenTTLSeconds]; ok {

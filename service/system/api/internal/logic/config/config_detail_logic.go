@@ -40,14 +40,20 @@ func (l *ConfigDetailLogic) ConfigDetail(req *types.ConfigDetailReq) (resp *type
 		if e != nil {
 			rowErr = e
 		} else {
-			return toConfigItem(row), nil
+			if IsSecurityConfigGroup(row.GroupName) {
+				return nil, errorx.New(403, "请使用安全配置接口查询")
+			}
+			return ToConfigItem(row), nil
 		}
 	} else {
 		row, e := l.svcCtx.Repo.Config.FindByKey(l.ctx, req.ConfigKey)
 		if e != nil {
 			rowErr = e
 		} else {
-			return toConfigItem(row), nil
+			if IsSecurityConfigGroup(row.GroupName) {
+				return nil, errorx.New(403, "请使用安全配置接口查询")
+			}
+			return ToConfigItem(row), nil
 		}
 	}
 	if rowErr == gorm.ErrRecordNotFound {

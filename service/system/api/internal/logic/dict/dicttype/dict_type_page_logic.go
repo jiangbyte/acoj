@@ -1,8 +1,8 @@
 package dicttype
 
 import (
-	"github.com/jiangbyte/acoj/service/system/api/internal/logic/dict"
 	"context"
+	"github.com/jiangbyte/acoj/service/system/api/internal/logic/dict"
 
 	"github.com/zeromicro/go-zero/core/logx"
 

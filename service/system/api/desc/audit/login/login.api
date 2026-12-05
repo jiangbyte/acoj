@@ -1,0 +1,49 @@
+syntax = "v1"
+
+type AuditLoginPageReq {
+	Page     string `form:"page"`
+	PageSize string `form:"page_size"`
+	Username string `form:"username,optional"`
+	Result   string `form:"result,optional"`
+}
+
+type AuditLoginItem {
+	Id         string `json:"id"`
+	UserId     string `json:"user_id"`
+	Username   string `json:"username"`
+	Ip         string `json:"ip"`
+	UserAgent  string `json:"user_agent"`
+	Result     string `json:"result"`
+	ResultName string `json:"result_name"`
+	Message    string `json:"message"`
+	CreatedAt  string `json:"created_at"`
+}
+
+type AuditLoginPageResp {
+	Items    []AuditLoginItem `json:"items"`
+	Page     string           `json:"page"`
+	PageSize string           `json:"page_size"`
+	Total    string           `json:"total"`
+}
+
+// AuditLoginExportReq 登录日志 CSV 导出（时间窗由逻辑校验必填，后端限制行数）。
+type AuditLoginExportReq {
+	Username    string `form:"username,optional"`
+	Result      string `form:"result,optional"`
+	CreatedFrom string `form:"created_from,optional"` // 2006-01-02 15:04:05
+	CreatedTo   string `form:"created_to,optional"`
+}
+
+@server (
+	prefix:     /api/v1
+	group:      audit/login
+	middleware: Auth,OperLog
+)
+service system {
+	@handler AuditLoginPage
+	get /audit/login_page (AuditLoginPageReq) returns (AuditLoginPageResp)
+
+	// CSV 导出：handler 内写 text/csv 流，勿改回 OkJson 包络
+	@handler AuditLoginExport
+	get /audit/login_export (AuditLoginExportReq)
+}

@@ -1,0 +1,64 @@
+package email
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/zeromicro/go-zero/core/logx"
+	"gorm.io/gorm"
+
+	"github.com/jiangbyte/acoj/common/errorx"
+	"github.com/jiangbyte/acoj/common/notify"
+	"github.com/jiangbyte/acoj/common/otp"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
+)
+
+type SendEmailCodeLogic struct {
+	logx.Logger
+	ctx    context.Context
+	svcCtx *svc.ServiceContext
+}
+
+func NewSendEmailCodeLogic(ctx context.Context, svcCtx *svc.ServiceContext) *SendEmailCodeLogic {
+	return &SendEmailCodeLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
+}
+
+func (l *SendEmailCodeLogic) SendEmailCode(req *types.SendEmailCodeReq) error {
+	if !l.svcCtx.CaptchaStore.Verify(l.ctx, req.CaptchaId, req.CaptchaCode) {
+		return errorx.New(400, "验证码错误")
+	}
+	email := otp.NormalizeEmail(req.Email)
+	channel := otp.NormalizeChannel(req.Channel)
+	if !otp.ValidEmail(email) {
+		return errorx.New(400, "邮箱格式不正确")
+	}
+	if channel != "email" {
+		return errorx.New(400, "暂不支持该发送通道")
+	}
+	user, err := l.svcCtx.BizUser.FindByEmail(l.ctx, email)
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil
+		}
+		return err
+	}
+	if user.Status != 1 {
+		return nil
+	}
+	code, ttl, ok, err := l.svcCtx.OtpStore.Issue(l.ctx, otp.SceneLogin, channel, email)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return errorx.New(429, "发送过于频繁，请稍后再试")
+	}
+	body := fmt.Sprintf("您的登录验证码为 %s，%d 秒内有效。如非本人操作请忽略。", code, ttl)
+	if err := l.svcCtx.Notifier.Send(l.ctx, channel, notify.Message{
+		To: email, Subject: "登录验证码", Body: body,
+	}); err != nil {
+		l.Errorf("send login otp: %v", err)
+		return errorx.New(500, "验证码发送失败")
+	}
+	return nil
+}

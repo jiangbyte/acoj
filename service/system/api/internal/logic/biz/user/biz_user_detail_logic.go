@@ -10,7 +10,7 @@ import (
 	"github.com/jiangbyte/acoj/common/errorx"
 	"github.com/jiangbyte/acoj/common/idconvert"
 	"github.com/jiangbyte/acoj/common/perm"
-	bizusermodel "github.com/jiangbyte/acoj/service/system/api/internal/model/biz_user"
+	bizuser "github.com/jiangbyte/acoj/service/system/api/internal/model/biz/user"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -42,7 +42,7 @@ func (l *BizUserDetailLogic) BizUserDetail(req *types.BizUserDetailReq) (resp *t
 	return toBizUserItem(user), nil
 }
 
-func toBizUserItem(u *bizusermodel.BizUser) *types.BizUserItem {
+func toBizUserItem(u *bizuser.BizUser) *types.BizUserItem {
 	lockedUntil := ""
 	if u.LockedUntil != nil {
 		lockedUntil = convert.TimeToString(*u.LockedUntil)

@@ -78,6 +78,13 @@ func (l *NoticeUpdateLogic) NoticeUpdate(req *types.NoticeUpdateReq) error {
 		}
 		row.Status = v
 	}
+	if req.Side != "" {
+		side, err := parseNoticeSide(req.Side, "")
+		if err != nil {
+			return err
+		}
+		row.Side = side
+	}
 	if req.Sort != "" {
 		v, err := convert.ParseSort(req.Sort, row.Sort)
 		if err != nil {
