@@ -47,6 +47,19 @@ func (r *Repo) FindById(ctx context.Context, id uint64) (*SysUser, error) {
 	return &u, nil
 }
 
+// FindAccessById 鉴权路径只取状态与锁定，避免每次请求带回 password_hash。
+func (r *Repo) FindAccessById(ctx context.Context, id uint64) (status int64, lockedUntil *time.Time, err error) {
+	var row struct {
+		Status      int64
+		LockedUntil *time.Time
+	}
+	err = r.withCtx(ctx).Model(&SysUser{}).Select("status", "locked_until").Where("id = ?", id).Take(&row).Error
+	if err != nil {
+		return 0, nil, err
+	}
+	return row.Status, row.LockedUntil, nil
+}
+
 func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]SysUser, error) {
 	ids = batchutil.UniqueUint64s(ids)
 	if len(ids) == 0 {
@@ -79,6 +92,23 @@ func (r *Repo) CountByOrgIds(ctx context.Context, orgIds []uint64) (int64, error
 	return total, nil
 }
 
+// ListUserIdsByOrgIds 按组织批量取用户 ID（组织改挂后刷 scope 缓存用），IN 分批。
+func (r *Repo) ListUserIdsByOrgIds(ctx context.Context, orgIds []uint64) ([]uint64, error) {
+	orgIds = batchutil.UniqueUint64s(orgIds)
+	if len(orgIds) == 0 {
+		return nil, nil
+	}
+	var ids []uint64
+	for _, part := range batchutil.Chunk(orgIds, batchutil.InSize) {
+		var chunk []uint64
+		if err := r.withCtx(ctx).Model(&SysUser{}).Where("org_id IN ?", part).Pluck("id", &chunk).Error; err != nil {
+			return nil, err
+		}
+		ids = append(ids, chunk...)
+	}
+	return batchutil.UniqueUint64s(ids), nil
+}
+
 func (r *Repo) Page(ctx context.Context, username string, orgId uint64, status int64, hasStatus bool, scopeOrgIds []uint64, selfUserId uint64, offset, limit int) ([]SysUser, int64, error) {
 	q := r.withCtx(ctx).Model(&SysUser{})
 	if username != "" {
@@ -101,7 +131,11 @@ func (r *Repo) Page(ctx context.Context, username string, orgId uint64, status i
 		return nil, 0, err
 	}
 	var list []SysUser
-	err := q.Order("created_at desc").Offset(offset).Limit(limit).Find(&list).Error
+	err := q.Select(
+		"id", "org_id", "username", "nickname", "avatar", "email", "status",
+		"fail_count", "locked_until", "password_changed_at", "must_change_password",
+		"created_by", "updated_by", "created_at", "updated_at",
+	).Order("created_at desc").Offset(offset).Limit(limit).Find(&list).Error
 	return list, total, err
 }
 
@@ -166,10 +200,11 @@ func (r *Repo) IncrFailCount(ctx context.Context, userId, updatedBy uint64, maxF
 	if userId == 0 || maxFail <= 0 {
 		return false, nil
 	}
+	// MySQL 左到右赋值：先 +1，再用新 fail_count 与阈值比较，避免提前一次锁定
 	res := r.withCtx(ctx).Exec(`
 UPDATE sys_user SET
   fail_count = fail_count + 1,
-  locked_until = IF(fail_count + 1 >= ?, ?, locked_until),
+  locked_until = IF(fail_count >= ?, ?, locked_until),
   updated_by = ?,
   updated_at = ?
 WHERE id = ?`, maxFail, lockUntil, updatedBy, time.Now(), userId)

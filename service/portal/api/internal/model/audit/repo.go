@@ -2,6 +2,7 @@ package audit
 
 import (
 	"context"
+	"errors"
 
 	"github.com/jiangbyte/light-gozero/common/auditchain"
 	"gorm.io/gorm"
@@ -15,11 +16,22 @@ type Repo struct {
 
 func NewRepo(db *gorm.DB) *Repo { return &Repo{db: db} }
 
+func scanPrevHash(err error) error {
+	if err == nil || errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil
+	}
+	return err
+}
+
 func (r *Repo) CreateLoginLog(ctx context.Context, row *LoginLog) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// 1. 锁链尖取 prev；读失败不得写空 prev 断链
 		var prev string
-		_ = tx.Clauses(clause.Locking{Strength: "UPDATE"}).Model(&LoginLog{}).
+		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Model(&LoginLog{}).
 			Select("row_hash").Order("id desc").Limit(1).Scan(&prev).Error
+		if err := scanPrevHash(err); err != nil {
+			return err
+		}
 		row.PrevHash = prev
 		row.RowHash = auditchain.LoginRowHash(row.UserId, row.Username, row.Ip, row.UserAgent, row.Result, row.Message, row.PrevHash)
 		return tx.Create(row).Error
@@ -29,8 +41,11 @@ func (r *Repo) CreateLoginLog(ctx context.Context, row *LoginLog) error {
 func (r *Repo) CreateOperLog(ctx context.Context, row *OperLog) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var prev string
-		_ = tx.Clauses(clause.Locking{Strength: "UPDATE"}).Model(&OperLog{}).
+		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Model(&OperLog{}).
 			Select("row_hash").Order("id desc").Limit(1).Scan(&prev).Error
+		if err := scanPrevHash(err); err != nil {
+			return err
+		}
 		row.PrevHash = prev
 		row.RowHash = auditchain.OperRowHash(
 			row.UserId, row.Username, row.Module, row.Action, row.Method, row.Path, row.ReqBody,

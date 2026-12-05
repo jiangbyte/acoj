@@ -81,7 +81,7 @@ func (l *SessionPageLogic) SessionPage(req *types.SessionPageReq) (resp *types.S
 	}, nil
 }
 
-// pageAdminScoped 全局走索引分页；否则拉全量在线用户按 data_scope 过滤后再切页（避免范围外泄露）。
+// pageAdminScoped 全局走索引分页；否则拉全量在线用户，用库中 org_id 覆盖后再按 data_scope 过滤切页。
 func (l *SessionPageLogic) pageAdminScoped(store *session.Store, offset, pageSize int, kw string) ([]session.OnlineUser, int64, error) {
 	opUID := authctx.UserId(l.ctx)
 	scope, err := l.svcCtx.RbacGuard.ResolveDataScope(l.ctx, opUID)
@@ -96,7 +96,7 @@ func (l *SessionPageLogic) pageAdminScoped(store *session.Store, offset, pageSiz
 	if err != nil {
 		return nil, 0, err
 	}
-	if err := l.fillMissingOrgIds(all); err != nil {
+	if err := l.overlayOrgIds(all); err != nil {
 		return nil, 0, err
 	}
 	filtered := make([]session.OnlineUser, 0, len(all))
@@ -120,11 +120,11 @@ func (l *SessionPageLogic) pageAdminScoped(store *session.Store, offset, pageSiz
 	return filtered[offset:end], total, nil
 }
 
-// fillMissingOrgIds 兼容升级前无 org_id 的在线 meta：批量补用户组织，禁止循环单查。
-func (l *SessionPageLogic) fillMissingOrgIds(users []session.OnlineUser) error {
-	need := make([]uint64, 0)
+// overlayOrgIds 一律用 sys_user.org_id 覆盖在线 meta 快照，避免调部门后列表与强退不一致。
+func (l *SessionPageLogic) overlayOrgIds(users []session.OnlineUser) error {
+	need := make([]uint64, 0, len(users))
 	for i := range users {
-		if users[i].OrgId != "" || users[i].UserId == "" {
+		if users[i].UserId == "" {
 			continue
 		}
 		id, err := idconvert.ParseID(users[i].UserId)
@@ -146,8 +146,8 @@ func (l *SessionPageLogic) fillMissingOrgIds(users []session.OnlineUser) error {
 		orgByUID[idconvert.FormatID(rows[i].Id)] = idconvert.FormatID(rows[i].OrgId)
 	}
 	for i := range users {
-		if users[i].OrgId == "" {
-			users[i].OrgId = orgByUID[users[i].UserId]
+		if org, ok := orgByUID[users[i].UserId]; ok {
+			users[i].OrgId = org
 		}
 	}
 	return nil

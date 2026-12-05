@@ -28,7 +28,7 @@ cleanup() {
   if [[ -n "${TOKEN:-}" ]]; then
     local AUTH_C=(-H "Authorization: $TOKEN" -H 'Content-Type: application/json')
     local body ticket
-    for u in "$SCOPE_USER" "$OPS_USER" "$RACE_USER"; do
+    for u in "$SCOPE_USER" "$OPS_USER" "$RACE_USER" "e2e_hold_${TS}"; do
       uid="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_user WHERE username='$u';" 2>/dev/null | tr -d '\r')"
       if [[ -n "$uid" ]]; then
         body="$(curl -sS -X POST "${AUTH_C[@]}" "$BASE/auth/reauth" -d "{\"password\":\"$CPWD\"}")"
@@ -37,7 +37,7 @@ cleanup() {
           "$BASE/user/delete" -d "{\"ids\":[\"$uid\"]}" >/dev/null
       fi
     done
-    for c in "$SCOPE_ROLE" "$OPS_ROLE"; do
+    for c in "$SCOPE_ROLE" "$OPS_ROLE" "e2e_hold_${TS}"; do
       rid="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_role WHERE code='$c';" 2>/dev/null | tr -d '\r')"
       if [[ -n "$rid" ]]; then
         body="$(curl -sS -X POST "${AUTH_C[@]}" "$BASE/auth/reauth" -d "{\"password\":\"$CPWD\"}")"
@@ -48,10 +48,10 @@ cleanup() {
     done
   fi
   mysql_cli -e "USE light_gozero;
-    DELETE FROM rel_user_role WHERE user_id IN (SELECT id FROM sys_user WHERE username IN ('$SCOPE_USER','$OPS_USER','$RACE_USER'));
-    DELETE FROM sys_user WHERE username IN ('$SCOPE_USER','$OPS_USER','$RACE_USER');
-    DELETE FROM rel_role_resources WHERE role_id IN (SELECT id FROM sys_role WHERE code IN ('$SCOPE_ROLE','$OPS_ROLE'));
-    DELETE FROM sys_role WHERE code IN ('$SCOPE_ROLE','$OPS_ROLE');
+    DELETE FROM rel_user_role WHERE user_id IN (SELECT id FROM sys_user WHERE username IN ('$SCOPE_USER','$OPS_USER','$RACE_USER','e2e_hold_${TS}'));
+    DELETE FROM sys_user WHERE username IN ('$SCOPE_USER','$OPS_USER','$RACE_USER','e2e_hold_${TS}');
+    DELETE FROM rel_role_resources WHERE role_id IN (SELECT id FROM sys_role WHERE code IN ('$SCOPE_ROLE','$OPS_ROLE','e2e_hold_${TS}'));
+    DELETE FROM sys_role WHERE code IN ('$SCOPE_ROLE','$OPS_ROLE','e2e_hold_${TS}');
     DELETE FROM biz_user WHERE username LIKE 'e2e_pr_${TS}%';
   " >/dev/null 2>&1 || true
   set -e
@@ -84,9 +84,11 @@ USER_PAGE_RID="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_resources
 USER_UNBIND_RID="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_resources WHERE perm_code='system:user:unbind_roles' LIMIT 1;" | tr -d '\r')"
 USER_DELETE_RID="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_resources WHERE perm_code='system:user:delete' LIMIT 1;" | tr -d '\r')"
 FILE_PAGE_RID="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_resources WHERE perm_code='system:file:page' LIMIT 1;" | tr -d '\r')"
+FILE_DETAIL_RID="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_resources WHERE perm_code='system:file:detail' LIMIT 1;" | tr -d '\r')"
+ORG_UPDATE_RID="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_resources WHERE perm_code='system:org:update' LIMIT 1;" | tr -d '\r')"
 SESS_PAGE_RID="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_resources WHERE perm_code='system:session:page' LIMIT 1;" | tr -d '\r')"
 CFG_DETAIL_RID="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_resources WHERE perm_code='system:config:detail' LIMIT 1;" | tr -d '\r')"
-[[ -n "$ROLE_CREATE_RID" && -n "$SESS_PAGE_RID" && -n "$FILE_PAGE_RID" ]] || { echo "FAIL missing resource ids" >&2; exit 1; }
+[[ -n "$ROLE_CREATE_RID" && -n "$SESS_PAGE_RID" && -n "$FILE_PAGE_RID" && -n "$ORG_UPDATE_RID" ]] || { echo "FAIL missing resource ids" >&2; exit 1; }
 
 # ---------------------------------------------------------------------------
 echo "======== 1. 数据范围天花板（Self 不可授 All） ========"
@@ -97,7 +99,7 @@ assert_ok scope_role_create "$RC"
 SCOPE_RID="$(printf '%s' "$RC" | json_get "['data']['id']")"
 refresh_reauth scope_bind
 assert_ok scope_role_bind "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/role/bind_resources" \
-  -d "{\"role_id\":\"$SCOPE_RID\",\"resource_ids\":[\"$ROLE_CREATE_RID\",\"$ROLE_UPDATE_RID\",\"$ROLE_PAGE_RID\",\"$USER_PAGE_RID\",\"$FILE_PAGE_RID\",\"$SESS_PAGE_RID\",\"$CFG_DETAIL_RID\"]}")"
+  -d "{\"role_id\":\"$SCOPE_RID\",\"resource_ids\":[\"$ROLE_CREATE_RID\",\"$ROLE_UPDATE_RID\",\"$ROLE_PAGE_RID\",\"$USER_PAGE_RID\",\"$FILE_PAGE_RID\",\"$FILE_DETAIL_RID\",\"$ORG_UPDATE_RID\",\"$SESS_PAGE_RID\",\"$CFG_DETAIL_RID\"]}")"
 UC="$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/create" \
   -d "{\"org_id\":\"$ORG_ID\",\"username\":\"$SCOPE_USER\",\"password\":\"$(enc "$SCOPE_PASS")\",\"nickname\":\"范围测\",\"status\":\"1\"}")"
 assert_ok scope_user_create "$UC"
@@ -218,7 +220,45 @@ items=(d.get('data') or {}).get('items') or []
 assert all(i.get('id')!='$FID' for i in items), items
 " || { echo "FAIL file_scope leaked fid=$FID body=$FP" >&2; exit 1; }
 echo "OK   file_scope_owner_only"
+# biz_file：有文件权限即可分页（不套数据范围）；sys 非本人详情仍 403
+assert_ok file_biz_page_by_perm "$(curl -sS "${SAUTH[@]}" "$BASE/file/page?page=1&page_size=10&source=biz")"
+expect_code file_sys_detail_other 403 "$(curl -sS "${SAUTH[@]}" "$BASE/file/detail?id=$FID&source=sys")"
 curl -sS -X POST "${AUTH[@]}" "$BASE/file/delete" -d "{\"ids\":[\"$FID\"],\"source\":\"sys\"}" >/dev/null || true
+
+# 非全局禁止组织摘根
+expect_code org_reparent_root_deny 403 "$(curl -sS -X POST "${SAUTH[@]}" "$BASE/org/update" \
+  -d "{\"id\":\"$ORG_ID\",\"parent_id\":\"0\"}")"
+echo "OK   org_reparent_root_deny"
+
+# 共用角色抬档：持有人在操作者范围外 → 403
+HOLDER_ORG="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_org WHERE id<>$ORG_ID ORDER BY id LIMIT 1;" | tr -d '\r')"
+if [[ -n "$HOLDER_ORG" && "$HOLDER_ORG" != "0" ]]; then
+  HR_CODE="e2e_hold_${TS}"
+  HRC="$(curl -sS -X POST "${AUTH[@]}" "$BASE/role/create" \
+    -d "{\"name\":\"E2E持有人\",\"code\":\"$HR_CODE\",\"data_scope\":\"1\",\"status\":\"1\"}")"
+  assert_ok holder_role_create "$HRC"
+  HR_RID="$(printf '%s' "$HRC" | json_get "['data']['id']")"
+  HU="$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/create" \
+    -d "{\"org_id\":\"$HOLDER_ORG\",\"username\":\"e2e_hold_${TS}\",\"password\":\"$(enc 'Hold@123456')\",\"nickname\":\"外组织\",\"status\":\"1\"}")"
+  assert_ok holder_user_create "$HU"
+  HU_UID="$(printf '%s' "$HU" | json_get "['data']['id']")"
+  mysql_cli -e "USE light_gozero; UPDATE sys_user SET must_change_password=0 WHERE id=$HU_UID"
+  refresh_reauth holder_bind
+  assert_ok holder_bind "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/user/bind_roles" \
+    -d "{\"user_id\":\"$HU_UID\",\"role_ids\":[\"$HR_RID\"]}")"
+  # 禁用后再由 Self 启用：外组织持有人触发范围校验 → 403
+  mysql_cli -e "USE light_gozero; UPDATE sys_role SET status=0 WHERE id=$HR_RID"
+  clear_rbac_cache
+  expect_code holder_enable_out_of_scope 403 "$(curl -sS -X POST "${SAUTH[@]}" "$BASE/role/update" \
+    -d "{\"id\":\"$HR_RID\",\"status\":\"1\"}")"
+  echo "OK   role_holder_out_of_scope_deny"
+  refresh_reauth holder_cleanup
+  assert_ok holder_user_del "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/user/delete" -d "{\"ids\":[\"$HU_UID\"]}")"
+  refresh_reauth holder_role_del
+  assert_ok holder_role_del "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/role/delete" -d "{\"ids\":[\"$HR_RID\"]}")"
+else
+  echo "SKIP role_holder_out_of_scope (no second org)"
+fi
 
 # ---------------------------------------------------------------------------
 echo "======== 4. 上传 complete/abort 竞态（CAS） ========"

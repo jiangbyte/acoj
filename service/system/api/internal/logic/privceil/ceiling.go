@@ -300,6 +300,73 @@ func assertMutateProtectedRole(isSuper bool, role *rolemodel.SysRole, newCode st
 	return nil
 }
 
+// AssertRoleHoldersInOperatorScope 抬档/改 Custom 前：全部持有人须在操作者数据范围内。
+func AssertRoleHoldersInOperatorScope(ctx context.Context, svcCtx *svc.ServiceContext, operatorUserId string, roleId uint64) error {
+	// 1. 全局操作者无需再检持有人
+	opScope, err := svcCtx.RbacGuard.ResolveDataScope(ctx, operatorUserId)
+	if err != nil {
+		return err
+	}
+	if opScope != nil && opScope.All {
+		return nil
+	}
+	// 2. 批量取持有人与组织，禁止循环单查
+	userIds, err := svcCtx.Repo.User.ListUserIdsByRoles(ctx, []uint64{roleId})
+	if err != nil {
+		return err
+	}
+	if len(userIds) == 0 {
+		return nil
+	}
+	users, err := svcCtx.Repo.User.ListByIds(ctx, userIds)
+	if err != nil {
+		return err
+	}
+	// 3. 任一人超范围则拒绝，避免抬档放大到操作者看不见的部门
+	for i := range users {
+		if err := datascope.AllowUser(opScope, operatorUserId, idconvert.FormatID(users[i].Id), idconvert.FormatID(users[i].OrgId)); err != nil {
+			return errorx.New(403, "角色持有人超出自身数据范围，无法变更数据范围")
+		}
+	}
+	return nil
+}
+
+// AssertCanSetPermCode 非超管只能写入自己已持有的权限码。
+func AssertCanSetPermCode(ctx context.Context, svcCtx *svc.ServiceContext, operatorUserId, permCode string) error {
+	if permCode == "" {
+		return nil
+	}
+	isSuper, err := OperatorHasSuperAdmin(ctx, svcCtx, operatorUserId)
+	if err != nil {
+		return err
+	}
+	if isSuper {
+		return nil
+	}
+	perms, err := svcCtx.RbacGuard.ListPerms(ctx, operatorUserId)
+	if err != nil {
+		return err
+	}
+	for _, p := range perms {
+		if p == permCode {
+			return nil
+		}
+	}
+	return errorx.New(403, "不能设置超出自身权限的权限码")
+}
+
+// AssertCanMutateResources 非超管只能删改自己角色资源树内的资源。
+func AssertCanMutateResources(ctx context.Context, svcCtx *svc.ServiceContext, operatorUserId string, resourceIds []uint64) error {
+	isSuper, err := OperatorHasSuperAdmin(ctx, svcCtx, operatorUserId)
+	if err != nil {
+		return err
+	}
+	if isSuper {
+		return nil
+	}
+	return AssertCanBindResources(ctx, svcCtx, operatorUserId, resourceIds)
+}
+
 // AssertCanMutateUser 禁止自删；目标持保护角色时仅超管可删改。
 func AssertCanMutateUser(ctx context.Context, svcCtx *svc.ServiceContext, operatorUserId string, targetUserId uint64, allowSelf bool) error {
 	return AssertCanMutateUsers(ctx, svcCtx, operatorUserId, []uint64{targetUserId}, allowSelf)

@@ -50,28 +50,18 @@ func (l *FilePageLogic) FilePage(req *types.FilePageReq) (resp *types.FilePageRe
 	if storeErr != nil {
 		return nil, errorx.New(500, "存储不可用")
 	}
-	scope, err := l.svcCtx.RbacGuard.ResolveDataScope(l.ctx, uid)
-	if err != nil {
-		return nil, err
-	}
-	var ownerOnly uint64
-	if scope == nil || !scope.All {
-		opID, _ := idconvert.ParseID(uid)
-		if opID == 0 {
-			return nil, errorx.New(401, "未登录")
-		}
-		ownerOnly = opID
-	}
 	offset := pageutil.Offset(page, pageSize)
 	name := strings.TrimSpace(req.OriginalName)
 	key := strings.TrimSpace(req.ObjectKey)
 	bizType := strings.TrimSpace(req.BizType)
 
 	// 2. 按来源查表并组装 URL（仅 public）
+	// biz：有文件权限即可看全量门户文件，不套数据范围/属主
+	// sys：非全局仅看本人上传
 	items := make([]types.FileInfo, 0, pageSize)
 	var total int64
 	if source == SourceBiz {
-		list, t, qErr := l.svcCtx.Repo.BizFile.Page(l.ctx, name, key, bizType, ownerOnly, offset, pageSize)
+		list, t, qErr := l.svcCtx.Repo.BizFile.Page(l.ctx, name, key, bizType, 0, offset, pageSize)
 		if qErr != nil {
 			return nil, qErr
 		}
@@ -80,6 +70,18 @@ func (l *FilePageLogic) FilePage(req *types.FilePageReq) (resp *types.FilePageRe
 			items = append(items, toBizFileInfo(&list[i], storage.AssemblePublicURL(store, list[i].ObjectKey)))
 		}
 	} else {
+		var ownerOnly uint64
+		scope, err := l.svcCtx.RbacGuard.ResolveDataScope(l.ctx, uid)
+		if err != nil {
+			return nil, err
+		}
+		if scope == nil || !scope.All {
+			opID, _ := idconvert.ParseID(uid)
+			if opID == 0 {
+				return nil, errorx.New(401, "未登录")
+			}
+			ownerOnly = opID
+		}
 		list, t, qErr := l.svcCtx.Repo.SysFile.Page(l.ctx, name, key, bizType, ownerOnly, offset, pageSize)
 		if qErr != nil {
 			return nil, qErr

@@ -149,7 +149,15 @@ func (l *RoleUpdateLogic) RoleUpdate(req *types.RoleUpdateReq) error {
 		}
 	}
 
-	// 3. 短事务落库；范围/状态变更后刷对应用户缓存
+	// 3. 抬档/改 Custom/启用角色前：持有人须全在操作者范围内，防范围外放大
+	needHolderCheck := scopeChanged || replaceOrgs || (statusChanged && role.Status == 1)
+	if needHolderCheck {
+		if err := privceil.AssertRoleHoldersInOperatorScope(l.ctx, l.svcCtx, opUID, role.Id); err != nil {
+			return err
+		}
+	}
+
+	// 4. 短事务落库；范围/状态变更后刷对应用户缓存
 	users, err := l.svcCtx.Repo.User.ListUserIdsByRoles(l.ctx, []uint64{role.Id})
 	if err != nil {
 		return err

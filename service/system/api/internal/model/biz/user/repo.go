@@ -75,7 +75,11 @@ func (r *Repo) Page(ctx context.Context, username string, status int64, hasStatu
 		return nil, 0, err
 	}
 	var list []BizUser
-	err := q.Order("created_at desc").Offset(offset).Limit(limit).Find(&list).Error
+	err := q.Select(
+		"id", "username", "nickname", "avatar", "email", "status",
+		"fail_count", "locked_until", "password_changed_at", "must_change_password",
+		"created_by", "updated_by", "created_at", "updated_at",
+	).Order("created_at desc").Offset(offset).Limit(limit).Find(&list).Error
 	return list, total, err
 }
 

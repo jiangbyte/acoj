@@ -10,6 +10,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/errorx"
 	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/privceil"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -41,6 +42,10 @@ func (l *ResourceUpdateLogic) ResourceUpdate(req *types.ResourceUpdateReq) error
 	res, err := l.svcCtx.Repo.Resource.FindById(l.ctx, id)
 	if err != nil {
 		return errorx.New(404, "资源不存在")
+	}
+	opUID := authctx.UserId(l.ctx)
+	if err := privceil.AssertCanMutateResources(l.ctx, l.svcCtx, opUID, []uint64{id}); err != nil {
+		return err
 	}
 
 	// 2. 合并可写字段并做类型/上级/权限码校验
@@ -82,6 +87,9 @@ func (l *ResourceUpdateLogic) ResourceUpdate(req *types.ResourceUpdateReq) error
 	if req.PermCode != "" {
 		if !perm.Valid(req.PermCode) {
 			return errorx.New(400, "权限码无效")
+		}
+		if err := privceil.AssertCanSetPermCode(l.ctx, l.svcCtx, opUID, req.PermCode); err != nil {
+			return err
 		}
 		res.PermCode = convert.StringPtr(req.PermCode)
 	}

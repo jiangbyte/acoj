@@ -46,6 +46,19 @@ func (r *Repo) FindById(ctx context.Context, id uint64) (*BizUser, error) {
 	return &u, nil
 }
 
+// FindAccessById 鉴权路径只取状态与锁定，避免每次请求带回 password_hash。
+func (r *Repo) FindAccessById(ctx context.Context, id uint64) (status int64, lockedUntil *time.Time, err error) {
+	var row struct {
+		Status      int64
+		LockedUntil *time.Time
+	}
+	err = r.withCtx(ctx).Model(&BizUser{}).Select("status", "locked_until").Where("id = ?", id).Take(&row).Error
+	if err != nil {
+		return 0, nil, err
+	}
+	return row.Status, row.LockedUntil, nil
+}
+
 func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]BizUser, error) {
 	ids = batchutil.UniqueUint64s(ids)
 	if len(ids) == 0 {
@@ -76,7 +89,11 @@ func (r *Repo) Page(ctx context.Context, username string, status int64, hasStatu
 		return nil, 0, err
 	}
 	var list []BizUser
-	err := q.Order("created_at desc").Offset(offset).Limit(limit).Find(&list).Error
+	err := q.Select(
+		"id", "username", "nickname", "avatar", "email", "status",
+		"fail_count", "locked_until", "password_changed_at", "must_change_password",
+		"created_by", "updated_by", "created_at", "updated_at",
+	).Order("created_at desc").Offset(offset).Limit(limit).Find(&list).Error
 	return list, total, err
 }
 
@@ -126,10 +143,11 @@ func (r *Repo) IncrFailCount(ctx context.Context, userId, updatedBy uint64, maxF
 	if userId == 0 || maxFail <= 0 {
 		return false, nil
 	}
+	// MySQL 左到右赋值：先 +1，再用新 fail_count 与阈值比较，避免提前一次锁定
 	res := r.withCtx(ctx).Exec(`
 UPDATE biz_user SET
   fail_count = fail_count + 1,
-  locked_until = IF(fail_count + 1 >= ?, ?, locked_until),
+  locked_until = IF(fail_count >= ?, ?, locked_until),
   updated_by = ?,
   updated_at = ?
 WHERE id = ?`, maxFail, lockUntil, updatedBy, time.Now(), userId)

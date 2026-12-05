@@ -73,3 +73,13 @@ func TestIsProtectedRoleCode(t *testing.T) {
 		t.Fatal("sys_admin not protected in this round")
 	}
 }
+
+func TestAssertCanGrantScopeOrgsSelfOnly(t *testing.T) {
+	self := &rbac.DataScopeResult{SelfOnly: true}
+	if err := AssertCanGrantScopeOrgs(self, "10", []string{"10"}); err != nil {
+		t.Fatalf("self org ok: %v", err)
+	}
+	if err := AssertCanGrantScopeOrgs(self, "10", []string{"20"}); err == nil {
+		t.Fatal("self cannot grant other org")
+	}
+}
