@@ -17,7 +17,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/reqmeta"
 	"github.com/jiangbyte/light-gozero/common/session"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/model/audit"
-	bizuser "github.com/jiangbyte/light-gozero/service/portal/api/internal/model/biz_user"
+	bizuser "github.com/jiangbyte/light-gozero/service/portal/api/internal/model/biz/user"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/types"
 )

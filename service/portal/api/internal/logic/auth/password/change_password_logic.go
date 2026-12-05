@@ -13,7 +13,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/passwd"
-	bizuser "github.com/jiangbyte/light-gozero/service/portal/api/internal/model/biz_user"
+	bizuser "github.com/jiangbyte/light-gozero/service/portal/api/internal/model/biz/user"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/types"
 )

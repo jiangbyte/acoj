@@ -10,7 +10,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/storage"
-	"github.com/jiangbyte/light-gozero/service/portal/api/internal/model/bizfile"
+	bizfile "github.com/jiangbyte/light-gozero/service/portal/api/internal/model/biz/file"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/types"
 

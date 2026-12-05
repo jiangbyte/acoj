@@ -6,7 +6,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
 	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/bizfile"
+	bizfile "github.com/jiangbyte/light-gozero/service/system/api/internal/model/biz/file"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/sysfile"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )

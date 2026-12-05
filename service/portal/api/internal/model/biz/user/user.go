@@ -1,4 +1,4 @@
-package biz_user
+package user
 
 import "time"
 
