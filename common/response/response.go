@@ -20,7 +20,7 @@ type Body struct {
 }
 
 const (
-	codeOK           = 0
+	codeOK           = 200
 	codeInternalFail = -1
 	codeNotFound     = 404
 	codeNotAllowed   = 405

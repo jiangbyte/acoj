@@ -36,14 +36,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/AuditIntegrityCheckResp"
@@ -154,14 +154,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/AuditLoginPageResp"
@@ -214,14 +214,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/AuditLoginPageResp"
@@ -280,14 +280,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/AuditOperPageResp"
@@ -409,14 +409,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/AuditOperPageResp"
@@ -449,14 +449,14 @@
         "operationId": "authCaptcha",
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/CaptchaResp"
@@ -497,7 +497,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -532,7 +532,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -567,7 +567,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -602,7 +602,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         }
       }
@@ -632,14 +632,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/LoginResp"
@@ -667,7 +667,7 @@
         "operationId": "authLogout",
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -702,7 +702,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         }
       }
@@ -732,7 +732,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         }
       }
@@ -749,14 +749,14 @@
         "operationId": "authPublicKey",
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/PublicKeyResp"
@@ -797,14 +797,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/ReauthResp"
@@ -850,14 +850,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/IdResp"
@@ -903,7 +903,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -933,14 +933,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/BizUserItem"
@@ -999,14 +999,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/BizUserPageResp"
@@ -1052,7 +1052,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -1087,7 +1087,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -1123,14 +1123,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/ConfigItem"
@@ -1195,14 +1195,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/ConfigPageResp"
@@ -1235,14 +1235,14 @@
         "operationId": "configConfigPublic",
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/ConfigPublicResp"
@@ -1296,14 +1296,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/ConfigPageResp"
@@ -1349,7 +1349,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -1384,7 +1384,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -1414,14 +1414,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/DictByCodeResp"
@@ -1467,14 +1467,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/IdResp"
@@ -1520,7 +1520,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -1550,14 +1550,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/DictInfo"
@@ -1628,14 +1628,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/DictItemPageResp"
@@ -1681,7 +1681,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -1716,14 +1716,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/IdResp"
@@ -1769,7 +1769,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -1799,14 +1799,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/DictInfo"
@@ -1871,14 +1871,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/DictTypePageResp"
@@ -1924,7 +1924,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -1959,7 +1959,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -1995,14 +1995,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/FileInfo"
@@ -2082,14 +2082,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/FileDownloadUrlResp"
@@ -2160,14 +2160,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/FilePageResp"
@@ -2241,7 +2241,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -2276,14 +2276,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/FileUploadCompleteResp"
@@ -2329,14 +2329,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/FileUploadInitResp"
@@ -2392,14 +2392,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/FilePutPartResp"
@@ -2445,14 +2445,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/FileUploadPartUrlResp"
@@ -2499,14 +2499,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/FileUploadPartsResp"
@@ -2552,14 +2552,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/IdResp"
@@ -2605,7 +2605,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -2635,14 +2635,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/NoticeInfo"
@@ -2713,14 +2713,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/NoticePageResp"
@@ -2761,14 +2761,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/NoticeInfo"
@@ -2833,14 +2833,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/NoticePageResp"
@@ -2886,7 +2886,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -2921,14 +2921,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/IdResp"
@@ -2974,7 +2974,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -3004,14 +3004,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/OrgItem"
@@ -3076,14 +3076,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/OrgPageResp"
@@ -3136,14 +3136,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/OrgTreeResp"
@@ -3189,7 +3189,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -3211,14 +3211,14 @@
         "operationId": "profileProfileMe",
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/ProfileMeResp"
@@ -3264,7 +3264,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -3299,14 +3299,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/IdResp"
@@ -3352,7 +3352,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -3382,14 +3382,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/ResourceItem"
@@ -3448,14 +3448,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/ResourceListResp"
@@ -3526,14 +3526,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/ResourcePageResp"
@@ -3586,14 +3586,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/ResourceTreeResp"
@@ -3639,7 +3639,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -3674,7 +3674,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -3709,14 +3709,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/IdResp"
@@ -3762,7 +3762,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -3792,14 +3792,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/RoleItem"
@@ -3864,14 +3864,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/RolePageResp"
@@ -3917,7 +3917,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -3952,7 +3952,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -3987,7 +3987,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -4036,14 +4036,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/SessionPageResp"
@@ -4076,14 +4076,14 @@
         "operationId": "sessionSessionStats",
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/SessionStatsResp"
@@ -4130,14 +4130,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/SessionTokensResp"
@@ -4183,14 +4183,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/IdResp"
@@ -4236,7 +4236,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -4258,14 +4258,14 @@
         "operationId": "shortcutShortcutList",
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/ShortcutListResp"
@@ -4311,7 +4311,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -4374,7 +4374,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -4409,7 +4409,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -4444,14 +4444,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/IdResp"
@@ -4497,7 +4497,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -4527,14 +4527,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/UserItem"
@@ -4599,14 +4599,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/UserPageResp"
@@ -4647,14 +4647,14 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
             "schema": {
               "type": "object",
               "properties": {
                 "code": {
-                  "description": "0-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
                   "type": "integer",
-                  "example": 0
+                  "example": 200
                 },
                 "data": {
                   "$ref": "#/definitions/UserResourcesResp"
@@ -4700,7 +4700,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -4735,7 +4735,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -4770,7 +4770,7 @@
         ],
         "responses": {
           "200": {
-            "description": "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
           }
         },
         "security": [
@@ -7691,7 +7691,7 @@
       "in": "header"
     }
   },
-  "x-date": "2026-12-06 19:40:53",
+  "x-date": "2026-12-06 19:43:36",
   "x-description": "This is a goctl generated swagger file.",
   "x-github": "https://github.com/zeromicro/go-zero",
   "x-go-zero-doc": "https://go-zero.dev/",

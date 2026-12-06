@@ -31,34 +31,38 @@ STREAM = {
 }
 
 ENVELOPE_NOTE = (
-    "统一响应包络：成功为 {code:0, message:\"成功\", data:<业务体>}；"
-    "业务/鉴权错误仍 HTTP 200，{code:非0, message:..., data:null}；"
+    "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；"
+    "业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；"
     "code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
 )
 
-def rename_msg(obj):
-    """递归把 schema 属性 msg 改为 message。"""
+def fix_envelope_schema(obj):
+    """递归：msg→message；包络 code 示例改为 200。"""
     if isinstance(obj, dict):
-        # properties 内改名
         props = obj.get("properties")
-        if isinstance(props, dict) and "msg" in props:
-            props["message"] = props.pop("msg")
-            msg_schema = props["message"]
-            if isinstance(msg_schema, dict):
-                msg_schema["example"] = "成功"
-                if msg_schema.get("description") in (None, "", "business message"):
-                    msg_schema["description"] = "业务提示文案"
-        # required 列表
+        if isinstance(props, dict):
+            if "msg" in props:
+                props["message"] = props.pop("msg")
+                msg_schema = props["message"]
+                if isinstance(msg_schema, dict):
+                    msg_schema["example"] = "成功"
+                    if msg_schema.get("description") in (None, "", "business message"):
+                        msg_schema["description"] = "业务提示文案"
+            # 同时含 code+message/data 的包络对象：成功码示例对齐 200
+            if "code" in props and ("message" in props or "data" in props):
+                code_schema = props.get("code")
+                if isinstance(code_schema, dict):
+                    code_schema["example"] = 200
         req = obj.get("required")
         if isinstance(req, list):
             obj["required"] = ["message" if x == "msg" else x for x in req]
         for v in obj.values():
-            rename_msg(v)
+            fix_envelope_schema(v)
     elif isinstance(obj, list):
         for v in obj:
-            rename_msg(v)
+            fix_envelope_schema(v)
 
-rename_msg(doc)
+fix_envelope_schema(doc)
 
 # 流式路径：去掉包络，改为 binary
 paths = doc.get("paths") or {}

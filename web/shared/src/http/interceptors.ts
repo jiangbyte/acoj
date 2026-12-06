@@ -44,7 +44,7 @@ export function setupInterceptors(
       if (body == null || typeof body !== 'object' || !('code' in body)) {
         return response.data
       }
-      if (body.code === 0) {
+      if (body.code === 200) {
         return body.data
       }
       if (body.code === 401) {

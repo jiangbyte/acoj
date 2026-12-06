@@ -38,7 +38,7 @@ assert_ok() {
     exit 1
   fi
   code="$(printf '%s' "$body" | python3 -c "import sys,json; print(json.load(sys.stdin).get('code',-999))")"
-  if [[ "$code" != "0" ]]; then
+  if [[ "$code" != "200" ]]; then
     echo "FAIL $name code=$code body=$body" >&2
     exit 1
   fi

@@ -18,22 +18,22 @@
 
 ```json
 {
-  "code": 0,
+  "code": 200,
   "message": "成功",
   "data": { }
 }
 ```
 
-- 成功：`code = 0`，业务体在 `data`（各接口文档中的 Response 即 `data` 结构）。
-- 业务失败：通常仍 HTTP 200，`code != 0`，`message` 为可读错误；**`data` 恒为 `null`（字段常驻，不会省略）**。
+- 成功：`code = 200`，业务体在 `data`（各接口文档中的 Response 即 `data` 结构）。
+- 业务失败：通常仍 HTTP 200，`code` 为业务错误码（如 400/401/403/-1），`message` 为可读错误；**`data` 恒为 `null`（字段常驻）**。
 - 入参绑定失败：`code = 400`，`message = 请求参数无效`，`data: null`。
 
 实现见 `common/response/response.go`。
 
 | 场景 | HTTP | 体 |
 |------|------|-----|
-| 成功 JSON | 200 | `{ "code": 0, "message": "成功", "data": ... }` |
-| 业务失败 / 鉴权失败 | 200 | `{ "code": 非0, "message": "...", "data": null }` |
+| 成功 JSON | 200 | `{ "code": 200, "message": "成功", "data": ... }` |
+| 业务失败 / 鉴权失败 | 200 | `{ "code": 非200, "message": "...", "data": null }` |
 | 入参绑定失败 | 200 | `{ "code": 400, "message": "请求参数无效", "data": null }` |
 | 文件流 / CSV 导出 / 头像字节 | 200 | 原始字节，**不走**包络 |
 
