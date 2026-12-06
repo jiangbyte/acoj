@@ -70,7 +70,7 @@ cleanup() {
     [[ -n "$DID" ]] && curl -sS -X POST "${SA[@]}" "$SYS/dict/type/delete" -d "{\"ids\":[\"$DID\"]}" >/dev/null
     [[ -n "$BUID" ]] && curl -sS -X POST "${SA[@]}" "$SYS/biz/user/delete" -d "{\"ids\":[\"$BUID\"]}" >/dev/null
   fi
-  mysql_cli -e "USE acoj_gozero;
+  mysql_cli -e "USE light_gozero;
     DELETE FROM biz_user WHERE username='${PU_NAME}';
     DELETE FROM sys_dict WHERE dict_code='${DICT_CODE}';
   " >/dev/null 2>&1 || true
@@ -100,18 +100,18 @@ IID2="$(printf '%s' "$IC2" | json_get "['data']['id']")"
 
 echo "======== 1. public endpoints ========"
 assert_ok portal_captcha "$(curl -sS "$POR/auth/captcha")"
-assert_ok portal_public_key "$(curl -sS "$POR/auth/public_key")"
+assert_ok portal_public_key "$(curl -sS "$POR/auth/public/key")"
 PUB="$(curl -sS "$POR/config/public")"
 assert_ok portal_config_public "$PUB"
 assert_has portal_config_public "$PUB" "data.items"
 
 # dict/by_code：公开
-expect_code portal_dict_missing 400 "$(curl -sS "$POR/dict/by_code")"
-EMPTY="$(curl -sS "$POR/dict/by_code?dict_code=__no_such_dict__")"
+expect_code portal_dict_missing 400 "$(curl -sS "$POR/dict/by/code")"
+EMPTY="$(curl -sS "$POR/dict/by/code?dict_code=__no_such_dict__")"
 assert_ok portal_dict_empty "$EMPTY"
 assert_dict_items_shape portal_dict_empty "$EMPTY" 0
 
-DICT="$(curl -sS "$POR/dict/by_code?dict_code=$DICT_CODE")"
+DICT="$(curl -sS "$POR/dict/by/code?dict_code=$DICT_CODE")"
 assert_ok portal_dict_by_code "$DICT"
 assert_dict_items_shape portal_dict_by_code "$DICT" 1
 printf '%s' "$DICT" | python3 -c "
@@ -198,15 +198,14 @@ UP_VIA="$(printf '%s' "$INIT" | json_get "['data']['upload_via']")"
 printf 'e2e-portal-payload' >"$WORKDIR/p.bin"
 SZ=$(wc -c <"$WORKDIR/p.bin" | tr -d ' ')
 HASH=$(sha256sum "$WORKDIR/p.bin" | awk '{print $1}')
-URLR="$(curl -sS -X POST "${PAUTH[@]}" "$POR/file/upload/part_url" \
+URLR="$(curl -sS -X POST "${PAUTH[@]}" "$POR/file/upload/part/url" \
   -d "{\"object_key\":\"$OKEY\",\"upload_id\":\"$UPID\",\"part_number\":\"1\",\"size\":\"$SZ\",\"chunk_sha256\":\"$HASH\"}")"
 assert_ok portal_file_part_url "$URLR"
-UURL="$(printf '%s' "$URLR" | json_get "['data']['upload_url']")"
-UURL="${UURL/\/api\/portal\/v1/\/api\/v1}"
-[[ "$UURL" == http* ]] || UURL="http://127.0.0.1:8890${UURL}"
-HTTP=$(curl -sS -D "$WORKDIR/h.txt" -o "$WORKDIR/b.json" -w '%{http_code}' -X PUT "$UURL" \
-  -H "Authorization: $PTOKEN" -H "Content-Type: application/octet-stream" -H "X-Chunk-SHA256: $HASH" \
-  -H "Content-Length: $SZ" --data-binary @"$WORKDIR/p.bin")
+# put_upload_part 用 BASE 推断本机端口；门户相对路径时临时切 BASE
+BASE_SAVE="$BASE"
+BASE="$POR"
+HTTP="$(put_upload_part "$PTOKEN" "$URLR" "$WORKDIR/p.bin" "$HASH" "$WORKDIR/h.txt")"
+BASE="$BASE_SAVE"
 [[ "$HTTP" == "200" ]] || { echo "FAIL portal put_part http=$HTTP"; cat "$WORKDIR/h.txt"; exit 1; }
 echo "OK   portal_file_put_part (200)"
 ETAG=$(awk 'BEGIN{FS=": "} tolower($1)=="etag"{gsub(/\r|"/,"",$2); print $2; exit}' "$WORKDIR/h.txt")
@@ -220,15 +219,27 @@ assert_ok portal_file_complete "$COMP"
 FID="$(printf '%s' "$COMP" | json_get "['data']['id']")"
 assert_has portal_file_complete "$COMP" "data.object_key"
 
-DL="$(curl -sS "${PAUTH[@]}" "$POR/file/download_url?id=$FID")"
+DL="$(curl -sS "${PAUTH[@]}" "$POR/file/download/url?id=$FID")"
 assert_ok portal_file_download_url "$DL"
 assert_has portal_file_download_url "$DL" "data.download_url"
-
-DH="$(curl -sS -o "$WORKDIR/out.bin" -w '%{http_code}' -H "Authorization: $PTOKEN" \
-  "$POR/file/download?key=$QKEY")"
-assert_http_ok portal_file_download "$DH" ""
+DL_URL="$(printf '%s' "$DL" | json_get "['data']['download_url']")"
+# local HMAC 含 sig=；s3 预签名含 X-Amz-Signature
+[[ "$DL_URL" == *sig=* || "$DL_URL" == *X-Amz-Signature* || "$DL_URL" == *X-Amz-Credential* ]] \
+  || { echo "FAIL portal private download_url not signed: $DL_URL" >&2; exit 1; }
+BASE_SAVE2="$BASE"
+BASE="$POR"
+DL_URL="$(abs_api_url "$DL_URL")"
+BASE="$BASE_SAVE2"
+DH="$(curl -sS -o "$WORKDIR/out.bin" -w '%{http_code}' "$DL_URL")"
+assert_http_ok portal_file_download_signed "$DH" ""
 cmp -s "$WORKDIR/p.bin" "$WORKDIR/out.bin" || { echo "FAIL portal download content mismatch" >&2; exit 1; }
-echo "OK   portal_file_download.content"
+echo "OK   portal_file_download_signed.content"
+BARE_BODY="$(curl -sS "$POR/file/download?key=$QKEY")"
+BARE_CODE="$(printf '%s' "$BARE_BODY" | code_of)"
+# local 验签失败 403；s3 无本地验签能力 400
+[[ "$BARE_CODE" == "403" || "$BARE_CODE" == "400" ]] \
+  || { echo "FAIL portal bare download want 403|400 got=$BARE_CODE body=$BARE_BODY" >&2; exit 1; }
+echo "OK   portal_file_download_bare_denied ($BARE_CODE)"
 
 PUBB="$(curl -sS "$POR/file/public?key=$QKEY")"
 expect_code portal_file_public_private 403 "$PUBB"
@@ -241,7 +252,45 @@ A_KEY="$(printf '%s' "$AB" | json_get "['data']['object_key']")"
 assert_ok portal_file_abort "$(curl -sS -X POST "${PAUTH[@]}" "$POR/file/upload/abort" \
   -d "{\"object_key\":\"$A_KEY\",\"upload_id\":\"$A_UP\"}")"
 
-echo "======== 6. logout ========"
+echo "======== 6. reauth / change_password / forgot / email ========"
+assert_ok portal_reauth "$(curl -sS -X POST "${PAUTH[@]}" "$POR/auth/reauth" -d "{\"password\":\"$(enc "$PU_PASS")\"}")"
+expect_code portal_change_pwd_bad_old 400 "$(curl -sS -X POST "${PAUTH[@]}" "$POR/auth/password/change" \
+  -d "{\"old_password\":\"$(enc 'Wrong@999')\",\"new_password\":\"$(enc 'Portal@654321')\"}")"
+PNEW='Portal@654321'
+assert_ok portal_change_pwd "$(curl -sS -X POST "${PAUTH[@]}" "$POR/auth/password/change" \
+  -d "{\"old_password\":\"$(enc "$PU_PASS")\",\"new_password\":\"$(enc "$PNEW")\"}")"
+expect_code portal_me_after_pwd 401 "$(curl -sS "${PAUTH[@]}" "$POR/profile/me")"
+clear_portal_rl
+LOGIN2="$(login_portal "$PU_NAME" "$PNEW")"
+assert_ok portal_login_after_pwd "$LOGIN2"
+PTOKEN="$(printf '%s' "$LOGIN2" | json_get "['data']['token']")"
+PAUTH=(-H "Authorization: $PTOKEN" -H 'Content-Type: application/json')
+PU_PASS="$PNEW"
+
+expect_code portal_forgot_empty 400 "$(curl -sS -X POST -H 'Content-Type: application/json' \
+  "$POR/auth/password/forgot/send/code" -d '{}')"
+FCAP="$(curl -sS "$POR/auth/captcha")"
+FCID="$(printf '%s' "$FCAP" | json_get "['data']['captcha_id']")"
+FCCODE="$(redis_cli GET "portal:captcha:$FCID" | tr -d '\r')"
+assert_ok portal_forgot_unknown "$(curl -sS -X POST -H 'Content-Type: application/json' \
+  "$POR/auth/password/forgot/send/code" \
+  -d "{\"email\":\"nobody_${TS}@example.invalid\",\"captcha_id\":\"$FCID\",\"captcha_code\":\"$FCCODE\"}")"
+expect_code portal_forgot_reset_bad 400 "$(curl -sS -X POST -H 'Content-Type: application/json' \
+  "$POR/auth/password/forgot/reset" -d "{\"token\":\"bad\",\"new_password\":\"$(enc 'X@12345678')\"}")"
+expect_code portal_email_send_empty 400 "$(curl -sS -X POST -H 'Content-Type: application/json' \
+  "$POR/auth/email/send/code" -d '{}')"
+# bind 需登录 + captcha；故意错验证码
+expect_code portal_bind_send_bad_captcha 400 "$(curl -sS -X POST "${PAUTH[@]}" "$POR/auth/email/bind/send/code" \
+  -d '{"email":"bind_'"$TS"'@example.invalid","captcha_id":"x","captcha_code":"y"}')"
+expect_code portal_bind_confirm_bad 400 "$(curl -sS -X POST "${PAUTH[@]}" "$POR/auth/email/bind/confirm" \
+  -d '{"email":"bind_'"$TS"'@example.invalid","otp_code":"000000"}')"
+
+# avatar update：空/非法 object_key → 400
+expect_code portal_avatar_empty 400 "$(curl -sS -X POST "${PAUTH[@]}" "$POR/profile/avatar/update" -d '{}')"
+expect_code portal_avatar_bad_key 400 "$(curl -sS -X POST "${PAUTH[@]}" "$POR/profile/avatar/update" \
+  -d '{"avatar":"sys/not-allowed.txt"}')"
+
+echo "======== 7. logout ========"
 assert_ok portal_logout "$(curl -sS -X POST "${PAUTH[@]}" "$POR/auth/logout" -d '{}')"
 expect_code portal_me_after_logout 401 "$(curl -sS "${PAUTH[@]}" "$POR/profile/me")"
 

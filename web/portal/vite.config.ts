@@ -48,12 +48,6 @@ export default defineConfig(({ mode }) => {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
-      // 与 @light/shared 共用同一份，避免重复打包
-      dedupe: ['axios', 'sm-crypto', 'vue', 'md-editor-v3', 'dompurify'],
-    },
-    optimizeDeps: {
-      exclude: ['@light/shared'],
-      include: ['md-editor-v3', 'dompurify'],
     },
     server: {
       fs: {

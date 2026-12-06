@@ -5,15 +5,13 @@ import (
 	"io"
 	"time"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/storage"
 	bizfile "github.com/jiangbyte/acoj/service/portal/api/internal/model/biz/file"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 
-	"github.com/jiangbyte/acoj/common/convert"
-	"github.com/jiangbyte/acoj/common/storage"
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 )
@@ -29,7 +27,6 @@ func NewFilePutPartLogic(ctx context.Context, svcCtx *svc.ServiceContext) *FileP
 }
 
 func (l *FilePutPartLogic) FilePutPart(key, uploadID string, partNumber int, size int64, chunkSHA256 string, body io.Reader) (*types.FilePutPartResp, error) {
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
 	if key == "" || uploadID == "" || partNumber < 1 || size <= 0 || chunkSHA256 == "" {
 		return nil, errorx.New(400, "分片参数不完整")
 	}
@@ -40,7 +37,7 @@ func (l *FilePutPartLogic) FilePutPart(key, uploadID string, partNumber int, siz
 		}
 		return nil, err
 	}
-	if sess.CreatedBy != uid || sess.ObjectKey != key {
+	if sess.ObjectKey != key {
 		return nil, errorx.New(403, "无权操作该上传会话")
 	}
 	if sess.Status != bizfile.UploadStatusUploading {
