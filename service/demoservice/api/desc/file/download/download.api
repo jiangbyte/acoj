@@ -10,6 +10,7 @@ type FileHeadResp {
 	MerkleSha256 string `json:"merkle_sha256"`
 	ChunkCount   string `json:"chunk_count"`
 	PublicUrl    string `json:"public_url,optional"`
+	DownloadUrl  string `json:"download_url,optional"`
 }
 
 @server (

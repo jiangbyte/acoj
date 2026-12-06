@@ -13,6 +13,7 @@ type FileHeadResp struct {
 	MerkleSha256 string `json:"merkle_sha256"`
 	ChunkCount   string `json:"chunk_count"`
 	PublicUrl    string `json:"public_url,optional"`
+	DownloadUrl  string `json:"download_url,optional"`
 }
 
 type FilePutPartResp struct {

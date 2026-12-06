@@ -222,12 +222,24 @@ assert_has portal_file_complete "$COMP" "data.object_key"
 DL="$(curl -sS "${PAUTH[@]}" "$POR/file/download/url?id=$FID")"
 assert_ok portal_file_download_url "$DL"
 assert_has portal_file_download_url "$DL" "data.download_url"
-
-DH="$(curl -sS -o "$WORKDIR/out.bin" -w '%{http_code}' -H "Authorization: $PTOKEN" \
-  "$POR/file/download?key=$QKEY")"
-assert_http_ok portal_file_download "$DH" ""
+DL_URL="$(printf '%s' "$DL" | json_get "['data']['download_url']")"
+# local HMAC 含 sig=；s3 预签名含 X-Amz-Signature
+[[ "$DL_URL" == *sig=* || "$DL_URL" == *X-Amz-Signature* || "$DL_URL" == *X-Amz-Credential* ]] \
+  || { echo "FAIL portal private download_url not signed: $DL_URL" >&2; exit 1; }
+BASE_SAVE2="$BASE"
+BASE="$POR"
+DL_URL="$(abs_api_url "$DL_URL")"
+BASE="$BASE_SAVE2"
+DH="$(curl -sS -o "$WORKDIR/out.bin" -w '%{http_code}' "$DL_URL")"
+assert_http_ok portal_file_download_signed "$DH" ""
 cmp -s "$WORKDIR/p.bin" "$WORKDIR/out.bin" || { echo "FAIL portal download content mismatch" >&2; exit 1; }
-echo "OK   portal_file_download.content"
+echo "OK   portal_file_download_signed.content"
+BARE_BODY="$(curl -sS "$POR/file/download?key=$QKEY")"
+BARE_CODE="$(printf '%s' "$BARE_BODY" | code_of)"
+# local 验签失败 403；s3 无本地验签能力 400
+[[ "$BARE_CODE" == "403" || "$BARE_CODE" == "400" ]] \
+  || { echo "FAIL portal bare download want 403|400 got=$BARE_CODE body=$BARE_BODY" >&2; exit 1; }
+echo "OK   portal_file_download_bare_denied ($BARE_CODE)"
 
 PUBB="$(curl -sS "$POR/file/public?key=$QKEY")"
 expect_code portal_file_public_private 403 "$PUBB"

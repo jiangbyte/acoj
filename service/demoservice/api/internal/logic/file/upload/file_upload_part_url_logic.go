@@ -1,19 +1,15 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.9.2
-
 package upload
 
 import (
 	"context"
-	"net/url"
 	"time"
 
+	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
 	"github.com/jiangbyte/light-gozero/common/storage"
 	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/demoservice/api/internal/types"
 
-	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -31,9 +27,8 @@ func NewFileUploadPartUrlLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
 	}
 }
 
-// FileUploadPartUrl 统一下发分片 PUT 地址：local 为同域 /file/upload/part，s3 为预签名 URL。
+// FileUploadPartUrl 统一下发分片 PUT 地址（PreparePart 同形）。
 func (l *FileUploadPartUrlLogic) FileUploadPartUrl(req *types.FileUploadPartUrlReq) (resp *types.FileUploadPartUrlResp, err error) {
-	// 1. 入参校验
 	if req.Key == "" || req.UploadId == "" || req.PartNumber == "" {
 		return nil, errorx.New(400, "key/upload_id/part_number 不能为空")
 	}
@@ -49,34 +44,6 @@ func (l *FileUploadPartUrlLogic) FileUploadPartUrl(req *types.FileUploadPartUrlR
 		}
 	}
 	store := l.svcCtx.FileStore
-
-	// 2. local：校验会话后返回同域相对 URL，前端无感切换
-	if store.Capabilities().ServerPutPart {
-		if _, prepErr := store.PreparePart(l.ctx, req.Key, req.UploadId, partNumber, storage.PartOpts{
-			ChunkSHA256: req.ChunkSha256,
-			Size:        size,
-		}); prepErr != nil {
-			return nil, storage.MapError(prepErr)
-		}
-		q := url.Values{}
-		q.Set("key", req.Key)
-		q.Set("upload_id", req.UploadId)
-		q.Set("part_number", convert.IntToString(partNumber))
-		headers := map[string]string{
-			"Content-Type": "application/octet-stream",
-		}
-		if req.ChunkSha256 != "" {
-			headers["X-Chunk-SHA256"] = req.ChunkSha256
-		}
-		expire := storage.ExpireAtUTC(int(l.svcCtx.Config.Storage.UploadExpireSeconds), 86400)
-		return &types.FileUploadPartUrlResp{
-			UploadUrl: "/api/v1/file/upload/part?" + q.Encode(),
-			Headers:   headers,
-			ExpiresAt: expire.Format(time.RFC3339),
-		}, nil
-	}
-
-	// 3. s3：预签名直传 URL
 	prep, err := store.PreparePart(l.ctx, req.Key, req.UploadId, partNumber, storage.PartOpts{
 		ChunkSHA256: req.ChunkSha256,
 		Size:        size,

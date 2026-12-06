@@ -1,5 +1,6 @@
 /**
  * 循环拉取分页直到取完或达上限（如下拉选项需要扁平全量列表时）。
+ * 约定响应形如 `{ items, total }`。
  */
 export async function fetchAllPages(
   fetcher: (page: number, pageSize: number) => Promise<any>,

@@ -501,6 +501,19 @@ fi
 # ---------------------------------------------------------------------------
 if should_run file; then
 echo "======== 文件管理 ========"
+# 本段覆盖 local HMAC private/public；测完还原 provider/access_mode，避免污染后续
+PREV_PROVIDER="$(curl -sS "${AUTH[@]}" "$BASE/config/detail?config_key=storage.provider" | json_get "['data']['config_value']")"
+PREV_ACCESS="$(curl -sS "${AUTH[@]}" "$BASE/config/detail?config_key=storage.access_mode" | json_get "['data']['config_value']")"
+PREV_PUBBASE="$(curl -sS "${AUTH[@]}" "$BASE/config/detail?config_key=storage.public_base_url" | json_get "['data']['config_value']")"
+[[ -n "$PREV_PROVIDER" ]] || PREV_PROVIDER=local
+[[ -n "$PREV_ACCESS" ]] || PREV_ACCESS=private
+restore_file_storage_cfg() {
+  refresh_reauth file_restore || true
+  curl -sS -X POST "${AUTH_R[@]}" "$BASE/config/update" -d "{\"items\":[{\"config_key\":\"storage.provider\",\"config_value\":\"${PREV_PROVIDER}\"},{\"config_key\":\"storage.access_mode\",\"config_value\":\"${PREV_ACCESS}\"},{\"config_key\":\"storage.public_base_url\",\"config_value\":\"${PREV_PUBBASE}\"}]}" >/dev/null || true
+}
+trap 'restore_file_storage_cfg; do_cleanup' EXIT
+refresh_reauth file_local
+assert_ok set_storage_local_private "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/config/update" -d '{"items":[{"config_key":"storage.provider","config_value":"local"},{"config_key":"storage.access_mode","config_value":"private"}]}')"
 check_authz file_page GET "/file/page?page=1&page_size=10&source=sys"
 FP="$(http_auth GET "/file/page?page=1&page_size=10&source=sys")"
 assert_ok file_page "$FP"; assert_page_shape file_page "$FP"
@@ -562,18 +575,82 @@ OK2="$(printf '%s' "$DET" | json_get "['data']['object_key']")"
 DL="$(http_auth GET "/file/download/url?id=$FID&source=sys")"
 assert_ok file_download_url "$DL"
 assert_has file_download_url "$DL" "data.download_url"
-# raw download（鉴权）
-DH="$(curl -sS -o "$WORKDIR/out.bin" -w '%{http_code}' -H "Authorization: $TOKEN" "$BASE/file/download?key=$(python3 -c "import urllib.parse; print(urllib.parse.quote('''$OKEY'''))")")"
-assert_http_ok file_download "$DH" ""
+DL_URL="$(abs_api_url "$(printf '%s' "$DL" | json_get "['data']['download_url']")")"
+[[ "$DL_URL" == *sig=* ]] || { echo "FAIL private download_url missing sig: $DL_URL" >&2; exit 1; }
+# 签名 GET：无 Authorization
+DH="$(curl -sS -o "$WORKDIR/out.bin" -w '%{http_code}' "$DL_URL")"
+assert_http_ok file_download_signed "$DH" ""
+cmp -s "$WORKDIR/p.bin" "$WORKDIR/out.bin" || { echo "FAIL download content mismatch" >&2; exit 1; }
+echo "OK   file_download_signed.content"
+# 裸 key 无签名应拒绝（业务码 403；HTTP 可能仍为 200）
+BARE_BODY="$(curl -sS "$BASE/file/download?key=$(python3 -c "import urllib.parse; print(urllib.parse.quote('''$OKEY'''))")")"
+expect_code file_download_bare_denied 403 "$BARE_BODY"
+# PUT 去掉 sig 应失败
+PUT_NOSIG="$(printf '%s' "$URLR" | json_get "['data']['upload_url']" | sed -E 's/[?&]sig=[^&]*//')"
+PUT_NOSIG="$(abs_api_url "$PUT_NOSIG")"
+NOSIG_BODY="$(curl -sS -X PUT "$PUT_NOSIG" \
+  -H "Content-Type: application/octet-stream" -H "X-Chunk-SHA256: $HASH" \
+  -H "Content-Length: $SZ" --data-binary @"$WORKDIR/p.bin")"
+expect_code file_put_part_nosig_denied 403 "$NOSIG_BODY"
 # public：private 模式期望业务拒绝
-PUBB="$(curl -sS "$BASE/file/public?key=$(python3 -c "import urllib.parse; print(urllib.parse.quote('''$OKEY'''))")")"
+QKEY="$(python3 -c "import urllib.parse; print(urllib.parse.quote('''$OKEY'''))")"
+PUBB="$(curl -sS "$BASE/file/public?key=$QKEY")"
 expect_code file_public_private 403 "$PUBB"
 # biz 源列表
 assert_ok file_page_biz "$(http_auth GET "/file/page?page=1&page_size=10&source=biz")"
-# 硬删
+# 硬删 private 文件
 assert_ok file_delete "$(curl -sS -X POST "${AUTH[@]}" "$BASE/file/delete" -d "{\"ids\":[\"$FID\"],\"source\":\"sys\"}")"
 CLEANUP_IDS=($(printf '%s\n' "${CLEANUP_IDS[@]+"${CLEANUP_IDS[@]}"}" | grep -v "^file:$FID$" || true))
 expect_code file_detail_gone 404 "$(http_auth GET "/file/detail?id=$FID&source=sys")"
+
+# ---- public 直链模式 ----
+echo "======== 文件 public 直链 ========"
+refresh_reauth file_public
+assert_ok set_access_public "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/config/update" -d '{"items":[{"config_key":"storage.access_mode","config_value":"public"},{"config_key":"storage.public_base_url","config_value":"http://127.0.0.1:8888"}]}')"
+set +e
+(
+  set -e
+  INIT2="$(curl -sS -X POST "${AUTH[@]}" "$BASE/file/upload/init" -d '{"original_name":"e2e-pub.txt","content_type":"text/plain"}')"
+  assert_ok file_init_public "$INIT2"
+  UPID2="$(printf '%s' "$INIT2" | json_get "['data']['upload_id']")"
+  OKEY2="$(printf '%s' "$INIT2" | json_get "['data']['object_key']")"
+  printf 'e2e-public-payload' >"$WORKDIR/p2.bin"
+  SZ2=$(wc -c <"$WORKDIR/p2.bin" | tr -d ' ')
+  HASH2=$(sha256sum "$WORKDIR/p2.bin" | awk '{print $1}')
+  URLR2="$(curl -sS -X POST "${AUTH[@]}" "$BASE/file/upload/part/url" \
+    -d "{\"object_key\":\"$OKEY2\",\"upload_id\":\"$UPID2\",\"part_number\":\"1\",\"size\":\"$SZ2\",\"chunk_sha256\":\"$HASH2\"}")"
+  assert_ok file_part_url_public "$URLR2"
+  HTTP2="$(put_upload_part "$TOKEN" "$URLR2" "$WORKDIR/p2.bin" "$HASH2" "$WORKDIR/h2.txt")"
+  [[ "$HTTP2" == "200" ]] || { echo "FAIL put_part public http=$HTTP2"; cat "$WORKDIR/h2.txt"; exit 1; }
+  ETAG2=$(awk 'BEGIN{FS=": "} tolower($1)=="etag"{gsub(/\r|"/,"",$2); print $2; exit}' "$WORKDIR/h2.txt")
+  [[ -n "$ETAG2" ]] || ETAG2="$HASH2"
+  COMP2="$(curl -sS -X POST "${AUTH[@]}" "$BASE/file/upload/complete" \
+    -d "{\"object_key\":\"$OKEY2\",\"upload_id\":\"$UPID2\",\"parts\":[{\"part_number\":\"1\",\"size\":\"$SZ2\",\"sha256\":\"$HASH2\",\"etag\":\"$ETAG2\"}]}")"
+  assert_ok file_complete_public "$COMP2"
+  FID2="$(printf '%s' "$COMP2" | json_get "['data']['id']")"
+  register_cleanup "file:$FID2"
+  PUB_URL="$(printf '%s' "$COMP2" | json_get "['data']['url']")"
+  [[ "$PUB_URL" != *sig=* ]] || { echo "FAIL public url has sig: $PUB_URL" >&2; exit 1; }
+  [[ "$PUB_URL" == *file/public* ]] || { echo "FAIL public url expect file/public: $PUB_URL" >&2; exit 1; }
+  DL2="$(http_auth GET "/file/download/url?id=$FID2&source=sys")"
+  assert_ok file_download_url_public "$DL2"
+  DL2_URL="$(abs_api_url "$(printf '%s' "$DL2" | json_get "['data']['download_url']")")"
+  [[ "$DL2_URL" != *sig=* ]] || { echo "FAIL download_url public has sig" >&2; exit 1; }
+  PH="$(curl -sS -o "$WORKDIR/out2.bin" -w '%{http_code}' "$DL2_URL")"
+  assert_http_ok file_public_get "$PH" ""
+  cmp -s "$WORKDIR/p2.bin" "$WORKDIR/out2.bin" || { echo "FAIL public download content" >&2; exit 1; }
+  echo "OK   file_public_direct.content"
+  assert_ok file_delete_public "$(curl -sS -X POST "${AUTH[@]}" "$BASE/file/delete" -d "{\"ids\":[\"$FID2\"],\"source\":\"sys\"}")"
+  CLEANUP_IDS=($(printf '%s\n' "${CLEANUP_IDS[@]+"${CLEANUP_IDS[@]}"}" | grep -v "^file:$FID2$" || true))
+)
+PUB_RC=$?
+set -e
+restore_file_storage_cfg
+trap do_cleanup EXIT
+[[ "$PUB_RC" -eq 0 ]] || exit "$PUB_RC"
+# 还原后 public 入口应对非公开模式拒绝
+PUBB2="$(curl -sS "$BASE/file/public?key=sys/nope")"
+expect_code file_public_restored 403 "$PUBB2"
 rm -rf "$WORKDIR"
 fi
 

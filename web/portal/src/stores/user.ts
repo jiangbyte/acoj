@@ -2,8 +2,8 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 import * as authApi from '@/api/auth'
-import { clearToken, getToken, getUserInfo, setToken, setUserInfo } from '@/lib/auth-token'
-import { encryptPassword } from '@/lib/crypto/sm2'
+import { clearToken, getToken, getUserInfo, setToken, setUserInfo } from '@/lib/auth/token'
+import { encryptPassword } from '@/lib/auth/sm2'
 
 type LoginUser = {
   id: string

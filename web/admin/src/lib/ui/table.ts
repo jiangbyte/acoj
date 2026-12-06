@@ -21,7 +21,6 @@ function isOpColumn(col: TableColumnLike): boolean {
 
 /**
  * 表格列规范化：文本列默认 ellipsis（带悬停 title），操作列保持不省略。
- * PageTable 与抽屉内裸 ATable 都应走此函数，避免超长撑破布局。
  */
 export function withEllipsisColumns<T extends TableColumnLike>(columns: T[]): T[] {
   return columns.map((col) => {

@@ -15,8 +15,6 @@ export type MultipartUploadOptions = {
   contentType?: string
   bizType?: string
   bizId?: string
-  /** 相对路径 PUT 时附加；S3 预签名不加 */
-  authToken?: string
   onProgress?: (doneParts: number, totalParts: number) => void
 }
 
@@ -49,7 +47,6 @@ export async function uploadMultipartFile(
     contentType = 'application/octet-stream',
     bizType,
     bizId,
-    authToken,
     onProgress,
   } = opts
   const base = apiBase.replace(/\/$/, '')
@@ -96,9 +93,6 @@ export async function uploadMultipartFile(
         'Content-Length': size,
       }
       const uploadUrl = String(urlResp.upload_url || '')
-      if (uploadUrl.startsWith('/') && authToken) {
-        headers.Authorization = authToken
-      }
       const putResp = await fetch(uploadUrl, { method: 'PUT', headers, body: buf })
       if (!putResp.ok) {
         throw new Error(`分片 ${partNumber} 上传失败（HTTP ${putResp.status}）`)

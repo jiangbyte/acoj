@@ -5,6 +5,7 @@ package download
 
 import (
 	"context"
+	"time"
 
 	"github.com/jiangbyte/light-gozero/common/errorx"
 	"github.com/jiangbyte/light-gozero/common/storage"
@@ -53,6 +54,11 @@ func (l *FileHeadLogic) FileHead(req *types.FileHeadReq) (resp *types.FileHeadRe
 	if store.AccessMode() == storage.AccessPublic {
 		if u, uErr := store.PublicURL(info.Key); uErr == nil {
 			resp.PublicUrl = u
+			resp.DownloadUrl = u
+		}
+	} else if store.Capabilities().PresignGet {
+		if u, uErr := store.PresignGet(l.ctx, info.Key, time.Minute); uErr == nil {
+			resp.DownloadUrl = u
 		}
 	}
 	return resp, nil

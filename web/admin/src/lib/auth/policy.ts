@@ -1,5 +1,7 @@
 /** 与后端 appcfg / passwd 对齐的公开鉴权策略与校验。 */
 
+import isEmail from 'validator/lib/isEmail'
+
 export const USERNAME_MIN_LEN = 3
 export const USERNAME_MAX_LEN = 32
 
@@ -134,15 +136,12 @@ export function validateCaptchaCode(code: string, captchaLength: number): string
   return null
 }
 
-/** 简易邮箱格式校验。 */
+/** 邮箱格式校验（validator.isEmail）。 */
 export function validateEmail(email: string): string | null {
   const v = email.trim()
   if (!v) return '请输入邮箱'
   if (v.length > 128) return '邮箱过长'
-  const at = v.lastIndexOf('@')
-  if (at <= 0 || at === v.length - 1 || !v.slice(at + 1).includes('.')) {
-    return '邮箱格式不正确'
-  }
+  if (!isEmail(v)) return '邮箱格式不正确'
   return null
 }
 
