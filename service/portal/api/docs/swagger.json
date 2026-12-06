@@ -25,7 +25,7 @@
           "https"
         ],
         "summary": "Captcha",
-        "operationId": "authCaptcha",
+        "operationId": "auth/SessionCaptcha",
         "responses": {
           "200": {
             "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
@@ -198,7 +198,7 @@
           "https"
         ],
         "summary": "Login",
-        "operationId": "authLogin",
+        "operationId": "auth/SessionLogin",
         "parameters": [
           {
             "name": "body",
@@ -243,7 +243,7 @@
           "https"
         ],
         "summary": "Logout",
-        "operationId": "authLogout",
+        "operationId": "auth/SessionLogout",
         "responses": {
           "200": {
             "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
@@ -325,7 +325,7 @@
           "https"
         ],
         "summary": "PublicKey",
-        "operationId": "authPublicKey",
+        "operationId": "auth/SessionPublicKey",
         "responses": {
           "200": {
             "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
@@ -363,7 +363,7 @@
           "https"
         ],
         "summary": "Reauth",
-        "operationId": "authReauth",
+        "operationId": "auth/SessionReauth",
         "parameters": [
           {
             "name": "body",
@@ -416,7 +416,7 @@
           "https"
         ],
         "summary": "Register",
-        "operationId": "authRegister",
+        "operationId": "auth/SessionRegister",
         "parameters": [
           {
             "name": "body",
@@ -443,7 +443,7 @@
           "https"
         ],
         "summary": "ConfigPublic",
-        "operationId": "configConfigPublic",
+        "operationId": "config/PublicConfigPublic",
         "responses": {
           "200": {
             "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
@@ -478,7 +478,7 @@
           "https"
         ],
         "summary": "DictByCode",
-        "operationId": "dictDictByCode",
+        "operationId": "dict/CodeDictByCode",
         "parameters": [
           {
             "type": "string",
@@ -1004,7 +1004,7 @@
           "https"
         ],
         "summary": "Me",
-        "operationId": "profileMe",
+        "operationId": "profile/ManageMe",
         "responses": {
           "200": {
             "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
@@ -1047,7 +1047,7 @@
           "https"
         ],
         "summary": "ProfileUpdate",
-        "operationId": "profileProfileUpdate",
+        "operationId": "profile/ManageProfileUpdate",
         "parameters": [
           {
             "name": "body",
@@ -1792,7 +1792,7 @@
       "in": "header"
     }
   },
-  "x-date": "2026-12-06 19:43:36",
+  "x-date": "2026-12-06 21:13:25",
   "x-description": "This is a goctl generated swagger file.",
   "x-github": "https://github.com/zeromicro/go-zero",
   "x-go-zero-doc": "https://go-zero.dev/",

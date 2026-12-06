@@ -25,7 +25,7 @@
           "https"
         ],
         "summary": "AuditIntegrityCheck",
-        "operationId": "auditAuditIntegrityCheck",
+        "operationId": "audit/IntegrityAuditIntegrityCheck",
         "parameters": [
           {
             "type": "string",
@@ -446,7 +446,7 @@
           "https"
         ],
         "summary": "Captcha",
-        "operationId": "authCaptcha",
+        "operationId": "auth/SessionCaptcha",
         "responses": {
           "200": {
             "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
@@ -619,7 +619,7 @@
           "https"
         ],
         "summary": "Login",
-        "operationId": "authLogin",
+        "operationId": "auth/SessionLogin",
         "parameters": [
           {
             "name": "body",
@@ -664,7 +664,7 @@
           "https"
         ],
         "summary": "Logout",
-        "operationId": "authLogout",
+        "operationId": "auth/SessionLogout",
         "responses": {
           "200": {
             "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
@@ -746,7 +746,7 @@
           "https"
         ],
         "summary": "PublicKey",
-        "operationId": "authPublicKey",
+        "operationId": "auth/SessionPublicKey",
         "responses": {
           "200": {
             "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
@@ -784,7 +784,7 @@
           "https"
         ],
         "summary": "Reauth",
-        "operationId": "authReauth",
+        "operationId": "auth/SessionReauth",
         "parameters": [
           {
             "name": "body",
@@ -1106,7 +1106,7 @@
           "https"
         ],
         "summary": "ConfigDetail",
-        "operationId": "configConfigDetail",
+        "operationId": "config/ManageConfigDetail",
         "parameters": [
           {
             "type": "string",
@@ -1160,7 +1160,7 @@
           "https"
         ],
         "summary": "ConfigPage",
-        "operationId": "configConfigPage",
+        "operationId": "config/ManageConfigPage",
         "parameters": [
           {
             "type": "string",
@@ -1232,7 +1232,7 @@
           "https"
         ],
         "summary": "ConfigPublic",
-        "operationId": "configConfigPublic",
+        "operationId": "config/ManageConfigPublic",
         "responses": {
           "200": {
             "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
@@ -1371,7 +1371,7 @@
           "https"
         ],
         "summary": "ConfigUpdate",
-        "operationId": "configConfigUpdate",
+        "operationId": "config/ManageConfigUpdate",
         "parameters": [
           {
             "name": "body",
@@ -1403,7 +1403,7 @@
           "https"
         ],
         "summary": "DictByCode",
-        "operationId": "dictDictByCode",
+        "operationId": "dict/CodeDictByCode",
         "parameters": [
           {
             "type": "string",
@@ -1946,7 +1946,7 @@
           "https"
         ],
         "summary": "FileDelete",
-        "operationId": "fileFileDelete",
+        "operationId": "file/ManageFileDelete",
         "parameters": [
           {
             "name": "body",
@@ -1978,7 +1978,7 @@
           "https"
         ],
         "summary": "FileDetail",
-        "operationId": "fileFileDetail",
+        "operationId": "file/ManageFileDetail",
         "parameters": [
           {
             "type": "string",
@@ -2119,7 +2119,7 @@
           "https"
         ],
         "summary": "FilePage",
-        "operationId": "fileFilePage",
+        "operationId": "file/ManageFilePage",
         "parameters": [
           {
             "type": "string",
@@ -2750,7 +2750,7 @@
           "https"
         ],
         "summary": "NoticePublishedDetail",
-        "operationId": "noticeNoticePublishedDetail",
+        "operationId": "notice/PublishedNoticePublishedDetail",
         "parameters": [
           {
             "type": "string",
@@ -2798,7 +2798,7 @@
           "https"
         ],
         "summary": "NoticePublishedPage",
-        "operationId": "noticeNoticePublishedPage",
+        "operationId": "notice/PublishedNoticePublishedPage",
         "parameters": [
           {
             "type": "string",
@@ -3696,7 +3696,7 @@
           "https"
         ],
         "summary": "RoleCreate",
-        "operationId": "roleRoleCreate",
+        "operationId": "role/ManageRoleCreate",
         "parameters": [
           {
             "name": "body",
@@ -3749,7 +3749,7 @@
           "https"
         ],
         "summary": "RoleDelete",
-        "operationId": "roleRoleDelete",
+        "operationId": "role/ManageRoleDelete",
         "parameters": [
           {
             "name": "body",
@@ -3781,7 +3781,7 @@
           "https"
         ],
         "summary": "RoleDetail",
-        "operationId": "roleRoleDetail",
+        "operationId": "role/ManageRoleDetail",
         "parameters": [
           {
             "type": "string",
@@ -3829,7 +3829,7 @@
           "https"
         ],
         "summary": "RolePage",
-        "operationId": "roleRolePage",
+        "operationId": "role/ManageRolePage",
         "parameters": [
           {
             "type": "string",
@@ -3939,7 +3939,7 @@
           "https"
         ],
         "summary": "RoleUpdate",
-        "operationId": "roleRoleUpdate",
+        "operationId": "role/ManageRoleUpdate",
         "parameters": [
           {
             "name": "body",
@@ -4431,7 +4431,7 @@
           "https"
         ],
         "summary": "UserCreate",
-        "operationId": "userUserCreate",
+        "operationId": "user/ManageUserCreate",
         "parameters": [
           {
             "name": "body",
@@ -4484,7 +4484,7 @@
           "https"
         ],
         "summary": "UserDelete",
-        "operationId": "userUserDelete",
+        "operationId": "user/ManageUserDelete",
         "parameters": [
           {
             "name": "body",
@@ -4516,7 +4516,7 @@
           "https"
         ],
         "summary": "UserDetail",
-        "operationId": "userUserDetail",
+        "operationId": "user/ManageUserDetail",
         "parameters": [
           {
             "type": "string",
@@ -4564,7 +4564,7 @@
           "https"
         ],
         "summary": "UserPage",
-        "operationId": "userUserPage",
+        "operationId": "user/ManageUserPage",
         "parameters": [
           {
             "type": "string",
@@ -4722,7 +4722,7 @@
           "https"
         ],
         "summary": "UserUnlock",
-        "operationId": "userUserUnlock",
+        "operationId": "user/ManageUserUnlock",
         "parameters": [
           {
             "name": "body",
@@ -4757,7 +4757,7 @@
           "https"
         ],
         "summary": "UserUpdate",
-        "operationId": "userUserUpdate",
+        "operationId": "user/ManageUserUpdate",
         "parameters": [
           {
             "name": "body",
@@ -7691,7 +7691,7 @@
       "in": "header"
     }
   },
-  "x-date": "2026-12-06 19:43:36",
+  "x-date": "2026-12-06 21:13:25",
   "x-description": "This is a goctl generated swagger file.",
   "x-github": "https://github.com/zeromicro/go-zero",
   "x-go-zero-doc": "https://go-zero.dev/",

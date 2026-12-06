@@ -6,32 +6,33 @@ package handler
 import (
 	"net/http"
 
-	audit "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/audit"
+	auditintegrity "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/audit/integrity"
 	auditlogin "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/audit/login"
 	auditmy "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/audit/my"
 	auditoper "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/audit/oper"
-	auth "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/auth"
 	authemail "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/auth/email"
 	authpassword "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/auth/password"
+	authsession "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/auth/session"
 	bizuser "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/biz/user"
-	config "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/config"
+	configmanage "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/config/manage"
 	configsecurity "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/config/security"
-	dict "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/dict"
+	dictcode "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/dict/code"
 	dictdicttype "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/dict/dicttype"
 	dictitem "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/dict/item"
-	file "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/file"
 	filedownload "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/file/download"
+	filemanage "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/file/manage"
 	fileupload "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/file/upload"
 	notice "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/notice"
+	noticepublished "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/notice/published"
 	org "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/org"
 	profile "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/profile"
 	resource "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/resource"
-	role "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/role"
+	rolemanage "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/role/manage"
 	roleresource "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/role/resource"
 	session "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/session"
 	shortcut "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/shortcut"
-	user "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/user"
 	useravatar "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/user/avatar"
+	usermanage "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/user/manage"
 	userresource "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/user/resource"
 	userrole "github.com/jiangbyte/light-gozero/service/system/api/internal/handler/user/role"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
@@ -47,7 +48,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				{
 					Method:  http.MethodGet,
 					Path:    "/audit/integrity_check",
-					Handler: audit.AuditIntegrityCheckHandler(serverCtx),
+					Handler: auditintegrity.AuditIntegrityCheckHandler(serverCtx),
 				},
 			}...,
 		),
@@ -105,46 +106,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodGet,
 					Path:    "/audit/oper_page",
 					Handler: auditoper.AuditOperPageHandler(serverCtx),
-				},
-			}...,
-		),
-		rest.WithPrefix("/api/v1"),
-	)
-
-	server.AddRoutes(
-		[]rest.Route{
-			{
-				Method:  http.MethodGet,
-				Path:    "/auth/captcha",
-				Handler: auth.CaptchaHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodPost,
-				Path:    "/auth/login",
-				Handler: auth.LoginHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/auth/public_key",
-				Handler: auth.PublicKeyHandler(serverCtx),
-			},
-		},
-		rest.WithPrefix("/api/v1"),
-	)
-
-	server.AddRoutes(
-		rest.WithMiddlewares(
-			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
-			[]rest.Route{
-				{
-					Method:  http.MethodPost,
-					Path:    "/auth/logout",
-					Handler: auth.LogoutHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/auth/reauth",
-					Handler: auth.ReauthHandler(serverCtx),
 				},
 			}...,
 		),
@@ -212,6 +173,46 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 	)
 
 	server.AddRoutes(
+		[]rest.Route{
+			{
+				Method:  http.MethodGet,
+				Path:    "/auth/captcha",
+				Handler: authsession.CaptchaHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodPost,
+				Path:    "/auth/login",
+				Handler: authsession.LoginHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
+				Path:    "/auth/public_key",
+				Handler: authsession.PublicKeyHandler(serverCtx),
+			},
+		},
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
+			[]rest.Route{
+				{
+					Method:  http.MethodPost,
+					Path:    "/auth/logout",
+					Handler: authsession.LogoutHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/auth/reauth",
+					Handler: authsession.ReauthHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
 		rest.WithMiddlewares(
 			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
 			[]rest.Route{
@@ -255,7 +256,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			{
 				Method:  http.MethodGet,
 				Path:    "/config/public",
-				Handler: config.ConfigPublicHandler(serverCtx),
+				Handler: configmanage.ConfigPublicHandler(serverCtx),
 			},
 		},
 		rest.WithPrefix("/api/v1"),
@@ -268,17 +269,17 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				{
 					Method:  http.MethodGet,
 					Path:    "/config/detail",
-					Handler: config.ConfigDetailHandler(serverCtx),
+					Handler: configmanage.ConfigDetailHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodGet,
 					Path:    "/config/page",
-					Handler: config.ConfigPageHandler(serverCtx),
+					Handler: configmanage.ConfigPageHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodPost,
 					Path:    "/config/update",
-					Handler: config.ConfigUpdateHandler(serverCtx),
+					Handler: configmanage.ConfigUpdateHandler(serverCtx),
 				},
 			}...,
 		),
@@ -311,7 +312,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				{
 					Method:  http.MethodGet,
 					Path:    "/dict/by_code",
-					Handler: dict.DictByCodeHandler(serverCtx),
+					Handler: dictcode.DictByCodeHandler(serverCtx),
 				},
 			}...,
 		),
@@ -391,30 +392,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
 			[]rest.Route{
 				{
-					Method:  http.MethodPost,
-					Path:    "/file/delete",
-					Handler: file.FileDeleteHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/file/detail",
-					Handler: file.FileDetailHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/file/page",
-					Handler: file.FilePageHandler(serverCtx),
-				},
-			}...,
-		),
-		rest.WithPrefix("/api/v1"),
-	)
-
-	server.AddRoutes(
-		rest.WithMiddlewares(
-			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
-			[]rest.Route{
-				{
 					Method:  http.MethodGet,
 					Path:    "/file/download_url",
 					Handler: filedownload.FileDownloadUrlHandler(serverCtx),
@@ -446,6 +423,30 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Handler: filedownload.FilePublicHandler(serverCtx),
 			},
 		},
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
+			[]rest.Route{
+				{
+					Method:  http.MethodPost,
+					Path:    "/file/delete",
+					Handler: filemanage.FileDeleteHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/file/detail",
+					Handler: filemanage.FileDetailHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/file/page",
+					Handler: filemanage.FilePageHandler(serverCtx),
+				},
+			}...,
+		),
 		rest.WithPrefix("/api/v1"),
 	)
 
@@ -522,19 +523,28 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Handler: notice.NoticePageHandler(serverCtx),
 				},
 				{
+					Method:  http.MethodPost,
+					Path:    "/notice/update",
+					Handler: notice.NoticeUpdateHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
+			[]rest.Route{
+				{
 					Method:  http.MethodGet,
 					Path:    "/notice/published_detail",
-					Handler: notice.NoticePublishedDetailHandler(serverCtx),
+					Handler: noticepublished.NoticePublishedDetailHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodGet,
 					Path:    "/notice/published_page",
-					Handler: notice.NoticePublishedPageHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/notice/update",
-					Handler: notice.NoticeUpdateHandler(serverCtx),
+					Handler: noticepublished.NoticePublishedPageHandler(serverCtx),
 				},
 			}...,
 		),
@@ -650,27 +660,27 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				{
 					Method:  http.MethodPost,
 					Path:    "/role/create",
-					Handler: role.RoleCreateHandler(serverCtx),
+					Handler: rolemanage.RoleCreateHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodPost,
 					Path:    "/role/delete",
-					Handler: role.RoleDeleteHandler(serverCtx),
+					Handler: rolemanage.RoleDeleteHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodGet,
 					Path:    "/role/detail",
-					Handler: role.RoleDetailHandler(serverCtx),
+					Handler: rolemanage.RoleDetailHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodGet,
 					Path:    "/role/page",
-					Handler: role.RolePageHandler(serverCtx),
+					Handler: rolemanage.RolePageHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodPost,
 					Path:    "/role/update",
-					Handler: role.RoleUpdateHandler(serverCtx),
+					Handler: rolemanage.RoleUpdateHandler(serverCtx),
 				},
 			}...,
 		),
@@ -761,45 +771,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Route{
 				{
 					Method:  http.MethodPost,
-					Path:    "/user/create",
-					Handler: user.UserCreateHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/user/delete",
-					Handler: user.UserDeleteHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/user/detail",
-					Handler: user.UserDetailHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/user/page",
-					Handler: user.UserPageHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/user/unlock",
-					Handler: user.UserUnlockHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/user/update",
-					Handler: user.UserUpdateHandler(serverCtx),
-				},
-			}...,
-		),
-		rest.WithPrefix("/api/v1"),
-	)
-
-	server.AddRoutes(
-		rest.WithMiddlewares(
-			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
-			[]rest.Route{
-				{
-					Method:  http.MethodPost,
 					Path:    "/user/avatar/update",
 					Handler: useravatar.UserAvatarUpdateHandler(serverCtx),
 				},
@@ -816,6 +787,45 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Handler: useravatar.UserAvatarGetHandler(serverCtx),
 			},
 		},
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
+			[]rest.Route{
+				{
+					Method:  http.MethodPost,
+					Path:    "/user/create",
+					Handler: usermanage.UserCreateHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/user/delete",
+					Handler: usermanage.UserDeleteHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/user/detail",
+					Handler: usermanage.UserDetailHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/user/page",
+					Handler: usermanage.UserPageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/user/unlock",
+					Handler: usermanage.UserUnlockHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/user/update",
+					Handler: usermanage.UserUpdateHandler(serverCtx),
+				},
+			}...,
+		),
 		rest.WithPrefix("/api/v1"),
 	)
 
