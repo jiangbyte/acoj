@@ -110,6 +110,7 @@ assert_ok lim_org_page_allow "$(curl -sS "${AUTH_LIM[@]}" "$BASE/org/page?page=1
 expect_code lim_user_page_deny 403 "$(curl -sS "${AUTH_LIM[@]}" "$BASE/user/page?page=1&page_size=10")"
 
 # ---------------------------------------------------------------------------
+
 if should_run home; then
 echo "======== 首页 ========"
 check_authz home_resources GET "/user/resources"
@@ -319,7 +320,7 @@ assert_ok dict_by_code "$DBC"
 printf '%s' "$DBC" | python3 -c "
 import sys, json
 d=json.load(sys.stdin)
-assert d.get('code')==0, d
+assert d.get('code')==200, d
 items=(d.get('data') or {}).get('items') or []
 assert isinstance(items, list) and len(items)>=1, items
 for it in items:

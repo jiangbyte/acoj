@@ -43,4 +43,8 @@ type Config struct {
 			SignSecret  string `json:",optional,env=SYSTEM_OJ_SIMILARITY_SIGN_SECRET"`
 		} `json:",optional"`
 	} `json:",optional"`
+	// Swagger 本地调试可开；生产务必保持 false（可用 SYSTEM_SWAGGER_ENABLED 覆盖）。
+	Swagger struct {
+		Enabled bool `json:",default=false,env=SYSTEM_SWAGGER_ENABLED"`
+	} `json:",optional"`
 }

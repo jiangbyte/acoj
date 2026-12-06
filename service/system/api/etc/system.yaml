@@ -64,3 +64,7 @@ Oj:
     AuthEnabled: false
     AccessKeyId: ""
     SignSecret: ""
+
+# Swagger 默认关闭；本地可设 Enabled: true 或环境变量 SYSTEM_SWAGGER_ENABLED=true
+Swagger:
+  Enabled: false
