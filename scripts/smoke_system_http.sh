@@ -229,10 +229,16 @@ CFG_ROW="$(curl -sS "${AUTH[@]}" "$BASE/config/detail?config_key=storage.local.r
 assert_ok config_detail_storage "$CFG_ROW"
 ROOT_VAL="$(printf '%s' "$CFG_ROW" | json_get "['data']['config_value']")"
 assert_ok config_update_storage "$(curl -sS -X POST "${AUTH[@]}" "$BASE/config/update" -d "{\"items\":[{\"config_key\":\"storage.local.root\",\"config_value\":\"$ROOT_VAL\"}]}")"
-assert_ok config_security_page "$(curl -sS "${AUTH[@]}" "$BASE/config/security/page?page=1&page_size=50")"
-TTL_ROW="$(curl -sS "${AUTH[@]}" "$BASE/config/detail?config_key=auth.token_ttl_seconds")"
-assert_ok config_detail_ttl "$TTL_ROW"
-TTL_VAL="$(printf '%s' "$TTL_ROW" | json_get "['data']['config_value']")"
+# 安全项禁止走普通 config/detail；从 security/page 取 TTL 原值再幂等更新
+assert_biz_code config_detail_security_deny 403 "$(curl -sS "${AUTH[@]}" "$BASE/config/detail?config_key=auth.token_ttl_seconds")"
+SEC_PAGE="$(curl -sS "${AUTH[@]}" "$BASE/config/security/page?page=1&page_size=50")"
+assert_ok config_security_page "$SEC_PAGE"
+TTL_VAL="$(printf '%s' "$SEC_PAGE" | python3 -c "
+import sys,json
+items=json.load(sys.stdin)['data']['items']
+print(next(i['config_value'] for i in items if i.get('config_key')=='auth.token_ttl_seconds'))
+")"
+[[ -n "$TTL_VAL" ]] || { echo "FAIL missing auth.token_ttl_seconds in security page" >&2; exit 1; }
 refresh_reauth security_update
 assert_ok config_security_update "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/config/security/update" -d "{\"items\":[{\"config_key\":\"auth.token_ttl_seconds\",\"config_value\":\"$TTL_VAL\"}]}")"
 assert_ok audit_login "$(curl -sS "${AUTH[@]}" "$BASE/audit/login_page?page=1&page_size=10")"
