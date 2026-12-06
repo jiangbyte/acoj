@@ -52,3 +52,7 @@ Redis:
 
 # 限流与存储（含 Local.Root / S3 密钥）均在 sys_config
 # Storage.AllowInsecurePublicURL 仅本地调试可选，默认 false
+
+# Swagger 默认关闭；本地可设 Enabled: true 或环境变量 SYSTEM_SWAGGER_ENABLED=true
+Swagger:
+  Enabled: false

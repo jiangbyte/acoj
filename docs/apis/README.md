@@ -25,10 +25,30 @@
 ```
 
 - 成功：`code = 0`，业务体在 `data`（各接口文档中的 Response 即 `data` 结构）。
-- 业务失败：通常仍 HTTP 200，`code != 0`，`message` 为可读错误；无 `data`。
-- 入参绑定失败：`code = 400`，`message = 请求参数无效`。
+- 业务失败：通常仍 HTTP 200，`code != 0`，`message` 为可读错误；**`data` 恒为 `null`（字段常驻，不会省略）**。
+- 入参绑定失败：`code = 400`，`message = 请求参数无效`，`data: null`。
 
 实现见 `common/response/response.go`。
+
+| 场景 | HTTP | 体 |
+|------|------|-----|
+| 成功 JSON | 200 | `{ "code": 0, "message": "成功", "data": ... }` |
+| 业务失败 / 鉴权失败 | 200 | `{ "code": 非0, "message": "...", "data": null }` |
+| 入参绑定失败 | 200 | `{ "code": 400, "message": "请求参数无效", "data": null }` |
+| 文件流 / CSV 导出 / 头像字节 | 200 | 原始字节，**不走**包络 |
+
+## Swagger（默认关闭）
+
+各服务可用 Swagger UI 调试（规范已按上述包络后处理，`message` 而非 goctl 默认 `msg`）。
+
+| 项 | 说明 |
+|----|------|
+| 开关 | yaml `Swagger.Enabled`（默认 `false`）；或环境变量 `SYSTEM_SWAGGER_ENABLED` / `PORTAL_SWAGGER_ENABLED` / `DEMOSERVICE_SWAGGER_ENABLED` |
+| UI | `http://host:{port}/swagger/` |
+| 规范 | `http://host:{port}/swagger/doc.json` |
+| 生产 | **务必关闭**；关闭时不注册路由 |
+| Authorize | 填登录返回的**裸 token**，禁止加 `Bearer ` 前缀 |
+| 重新生成 | `bash scripts/gen_swagger.sh`（goctl + 包络/流式后处理） |
 
 ## 鉴权约定
 
