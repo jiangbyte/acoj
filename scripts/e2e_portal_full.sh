@@ -100,18 +100,18 @@ IID2="$(printf '%s' "$IC2" | json_get "['data']['id']")"
 
 echo "======== 1. public endpoints ========"
 assert_ok portal_captcha "$(curl -sS "$POR/auth/captcha")"
-assert_ok portal_public_key "$(curl -sS "$POR/auth/public_key")"
+assert_ok portal_public_key "$(curl -sS "$POR/auth/public/key")"
 PUB="$(curl -sS "$POR/config/public")"
 assert_ok portal_config_public "$PUB"
 assert_has portal_config_public "$PUB" "data.items"
 
 # dict/by_code：公开
-expect_code portal_dict_missing 400 "$(curl -sS "$POR/dict/by_code")"
-EMPTY="$(curl -sS "$POR/dict/by_code?dict_code=__no_such_dict__")"
+expect_code portal_dict_missing 400 "$(curl -sS "$POR/dict/by/code")"
+EMPTY="$(curl -sS "$POR/dict/by/code?dict_code=__no_such_dict__")"
 assert_ok portal_dict_empty "$EMPTY"
 assert_dict_items_shape portal_dict_empty "$EMPTY" 0
 
-DICT="$(curl -sS "$POR/dict/by_code?dict_code=$DICT_CODE")"
+DICT="$(curl -sS "$POR/dict/by/code?dict_code=$DICT_CODE")"
 assert_ok portal_dict_by_code "$DICT"
 assert_dict_items_shape portal_dict_by_code "$DICT" 1
 printf '%s' "$DICT" | python3 -c "
@@ -198,7 +198,7 @@ UP_VIA="$(printf '%s' "$INIT" | json_get "['data']['upload_via']")"
 printf 'e2e-portal-payload' >"$WORKDIR/p.bin"
 SZ=$(wc -c <"$WORKDIR/p.bin" | tr -d ' ')
 HASH=$(sha256sum "$WORKDIR/p.bin" | awk '{print $1}')
-URLR="$(curl -sS -X POST "${PAUTH[@]}" "$POR/file/upload/part_url" \
+URLR="$(curl -sS -X POST "${PAUTH[@]}" "$POR/file/upload/part/url" \
   -d "{\"object_key\":\"$OKEY\",\"upload_id\":\"$UPID\",\"part_number\":\"1\",\"size\":\"$SZ\",\"chunk_sha256\":\"$HASH\"}")"
 assert_ok portal_file_part_url "$URLR"
 # put_upload_part 用 BASE 推断本机端口；门户相对路径时临时切 BASE
@@ -219,7 +219,7 @@ assert_ok portal_file_complete "$COMP"
 FID="$(printf '%s' "$COMP" | json_get "['data']['id']")"
 assert_has portal_file_complete "$COMP" "data.object_key"
 
-DL="$(curl -sS "${PAUTH[@]}" "$POR/file/download_url?id=$FID")"
+DL="$(curl -sS "${PAUTH[@]}" "$POR/file/download/url?id=$FID")"
 assert_ok portal_file_download_url "$DL"
 assert_has portal_file_download_url "$DL" "data.download_url"
 
@@ -242,10 +242,10 @@ assert_ok portal_file_abort "$(curl -sS -X POST "${PAUTH[@]}" "$POR/file/upload/
 
 echo "======== 6. reauth / change_password / forgot / email ========"
 assert_ok portal_reauth "$(curl -sS -X POST "${PAUTH[@]}" "$POR/auth/reauth" -d "{\"password\":\"$(enc "$PU_PASS")\"}")"
-expect_code portal_change_pwd_bad_old 400 "$(curl -sS -X POST "${PAUTH[@]}" "$POR/auth/change_password" \
+expect_code portal_change_pwd_bad_old 400 "$(curl -sS -X POST "${PAUTH[@]}" "$POR/auth/password/change" \
   -d "{\"old_password\":\"$(enc 'Wrong@999')\",\"new_password\":\"$(enc 'Portal@654321')\"}")"
 PNEW='Portal@654321'
-assert_ok portal_change_pwd "$(curl -sS -X POST "${PAUTH[@]}" "$POR/auth/change_password" \
+assert_ok portal_change_pwd "$(curl -sS -X POST "${PAUTH[@]}" "$POR/auth/password/change" \
   -d "{\"old_password\":\"$(enc "$PU_PASS")\",\"new_password\":\"$(enc "$PNEW")\"}")"
 expect_code portal_me_after_pwd 401 "$(curl -sS "${PAUTH[@]}" "$POR/profile/me")"
 clear_portal_rl
@@ -256,19 +256,19 @@ PAUTH=(-H "Authorization: $PTOKEN" -H 'Content-Type: application/json')
 PU_PASS="$PNEW"
 
 expect_code portal_forgot_empty 400 "$(curl -sS -X POST -H 'Content-Type: application/json' \
-  "$POR/auth/password/forgot/send_code" -d '{}')"
+  "$POR/auth/password/forgot/send/code" -d '{}')"
 FCAP="$(curl -sS "$POR/auth/captcha")"
 FCID="$(printf '%s' "$FCAP" | json_get "['data']['captcha_id']")"
 FCCODE="$(redis_cli GET "portal:captcha:$FCID" | tr -d '\r')"
 assert_ok portal_forgot_unknown "$(curl -sS -X POST -H 'Content-Type: application/json' \
-  "$POR/auth/password/forgot/send_code" \
+  "$POR/auth/password/forgot/send/code" \
   -d "{\"email\":\"nobody_${TS}@example.invalid\",\"captcha_id\":\"$FCID\",\"captcha_code\":\"$FCCODE\"}")"
 expect_code portal_forgot_reset_bad 400 "$(curl -sS -X POST -H 'Content-Type: application/json' \
   "$POR/auth/password/forgot/reset" -d "{\"token\":\"bad\",\"new_password\":\"$(enc 'X@12345678')\"}")"
 expect_code portal_email_send_empty 400 "$(curl -sS -X POST -H 'Content-Type: application/json' \
-  "$POR/auth/email/send_code" -d '{}')"
+  "$POR/auth/email/send/code" -d '{}')"
 # bind 需登录 + captcha；故意错验证码
-expect_code portal_bind_send_bad_captcha 400 "$(curl -sS -X POST "${PAUTH[@]}" "$POR/auth/email/bind/send_code" \
+expect_code portal_bind_send_bad_captcha 400 "$(curl -sS -X POST "${PAUTH[@]}" "$POR/auth/email/bind/send/code" \
   -d '{"email":"bind_'"$TS"'@example.invalid","captcha_id":"x","captcha_code":"y"}')"
 expect_code portal_bind_confirm_bad 400 "$(curl -sS -X POST "${PAUTH[@]}" "$POR/auth/email/bind/confirm" \
   -d '{"email":"bind_'"$TS"'@example.invalid","otp_code":"000000"}')"

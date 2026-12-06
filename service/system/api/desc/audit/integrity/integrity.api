@@ -20,5 +20,5 @@ type AuditIntegrityCheckResp {
 )
 service system {
 	@handler AuditIntegrityCheck
-	get /audit/integrity_check (AuditIntegrityCheckReq) returns (AuditIntegrityCheckResp)
+	get /audit/integrity/check (AuditIntegrityCheckReq) returns (AuditIntegrityCheckResp)
 }

@@ -47,7 +47,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Route{
 				{
 					Method:  http.MethodGet,
-					Path:    "/audit/integrity_check",
+					Path:    "/audit/integrity/check",
 					Handler: auditintegrity.AuditIntegrityCheckHandler(serverCtx),
 				},
 			}...,
@@ -61,12 +61,12 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Route{
 				{
 					Method:  http.MethodGet,
-					Path:    "/audit/login_export",
+					Path:    "/audit/login/export",
 					Handler: auditlogin.AuditLoginExportHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodGet,
-					Path:    "/audit/login_page",
+					Path:    "/audit/login/page",
 					Handler: auditlogin.AuditLoginPageHandler(serverCtx),
 				},
 			}...,
@@ -80,12 +80,12 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Route{
 				{
 					Method:  http.MethodGet,
-					Path:    "/audit/my_login_page",
+					Path:    "/audit/my/login/page",
 					Handler: auditmy.AuditMyLoginPageHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodGet,
-					Path:    "/audit/my_oper_page",
+					Path:    "/audit/my/oper/page",
 					Handler: auditmy.AuditMyOperPageHandler(serverCtx),
 				},
 			}...,
@@ -99,12 +99,12 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Route{
 				{
 					Method:  http.MethodGet,
-					Path:    "/audit/oper_export",
+					Path:    "/audit/oper/export",
 					Handler: auditoper.AuditOperExportHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodGet,
-					Path:    "/audit/oper_page",
+					Path:    "/audit/oper/page",
 					Handler: auditoper.AuditOperPageHandler(serverCtx),
 				},
 			}...,
@@ -116,7 +116,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 		[]rest.Route{
 			{
 				Method:  http.MethodPost,
-				Path:    "/auth/email/send_code",
+				Path:    "/auth/email/send/code",
 				Handler: authemail.SendEmailCodeHandler(serverCtx),
 			},
 		},
@@ -134,7 +134,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 				{
 					Method:  http.MethodPost,
-					Path:    "/auth/email/bind/send_code",
+					Path:    "/auth/email/bind/send/code",
 					Handler: authemail.BindEmailSendHandler(serverCtx),
 				},
 			}...,
@@ -151,7 +151,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			},
 			{
 				Method:  http.MethodPost,
-				Path:    "/auth/password/forgot/send_code",
+				Path:    "/auth/password/forgot/send/code",
 				Handler: authpassword.ForgotSendCodeHandler(serverCtx),
 			},
 		},
@@ -164,7 +164,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Route{
 				{
 					Method:  http.MethodPost,
-					Path:    "/auth/change_password",
+					Path:    "/auth/password/change",
 					Handler: authpassword.ChangePasswordHandler(serverCtx),
 				},
 			}...,
@@ -186,7 +186,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			},
 			{
 				Method:  http.MethodGet,
-				Path:    "/auth/public_key",
+				Path:    "/auth/public/key",
 				Handler: authsession.PublicKeyHandler(serverCtx),
 			},
 		},
@@ -311,7 +311,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Route{
 				{
 					Method:  http.MethodGet,
-					Path:    "/dict/by_code",
+					Path:    "/dict/by/code",
 					Handler: dictcode.DictByCodeHandler(serverCtx),
 				},
 			}...,
@@ -393,7 +393,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Route{
 				{
 					Method:  http.MethodGet,
-					Path:    "/file/download_url",
+					Path:    "/file/download/url",
 					Handler: filedownload.FileDownloadUrlHandler(serverCtx),
 				},
 			}...,
@@ -471,7 +471,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 				{
 					Method:  http.MethodPost,
-					Path:    "/file/upload/part_url",
+					Path:    "/file/upload/part/url",
 					Handler: fileupload.FileUploadPartUrlHandler(serverCtx),
 				},
 				{
@@ -538,12 +538,12 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Route{
 				{
 					Method:  http.MethodGet,
-					Path:    "/notice/published_detail",
+					Path:    "/notice/published/detail",
 					Handler: noticepublished.NoticePublishedDetailHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodGet,
-					Path:    "/notice/published_page",
+					Path:    "/notice/published/page",
 					Handler: noticepublished.NoticePublishedPageHandler(serverCtx),
 				},
 			}...,
@@ -693,12 +693,12 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Route{
 				{
 					Method:  http.MethodPost,
-					Path:    "/role/bind_resources",
+					Path:    "/role/resource/bind",
 					Handler: roleresource.RoleBindResourcesHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodPost,
-					Path:    "/role/unbind_resources",
+					Path:    "/role/resource/unbind",
 					Handler: roleresource.RoleUnbindResourcesHandler(serverCtx),
 				},
 			}...,
@@ -849,12 +849,12 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Route{
 				{
 					Method:  http.MethodPost,
-					Path:    "/user/bind_roles",
+					Path:    "/user/role/bind",
 					Handler: userrole.UserBindRolesHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodPost,
-					Path:    "/user/unbind_roles",
+					Path:    "/user/role/unbind",
 					Handler: userrole.UserUnbindRolesHandler(serverCtx),
 				},
 			}...,

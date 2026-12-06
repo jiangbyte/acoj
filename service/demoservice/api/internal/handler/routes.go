@@ -60,7 +60,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			},
 			{
 				Method:  http.MethodPost,
-				Path:    "/file/upload/part_url",
+				Path:    "/file/upload/part/url",
 				Handler: fileupload.FileUploadPartUrlHandler(serverCtx),
 			},
 			{

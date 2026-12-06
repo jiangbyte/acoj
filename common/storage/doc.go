@@ -36,11 +36,11 @@
 //
 //	POST /file/upload/init
 //	GET  /file/upload/parts
-//	POST /file/upload/part_url
+//	POST /file/upload/part/url
 //	PUT  /file/upload/part          // 仅 local raw；MaxBytes=ChunkSize+margin
 //	POST /file/upload/complete
 //	POST /file/upload/abort
-//	GET  /file/download_url         // 需登录
+//	GET  /file/download/url         // 需登录
 //	GET  /file/public               // 稳定公开直链入口，无 TTL 参数
 //
 // 表草案：file_object（owner, merkle, visibility, ...）、file_upload、file_upload_part。

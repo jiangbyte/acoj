@@ -38,5 +38,5 @@ type DictByCodeResp {
 )
 service system {
 	@handler DictByCode
-	get /dict/by_code (DictByCodeReq) returns (DictByCodeResp)
+	get /dict/by/code (DictByCodeReq) returns (DictByCodeResp)
 }

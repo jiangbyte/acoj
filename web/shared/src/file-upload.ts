@@ -84,7 +84,7 @@ export async function uploadMultipartFile(
       const hash = await sha256Hex(buf)
       const partNumber = String(i + 1)
       const size = String(buf.byteLength)
-      const urlResp = await http.post(`${base}/file/upload/part_url`, {
+      const urlResp = await http.post(`${base}/file/upload/part/url`, {
         object_key: objectKey,
         upload_id: uploadId,
         part_number: partNumber,

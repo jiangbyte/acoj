@@ -52,7 +52,7 @@ service system {
 	get /auth/captcha returns (CaptchaResp)
 
 	@handler PublicKey
-	get /auth/public_key returns (PublicKeyResp)
+	get /auth/public/key returns (PublicKeyResp)
 
 	@handler Login
 	post /auth/login (LoginReq) returns (LoginResp)

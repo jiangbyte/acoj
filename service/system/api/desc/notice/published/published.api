@@ -20,8 +20,8 @@ type NoticePublishedDetailReq {
 )
 service system {
 	@handler NoticePublishedPage
-	get /notice/published_page (NoticePublishedPageReq) returns (NoticePageResp)
+	get /notice/published/page (NoticePublishedPageReq) returns (NoticePageResp)
 
 	@handler NoticePublishedDetail
-	get /notice/published_detail (NoticePublishedDetailReq) returns (NoticeInfo)
+	get /notice/published/detail (NoticePublishedDetailReq) returns (NoticeInfo)
 }

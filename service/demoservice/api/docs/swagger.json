@@ -293,7 +293,7 @@
         }
       }
     },
-    "/api/v1/file/upload/part_url": {
+    "/api/v1/file/upload/part/url": {
       "post": {
         "consumes": [
           "application/json"
@@ -725,7 +725,7 @@
       "in": "header"
     }
   },
-  "x-date": "2026-12-06 21:13:25",
+  "x-date": "2026-12-06 21:22:58",
   "x-description": "This is a goctl generated swagger file.",
   "x-github": "https://github.com/zeromicro/go-zero",
   "x-go-zero-doc": "https://go-zero.dev/",

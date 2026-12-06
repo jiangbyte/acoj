@@ -25,7 +25,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 		[]rest.Route{
 			{
 				Method:  http.MethodPost,
-				Path:    "/auth/email/send_code",
+				Path:    "/auth/email/send/code",
 				Handler: authemail.SendEmailCodeHandler(serverCtx),
 			},
 		},
@@ -43,7 +43,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 				{
 					Method:  http.MethodPost,
-					Path:    "/auth/email/bind/send_code",
+					Path:    "/auth/email/bind/send/code",
 					Handler: authemail.BindEmailSendHandler(serverCtx),
 				},
 			}...,
@@ -60,7 +60,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			},
 			{
 				Method:  http.MethodPost,
-				Path:    "/auth/password/forgot/send_code",
+				Path:    "/auth/password/forgot/send/code",
 				Handler: authpassword.ForgotSendCodeHandler(serverCtx),
 			},
 		},
@@ -73,7 +73,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Route{
 				{
 					Method:  http.MethodPost,
-					Path:    "/auth/change_password",
+					Path:    "/auth/password/change",
 					Handler: authpassword.ChangePasswordHandler(serverCtx),
 				},
 			}...,
@@ -95,7 +95,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			},
 			{
 				Method:  http.MethodGet,
-				Path:    "/auth/public_key",
+				Path:    "/auth/public/key",
 				Handler: authsession.PublicKeyHandler(serverCtx),
 			},
 			{
@@ -141,7 +141,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 		[]rest.Route{
 			{
 				Method:  http.MethodGet,
-				Path:    "/dict/by_code",
+				Path:    "/dict/by/code",
 				Handler: dictcode.DictByCodeHandler(serverCtx),
 			},
 		},
@@ -154,7 +154,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Route{
 				{
 					Method:  http.MethodGet,
-					Path:    "/file/download_url",
+					Path:    "/file/download/url",
 					Handler: filedownload.FileDownloadUrlHandler(serverCtx),
 				},
 			}...,
@@ -208,7 +208,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 				{
 					Method:  http.MethodPost,
-					Path:    "/file/upload/part_url",
+					Path:    "/file/upload/part/url",
 					Handler: fileupload.FileUploadPartUrlHandler(serverCtx),
 				},
 				{
