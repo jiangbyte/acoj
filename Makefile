@@ -2,7 +2,7 @@ ENV ?= dev
 GO ?= go
 REGISTRY ?= registry.cn-beijing.aliyuncs.com
 OWNER ?= jiangbytecr
-TAG ?= latest
+TAG ?= v1.0.2-java
 # 生产镜像默认空：前端走同源 /api，由 nginx 反代；本地调试可覆盖为 http://127.0.0.1:89
 VITE_GATEWAY ?=
 
@@ -17,8 +17,8 @@ help:
 		'' \
 		'  make judge [ENV=dev|local]       Start service-judge (default: ENV=dev)' \
 		'  make similarity [ENV=dev|local]  Start service-similarity (default: ENV=dev)' \
-		'  make docker-build [TAG=latest]   Build five app images for Aliyun ACR' \
-		'  make docker-push [TAG=latest]    Push five app images to Aliyun ACR' \
+		'  make docker-build [TAG=v1.0.2-java]   Build five app images for Aliyun ACR' \
+		'  make docker-push [TAG=v1.0.2-java]    Push five app images to Aliyun ACR' \
 		'  make help                        Show this help'
 
 check-env:
