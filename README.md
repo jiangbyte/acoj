@@ -129,6 +129,8 @@ light-gozero 是 light 系列的一部分。light 系列积累了不少基础模
 
 后续计划加入信创支持，我业余做小外包时常遇到这类需求（笑），但这目前不是主线，会先把当前框架的基础能力和模板打磨好，再逐步推进。
 
+如果觉得这个项目还不错，欢迎 Star；有问题也欢迎 Fork 后提交 PR，一起完善项目。
+
 ## License
 
 [Apache License 2.0](LICENSE) · 版权声明见 [NOTICE](NOTICE)
