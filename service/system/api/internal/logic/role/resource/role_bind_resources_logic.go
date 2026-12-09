@@ -92,7 +92,9 @@ func (l *RoleBindResourcesLogic) RoleBindResources(req *types.RoleBindResourcesR
 	if err != nil {
 		return err
 	}
-	l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(users))
+	if err := l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(users)); err != nil {
+		return err
+	}
 	operlog.SetSummary(l.ctx, "角色绑定资源 "+convert.Int64ToString(int64(len(resourceIds)))+" 个")
 	return nil
 }

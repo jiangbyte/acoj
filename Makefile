@@ -11,7 +11,7 @@ GOCTL      ?= $(shell go env GOPATH)/bin/goctl
 WEB_DIR := $(ROOT)/web/admin
 PORTAL_WEB_DIR := $(ROOT)/web/portal
 
-.PHONY: help tidy build test test-storage \
+.PHONY: help tidy build test test-storage test-integration \
 	run-system run-demo run-demo-local run-portal \
 	smoke-system smoke-system-sec smoke-demo smoke-demo-s3 e2e-admin-full e2e-portal-full \
 	init-sql init-submodule gen-system-api gen-demo-api gen-portal-api \
@@ -32,6 +32,9 @@ test: ## 跑全仓 go test
 
 test-storage: ## 只跑 common/storage 单测
 	cd $(ROOT) && go test ./common/storage/ -count=1
+
+test-integration: ## 需要 TEST_MYSQL_DSN（先执行 make init-sql）；跑 MySQL 集成测试
+	cd $(ROOT) && go test -tags=integration ./common/auditoutbox ./service/system/api/internal/model/user
 
 run-system: ## 启动 system（:8888）
 	cd $(SYSTEM_DIR) && go run . -f etc/system.yaml
@@ -63,7 +66,7 @@ smoke-demo: ## demoservice 文件上传统一冒烟（随 yaml Provider）
 smoke-demo-s3: ## 同 smoke-demo（兼容入口）
 	bash $(ROOT)/scripts/smoke_demoservice_file_s3.sh
 
-init-sql: ## 导入自增主键初始化 SQL（默认 docker mysql 容器名 mysql；务必 utf8mb4）
+init-sql: ## 用唯一初始化脚本重建数据库（默认 docker mysql 容器名 mysql）
 	docker exec -i mysql mysql -uroot -p'infra123!' --default-character-set=utf8mb4 < $(ROOT)/deploy/sql/light_gozero_init_auto_increment.sql
 
 init-submodule: ## 初始化 .cursorrules submodule

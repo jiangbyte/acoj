@@ -2,6 +2,8 @@ package otp
 
 import (
 	"context"
+	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/alicebob/miniredis/v2"
@@ -51,5 +53,61 @@ func TestConsumeTokenOnce(t *testing.T) {
 	}
 	if _, ok := s.ConsumeToken(ctx, SceneResetPassword, "email", tok); ok {
 		t.Fatal("token must be single-use")
+	}
+}
+
+func TestConcurrentIssueAllowsOnlyOne(t *testing.T) {
+	rdb := testRedis(t)
+	s := NewStore(rdb, "t:otp:", nil, nil, func(context.Context) int { return 60 })
+	ctx := context.Background()
+	start := make(chan struct{})
+	var successes atomic.Int64
+	var wg sync.WaitGroup
+	for i := 0; i < 32; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			_, _, ok, err := s.Issue(ctx, SceneLogin, "email", "race@example.com")
+			if err == nil && ok {
+				successes.Add(1)
+			}
+		}()
+	}
+	close(start)
+	wg.Wait()
+	if got := successes.Load(); got != 1 {
+		t.Fatalf("concurrent issue successes=%d want=1", got)
+	}
+}
+
+func TestConcurrentTokenIssueLeavesOneValidLink(t *testing.T) {
+	rdb := testRedis(t)
+	s := NewStore(rdb, "t:otp:", nil, nil, func(context.Context) int { return 60 })
+	ctx := context.Background()
+	start := make(chan struct{})
+	var mu sync.Mutex
+	var tokens []string
+	var wg sync.WaitGroup
+	for i := 0; i < 32; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			token, _, ok, err := s.IssueToken(ctx, SceneResetPassword, "email", "race@example.com")
+			if err == nil && ok {
+				mu.Lock()
+				tokens = append(tokens, token)
+				mu.Unlock()
+			}
+		}()
+	}
+	close(start)
+	wg.Wait()
+	if len(tokens) != 1 {
+		t.Fatalf("issued=%d want=1", len(tokens))
+	}
+	if target, ok := s.ConsumeToken(ctx, SceneResetPassword, "email", tokens[0]); !ok || target != "race@example.com" {
+		t.Fatalf("consume=%q ok=%v", target, ok)
 	}
 }

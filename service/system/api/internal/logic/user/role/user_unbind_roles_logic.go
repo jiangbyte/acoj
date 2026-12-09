@@ -72,7 +72,9 @@ func (l *UserUnbindRolesLogic) UserUnbindRoles(req *types.UserBindRolesReq) erro
 	if err := l.svcCtx.Repo.User.UnbindRoles(l.ctx, userId, roleIds); err != nil {
 		return err
 	}
-	l.svcCtx.RbacGuard.InvalidateUser(l.ctx, idconvert.FormatID(userId))
+	if err := l.svcCtx.RbacGuard.InvalidateUser(l.ctx, idconvert.FormatID(userId)); err != nil {
+		return err
+	}
 	operlog.SetSummary(l.ctx, "用户解绑角色")
 	return nil
 }

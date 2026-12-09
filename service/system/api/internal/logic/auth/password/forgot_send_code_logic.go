@@ -71,6 +71,7 @@ func (l *ForgotSendCodeLogic) ForgotSendCode(req *types.ForgotSendCodeReq) error
 	if err := l.svcCtx.Notifier.Send(l.ctx, channel, notify.Message{
 		To: email, Subject: "重置密码链接", Body: body,
 	}); err != nil {
+		l.svcCtx.OtpStore.ReleaseToken(l.ctx, otp.SceneResetPassword, channel, email, token)
 		l.Errorf("send reset link: %v", err)
 		return errorx.New(500, "重置链接发送失败")
 	}

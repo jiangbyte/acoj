@@ -42,8 +42,9 @@ func (l *UserResourcesLogic) UserResources(req *types.UserResourcesReq) (resp *t
 	}
 	uid, _ := idconvert.ParseID(userId)
 
+	generation := l.svcCtx.RbacGuard.Generation(l.ctx, userId)
 	var cached types.UserResourcesResp
-	ok, _ := l.svcCtx.RbacGuard.GetCachedResources(l.ctx, userId, &cached)
+	ok, _ := l.svcCtx.RbacGuard.GetCachedResourcesAt(l.ctx, userId, generation, &cached)
 	if ok {
 		return &cached, nil
 	}
@@ -61,7 +62,9 @@ func (l *UserResourcesLogic) UserResources(req *types.UserResourcesReq) (resp *t
 		ptrs = append(ptrs, &list[i])
 	}
 	resp = &types.UserResourcesResp{Resources: buildResourceTree(ptrs), Perms: perms}
-	l.svcCtx.RbacGuard.CacheResources(l.ctx, userId, resp)
+	if err := l.svcCtx.RbacGuard.CacheResourcesAt(l.ctx, userId, generation, resp); err != nil {
+		return nil, err
+	}
 	return resp, nil
 }
 

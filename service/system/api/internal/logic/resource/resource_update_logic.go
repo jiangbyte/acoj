@@ -160,6 +160,8 @@ func (l *ResourceUpdateLogic) ResourceUpdate(req *types.ResourceUpdateReq) error
 	}
 
 	// 5. 清理受影响用户的 perms/resources 缓存，下次拉菜单或鉴权走库
-	l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(users))
+	if err := l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(users)); err != nil {
+		return err
+	}
 	return nil
 }

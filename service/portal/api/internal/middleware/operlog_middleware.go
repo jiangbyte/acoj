@@ -1,25 +1,29 @@
 package middleware
 
 import (
+	"context"
 	"net/http"
 	"time"
 
+	"github.com/jiangbyte/light-gozero/common/auditoutbox"
 	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/reqmeta"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/model/audit"
+	"github.com/zeromicro/go-zero/core/logx"
 )
 
 // OperLogWriter 异步/同步落库操作审计。
-type OperLogWriter func(row *audit.OperLog)
+type OperLogWriter func(ctx context.Context, row *audit.OperLog)
 
 type OperLogMiddleware struct {
 	write OperLogWriter
+	queue *auditoutbox.Store
 }
 
-func NewOperLogMiddleware(write OperLogWriter) *OperLogMiddleware {
-	return &OperLogMiddleware{write: write}
+func NewOperLogMiddleware(write OperLogWriter, queue *auditoutbox.Store) *OperLogMiddleware {
+	return &OperLogMiddleware{write: write, queue: queue}
 }
 
 type statusRecorder struct {
@@ -44,17 +48,40 @@ func (m *OperLogMiddleware) Handle(next http.HandlerFunc) http.HandlerFunc {
 		ctx := operlog.WithHolder(r.Context())
 		r = r.WithContext(ctx)
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
-		next(rec, r)
-
 		sess, _ := authctx.SessionFrom(r.Context())
 		module, action := operlog.SplitModuleAction(r.URL.Path)
+		operUserId, _ := idconvert.ParseID(sess.UserId)
+		asyncID := uint64(0)
+		if m.queue != nil && auditoutbox.ShouldAsync(r.URL.Path) {
+			id, err := m.queue.Begin(r.Context(), &auditoutbox.Event{
+				UserId: operUserId, Username: sess.Username, Module: module, Action: action,
+				Method: r.Method, Path: r.URL.Path, ReqBody: bodyPreview,
+				Ip: reqmeta.ClientIP(r.Context()), CreatedAt: time.Now(),
+			})
+			if err != nil {
+				logx.Errorf("enqueue oper audit: %v", err)
+			} else {
+				asyncID = id
+			}
+		}
+		next(rec, r)
+
 		result := "success"
 		if rec.status >= 400 {
 			result = "fail"
 		}
+		if asyncID != 0 {
+			finishCtx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 2*time.Second)
+			defer cancel()
+			if err := m.queue.Finish(finishCtx, asyncID, result, operlog.GetSummary(r.Context()), time.Since(start).Milliseconds()); err != nil {
+				logx.Errorf("finish oper audit outbox %d: %v", asyncID, err)
+			}
+			return
+		}
 		if m.write != nil {
-			operUserId, _ := idconvert.ParseID(sess.UserId)
-			m.write(&audit.OperLog{
+			auditCtx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 2*time.Second)
+			defer cancel()
+			m.write(auditCtx, &audit.OperLog{
 				UserId:    operUserId,
 				Username:  sess.Username,
 				Module:    module,

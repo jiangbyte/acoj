@@ -60,6 +60,7 @@ func (l *BindEmailSendLogic) BindEmailSend(req *types.BindEmailSendReq) error {
 	if err := l.svcCtx.Notifier.Send(l.ctx, channel, notify.Message{
 		To: email, Subject: "绑定邮箱验证码", Body: body,
 	}); err != nil {
+		l.svcCtx.OtpStore.ReleaseIssue(l.ctx, otp.SceneBindEmail, channel, email, code)
 		l.Errorf("send bind email otp: %v", err)
 		return errorx.New(500, "验证码发送失败")
 	}

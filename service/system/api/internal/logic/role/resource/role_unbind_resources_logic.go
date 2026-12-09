@@ -64,6 +64,8 @@ func (l *RoleUnbindResourcesLogic) RoleUnbindResources(req *types.RoleBindResour
 	if err != nil {
 		return err
 	}
-	l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(users))
+	if err := l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(users)); err != nil {
+		return err
+	}
 	return nil
 }

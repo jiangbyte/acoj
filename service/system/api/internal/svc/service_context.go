@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/jiangbyte/light-gozero/common/appcfg"
+	"github.com/jiangbyte/light-gozero/common/auditoutbox"
 	"github.com/jiangbyte/light-gozero/common/captcha"
 	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/notify"
@@ -28,22 +29,23 @@ import (
 )
 
 type ServiceContext struct {
-	Config        config.Config
-	Auth          rest.Middleware
-	OperLog       rest.Middleware
-	RateLimit     rest.Middleware
-	SessionStore  *session.Store // B 端 admin
-	PortalStore   *session.Store // C 端 biz（会话管理只读/踢人）
-	CaptchaStore  *captcha.Store
-	OtpStore      *otp.Store
-	ReauthStore   *reauth.Store
-	Notifier      *notify.Multi
-	AppConfig     *appcfg.Service
-	PwdCipher     *pwdcipher.Cipher
-	RbacGuard     *rbac.Guard
-	Repo          *model.Repo
-	FileStore     *storage.Manager
-	stopStorageGC func()
+	Config          config.Config
+	Auth            rest.Middleware
+	OperLog         rest.Middleware
+	RateLimit       rest.Middleware
+	SessionStore    *session.Store // B 端 admin
+	PortalStore     *session.Store // C 端 biz（会话管理只读/踢人）
+	CaptchaStore    *captcha.Store
+	OtpStore        *otp.Store
+	ReauthStore     *reauth.Store
+	Notifier        *notify.Multi
+	AppConfig       *appcfg.Service
+	PwdCipher       *pwdcipher.Cipher
+	RbacGuard       *rbac.Guard
+	Repo            *model.Repo
+	FileStore       *storage.Manager
+	stopStorageGC   func()
+	stopAuditWorker func()
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -62,6 +64,15 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	}
 	rdb := redis.MustNewRedis(c.Redis)
 	repo := model.NewRepo(db)
+	auditQueue := auditoutbox.New(db)
+	stopAuditWorker := auditQueue.Start(func(ctx context.Context, event *auditoutbox.Event) error {
+		return repo.Audit.CreateOperLog(ctx, &audit.OperLog{
+			UserId: event.UserId, Username: event.Username, Module: event.Module,
+			Action: event.Action, Method: event.Method, Path: event.Path, ReqBody: event.ReqBody,
+			Ip: event.Ip, LatencyMs: event.LatencyMs, Result: event.Result, Message: event.Message,
+			CreatedAt: event.CreatedAt,
+		})
+	})
 
 	// 3. 动态配置
 	appCfg := appcfg.New(rdb, repo.Config, 60*time.Second)
@@ -119,13 +130,13 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	})
 	guard.SetScopeLoader(newScopeLoader(repo))
 
-	authMw := middleware.NewAuthMiddleware(store, func(userId string) (middleware.UserAccess, error) {
+	authMw := middleware.NewAuthMiddleware(store, func(ctx context.Context, userId string) (middleware.UserAccess, error) {
 		uid, _ := idconvert.ParseID(userId)
-		status, lockedUntil, err := repo.User.FindAccessById(context.Background(), uid)
+		status, lockedUntil, authVersion, err := repo.User.FindAccessById(ctx, uid)
 		if err != nil {
 			return middleware.UserAccess{}, err
 		}
-		return middleware.UserAccess{Status: status, LockedUntil: lockedUntil}, nil
+		return middleware.UserAccess{Status: status, LockedUntil: lockedUntil, AuthVersion: authVersion}, nil
 	})
 	authMw.SetBindIPProvider(func(ctx context.Context) bool {
 		return appCfg.GetBool(ctx, appcfg.KeySessionBindIP, appcfg.DefaultSessionBindIP)
@@ -134,14 +145,14 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		return appCfg.GetBool(ctx, appcfg.KeySessionBindUA, appcfg.DefaultSessionBindUA)
 	})
 
-	operMw := middleware.NewOperLogMiddleware(func(row *audit.OperLog) {
+	operMw := middleware.NewOperLogMiddleware(func(ctx context.Context, row *audit.OperLog) {
 		if row == nil {
 			return
 		}
-		if err := repo.Audit.CreateOperLog(context.Background(), row); err != nil {
-			logx.Errorf("write oper log: %v", err)
+		if err := repo.Audit.CreateOperLog(ctx, row); err != nil {
+			logx.WithContext(ctx).Errorf("write oper log: %v", err)
 		}
-	})
+	}, auditQueue)
 
 	rateMw := middleware.NewRateLimitMiddleware(rdb, appCfg, "b", "admin:rl:")
 
@@ -155,22 +166,23 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	stopGC := fileStore.StartExpiredGC(15 * time.Minute)
 
 	return &ServiceContext{
-		Config:        c,
-		Auth:          authMw.Handle,
-		OperLog:       operMw.Handle,
-		RateLimit:     rateMw.Handle,
-		SessionStore:  store,
-		PortalStore:   portalStore,
-		CaptchaStore:  capStore,
-		OtpStore:      otpStore,
-		ReauthStore:   reauthStore,
-		Notifier:      notifier,
-		AppConfig:     appCfg,
-		PwdCipher:     pwdc,
-		RbacGuard:     guard,
-		Repo:          repo,
-		FileStore:     fileStore,
-		stopStorageGC: stopGC,
+		Config:          c,
+		Auth:            authMw.Handle,
+		OperLog:         operMw.Handle,
+		RateLimit:       rateMw.Handle,
+		SessionStore:    store,
+		PortalStore:     portalStore,
+		CaptchaStore:    capStore,
+		OtpStore:        otpStore,
+		ReauthStore:     reauthStore,
+		Notifier:        notifier,
+		AppConfig:       appCfg,
+		PwdCipher:       pwdc,
+		RbacGuard:       guard,
+		Repo:            repo,
+		FileStore:       fileStore,
+		stopStorageGC:   stopGC,
+		stopAuditWorker: stopAuditWorker,
 	}
 }
 
@@ -178,5 +190,8 @@ func NewServiceContext(c config.Config) *ServiceContext {
 func (s *ServiceContext) Close() {
 	if s != nil && s.stopStorageGC != nil {
 		s.stopStorageGC()
+	}
+	if s != nil && s.stopAuditWorker != nil {
+		s.stopAuditWorker()
 	}
 }

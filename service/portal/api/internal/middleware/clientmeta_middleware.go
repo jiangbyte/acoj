@@ -8,10 +8,10 @@ import (
 )
 
 // ClientMeta 提取客户端 IP / UA / 二次确认票据写入 context（全路由）。
-func ClientMeta(trustProxy bool) func(http.HandlerFunc) http.HandlerFunc {
+func ClientMeta(trustProxy bool, trustedCIDRs []string) func(http.HandlerFunc) http.HandlerFunc {
 	return func(next http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
-			ip := reqmeta.ClientIPFromRequest(r, trustProxy)
+			ip := reqmeta.ClientIPFromRequest(r, trustProxy, trustedCIDRs)
 			ua := r.Header.Get("User-Agent")
 			if len(ua) > 255 {
 				ua = ua[:255]

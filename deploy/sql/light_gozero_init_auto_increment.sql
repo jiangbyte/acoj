@@ -1,9 +1,15 @@
--- light_gozero 初始化脚本（BIGINT UNSIGNED AUTO_INCREMENT 主键）
--- 空引用约定：根节点/缺省外键为 0
+-- light_gozero 唯一初始化脚本
+-- BIGINT UNSIGNED AUTO_INCREMENT 主键；空引用约定：根节点/缺省外键为 0
+-- 注意：本脚本会删除并重建 light_gozero 下的全部业务表，仅用于新环境或明确重置环境。
+-- 生产部署可另行使用高权限账号撤销应用账号对 sys_login_log / sys_oper_log 的 UPDATE、DELETE 权限。
+SET NAMES utf8mb4;
+
 CREATE DATABASE IF NOT EXISTS light_gozero DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+ALTER DATABASE light_gozero CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE light_gozero;
 
 DROP TABLE IF EXISTS sys_oper_log;
+DROP TABLE IF EXISTS sys_audit_outbox;
 DROP TABLE IF EXISTS sys_login_log;
 DROP TABLE IF EXISTS sys_password_history;
 DROP TABLE IF EXISTS biz_password_history;
@@ -53,6 +59,7 @@ CREATE TABLE sys_user (
     locked_until          DATETIME(3)  NULL DEFAULT NULL COMMENT '锁定截止时间',
     password_changed_at   DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '最近改密时间',
     must_change_password  TINYINT      NOT NULL DEFAULT 0 COMMENT '是否强制改密：1是 0否',
+    auth_version          BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '认证代际；安全变更时递增',
     created_by            BIGINT UNSIGNED       NOT NULL DEFAULT 0 COMMENT '创建人ID',
     updated_by            BIGINT UNSIGNED       NOT NULL DEFAULT 0 COMMENT '更新人ID',
     created_at            DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
@@ -300,6 +307,7 @@ CREATE TABLE biz_user (
     locked_until          DATETIME(3)  NULL DEFAULT NULL COMMENT '锁定截止时间',
     password_changed_at   DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '最近改密时间',
     must_change_password  TINYINT      NOT NULL DEFAULT 0 COMMENT '是否强制改密：1是 0否',
+    auth_version          BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '认证代际；安全变更时递增',
     created_by            BIGINT UNSIGNED       NOT NULL DEFAULT 0 COMMENT '创建人ID',
     updated_by            BIGINT UNSIGNED       NOT NULL DEFAULT 0 COMMENT '更新人ID',
     created_at            DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
@@ -338,11 +346,38 @@ CREATE TABLE sys_login_log (
     message    VARCHAR(255) NOT NULL DEFAULT '' COMMENT '说明',
     prev_hash  VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '上一行 SM3',
     row_hash   VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '本行 SM3',
+    hash_version TINYINT UNSIGNED NOT NULL DEFAULT 1 COMMENT '摘要编码版本',
     created_at DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     PRIMARY KEY (id),
     KEY idx_login_log_time (created_at),
     KEY idx_login_log_user (username, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='登录审计日志';
+
+CREATE TABLE sys_audit_outbox (
+    id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    user_id       BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '操作人ID',
+    username      VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '操作人用户名',
+    module        VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '模块',
+    action        VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '动作',
+    method        VARCHAR(16)  NOT NULL DEFAULT '' COMMENT 'HTTP方法',
+    path          VARCHAR(255) NOT NULL DEFAULT '' COMMENT '请求路径',
+    req_body      VARCHAR(2000) NOT NULL DEFAULT '' COMMENT '请求摘要（已脱敏）',
+    ip            VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '客户端IP',
+    latency_ms    INT          NOT NULL DEFAULT 0 COMMENT '耗时毫秒',
+    result        VARCHAR(16)  NOT NULL DEFAULT '' COMMENT '结果：success/fail',
+    message       VARCHAR(512) NOT NULL DEFAULT '' COMMENT '操作摘要',
+    finalized     TINYINT      NOT NULL DEFAULT 0 COMMENT '请求结果是否已回填',
+    status        TINYINT      NOT NULL DEFAULT 0 COMMENT '0待处理 1处理中 2失败',
+    attempts      INT          NOT NULL DEFAULT 0 COMMENT '已尝试次数',
+    next_retry_at DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '下次尝试时间',
+    locked_until  DATETIME(3)  NULL DEFAULT NULL COMMENT '处理租约截止',
+    last_error    VARCHAR(512) NOT NULL DEFAULT '' COMMENT '最近错误',
+    created_at    DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '事件时间',
+    updated_at    DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    PRIMARY KEY (id),
+    KEY idx_audit_outbox_claim (status, finalized, next_retry_at),
+    KEY idx_audit_outbox_lease (locked_until)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='普通操作审计可靠外箱';
 
 CREATE TABLE sys_oper_log (
     id          BIGINT UNSIGNED       NOT NULL AUTO_INCREMENT COMMENT '主键ID',
@@ -359,6 +394,7 @@ CREATE TABLE sys_oper_log (
     message     VARCHAR(512) NOT NULL DEFAULT '' COMMENT '说明（可读摘要）',
     prev_hash   VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '上一行 SM3',
     row_hash    VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '本行 SM3',
+    hash_version TINYINT UNSIGNED NOT NULL DEFAULT 1 COMMENT '摘要编码版本',
     created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     PRIMARY KEY (id),
     KEY idx_oper_log_time (created_at),
@@ -368,6 +404,9 @@ CREATE TABLE sys_oper_log (
 SET @org_id = 1;
 SET @user_id = 1;
 SET @role_id = 1;
+SET @role_sys_admin = 2;
+SET @role_sec_admin = 3;
+SET @role_audit_admin = 4;
 SET @sys = 0;
 SET @dir_system = 10;
 SET @dir_security = 11;
@@ -499,7 +538,10 @@ INSERT INTO sys_user (id, org_id, username, password_hash, nickname, status, fai
 (@user_id, @org_id, 'superadmin', '$2a$10$h82iSyCZiOwJV9EbIq5awOd3zdB6WGMR8MHfgtzQoBTIpxymvz6zK', '超级管理员', 1, 0, NULL, NOW(3), 0, @sys, @sys);
 
 INSERT INTO sys_role (id, name, code, data_scope, remark, status, created_by, updated_by) VALUES
-(@role_id, '超级管理员', 'super_admin', 5, '拥有全部权限', 1, @sys, @sys);
+(@role_id, '超级管理员', 'super_admin', 5, '拥有全部权限', 1, @sys, @sys),
+(@role_sys_admin, '系统管理员', 'sys_admin', 5, '业务与组织用户管理（三员）', 1, @sys, @sys),
+(@role_sec_admin, '安全管理员', 'sec_admin', 5, '安全配置与会话管控（三员）', 1, @sys, @sys),
+(@role_audit_admin, '审计管理员', 'audit_admin', 5, '审计查询导出与完整性（三员）', 1, @sys, @sys);
 
 INSERT INTO sys_resources
 (id, parent_id, name, type, perm_code, path, component_path, redirect, route_name, icon, hidden, keep_alive, affix, sort, status, created_by, updated_by)
@@ -634,3 +676,38 @@ INSERT INTO rel_user_role (id, user_id, role_id, created_by) VALUES (@rel_ur, @u
 
 INSERT INTO rel_role_resources (role_id, resource_id, resource_type, created_by)
 SELECT @role_id, id, type, @sys FROM sys_resources;
+
+INSERT INTO rel_role_resources (role_id, resource_id, resource_type, created_by)
+SELECT @role_audit_admin, id, type, @sys
+FROM sys_resources
+WHERE (
+    perm_code LIKE 'system:audit:%'
+    OR name LIKE '%审计%'
+    OR name LIKE '%日志%'
+);
+
+INSERT INTO rel_role_resources (role_id, resource_id, resource_type, created_by)
+SELECT @role_sec_admin, id, type, @sys
+FROM sys_resources
+WHERE (
+    perm_code LIKE 'system:security_config:%'
+    OR perm_code LIKE 'system:session:%'
+    OR perm_code = 'system:user:unlock'
+    OR perm_code LIKE 'system:config:%'
+    OR component_path = 'config/storage/index'
+);
+
+INSERT INTO rel_role_resources (role_id, resource_id, resource_type, created_by)
+SELECT @role_sys_admin, id, type, @sys
+FROM sys_resources
+WHERE (
+    perm_code LIKE 'system:org:%'
+    OR perm_code LIKE 'system:user:%'
+    OR perm_code LIKE 'system:role:%'
+    OR perm_code LIKE 'system:resource:%'
+    OR perm_code LIKE 'system:dict:%'
+    OR perm_code LIKE 'system:notice:%'
+    OR perm_code LIKE 'biz:user:%'
+    OR perm_code LIKE 'system:shortcut:%'
+)
+AND perm_code <> 'system:user:unlock';

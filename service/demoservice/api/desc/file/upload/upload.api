@@ -36,6 +36,7 @@ type FileUploadPartUrlReq {
 	UploadId    string `json:"upload_id"`
 	PartNumber  string `json:"part_number"`
 	Size        string `json:"size,optional"`
+	// S3 必填：分片内容 SHA-256（hex）
 	ChunkSha256 string `json:"chunk_sha256,optional"`
 }
 

@@ -71,17 +71,6 @@ func (s *Store) Issue(ctx context.Context, scene, channel, target string) (code 
 	if interval < 0 {
 		interval = 0
 	}
-	ik := s.intervalKey(scene, channel, target)
-	if interval > 0 {
-		exists, e := s.rdb.ExistsCtx(ctx, ik)
-		if e != nil {
-			return "", 0, false, e
-		}
-		if exists {
-			return "", 0, false, nil
-		}
-	}
-
 	length := s.lengthFn(ctx)
 	if length < 4 {
 		length = 6
@@ -98,13 +87,37 @@ func (s *Store) Issue(ctx context.Context, scene, channel, target string) (code 
 		ttlSec = 300
 	}
 	ck := s.codeKey(scene, channel, target)
-	if err := s.rdb.SetexCtx(ctx, ck, code, ttlSec); err != nil {
+	ik := s.intervalKey(scene, channel, target)
+	flag, err := s.rdb.EvalCtx(ctx, `
+if ARGV[1] == '1' and redis.call('EXISTS', KEYS[2]) == 1 then
+  return 0
+end
+redis.call('SETEX', KEYS[1], ARGV[2], ARGV[3])
+if ARGV[1] == '1' then
+  redis.call('SETEX', KEYS[2], ARGV[4], ARGV[3])
+end
+return 1
+`, []string{ck, ik}, boolString(interval > 0), ttlSec, code, interval)
+	if err != nil {
 		return "", 0, false, err
 	}
-	if interval > 0 {
-		_ = s.rdb.SetexCtx(ctx, ik, "1", interval)
+	if !redisFlag(flag) {
+		return "", 0, false, nil
 	}
 	return code, ttlSec, true, nil
+}
+
+// ReleaseIssue 仅供发送失败回滚；只有仍由本次 code 持有时才删除。
+func (s *Store) ReleaseIssue(ctx context.Context, scene, channel, target, code string) {
+	_, _ = s.rdb.EvalCtx(ctx, `
+if redis.call('GET', KEYS[2]) == ARGV[1] then
+  redis.call('DEL', KEYS[2])
+end
+if redis.call('GET', KEYS[1]) == ARGV[1] then
+  redis.call('DEL', KEYS[1])
+end
+return 1
+`, []string{s.codeKey(scene, channel, target), s.intervalKey(scene, channel, target)}, code)
 }
 
 // luaCompareDel 匹配成功才删除；返回 1 成功、-1 不匹配、0 不存在。
@@ -114,14 +127,6 @@ if not v then return 0 end
 if string.lower(v) ~= string.lower(ARGV[1]) then return -1 end
 redis.call('DEL', KEYS[1])
 return 1
-`
-
-// luaGetDel 原子取出并删除。
-const luaGetDel = `
-local v = redis.call('GET', KEYS[1])
-if not v then return false end
-redis.call('DEL', KEYS[1])
-return v
 `
 
 // Verify 校验并删除；大小写不敏感；错码不烧有效码。
@@ -158,24 +163,7 @@ func (s *Store) IssueToken(ctx context.Context, scene, channel, target string) (
 	if interval < 0 {
 		interval = 0
 	}
-	ik := s.intervalKey(scene, channel, target)
-	if interval > 0 {
-		exists, e := s.rdb.ExistsCtx(ctx, ik)
-		if e != nil {
-			return "", 0, false, e
-		}
-		if exists {
-			return "", 0, false, nil
-		}
-	}
-
-	// 1. 作废同一邮箱上一次未使用令牌，避免多链接并存
-	byTarget := s.tokenByTargetKey(scene, channel, target)
-	if old, e := s.rdb.GetCtx(ctx, byTarget); e == nil && old != "" {
-		_, _ = s.rdb.DelCtx(ctx, s.tokenKey(scene, channel, old))
-	}
-
-	// 2. 生成 32 字节随机令牌
+	// 1. 生成 32 字节随机令牌
 	buf := make([]byte, 32)
 	if _, err = rand.Read(buf); err != nil {
 		return "", 0, false, err
@@ -186,15 +174,48 @@ func (s *Store) IssueToken(ctx context.Context, scene, channel, target string) (
 		ttlSec = 300
 	}
 
-	// 3. 写入 token→邮箱 与 邮箱→token，并记录发送间隔
-	if err = s.rdb.SetexCtx(ctx, s.tokenKey(scene, channel, token), target, ttlSec); err != nil {
+	// 2. 原子作废旧链接、写双向指针并占用发送间隔
+	byTarget := s.tokenByTargetKey(scene, channel, target)
+	ik := s.intervalKey(scene, channel, target)
+	flag, err := s.rdb.EvalCtx(ctx, `
+if ARGV[1] == '1' and redis.call('EXISTS', KEYS[3]) == 1 then
+  return 0
+end
+local old = redis.call('GET', KEYS[2])
+if old then
+  redis.call('DEL', ARGV[2] .. old)
+end
+redis.call('SETEX', KEYS[1], ARGV[3], ARGV[4])
+redis.call('SETEX', KEYS[2], ARGV[3], ARGV[5])
+if ARGV[1] == '1' then
+  redis.call('SETEX', KEYS[3], ARGV[6], ARGV[5])
+end
+return 1
+`, []string{s.tokenKey(scene, channel, token), byTarget, ik},
+		boolString(interval > 0), s.keyPrefix+scene+":"+channel+":token:", ttlSec, target, token, interval)
+	if err != nil {
 		return "", 0, false, err
 	}
-	_ = s.rdb.SetexCtx(ctx, byTarget, token, ttlSec)
-	if interval > 0 {
-		_ = s.rdb.SetexCtx(ctx, ik, "1", interval)
+	if !redisFlag(flag) {
+		return "", 0, false, nil
 	}
 	return token, ttlSec, true, nil
+}
+
+// ReleaseToken 仅供发送失败回滚；不会删除后来签发的新令牌。
+func (s *Store) ReleaseToken(ctx context.Context, scene, channel, target, token string) {
+	_, _ = s.rdb.EvalCtx(ctx, `
+if redis.call('GET', KEYS[2]) == ARGV[1] then
+  redis.call('DEL', KEYS[2])
+end
+if redis.call('GET', KEYS[1]) == ARGV[2] then
+  redis.call('DEL', KEYS[1])
+end
+if redis.call('GET', KEYS[3]) == ARGV[1] then
+  redis.call('DEL', KEYS[3])
+end
+return 1
+`, []string{s.tokenKey(scene, channel, token), s.tokenByTargetKey(scene, channel, target), s.intervalKey(scene, channel, target)}, token, target)
 }
 
 // ConsumeToken 校验并消费令牌，返回绑定的目标（邮箱）；一次性。
@@ -204,16 +225,44 @@ func (s *Store) ConsumeToken(ctx context.Context, scene, channel, token string) 
 		return "", false
 	}
 	tk := s.tokenKey(scene, channel, token)
-	res, err := s.rdb.EvalCtx(ctx, luaGetDel, []string{tk})
+	target, err := s.rdb.GetCtx(ctx, tk)
+	if err != nil || target == "" {
+		return "", false
+	}
+	res, err := s.rdb.EvalCtx(ctx, `
+local v = redis.call('GET', KEYS[1])
+if not v then return false end
+if redis.call('GET', KEYS[2]) == ARGV[1] then
+  redis.call('DEL', KEYS[2])
+end
+redis.call('DEL', KEYS[1])
+return v
+`, []string{tk, s.tokenByTargetKey(scene, channel, target)}, token)
 	if err != nil || res == nil || res == false {
 		return "", false
 	}
-	target, ok = res.(string)
-	if !ok || target == "" {
-		return "", false
+	consumed, ok := res.(string)
+	return consumed, ok && consumed != ""
+}
+
+func boolString(v bool) string {
+	if v {
+		return "1"
 	}
-	_, _ = s.rdb.DelCtx(ctx, s.tokenByTargetKey(scene, channel, target))
-	return target, true
+	return "0"
+}
+
+func redisFlag(v any) bool {
+	switch n := v.(type) {
+	case int64:
+		return n == 1
+	case int:
+		return n == 1
+	case string:
+		return n == "1"
+	default:
+		return false
+	}
 }
 
 func randomDigits(n int) (string, error) {

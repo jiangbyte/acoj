@@ -84,8 +84,9 @@ func (s *s3Store) Initiate(ctx context.Context, key string, opts InitiateOpts) (
 		return "", ErrTooLarge
 	}
 	in := &s3.CreateMultipartUploadInput{
-		Bucket: aws.String(s.bucket),
-		Key:    aws.String(key),
+		Bucket:            aws.String(s.bucket),
+		Key:               aws.String(key),
+		ChecksumAlgorithm: types.ChecksumAlgorithmSha256,
 	}
 	if opts.ContentType != "" {
 		in.ContentType = aws.String(opts.ContentType)
@@ -116,6 +117,9 @@ func (s *s3Store) PreparePart(ctx context.Context, key, uploadID string, partNum
 	if err := ValidatePartNumber(partNumber, s.maxParts); err != nil {
 		return PartPrep{}, err
 	}
+	if strings.TrimSpace(opts.ChunkSHA256) == "" {
+		return PartPrep{}, fmt.Errorf("%w: s3 requires chunk_sha256", ErrChecksumMismatch)
+	}
 	if opts.Size > 0 {
 		if err := ValidatePartSize(opts.Size, s.chunkSize, s.maxObject); err != nil {
 			return PartPrep{}, err
@@ -129,15 +133,12 @@ func (s *s3Store) PreparePart(ctx context.Context, key, uploadID string, partNum
 		PartNumber: aws.Int32(int32(partNumber)),
 	}
 	headers := map[string]string{}
-	// 若调用方预声明分片哈希，写入 ChecksumSHA256 以便签名绑定
-	if opts.ChunkSHA256 != "" {
-		raw, err := DecodeSHA256Hex(opts.ChunkSHA256)
-		if err != nil {
-			return PartPrep{}, err
-		}
-		in.ChecksumSHA256 = aws.String(base64.StdEncoding.EncodeToString(raw))
-		headers["x-amz-checksum-sha256"] = *in.ChecksumSHA256
+	raw, err := DecodeSHA256Hex(opts.ChunkSHA256)
+	if err != nil {
+		return PartPrep{}, err
 	}
+	in.ChecksumSHA256 = aws.String(base64.StdEncoding.EncodeToString(raw))
+	headers["x-amz-checksum-sha256"] = *in.ChecksumSHA256
 
 	out, err := s.presign.PresignUploadPart(ctx, in, s3.WithPresignExpires(s.presignTTL))
 	if err != nil {
@@ -195,7 +196,7 @@ func (s *s3Store) ListParts(ctx context.Context, key, uploadID string) ([]PartRe
 	return out, nil
 }
 
-// Complete 用服务端可信分片列表算 Merkle 后完成 multipart。
+// Complete 以 ListParts 服务端事实为准，并对客户端声明做严格交叉校验。
 func (s *s3Store) Complete(ctx context.Context, key, uploadID string, parts []PartResult, expectMerkle string) (ObjectInfo, error) {
 	key, err := NormalizeKey(key)
 	if err != nil {
@@ -204,9 +205,28 @@ func (s *s3Store) Complete(ctx context.Context, key, uploadID string, parts []Pa
 	if len(parts) == 0 {
 		return ObjectInfo{}, ErrInvalidPart
 	}
-	// 1. 规范化 part 顺序与大小
-	ordered := append([]PartResult(nil), parts...)
+	serverParts, err := s.ListParts(ctx, key, uploadID)
+	if err != nil {
+		return ObjectInfo{}, err
+	}
+	if len(serverParts) == 0 {
+		return ObjectInfo{}, ErrInvalidPart
+	}
+	claimed := make(map[int]PartResult, len(parts))
+	for _, p := range parts {
+		if p.PartNumber <= 0 {
+			return ObjectInfo{}, ErrInvalidPart
+		}
+		if _, exists := claimed[p.PartNumber]; exists {
+			return ObjectInfo{}, ErrInvalidPart
+		}
+		claimed[p.PartNumber] = p
+	}
+	ordered := append([]PartResult(nil), serverParts...)
 	sortPartResults(ordered)
+	if len(claimed) != len(ordered) {
+		return ObjectInfo{}, fmt.Errorf("%w: client/server part count mismatch", ErrInvalidPart)
+	}
 	digests := make([]string, 0, len(ordered))
 	var total int64
 	completed := make([]types.CompletedPart, 0, len(ordered))
@@ -214,43 +234,51 @@ func (s *s3Store) Complete(ctx context.Context, key, uploadID string, parts []Pa
 		if p.PartNumber != i+1 {
 			return ObjectInfo{}, fmt.Errorf("%w: missing part %d", ErrInvalidPart, i+1)
 		}
-		if i < len(ordered)-1 && p.Size != s.chunkSize && p.Size != 0 {
-			// Size 可能由客户端上报；为 0 时跳过非最后片硬校验（依赖 S3）
+		if i < len(ordered)-1 && p.Size != s.chunkSize {
 			return ObjectInfo{}, fmt.Errorf("%w: non-final part size", ErrInvalidPart)
 		}
 		if p.ETag == "" {
 			return ObjectInfo{}, ErrInvalidPart
+		}
+		if p.SHA256 == "" {
+			return ObjectInfo{}, fmt.Errorf("%w: missing server part sha256", ErrChecksumMismatch)
+		}
+		if claim, ok := claimed[i+1]; !ok {
+			return ObjectInfo{}, fmt.Errorf("%w: missing client part %d", ErrInvalidPart, i+1)
+		} else {
+			if claim.Size > 0 && claim.Size != p.Size {
+				return ObjectInfo{}, fmt.Errorf("%w: part %d size mismatch", ErrChecksumMismatch, i+1)
+			}
+			if claim.ETag != "" && !strings.EqualFold(strings.Trim(claim.ETag, `"`), p.ETag) {
+				return ObjectInfo{}, fmt.Errorf("%w: part %d etag mismatch", ErrChecksumMismatch, i+1)
+			}
+			if !EqualSHA256Hex(claim.SHA256, p.SHA256) {
+				return ObjectInfo{}, fmt.Errorf("%w: part %d sha256 mismatch", ErrChecksumMismatch, i+1)
+			}
 		}
 		total += p.Size
 		cp := types.CompletedPart{
 			ETag:       aws.String(p.ETag),
 			PartNumber: aws.Int32(int32(p.PartNumber)),
 		}
-		if p.SHA256 != "" {
-			raw, err := DecodeSHA256Hex(p.SHA256)
-			if err != nil {
-				return ObjectInfo{}, err
-			}
-			digests = append(digests, p.SHA256)
-			cp.ChecksumSHA256 = aws.String(base64.StdEncoding.EncodeToString(raw))
-		}
-		completed = append(completed, cp)
-	}
-	if total > s.maxObject && total > 0 {
-		return ObjectInfo{}, ErrTooLarge
-	}
-
-	var integ Integrity
-	if len(digests) == len(ordered) {
-		integ, err = BuildIntegrity(s.chunkSize, digests, "")
+		raw, err := DecodeSHA256Hex(p.SHA256)
 		if err != nil {
 			return ObjectInfo{}, err
 		}
-		if expectMerkle != "" && !EqualSHA256Hex(expectMerkle, integ.MerkleSHA256) {
-			return ObjectInfo{}, ErrMerkleMismatch
-		}
-	} else if expectMerkle != "" {
-		return ObjectInfo{}, fmt.Errorf("%w: missing part digests for merkle", ErrChecksumMismatch)
+		digests = append(digests, p.SHA256)
+		cp.ChecksumSHA256 = aws.String(base64.StdEncoding.EncodeToString(raw))
+		completed = append(completed, cp)
+	}
+	if total > s.maxObject {
+		return ObjectInfo{}, ErrTooLarge
+	}
+
+	integ, err := BuildIntegrity(s.chunkSize, digests, "")
+	if err != nil {
+		return ObjectInfo{}, err
+	}
+	if expectMerkle != "" && !EqualSHA256Hex(expectMerkle, integ.MerkleSHA256) {
+		return ObjectInfo{}, ErrMerkleMismatch
 	}
 
 	// 2. CompleteMultipartUpload

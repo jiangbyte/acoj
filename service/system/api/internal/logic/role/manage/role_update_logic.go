@@ -1,8 +1,8 @@
 package manage
 
 import (
-	rolelogic "github.com/jiangbyte/light-gozero/service/system/api/internal/logic/role"
 	"context"
+	rolelogic "github.com/jiangbyte/light-gozero/service/system/api/internal/logic/role"
 
 	"github.com/zeromicro/go-zero/core/logx"
 
@@ -175,7 +175,9 @@ func (l *RoleUpdateLogic) RoleUpdate(req *types.RoleUpdateReq) error {
 		return err
 	}
 	if scopeChanged || replaceOrgs || statusChanged {
-		l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(users))
+		if err := l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(users)); err != nil {
+			return err
+		}
 	}
 	operlog.SetSummary(l.ctx, "更新角色「"+role.Name+"」")
 	return nil

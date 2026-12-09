@@ -35,7 +35,9 @@ func (l *LogoutLogic) Logout() error {
 		return err
 	}
 	// 2. 清菜单/权限缓存，避免下次登录仍命中登出前的旧树
-	l.svcCtx.RbacGuard.InvalidateUser(l.ctx, s.UserId)
+	if err := l.svcCtx.RbacGuard.InvalidateUser(l.ctx, s.UserId); err != nil {
+		return err
+	}
 	// 3. 写入登录/登出审计，供网络安全「登录日志」查询
 	l.writeLogoutLog(s.UserId, s.Username)
 	operlog.SetSummary(l.ctx, "注销登录")

@@ -159,14 +159,17 @@ func (l *LoginLogic) issueSession(user *usermodel.SysUser, now time.Time, ip, ua
 	token, err := l.svcCtx.SessionStore.Create(l.ctx, session.Info{
 		UserId: uid, Username: user.Username, Nickname: user.Nickname, OrgId: idconvert.FormatID(user.OrgId),
 		Realm: session.RealmAdmin, Ip: ip, UserAgent: ua,
-		MustChangePassword: mustChange,
+		MustChangePassword: mustChange, AuthVersion: user.AuthVersion,
 	})
 	if err != nil {
 		return nil, err
 	}
 
 	// 3. 刷掉登录前遗留的菜单/权限缓存，保证本次会话拉资源走库
-	l.svcCtx.RbacGuard.InvalidateUser(l.ctx, uid)
+	if err := l.svcCtx.RbacGuard.InvalidateUser(l.ctx, uid); err != nil {
+		_ = l.svcCtx.SessionStore.Delete(l.ctx, token, uid)
+		return nil, err
+	}
 
 	// 4. 写登录成功审计并返回
 	l.writeLoginLog(user.Id, user.Username, "success", msg, ip, ua)

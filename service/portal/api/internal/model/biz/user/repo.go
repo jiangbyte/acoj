@@ -2,12 +2,16 @@ package user
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"github.com/jiangbyte/light-gozero/common/batchutil"
 )
+
+var ErrPasswordConflict = errors.New("password changed concurrently")
 
 // Repo 门户用户数据访问。
 type Repo struct {
@@ -46,17 +50,28 @@ func (r *Repo) FindById(ctx context.Context, id uint64) (*BizUser, error) {
 	return &u, nil
 }
 
-// FindAccessById 鉴权路径只取状态与锁定，避免每次请求带回 password_hash。
-func (r *Repo) FindAccessById(ctx context.Context, id uint64) (status int64, lockedUntil *time.Time, err error) {
+// FindByIdForUpdate 在短事务中锁定用户行。
+func (r *Repo) FindByIdForUpdate(ctx context.Context, id uint64) (*BizUser, error) {
+	var u BizUser
+	err := r.withCtx(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", id).First(&u).Error
+	if err != nil {
+		return nil, err
+	}
+	return &u, nil
+}
+
+// FindAccessById 鉴权路径只取状态、锁定与认证代际。
+func (r *Repo) FindAccessById(ctx context.Context, id uint64) (status int64, lockedUntil *time.Time, authVersion uint64, err error) {
 	var row struct {
 		Status      int64
 		LockedUntil *time.Time
+		AuthVersion uint64
 	}
-	err = r.withCtx(ctx).Model(&BizUser{}).Select("status", "locked_until").Where("id = ?", id).Take(&row).Error
+	err = r.withCtx(ctx).Model(&BizUser{}).Select("status", "locked_until", "auth_version").Where("id = ?", id).Take(&row).Error
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, 0, err
 	}
-	return row.Status, row.LockedUntil, nil
+	return row.Status, row.LockedUntil, row.AuthVersion, nil
 }
 
 func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]BizUser, error) {
@@ -105,6 +120,26 @@ func (r *Repo) Save(ctx context.Context, u *BizUser) error {
 	return r.withCtx(ctx).Where("id = ?", u.Id).Save(u).Error
 }
 
+func (r *Repo) UpdateFields(ctx context.Context, userId uint64, fields map[string]any) error {
+	if userId == 0 || len(fields) == 0 {
+		return nil
+	}
+	return r.withCtx(ctx).Model(&BizUser{}).Where("id = ?", userId).Updates(fields).Error
+}
+
+func (r *Repo) UpdateUnlock(ctx context.Context, userId, updatedBy uint64) error {
+	return r.withCtx(ctx).Model(&BizUser{}).Where("id = ?", userId).
+		Updates(map[string]any{"fail_count": 0, "locked_until": nil, "updated_by": updatedBy}).Error
+}
+
+func (r *Repo) BumpAuthVersion(ctx context.Context, userId uint64) error {
+	if userId == 0 {
+		return nil
+	}
+	return r.withCtx(ctx).Model(&BizUser{}).Where("id = ?", userId).
+		UpdateColumn("auth_version", gorm.Expr("auth_version + 1")).Error
+}
+
 // UpdateNickname 仅更新昵称，避免全行 Save 回滚密码字段。
 func (r *Repo) UpdateNickname(ctx context.Context, userId, updatedBy uint64, nickname string) error {
 	return r.withCtx(ctx).Model(&BizUser{}).Where("id = ?", userId).
@@ -123,12 +158,21 @@ func (r *Repo) UpdateEmail(ctx context.Context, userId, updatedBy uint64, email 
 		Updates(map[string]any{"email": email, "updated_by": updatedBy}).Error
 }
 
-// UpdatePassword 更新密码相关列并清失败锁定。
-func (r *Repo) UpdatePassword(ctx context.Context, userId, updatedBy uint64, hash string, changedAt time.Time, mustChange int64) error {
-	return r.withCtx(ctx).Model(&BizUser{}).Where("id = ?", userId).Updates(map[string]any{
-		"password_hash": hash, "password_changed_at": changedAt, "must_change_password": mustChange,
-		"fail_count": 0, "locked_until": nil, "updated_by": updatedBy,
-	}).Error
+func (r *Repo) UpdatePasswordIfCurrent(ctx context.Context, userId, updatedBy uint64, oldHash, hash string, changedAt time.Time, mustChange int64) error {
+	res := r.withCtx(ctx).Model(&BizUser{}).
+		Where("id = ? AND password_hash = ?", userId, oldHash).
+		Updates(map[string]any{
+			"password_hash": hash, "password_changed_at": changedAt, "must_change_password": mustChange,
+			"fail_count": 0, "locked_until": nil, "updated_by": updatedBy,
+			"auth_version": gorm.Expr("auth_version + 1"),
+		})
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected != 1 {
+		return ErrPasswordConflict
+	}
+	return nil
 }
 
 // ClearFailLock 登录成功时清失败计数与锁定，并可写强制改密标记。
@@ -148,9 +192,10 @@ func (r *Repo) IncrFailCount(ctx context.Context, userId, updatedBy uint64, maxF
 UPDATE biz_user SET
   fail_count = fail_count + 1,
   locked_until = IF(fail_count >= ?, ?, locked_until),
+  auth_version = auth_version + IF(fail_count >= ?, 1, 0),
   updated_by = ?,
   updated_at = ?
-WHERE id = ?`, maxFail, lockUntil, updatedBy, time.Now(), userId)
+WHERE id = ?`, maxFail, lockUntil, maxFail, updatedBy, time.Now(), userId)
 	if res.Error != nil {
 		return false, res.Error
 	}

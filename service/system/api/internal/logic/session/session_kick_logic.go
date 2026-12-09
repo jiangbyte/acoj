@@ -66,6 +66,14 @@ func (l *SessionKickLogic) SessionKick(req *types.SessionKickReq) error {
 		operlog.SetSummary(l.ctx, "强退会话令牌 "+realm+"/"+req.UserId)
 		return nil
 	}
+	uid, _ := idconvert.ParseID(req.UserId)
+	if realm == sess.RealmBiz {
+		if err := l.svcCtx.Repo.BizUser.BumpAuthVersion(l.ctx, uid); err != nil {
+			return err
+		}
+	} else if err := l.svcCtx.Repo.User.BumpAuthVersion(l.ctx, uid); err != nil {
+		return err
+	}
 	if err := store.DeleteAllByUser(l.ctx, req.UserId); err != nil {
 		return err
 	}

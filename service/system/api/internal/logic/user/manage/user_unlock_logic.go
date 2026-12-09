@@ -14,6 +14,7 @@ import (
 	"github.com/jiangbyte/light-gozero/common/reqmeta"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/datascope"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/privceil"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/model"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -62,10 +63,16 @@ func (l *UserUnlockLogic) UserUnlock(req *types.UserUnlockReq) error {
 		return err
 	}
 	// 3. 清锁定状态
-	user.FailCount = 0
-	user.LockedUntil = nil
-	user.UpdatedBy = op
-	if err := l.svcCtx.Repo.User.Save(l.ctx, user); err != nil {
+	if err := l.svcCtx.Repo.Transaction(l.ctx, func(tx *model.Repo) error {
+		fresh, err := tx.User.FindByIdForUpdate(l.ctx, user.Id)
+		if err != nil {
+			return err
+		}
+		if err := datascope.AllowUser(scope, uid, idconvert.FormatID(fresh.Id), idconvert.FormatID(fresh.OrgId)); err != nil {
+			return err
+		}
+		return tx.User.UpdateUnlock(l.ctx, user.Id, op)
+	}); err != nil {
 		return err
 	}
 	operlog.SetSummary(l.ctx, "解锁用户「"+user.Username+"」")

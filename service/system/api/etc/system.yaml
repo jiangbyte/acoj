@@ -34,6 +34,8 @@ Middlewares:
 # TLS 由前置网关终止；本进程默认明文。
 # TrustProxy 仅在可信反向代理后开启；否则 X-Forwarded-For 可被伪造，影响限流与会话绑 IP。
 TrustProxy: false
+# 可信代理网段；TrustProxy=true 时仅这些来源的 X-Forwarded-For 生效
+TrustedProxyCIDRs: []
 
 # 管理端前端根地址（密码重置邮件链接）；生产用 SYSTEM_FRONTEND_BASE_URL 覆盖
 FrontendBaseURL: http://127.0.0.1:8081

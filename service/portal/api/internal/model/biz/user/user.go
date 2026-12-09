@@ -15,6 +15,7 @@ type BizUser struct {
 	LockedUntil        *time.Time `gorm:"column:locked_until" json:"locked_until"`
 	PasswordChangedAt  time.Time  `gorm:"column:password_changed_at" json:"password_changed_at"`
 	MustChangePassword int64      `gorm:"column:must_change_password;not null;default:0" json:"must_change_password"`
+	AuthVersion        uint64     `gorm:"column:auth_version;not null;default:0" json:"-"`
 	CreatedBy          uint64     `gorm:"column:created_by;not null;default:0" json:"created_by"`
 	UpdatedBy          uint64     `gorm:"column:updated_by;not null;default:0" json:"updated_by"`
 	CreatedAt          time.Time  `gorm:"column:created_at" json:"created_at"`

@@ -82,7 +82,9 @@ func (l *RoleDeleteLogic) RoleDelete(req *types.IdsReq) error {
 		return err
 	}
 	// 4. 事务外刷缓存
-	l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(users))
+	if err := l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(users)); err != nil {
+		return err
+	}
 	operlog.SetSummary(l.ctx, "删除角色 "+convert.Int64ToString(int64(len(idInts)))+" 个")
 	return nil
 }

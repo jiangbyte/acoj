@@ -2,6 +2,7 @@ package password
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -97,7 +98,10 @@ func (l *ChangePasswordLogic) ChangePassword(req *types.ChangePasswordReq) error
 		}); err != nil {
 			return err
 		}
-		if err := repo.UpdatePassword(l.ctx, uid, op, newHash, now, 0); err != nil {
+		if err := repo.UpdatePasswordIfCurrent(l.ctx, uid, op, oldHash, newHash, now, 0); err != nil {
+			if errors.Is(err, bizuser.ErrPasswordConflict) {
+				return errorx.New(409, "密码已被并发修改，请重新登录后再试")
+			}
 			return err
 		}
 		return repo.TrimPasswordHistory(l.ctx, uid, histN)

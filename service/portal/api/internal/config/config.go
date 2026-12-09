@@ -13,8 +13,9 @@ type Config struct {
 	Mysql struct {
 		DataSource string `json:",env=PORTAL_MYSQL_DATASOURCE"`
 	}
-	Redis      redis.RedisConf
-	TrustProxy bool `json:",optional"`
+	Redis             redis.RedisConf
+	TrustProxy        bool     `json:",optional"`
+	TrustedProxyCIDRs []string `json:",optional"`
 	// FrontendBaseURL 门户前端根地址，用于拼密码重置邮件链接。
 	FrontendBaseURL string `json:",optional,env=PORTAL_FRONTEND_BASE_URL"`
 	// Storage 仅保留本地调试开关；运营项与密钥见 sys_config。

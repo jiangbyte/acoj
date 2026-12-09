@@ -3,6 +3,7 @@ package rbac
 import (
 	"context"
 	"encoding/json"
+	"strconv"
 )
 
 const userScopeKey = "rbac:user:scope:"
@@ -27,20 +28,38 @@ func (g *Guard) ResolveDataScope(ctx context.Context, userId string) (*DataScope
 	if userId == "" {
 		return &DataScopeResult{}, nil
 	}
-	key := userScopeKey + userId
-	val, err := g.rdb.GetCtx(ctx, key)
-	if err == nil && val != "" {
-		var out DataScopeResult
-		if json.Unmarshal([]byte(val), &out) == nil {
-			return &out, nil
+	var out *DataScopeResult
+	for attempt := 0; attempt < 2; attempt++ {
+		gen := g.userGeneration(ctx, userId)
+		key := userScopeKey + userId + ":" + strconv.FormatInt(gen, 10)
+		val, err := g.rdb.GetCtx(ctx, key)
+		if err == nil && val != "" {
+			var cached DataScopeResult
+			if json.Unmarshal([]byte(val), &cached) == nil {
+				return &cached, nil
+			}
 		}
-	}
-	if g.scopeLoader == nil {
-		return &DataScopeResult{}, nil
-	}
-	out, err := g.scopeLoader(ctx, userId)
-	if err != nil {
-		return nil, err
+		if g.scopeLoader == nil {
+			return &DataScopeResult{}, nil
+		}
+		out, err = g.scopeLoader(ctx, userId)
+		if err != nil {
+			return nil, err
+		}
+		if out == nil {
+			out = &DataScopeResult{}
+		}
+		if out.OrgIds == nil {
+			out.OrgIds = []string{}
+		}
+		if cur := g.userGeneration(ctx, userId); cur != gen {
+			continue
+		}
+		raw, _ := json.Marshal(out)
+		if err := g.rdb.SetexCtx(ctx, key, string(raw), cacheTTL); err != nil {
+			return nil, err
+		}
+		return out, nil
 	}
 	if out == nil {
 		out = &DataScopeResult{}
@@ -48,7 +67,5 @@ func (g *Guard) ResolveDataScope(ctx context.Context, userId string) (*DataScope
 	if out.OrgIds == nil {
 		out.OrgIds = []string{}
 	}
-	raw, _ := json.Marshal(out)
-	_ = g.rdb.SetexCtx(ctx, key, string(raw), cacheTTL)
 	return out, nil
 }
