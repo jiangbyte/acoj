@@ -2,11 +2,16 @@ package user
 
 import (
 	"context"
+	"errors"
+	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"github.com/jiangbyte/acoj/common/batchutil"
 )
+
+var ErrPasswordConflict = errors.New("password changed concurrently")
 
 // Repo 门户用户数据访问。
 type Repo struct {
@@ -43,6 +48,52 @@ func (r *Repo) FindById(ctx context.Context, id uint64) (*BizUser, error) {
 		return nil, err
 	}
 	return &u, nil
+}
+
+func (r *Repo) FindByIdForUpdate(ctx context.Context, id uint64) (*BizUser, error) {
+	var u BizUser
+	err := r.withCtx(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", id).First(&u).Error
+	if err != nil {
+		return nil, err
+	}
+	return &u, nil
+}
+
+func (r *Repo) UpdateFields(ctx context.Context, userId uint64, fields map[string]any) error {
+	if userId == 0 || len(fields) == 0 {
+		return nil
+	}
+	return r.withCtx(ctx).Model(&BizUser{}).Where("id = ?", userId).Updates(fields).Error
+}
+
+func (r *Repo) UpdateUnlock(ctx context.Context, userId, updatedBy uint64) error {
+	return r.withCtx(ctx).Model(&BizUser{}).Where("id = ?", userId).
+		Updates(map[string]any{"fail_count": 0, "locked_until": nil, "updated_by": updatedBy}).Error
+}
+
+func (r *Repo) BumpAuthVersion(ctx context.Context, userId uint64) error {
+	if userId == 0 {
+		return nil
+	}
+	return r.withCtx(ctx).Model(&BizUser{}).Where("id = ?", userId).
+		UpdateColumn("auth_version", gorm.Expr("auth_version + 1")).Error
+}
+
+func (r *Repo) UpdatePasswordIfCurrent(ctx context.Context, userId, updatedBy uint64, oldHash, hash string, changedAt time.Time, mustChange int64) error {
+	res := r.withCtx(ctx).Model(&BizUser{}).
+		Where("id = ? AND password_hash = ?", userId, oldHash).
+		Updates(map[string]any{
+			"password_hash": hash, "password_changed_at": changedAt, "must_change_password": mustChange,
+			"fail_count": 0, "locked_until": nil, "updated_by": updatedBy,
+			"auth_version": gorm.Expr("auth_version + 1"),
+		})
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected != 1 {
+		return ErrPasswordConflict
+	}
+	return nil
 }
 
 func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]BizUser, error) {

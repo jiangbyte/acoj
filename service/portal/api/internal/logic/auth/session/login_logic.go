@@ -149,7 +149,7 @@ func (l *LoginLogic) issueSession(user *bizuser.BizUser, now time.Time, ip, ua, 
 	token, err := l.svcCtx.SessionStore.Create(l.ctx, session.Info{
 		UserId: idconvert.FormatID(user.Id), Username: user.Username, Nickname: user.Nickname,
 		Realm: session.RealmBiz, Ip: ip, UserAgent: ua,
-		MustChangePassword: mustChange,
+		MustChangePassword: mustChange, AuthVersion: user.AuthVersion,
 	})
 	if err != nil {
 		return nil, err

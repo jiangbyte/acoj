@@ -44,10 +44,7 @@ func (l *BizUserUnlockLogic) BizUserUnlock(req *types.BizUserUnlockReq) error {
 	if err != nil {
 		return errorx.New(404, "门户用户不存在")
 	}
-	user.FailCount = 0
-	user.LockedUntil = nil
-	user.UpdatedBy = op
-	if err := l.svcCtx.Repo.BizUser.Save(l.ctx, user); err != nil {
+	if err := l.svcCtx.Repo.BizUser.UpdateUnlock(l.ctx, user.Id, op); err != nil {
 		return err
 	}
 	operlog.SetSummary(l.ctx, "解锁门户用户「"+user.Username+"」")

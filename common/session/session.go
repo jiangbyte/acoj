@@ -39,6 +39,7 @@ type Info struct {
 	LastActiveAt       int64  `json:"last_active_at"`
 	ExpireAt           int64  `json:"expire_at"` // 绝对截止（登录时 LoginAt+token_ttl）
 	MustChangePassword bool   `json:"must_change_password"`
+	AuthVersion        uint64 `json:"auth_version"`
 }
 
 // OnlineUser 在线用户聚合（按 user_id）。
@@ -107,7 +108,7 @@ func (s *Store) onlineZSetKey() string  { return s.keyPrefix + "online:users" }
 func (s *Store) onlineMetaKey(userId string) string {
 	return s.keyPrefix + "online:meta:" + userId
 }
-func (s *Store) onlineEmptyKey() string  { return s.keyPrefix + "online:empty" }
+func (s *Store) onlineEmptyKey() string   { return s.keyPrefix + "online:empty" }
 func (s *Store) onlineRebuildKey() string { return s.keyPrefix + "online:rebuild_lock" }
 
 const onlineEmptyTTLSec = 5
@@ -173,7 +174,7 @@ func (s *Store) Create(ctx context.Context, info Info) (string, error) {
 		seconds = 1
 	}
 	lockKey := s.keyPrefix + "create_lock:" + info.UserId
-	if err := s.withUserCreateLock(ctx, lockKey, func() error {
+	if err := s.withUserLock(ctx, lockKey, func() error {
 		if err := s.rdb.SetexCtx(ctx, s.tokenKey(token), string(payload), seconds); err != nil {
 			return err
 		}
@@ -181,10 +182,18 @@ func (s *Store) Create(ctx context.Context, info Info) (string, error) {
 			_, _ = s.rdb.DelCtx(ctx, s.tokenKey(token))
 			return err
 		}
-		_ = s.rdb.ExpireCtx(ctx, s.userTokensKey(info.UserId), int(info.ExpireAt-now.Unix()))
+		setTTL := int(info.ExpireAt - now.Unix())
+		if currentTTL, ttlErr := s.rdb.TtlCtx(ctx, s.userTokensKey(info.UserId)); ttlErr == nil && currentTTL > setTTL {
+			setTTL = currentTTL
+		}
+		_ = s.rdb.ExpireCtx(ctx, s.userTokensKey(info.UserId), setTTL)
 		_, _ = s.rdb.IncrCtx(ctx, s.issuedTotalKey())
 		_, _ = s.rdb.ZaddCtx(ctx, s.issuedZSetKey(), info.LoginAt, token)
-		_ = s.enforceMaxConcurrent(ctx, info.UserId, token)
+		_, _ = s.rdb.ZremrangebyscoreCtx(ctx, s.issuedZSetKey(), 0, now.Add(-7*24*time.Hour).Unix())
+		if err := s.enforceMaxConcurrent(ctx, info.UserId, token); err != nil {
+			_ = s.deleteUnlocked(ctx, token, info.UserId)
+			return err
+		}
 		n, _ := s.rdb.ScardCtx(ctx, s.userTokensKey(info.UserId))
 		s.upsertOnlineUser(ctx, info, seconds, int(n))
 		return nil
@@ -194,11 +203,22 @@ func (s *Store) Create(ctx context.Context, info Info) (string, error) {
 	return token, nil
 }
 
-// withUserCreateLock 短锁串行化同用户 Create，防 max-concurrent 竞态。
-func (s *Store) withUserCreateLock(ctx context.Context, lockKey string, fn func() error) error {
+const luaReleaseLock = `
+if redis.call('GET', KEYS[1]) == ARGV[1] then
+  return redis.call('DEL', KEYS[1])
+end
+return 0
+`
+
+// withUserLock 串行化同用户会话写操作；owner 防锁过期后误删新持有者。
+func (s *Store) withUserLock(ctx context.Context, lockKey string, fn func() error) error {
+	owner, err := newToken()
+	if err != nil {
+		return err
+	}
 	acquired := false
 	for i := 0; i < 50; i++ {
-		ok, err := s.rdb.SetnxExCtx(ctx, lockKey, "1", 5)
+		ok, err := s.rdb.SetnxExCtx(ctx, lockKey, owner, 5)
 		if err != nil {
 			return err
 		}
@@ -206,12 +226,20 @@ func (s *Store) withUserCreateLock(ctx context.Context, lockKey string, fn func(
 			acquired = true
 			break
 		}
-		time.Sleep(20 * time.Millisecond)
+		timer := time.NewTimer(20 * time.Millisecond)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return ctx.Err()
+		case <-timer.C:
+		}
 	}
 	if !acquired {
 		return fmt.Errorf("session create busy")
 	}
-	defer func() { _, _ = s.rdb.DelCtx(ctx, lockKey) }()
+	defer func() {
+		_, _ = s.rdb.EvalCtx(context.WithoutCancel(ctx), luaReleaseLock, []string{lockKey}, owner)
+	}()
 	return fn()
 }
 
@@ -269,9 +297,40 @@ func (s *Store) load(ctx context.Context, token string, touch bool) (*Info, erro
 			_ = s.Delete(ctx, token, info.UserId)
 			return nil, nil
 		}
-		_ = s.rdb.SetexCtx(ctx, s.tokenKey(token), string(payload), seconds)
+		ok, err := s.rdb.EvalCtx(ctx, `
+local v = redis.call('GET', KEYS[1])
+if not v or v ~= ARGV[1] then
+  return 0
+end
+redis.call('SETEX', KEYS[1], ARGV[2], ARGV[3])
+return 1
+`, []string{s.tokenKey(token)}, val, seconds, string(payload))
+		if err == nil && !redisResultOK(ok) {
+			// 并发注销后不得复活；并发续期则使用当前仍在 Redis 的会话。
+			current, peekErr := s.Peek(ctx, token)
+			if peekErr != nil {
+				return nil, peekErr
+			}
+			return current, nil
+		}
+		if err == nil && info.UserId != "" {
+			_ = s.rdb.ExpireCtx(ctx, s.onlineMetaKey(info.UserId), seconds)
+		}
 	}
 	return &info, nil
+}
+
+func redisResultOK(v any) bool {
+	switch n := v.(type) {
+	case int64:
+		return n == 1
+	case int:
+		return n == 1
+	case string:
+		return n == "1"
+	default:
+		return false
+	}
 }
 
 func redisTTLSeconds(expireAt, now int64, idle int) int {
@@ -316,7 +375,9 @@ func (s *Store) enforceMaxConcurrent(ctx context.Context, userId, keepToken stri
 		if it.Token == keepToken {
 			continue
 		}
-		_ = s.Delete(ctx, it.Token, userId)
+		if err := s.deleteUnlocked(ctx, it.Token, userId); err != nil {
+			return err
+		}
 		needDrop--
 	}
 	// 若仍超限（极端：全部是 keep），再删最旧非 keep 已处理完；若 keep 也超则不删 keep
@@ -325,6 +386,16 @@ func (s *Store) enforceMaxConcurrent(ctx context.Context, userId, keepToken stri
 
 // Delete 注销单个 token。
 func (s *Store) Delete(ctx context.Context, token, userId string) error {
+	if userId == "" {
+		return s.deleteUnlocked(ctx, token, "")
+	}
+	lockKey := s.keyPrefix + "create_lock:" + userId
+	return s.withUserLock(ctx, lockKey, func() error {
+		return s.deleteUnlocked(ctx, token, userId)
+	})
+}
+
+func (s *Store) deleteUnlocked(ctx context.Context, token, userId string) error {
 	if _, err := s.rdb.DelCtx(ctx, s.tokenKey(token)); err != nil {
 		return err
 	}
@@ -343,18 +414,25 @@ func (s *Store) DeleteAllByUser(ctx context.Context, userId string) error {
 	if userId == "" {
 		return nil
 	}
-	setKey := s.userTokensKey(userId)
-	tokens, err := s.rdb.SmembersCtx(ctx, setKey)
-	if err != nil {
-		return err
-	}
-	for _, token := range tokens {
-		_, _ = s.rdb.DelCtx(ctx, s.tokenKey(token))
-		_, _ = s.rdb.ZremCtx(ctx, s.issuedZSetKey(), token)
-	}
-	_, err = s.rdb.DelCtx(ctx, setKey)
-	s.removeOnlineUser(ctx, userId)
-	return err
+	lockKey := s.keyPrefix + "create_lock:" + userId
+	return s.withUserLock(ctx, lockKey, func() error {
+		setKey := s.userTokensKey(userId)
+		tokens, err := s.rdb.SmembersCtx(ctx, setKey)
+		if err != nil {
+			return err
+		}
+		for _, token := range tokens {
+			if _, err := s.rdb.DelCtx(ctx, s.tokenKey(token)); err != nil {
+				return err
+			}
+			_, _ = s.rdb.ZremCtx(ctx, s.issuedZSetKey(), token)
+		}
+		if _, err := s.rdb.DelCtx(ctx, setKey); err != nil {
+			return err
+		}
+		s.removeOnlineUser(ctx, userId)
+		return nil
+	})
 }
 
 func (s *Store) upsertOnlineUser(ctx context.Context, info Info, ttlSeconds int, tokenCount int) {
@@ -416,6 +494,14 @@ func (s *Store) UpdateOnlineOrgId(ctx context.Context, userId, orgId string) {
 	if userId == "" {
 		return
 	}
+	lockKey := s.keyPrefix + "create_lock:" + userId
+	_ = s.withUserLock(ctx, lockKey, func() error {
+		s.updateOnlineOrgIdUnlocked(ctx, userId, orgId)
+		return nil
+	})
+}
+
+func (s *Store) updateOnlineOrgIdUnlocked(ctx context.Context, userId, orgId string) {
 	raw, err := s.rdb.GetCtx(ctx, s.onlineMetaKey(userId))
 	if err != nil || raw == "" {
 		return
@@ -499,7 +585,13 @@ func (s *Store) ensureOnlineIndex(ctx context.Context) (card int, err error) {
 		return 0, lockErr
 	}
 	if !ok {
-		time.Sleep(50 * time.Millisecond)
+		timer := time.NewTimer(50 * time.Millisecond)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return 0, ctx.Err()
+		case <-timer.C:
+		}
 		return s.rdb.ZcardCtx(ctx, s.onlineZSetKey())
 	}
 	defer func() { _, _ = s.rdb.DelCtx(ctx, s.onlineRebuildKey()) }()
@@ -636,18 +728,21 @@ func (s *Store) rebuildOnlineIndexFromScan(ctx context.Context) error {
 			if userId == "" || userId == key {
 				continue
 			}
-			tokens, err := s.ListTokensByUser(ctx, userId)
-			if err != nil || len(tokens) == 0 {
-				continue
-			}
-			best := tokens[0].Info
-			for i := 1; i < len(tokens); i++ {
-				if tokens[i].Info.LoginAt > best.LoginAt {
-					best = tokens[i].Info
+			_ = s.withUserLock(ctx, s.keyPrefix+"create_lock:"+userId, func() error {
+				tokens, err := s.ListTokensByUser(ctx, userId)
+				if err != nil || len(tokens) == 0 {
+					return err
 				}
-			}
-			ttl := redisTTLSeconds(best.ExpireAt, time.Now().Unix(), s.idleSeconds(ctx))
-			s.upsertOnlineUser(ctx, best, ttl, len(tokens))
+				best := tokens[0].Info
+				for i := 1; i < len(tokens); i++ {
+					if tokens[i].Info.LoginAt > best.LoginAt {
+						best = tokens[i].Info
+					}
+				}
+				ttl := redisTTLSeconds(best.ExpireAt, time.Now().Unix(), s.idleSeconds(ctx))
+				s.upsertOnlineUser(ctx, best, ttl, len(tokens))
+				return nil
+			})
 		}
 		cursor = next
 		if cursor == 0 {

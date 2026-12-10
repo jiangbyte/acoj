@@ -158,6 +158,8 @@ func (l *OrgUpdateLogic) invalidateScopeAroundReparent(orgId, oldParentId, newPa
 	if err != nil {
 		return err
 	}
-	l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(userIds))
+	if err := l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(userIds)); err != nil {
+		return err
+	}
 	return nil
 }

@@ -2,9 +2,11 @@ package manage
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"gorm.io/gorm"
 
 	"github.com/jiangbyte/acoj/common/appcfg"
 	"github.com/jiangbyte/acoj/common/authctx"
@@ -15,6 +17,7 @@ import (
 	"github.com/jiangbyte/acoj/common/passwd"
 	"github.com/jiangbyte/acoj/common/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/logic/datascope"
+	"github.com/jiangbyte/acoj/service/system/api/internal/model"
 	usermodel "github.com/jiangbyte/acoj/service/system/api/internal/model/user"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
@@ -63,9 +66,6 @@ func (l *UserCreateLogic) UserCreate(req *types.UserCreateReq) (resp *types.IdRe
 	if orgId == 0 {
 		return nil, errorx.New(400, "组织不存在")
 	}
-	if _, err := l.svcCtx.Repo.Org.FindById(l.ctx, orgId); err != nil {
-		return nil, errorx.New(400, "组织不存在")
-	}
 	status, err := convert.ParseStatus(req.Status, 1)
 	if err != nil {
 		return nil, err
@@ -81,7 +81,15 @@ func (l *UserCreateLogic) UserCreate(req *types.UserCreateReq) (resp *types.IdRe
 		Nickname: req.Nickname, Status: status, PasswordChangedAt: now, MustChangePassword: 1,
 		CreatedBy: op, UpdatedBy: op,
 	}
-	if err := l.svcCtx.Repo.User.Create(l.ctx, u); err != nil {
+	if err := l.svcCtx.Repo.Transaction(l.ctx, func(tx *model.Repo) error {
+		if _, err := tx.Org.FindByIdForShare(l.ctx, orgId); err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return errorx.New(400, "组织不存在")
+			}
+			return err
+		}
+		return tx.User.Create(l.ctx, u)
+	}); err != nil {
 		return nil, err
 	}
 	operlog.SetSummary(l.ctx, "创建用户「"+req.Username+"」")

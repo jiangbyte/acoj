@@ -5,10 +5,13 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"io"
+	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -101,6 +104,43 @@ func TestLocalUploadHappyPathAndPublicURL(t *testing.T) {
 	if filepath.Base(dataPath) != ObjectHash(key)+".bin" {
 		t.Fatalf("unexpected object path %s", dataPath)
 	}
+	version, err := ls.readCurrentVersion(key)
+	if err != nil || len(version) != 32 {
+		t.Fatalf("current version=%q err=%v", version, err)
+	}
+	versionData, versionSide := ls.versionPaths(key, version)
+	for _, p := range []string{versionData, versionSide, ls.currentPath(key)} {
+		if _, err := os.Stat(p); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestLocalLegacyLayoutReadCompatibility(t *testing.T) {
+	ctx := context.Background()
+	cfg := testLocalCfg(t, AccessPrivate)
+	store, err := New(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ls := store.(*localStore)
+	key := "legacy/file.txt"
+	dir, dataPath, sidePath := ls.objectPaths(key)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(dataPath, []byte("legacy"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	side := objectSidecar{Key: key, Size: 6, Integrity: Integrity{ChunkCount: 1}}
+	raw, _ := json.Marshal(side)
+	if err := os.WriteFile(sidePath, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	info, err := store.Head(ctx, key)
+	if err != nil || info.Size != 6 {
+		t.Fatalf("legacy Head info=%+v err=%v", info, err)
+	}
 }
 
 func TestLocalChecksumAndConflict(t *testing.T) {
@@ -181,6 +221,58 @@ func TestLocalPartNumberAndSizeLimits(t *testing.T) {
 	}
 	if _, err := store.PutPart(ctx, key, id, 0, bytes.NewReader([]byte("a")), 1, shaHex([]byte("a"))); !errors.Is(err, ErrInvalidPart) {
 		t.Fatalf("part 0: %v", err)
+	}
+}
+
+func TestLocalStoresCoordinateUploadLockAcrossInstances(t *testing.T) {
+	ctx := context.Background()
+	cfg := testLocalCfg(t, AccessPrivate)
+	first, err := New(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := New(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "cross-process"
+	uploadID, err := first.Initiate(ctx, key, InitiateOpts{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := []byte("aaaa")
+	b := []byte("bbbb")
+	start := make(chan struct{})
+	results := make(chan error, 2)
+	var wg sync.WaitGroup
+	for _, tc := range []struct {
+		store Store
+		body  []byte
+	}{{first, a}, {second, b}} {
+		wg.Add(1)
+		go func(store Store, body []byte) {
+			defer wg.Done()
+			<-start
+			_, err := store.PutPart(ctx, key, uploadID, 1, bytes.NewReader(body), int64(len(body)), shaHex(body))
+			results <- err
+		}(tc.store, tc.body)
+	}
+	close(start)
+	wg.Wait()
+	close(results)
+	success, conflict := 0, 0
+	for err := range results {
+		switch {
+		case err == nil:
+			success++
+		case errors.Is(err, ErrPartExistsConflict):
+			conflict++
+		default:
+			t.Fatal(err)
+		}
+	}
+	if success != 1 || conflict != 1 {
+		t.Fatalf("success=%d conflict=%d", success, conflict)
 	}
 }
 

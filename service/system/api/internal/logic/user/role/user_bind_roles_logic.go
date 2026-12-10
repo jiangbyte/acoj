@@ -88,7 +88,9 @@ func (l *UserBindRolesLogic) UserBindRoles(req *types.UserBindRolesReq) error {
 	if err := l.svcCtx.Repo.User.BindRoles(l.ctx, rows); err != nil {
 		return err
 	}
-	l.svcCtx.RbacGuard.InvalidateUser(l.ctx, idconvert.FormatID(userId))
+	if err := l.svcCtx.RbacGuard.InvalidateUser(l.ctx, idconvert.FormatID(userId)); err != nil {
+		return err
+	}
 	operlog.SetSummary(l.ctx, "用户绑定角色")
 	return nil
 }

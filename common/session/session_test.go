@@ -3,6 +3,7 @@ package session
 import (
 	"context"
 	"encoding/json"
+	"sync"
 	"testing"
 	"time"
 
@@ -161,6 +162,69 @@ func TestPeekDoesNotTouch(t *testing.T) {
 	_ = json.Unmarshal([]byte(raw2), &after)
 	if after.LastActiveAt != before.LastActiveAt {
 		t.Fatalf("peek should not renew last_active_at")
+	}
+}
+
+func TestDeleteAllAndCreateDoNotLeaveUntrackedToken(t *testing.T) {
+	_, rdb := testRedis(t)
+	store := NewStore(rdb, func(context.Context) time.Duration { return time.Hour }, "test:auth:", RealmAdmin)
+	ctx := context.Background()
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	var tokens []string
+	for i := 0; i < 32; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			token, err := store.Create(ctx, Info{UserId: "race"})
+			if err == nil {
+				mu.Lock()
+				tokens = append(tokens, token)
+				mu.Unlock()
+			}
+		}()
+	}
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		_ = store.DeleteAllByUser(ctx, "race")
+	}()
+	wg.Wait()
+	if err := store.DeleteAllByUser(ctx, "race"); err != nil {
+		t.Fatal(err)
+	}
+	items, err := store.ListTokensByUser(ctx, "race")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 0 {
+		t.Fatalf("tokens survived delete-all: %d", len(items))
+	}
+	for _, token := range tokens {
+		info, err := store.Peek(ctx, token)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if info != nil {
+			t.Fatalf("untracked token survived delete-all: %s", token)
+		}
+	}
+}
+
+func TestAuthVersionRoundTrip(t *testing.T) {
+	_, rdb := testRedis(t)
+	store := NewStore(rdb, func(context.Context) time.Duration { return time.Hour }, "test:auth:", RealmAdmin)
+	ctx := context.Background()
+	token, err := store.Create(ctx, Info{UserId: "v", AuthVersion: 7})
+	if err != nil {
+		t.Fatal(err)
+	}
+	info, err := store.Peek(ctx, token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info == nil || info.AuthVersion != 7 {
+		t.Fatalf("auth version: %+v", info)
 	}
 }
 

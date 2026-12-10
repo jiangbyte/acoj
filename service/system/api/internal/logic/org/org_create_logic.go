@@ -2,8 +2,10 @@ package org
 
 import (
 	"context"
+	"errors"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"gorm.io/gorm"
 
 	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
@@ -12,6 +14,7 @@ import (
 	"github.com/jiangbyte/acoj/common/operlog"
 	"github.com/jiangbyte/acoj/common/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/logic/datascope"
+	"github.com/jiangbyte/acoj/service/system/api/internal/model"
 	orgmodel "github.com/jiangbyte/acoj/service/system/api/internal/model/org"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
@@ -42,9 +45,6 @@ func (l *OrgCreateLogic) OrgCreate(req *types.OrgCreateReq) (resp *types.IdResp,
 	}
 	sess, _ := authctx.SessionFrom(l.ctx)
 	if parentId != 0 {
-		if _, err := l.svcCtx.Repo.Org.FindById(l.ctx, parentId); err != nil {
-			return nil, errorx.New(400, "上级组织不存在")
-		}
 		if err := datascope.AllowOrg(scope, sess.OrgId, req.ParentId); err != nil {
 			return nil, err
 		}
@@ -65,7 +65,17 @@ func (l *OrgCreateLogic) OrgCreate(req *types.OrgCreateReq) (resp *types.IdResp,
 		ParentId: parentId, Name: req.Name, Code: req.Code, Sort: sort, Status: status,
 		CreatedBy: op, UpdatedBy: op,
 	}
-	if err := l.svcCtx.Repo.Org.Create(l.ctx, o); err != nil {
+	if err := l.svcCtx.Repo.Transaction(l.ctx, func(tx *model.Repo) error {
+		if parentId != 0 {
+			if _, err := tx.Org.FindByIdForShare(l.ctx, parentId); err != nil {
+				if errors.Is(err, gorm.ErrRecordNotFound) {
+					return errorx.New(400, "上级组织不存在")
+				}
+				return err
+			}
+		}
+		return tx.Org.Create(l.ctx, o)
+	}); err != nil {
 		return nil, err
 	}
 	operlog.SetSummary(l.ctx, "创建组织「"+req.Name+"」")

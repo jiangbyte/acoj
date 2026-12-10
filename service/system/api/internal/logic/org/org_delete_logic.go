@@ -2,8 +2,11 @@ package org
 
 import (
 	"context"
+	"errors"
+	"sort"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"gorm.io/gorm"
 
 	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/batchutil"
@@ -13,6 +16,7 @@ import (
 	"github.com/jiangbyte/acoj/common/operlog"
 	"github.com/jiangbyte/acoj/common/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/logic/datascope"
+	"github.com/jiangbyte/acoj/service/system/api/internal/model"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -43,6 +47,7 @@ func (l *OrgDeleteLogic) OrgDelete(req *types.IdsReq) error {
 	if len(idInts) == 0 {
 		return errorx.New(400, "缺少 ids")
 	}
+	sort.Slice(idInts, func(i, j int) bool { return idInts[i] < idInts[j] })
 	orgs, err := l.svcCtx.Repo.Org.ListByIds(l.ctx, idInts)
 	if err != nil {
 		return err
@@ -60,21 +65,31 @@ func (l *OrgDeleteLogic) OrgDelete(req *types.IdsReq) error {
 			return err
 		}
 	}
-	n, err := l.svcCtx.Repo.Org.CountChildren(l.ctx, idInts)
-	if err != nil {
-		return err
-	}
-	if n > 0 {
-		return errorx.New(400, "组织存在子节点，无法删除")
-	}
-	u, err := l.svcCtx.Repo.User.CountByOrgIds(l.ctx, idInts)
-	if err != nil {
-		return err
-	}
-	if u > 0 {
-		return errorx.New(400, "组织下仍有用户，无法删除")
-	}
-	if err := l.svcCtx.Repo.Org.Delete(l.ctx, idInts); err != nil {
+	if err := l.svcCtx.Repo.Transaction(l.ctx, func(tx *model.Repo) error {
+		for _, id := range idInts {
+			if _, err := tx.Org.FindByIdForUpdate(l.ctx, id); err != nil {
+				if errors.Is(err, gorm.ErrRecordNotFound) {
+					return errorx.New(404, "组织不存在")
+				}
+				return err
+			}
+		}
+		n, err := tx.Org.CountChildren(l.ctx, idInts)
+		if err != nil {
+			return err
+		}
+		if n > 0 {
+			return errorx.New(400, "组织存在子节点，无法删除")
+		}
+		u, err := tx.User.CountByOrgIds(l.ctx, idInts)
+		if err != nil {
+			return err
+		}
+		if u > 0 {
+			return errorx.New(400, "组织下仍有用户，无法删除")
+		}
+		return tx.Org.Delete(l.ctx, idInts)
+	}); err != nil {
 		return err
 	}
 	operlog.SetSummary(l.ctx, "删除组织 "+convert.Int64ToString(int64(len(idInts)))+" 个")

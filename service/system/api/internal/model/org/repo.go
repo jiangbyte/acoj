@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"github.com/jiangbyte/acoj/common/batchutil"
 )
@@ -20,6 +21,24 @@ func (r *Repo) withCtx(ctx context.Context) *gorm.DB { return r.db.WithContext(c
 func (r *Repo) FindById(ctx context.Context, id uint64) (*SysOrg, error) {
 	var o SysOrg
 	err := r.withCtx(ctx).Where("id = ?", id).First(&o).Error
+	if err != nil {
+		return nil, err
+	}
+	return &o, nil
+}
+
+func (r *Repo) FindByIdForUpdate(ctx context.Context, id uint64) (*SysOrg, error) {
+	var o SysOrg
+	err := r.withCtx(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", id).First(&o).Error
+	if err != nil {
+		return nil, err
+	}
+	return &o, nil
+}
+
+func (r *Repo) FindByIdForShare(ctx context.Context, id uint64) (*SysOrg, error) {
+	var o SysOrg
+	err := r.withCtx(ctx).Clauses(clause.Locking{Strength: "SHARE"}).Where("id = ?", id).First(&o).Error
 	if err != nil {
 		return nil, err
 	}

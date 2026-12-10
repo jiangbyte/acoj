@@ -16,10 +16,10 @@ MANIFEST="$OUT_DIR/manifest_${TS}.sm3"
 
 echo "archive audit before $CUTOFF (retain ${RETAIN_DAYS}d)"
 docker exec "$MYSQL_CONTAINER" mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --batch --raw -e \
-  "SELECT id,user_id,username,ip,user_agent,result,message,prev_hash,row_hash,created_at FROM $DB.sys_login_log WHERE created_at < '$CUTOFF' ORDER BY id" \
+  "SELECT id,user_id,username,ip,user_agent,result,message,prev_hash,row_hash,hash_version,created_at FROM $DB.sys_login_log WHERE created_at < '$CUTOFF' ORDER BY id" \
   > "$LOGIN_CSV"
 docker exec "$MYSQL_CONTAINER" mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --batch --raw -e \
-  "SELECT id,user_id,username,module,action,method,path,ip,latency_ms,result,message,prev_hash,row_hash,created_at FROM $DB.sys_oper_log WHERE created_at < '$CUTOFF' ORDER BY id" \
+  "SELECT id,user_id,username,module,action,method,path,ip,latency_ms,result,message,prev_hash,row_hash,hash_version,created_at FROM $DB.sys_oper_log WHERE created_at < '$CUTOFF' ORDER BY id" \
   > "$OPER_CSV"
 
 {

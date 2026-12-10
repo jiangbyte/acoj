@@ -18,7 +18,7 @@ SIMILARITY_OUTPUTS_HOST ?= $(ROOT)/data/acoj/similarity-outputs
 SANDBOX_CTR ?= light-sandbox-acoj
 SIMILARITY_CTR ?= light-similarity-acoj
 
-.PHONY: help tidy build test test-storage \
+.PHONY: help tidy build test test-storage test-integration \
 	run-system run-portal \
 	sandbox-image run-sandbox stop-sandbox \
 	similarity-image run-similarity stop-similarity \
@@ -41,6 +41,9 @@ test: ## 跑全仓 go test
 
 test-storage: ## 只跑 common/storage 单测
 	cd $(ROOT) && go test ./common/storage/ -count=1
+
+test-integration: ## 需要 TEST_MYSQL_DSN（先执行 make init-sql）；跑 MySQL 集成测试
+	cd $(ROOT) && go test -tags=integration ./common/auditoutbox ./service/system/api/internal/model/user
 
 run-system: ## 启动 system（:8888，运营管理端）
 	cd $(SYSTEM_DIR) && go run . -f etc/system.yaml
@@ -92,7 +95,7 @@ e2e-admin-full: ## 管理端接口全量 E2E（需已启动 system + MySQL/Redis
 e2e-portal-full: ## 门户接口全量 E2E（需已启动 system+portal + MySQL/Redis）
 	bash $(ROOT)/scripts/e2e_portal_full.sh
 
-init-sql: ## 导入自增主键初始化 SQL（默认 docker mysql 容器名 mysql；务必 utf8mb4）
+init-sql: ## 用唯一初始化脚本重建 acoj_gozero 数据库（默认 docker mysql 容器名 mysql）
 	docker exec -i mysql mysql -uroot -p'infra123!' --default-character-set=utf8mb4 < $(ROOT)/deploy/sql/acoj_init_auto_increment.sql
 
 init-submodule: ## 初始化 .cursorrules submodule

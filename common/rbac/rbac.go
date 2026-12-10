@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strconv"
 
 	"github.com/jiangbyte/acoj/common/errorx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
@@ -12,6 +13,7 @@ import (
 const (
 	userPermsKey = "rbac:user:perms:"
 	userResKey   = "rbac:user:resources:"
+	userGenKey   = "rbac:user:gen:"
 	cacheTTL     = 30 * 60 // seconds
 )
 
@@ -45,55 +47,102 @@ func (g *Guard) Require(ctx context.Context, userId, code string) error {
 
 // ListPerms 获取用户权限码（带 Redis 缓存）。
 func (g *Guard) ListPerms(ctx context.Context, userId string) ([]string, error) {
-	key := userPermsKey + userId
-	val, err := g.rdb.GetCtx(ctx, key)
-	if err == nil && val != "" {
-		var codes []string
-		if json.Unmarshal([]byte(val), &codes) == nil {
-			return codes, nil
+	var codes []string
+	for attempt := 0; attempt < 2; attempt++ {
+		gen := g.userGeneration(ctx, userId)
+		key := userPermsKey + userId + ":" + strconv.FormatInt(gen, 10)
+		val, err := g.rdb.GetCtx(ctx, key)
+		if err == nil && val != "" {
+			var cached []string
+			if json.Unmarshal([]byte(val), &cached) == nil {
+				return cached, nil
+			}
 		}
-	}
-	codes, err := g.loader(ctx, userId)
-	if err != nil {
-		return nil, err
+		codes, err = g.loader(ctx, userId)
+		if err != nil {
+			return nil, err
+		}
+		if cur := g.userGeneration(ctx, userId); cur != gen {
+			continue
+		}
+		if codes == nil {
+			codes = []string{}
+		}
+		raw, _ := json.Marshal(codes)
+		if err := g.rdb.SetexCtx(ctx, key, string(raw), cacheTTL); err != nil {
+			return nil, err
+		}
+		return codes, nil
 	}
 	if codes == nil {
 		codes = []string{}
 	}
-	raw, _ := json.Marshal(codes)
-	_ = g.rdb.SetexCtx(ctx, key, string(raw), cacheTTL)
 	return codes, nil
 }
 
-// InvalidateUser 清理用户 RBAC 缓存（含数据范围）。
-func (g *Guard) InvalidateUser(ctx context.Context, userId string) {
+func (g *Guard) userGeneration(ctx context.Context, userId string) int64 {
+	val, err := g.rdb.GetCtx(ctx, userGenKey+userId)
+	if err != nil || val == "" {
+		return 0
+	}
+	n, err := strconv.ParseInt(val, 10, 64)
+	if err != nil {
+		return 0
+	}
+	return n
+}
+
+func (g *Guard) Generation(ctx context.Context, userId string) int64 {
+	return g.userGeneration(ctx, userId)
+}
+
+// InvalidateUser 推进用户 RBAC 代际；旧代际回填不会再被新请求读取。
+func (g *Guard) InvalidateUser(ctx context.Context, userId string) error {
+	if userId == "" {
+		return nil
+	}
+	if _, err := g.rdb.IncrCtx(ctx, userGenKey+userId); err != nil {
+		return fmt.Errorf("invalidate rbac generation: %w", err)
+	}
 	_, _ = g.rdb.DelCtx(ctx, userPermsKey+userId)
 	_, _ = g.rdb.DelCtx(ctx, userResKey+userId)
 	_, _ = g.rdb.DelCtx(ctx, userScopeKey+userId)
+	return nil
 }
 
 // InvalidateUsers 批量清理。
-func (g *Guard) InvalidateUsers(ctx context.Context, userIds []string) {
+func (g *Guard) InvalidateUsers(ctx context.Context, userIds []string) error {
 	for _, id := range userIds {
 		if id == "" {
 			continue
 		}
-		g.InvalidateUser(ctx, id)
+		if err := g.InvalidateUser(ctx, id); err != nil {
+			return err
+		}
 	}
+	return nil
 }
 
 // CacheResources 缓存用户资源 JSON。
-func (g *Guard) CacheResources(ctx context.Context, userId string, payload any) {
+func (g *Guard) CacheResourcesAt(ctx context.Context, userId string, generation int64, payload any) error {
 	raw, err := json.Marshal(payload)
 	if err != nil {
-		return
+		return err
 	}
-	_ = g.rdb.SetexCtx(ctx, userResKey+userId, string(raw), cacheTTL)
+	if err := g.rdb.SetexCtx(ctx, userResKey+userId+":"+strconv.FormatInt(generation, 10), string(raw), cacheTTL); err != nil {
+		return err
+	}
+	return nil
 }
 
 // GetCachedResources 读取资源缓存。
 func (g *Guard) GetCachedResources(ctx context.Context, userId string, dest any) (bool, error) {
-	val, err := g.rdb.GetCtx(ctx, userResKey+userId)
+	return g.GetCachedResourcesAt(ctx, userId, g.userGeneration(ctx, userId), dest)
+}
+
+func (g *Guard) GetCachedResourcesAt(ctx context.Context, userId string, generation int64, dest any) (bool, error) {
+	gen := generation
+	val, err := g.rdb.GetCtx(ctx, userResKey+userId+":"+strconv.FormatInt(gen, 10))
 	if err != nil {
 		return false, err
 	}

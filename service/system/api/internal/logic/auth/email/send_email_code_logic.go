@@ -64,6 +64,7 @@ func (l *SendEmailCodeLogic) SendEmailCode(req *types.SendEmailCodeReq) error {
 	if err := l.svcCtx.Notifier.Send(l.ctx, channel, notify.Message{
 		To: email, Subject: "登录验证码", Body: body,
 	}); err != nil {
+		l.svcCtx.OtpStore.ReleaseIssue(l.ctx, otp.SceneLogin, channel, email, code)
 		l.Errorf("send login otp: %v", err)
 		return errorx.New(500, "验证码发送失败")
 	}

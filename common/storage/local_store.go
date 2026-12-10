@@ -35,8 +35,7 @@ type localStore struct {
 	maxParts  int
 	expire    time.Duration
 	fullHash  bool
-	mu        sync.Mutex
-	uploadMu  map[string]*sync.Mutex
+	uploadMu  [256]sync.Mutex
 }
 
 type uploadMeta struct {
@@ -83,7 +82,6 @@ func newLocalStore(cfg Config) (Store, error) {
 		maxParts:  cfg.MaxParts(),
 		expire:    time.Duration(cfg.UploadExpireSeconds) * time.Second,
 		fullHash:  cfg.Integrity.FullContentHash,
-		uploadMu:  make(map[string]*sync.Mutex),
 	}, nil
 }
 
@@ -111,16 +109,31 @@ func (s *localStore) Capabilities() Caps {
 	}
 }
 
-func (s *localStore) lockUpload(id string) func() {
-	s.mu.Lock()
-	m, ok := s.uploadMu[id]
-	if !ok {
-		m = &sync.Mutex{}
-		s.uploadMu[id] = m
-	}
-	s.mu.Unlock()
+func (s *localStore) lockUpload(id string) (func(), error) {
+	h := ObjectHash(id)
+	n, _ := strconv.ParseUint(h[:2], 16, 8)
+	m := &s.uploadMu[int(n)%len(s.uploadMu)]
 	m.Lock()
-	return m.Unlock
+	lockPath := filepath.Join(s.root, ".locks", "uploads", h[:2]+".lock")
+	if err := os.MkdirAll(filepath.Dir(lockPath), 0o700); err != nil {
+		m.Unlock()
+		return nil, err
+	}
+	f, err := os.OpenFile(lockPath, os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		m.Unlock()
+		return nil, err
+	}
+	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX); err != nil {
+		_ = f.Close()
+		m.Unlock()
+		return nil, err
+	}
+	return func() {
+		_ = syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
+		_ = f.Close()
+		m.Unlock()
+	}, nil
 }
 
 func (s *localStore) uploadsDir() string { return filepath.Join(s.root, "uploads") }
@@ -136,6 +149,60 @@ func (s *localStore) objectPaths(key string) (dir, data, side string) {
 	data = filepath.Join(dir, h+".bin")
 	side = filepath.Join(dir, h+".integrity.json")
 	return dir, data, side
+}
+
+func (s *localStore) objectRoot(key string) string {
+	h := ObjectHash(key)
+	return filepath.Join(s.objectsDir(), h[:2], h)
+}
+
+func (s *localStore) currentPath(key string) string {
+	return filepath.Join(s.objectRoot(key), "CURRENT")
+}
+
+func (s *localStore) versionsDir(key string) string {
+	return filepath.Join(s.objectRoot(key), "versions")
+}
+
+func (s *localStore) versionPaths(key, version string) (data, side string) {
+	dir := filepath.Join(s.versionsDir(key), version)
+	return filepath.Join(dir, "data.bin"), filepath.Join(dir, "integrity.json")
+}
+
+func (s *localStore) withObjectLock(key string, fn func() error) error {
+	return s.withObjectHashLock(ObjectHash(key), fn)
+}
+
+func (s *localStore) withObjectHashLock(h string, fn func() error) error {
+	lockPath := filepath.Join(s.root, ".locks", "objects", h[:2]+".lock")
+	if err := os.MkdirAll(filepath.Dir(lockPath), 0o700); err != nil {
+		return err
+	}
+	f, err := os.OpenFile(lockPath, os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = f.Close() }()
+	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX); err != nil {
+		return err
+	}
+	defer func() { _ = syscall.Flock(int(f.Fd()), syscall.LOCK_UN) }()
+	return fn()
+}
+
+func (s *localStore) readCurrentVersion(key string) (string, error) {
+	b, err := os.ReadFile(s.currentPath(key))
+	if err != nil {
+		return "", err
+	}
+	v := strings.TrimSpace(string(b))
+	if len(v) != 32 {
+		return "", ErrObjectNotFound
+	}
+	if _, err := hex.DecodeString(v); err != nil {
+		return "", ErrObjectNotFound
+	}
+	return v, nil
 }
 
 // Initiate 创建分片上传会话。
@@ -155,7 +222,7 @@ func (s *localStore) Initiate(ctx context.Context, key string, opts InitiateOpts
 	if maxSize > s.maxObject {
 		return "", ErrTooLarge
 	}
-	if err := s.ensureDiskSpace(maxSize); err != nil {
+	if err := s.ensureDiskSpace(s.chunkSize); err != nil {
 		return "", err
 	}
 	// 2. 生成高熵 uploadID 并写 meta
@@ -236,7 +303,10 @@ func (s *localStore) PutPart(ctx context.Context, key, uploadID string, partNumb
 		return PartResult{}, ErrChecksumMismatch
 	}
 
-	unlock := s.lockUpload(uploadID)
+	unlock, err := s.lockUpload(uploadID)
+	if err != nil {
+		return PartResult{}, err
+	}
 	defer unlock()
 
 	dir, meta, err := s.loadUpload(key, uploadID)
@@ -258,9 +328,11 @@ func (s *localStore) PutPart(ctx context.Context, key, uploadID string, partNumb
 		return PartResult{}, ErrPartExistsConflict
 	}
 
-	if err := s.ensureDiskSpace(size); err != nil {
+	releaseReservation, err := s.reserveDisk(ctx, uploadID, size)
+	if err != nil {
 		return PartResult{}, err
 	}
+	defer releaseReservation()
 
 	// 2. 原子写 tmp → 边写边哈希 → rename
 	partName := fmt.Sprintf("part_%d.bin", partNumber)
@@ -327,7 +399,10 @@ func (s *localStore) Complete(ctx context.Context, key, uploadID string, parts [
 	if err != nil {
 		return ObjectInfo{}, err
 	}
-	unlock := s.lockUpload(uploadID)
+	unlock, err := s.lockUpload(uploadID)
+	if err != nil {
+		return ObjectInfo{}, err
+	}
 	defer unlock()
 
 	dir, meta, err := s.loadUpload(key, uploadID)
@@ -381,20 +456,27 @@ func (s *localStore) Complete(ctx context.Context, key, uploadID string, parts [
 	if err := s.writeMeta(dir, meta); err != nil {
 		return ObjectInfo{}, err
 	}
-	objDir, dataPath, sidePath := s.objectPaths(key)
-	if err := os.MkdirAll(objDir, 0o700); err != nil {
+	versionsDir := s.versionsDir(key)
+	if err := os.MkdirAll(versionsDir, 0o700); err != nil {
 		return ObjectInfo{}, err
 	}
-	if err := ensureUnderRoot(s.root, objDir); err != nil {
+	if err := ensureUnderRoot(s.root, versionsDir); err != nil {
 		return ObjectInfo{}, err
 	}
-	tmpData := dataPath + ".tmp"
-	tmpSide := sidePath + ".tmp"
-	_ = os.Remove(tmpData)
-	_ = os.Remove(tmpSide)
+	version, err := newUploadID()
+	if err != nil {
+		return ObjectInfo{}, err
+	}
+	stagingDir := filepath.Join(versionsDir, ".tmp-"+version)
+	if err := os.MkdirAll(stagingDir, 0o700); err != nil {
+		return ObjectInfo{}, err
+	}
+	tmpData := filepath.Join(stagingDir, "data.bin")
+	tmpSide := filepath.Join(stagingDir, "integrity.json")
 
 	out, err := os.OpenFile(tmpData, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o600)
 	if err != nil {
+		_ = os.RemoveAll(stagingDir)
 		return ObjectInfo{}, err
 	}
 	var contentH = NewSHA256()
@@ -406,36 +488,36 @@ func (s *localStore) Complete(ctx context.Context, key, uploadID string, parts [
 	for _, p := range ordered {
 		if err := ctx.Err(); err != nil {
 			_ = out.Close()
-			_ = os.Remove(tmpData)
+			_ = os.RemoveAll(stagingDir)
 			return ObjectInfo{}, err
 		}
 		partPath := filepath.Join(dir, fmt.Sprintf("part_%d.bin", p.PartNumber))
 		if err := assertRegularFileUnderRoot(s.root, partPath); err != nil {
 			_ = out.Close()
-			_ = os.Remove(tmpData)
+			_ = os.RemoveAll(stagingDir)
 			return ObjectInfo{}, err
 		}
 		in, err := os.Open(partPath)
 		if err != nil {
 			_ = out.Close()
-			_ = os.Remove(tmpData)
+			_ = os.RemoveAll(stagingDir)
 			return ObjectInfo{}, err
 		}
 		_, copyErr := io.CopyBuffer(writer, io.LimitReader(in, p.Size), buf)
 		_ = in.Close()
 		if copyErr != nil {
 			_ = out.Close()
-			_ = os.Remove(tmpData)
+			_ = os.RemoveAll(stagingDir)
 			return ObjectInfo{}, copyErr
 		}
 	}
 	if err := out.Sync(); err != nil {
 		_ = out.Close()
-		_ = os.Remove(tmpData)
+		_ = os.RemoveAll(stagingDir)
 		return ObjectInfo{}, err
 	}
 	if err := out.Close(); err != nil {
-		_ = os.Remove(tmpData)
+		_ = os.RemoveAll(stagingDir)
 		return ObjectInfo{}, err
 	}
 	if s.fullHash {
@@ -444,26 +526,34 @@ func (s *localStore) Complete(ctx context.Context, key, uploadID string, parts [
 	side := objectSidecar{Key: key, Size: total, Integrity: integ}
 	sideBytes, err := json.MarshalIndent(side, "", "  ")
 	if err != nil {
-		_ = os.Remove(tmpData)
+		_ = os.RemoveAll(stagingDir)
 		return ObjectInfo{}, err
 	}
-	if err := os.WriteFile(tmpSide, sideBytes, 0o600); err != nil {
-		_ = os.Remove(tmpData)
+	if err := writeFileSync(tmpSide, sideBytes, 0o600); err != nil {
+		_ = os.RemoveAll(stagingDir)
 		return ObjectInfo{}, err
 	}
 
-	// 3. rename 原子可见后清理上传目录
-	if err := os.Rename(tmpData, dataPath); err != nil {
-		_ = os.Remove(tmpData)
-		_ = os.Remove(tmpSide)
+	// 3. 版本目录写完后再原子切换 CURRENT；数据与 sidecar 始终成对可见。
+	if err := s.withObjectLock(key, func() error {
+		finalDir := filepath.Join(versionsDir, version)
+		if err := os.Rename(stagingDir, finalDir); err != nil {
+			return err
+		}
+		currentTmp := s.currentPath(key) + ".tmp-" + version
+		if err := writeFileSync(currentTmp, []byte(version), 0o600); err != nil {
+			return err
+		}
+		if err := os.Rename(currentTmp, s.currentPath(key)); err != nil {
+			_ = os.Remove(currentTmp)
+			return err
+		}
+		s.cleanupObjectVersions(key, version)
+		return nil
+	}); err != nil {
+		_ = os.RemoveAll(stagingDir)
 		return ObjectInfo{}, err
 	}
-	if err := os.Rename(tmpSide, sidePath); err != nil {
-		_ = os.Remove(tmpSide)
-		return ObjectInfo{}, err
-	}
-	_ = os.Chmod(dataPath, 0o600)
-	_ = os.Chmod(sidePath, 0o600)
 	meta.Status = uploadStatusCompleted
 	_ = s.writeMeta(dir, meta)
 	_ = os.RemoveAll(dir)
@@ -476,7 +566,10 @@ func (s *localStore) Abort(ctx context.Context, key, uploadID string) error {
 	if err != nil {
 		return err
 	}
-	unlock := s.lockUpload(uploadID)
+	unlock, err := s.lockUpload(uploadID)
+	if err != nil {
+		return err
+	}
 	defer unlock()
 	dir := s.uploadDir(uploadID)
 	meta, err := s.readMeta(dir)
@@ -498,33 +591,97 @@ func (s *localStore) Head(ctx context.Context, key string) (ObjectInfo, error) {
 	if err != nil {
 		return ObjectInfo{}, err
 	}
-	_, dataPath, sidePath := s.objectPaths(key)
-	if err := assertRegularFileUnderRoot(s.root, dataPath); err != nil {
-		return ObjectInfo{}, ErrObjectNotFound
-	}
-	st, err := os.Lstat(dataPath)
-	if err != nil || !st.Mode().IsRegular() {
-		return ObjectInfo{}, ErrObjectNotFound
-	}
-	side, err := readSidecar(sidePath)
-	if err != nil {
-		return ObjectInfo{}, err
-	}
-	return ObjectInfo{Key: key, Size: st.Size(), Integrity: side.Integrity}, nil
+	var info ObjectInfo
+	err = s.withObjectLock(key, func() error {
+		if version, verr := s.readCurrentVersion(key); verr == nil {
+			dataPath, sidePath := s.versionPaths(key, version)
+			if err := assertRegularFileUnderRoot(s.root, dataPath); err != nil {
+				return ErrObjectNotFound
+			}
+			st, err := os.Lstat(dataPath)
+			if err != nil || !st.Mode().IsRegular() {
+				return ErrObjectNotFound
+			}
+			side, err := readSidecar(sidePath)
+			if err != nil {
+				return err
+			}
+			info = ObjectInfo{Key: key, Size: st.Size(), Integrity: side.Integrity}
+			return nil
+		}
+		_, dataPath, sidePath := s.objectPaths(key)
+		if err := assertRegularFileUnderRoot(s.root, dataPath); err != nil {
+			return ErrObjectNotFound
+		}
+		st, err := os.Lstat(dataPath)
+		if err != nil || !st.Mode().IsRegular() {
+			return ErrObjectNotFound
+		}
+		side, err := readSidecar(sidePath)
+		if err != nil {
+			return err
+		}
+		info = ObjectInfo{Key: key, Size: st.Size(), Integrity: side.Integrity}
+		return nil
+	})
+	return info, err
 }
 
 func (s *localStore) Open(ctx context.Context, key string) (io.ReadCloser, ObjectInfo, error) {
-	info, err := s.Head(ctx, key)
+	key, err := NormalizeKey(key)
 	if err != nil {
 		return nil, ObjectInfo{}, err
 	}
-	_, dataPath, _ := s.objectPaths(key)
-	if err := assertRegularFileUnderRoot(s.root, dataPath); err != nil {
-		return nil, ObjectInfo{}, err
-	}
-	f, err := os.Open(dataPath)
+	var (
+		f    *os.File
+		info ObjectInfo
+	)
+	err = s.withObjectLock(key, func() error {
+		if version, verr := s.readCurrentVersion(key); verr == nil {
+			dataPath, sidePath := s.versionPaths(key, version)
+			if err := assertRegularFileUnderRoot(s.root, dataPath); err != nil {
+				return ErrObjectNotFound
+			}
+			side, err := readSidecar(sidePath)
+			if err != nil {
+				return err
+			}
+			f, err = os.Open(dataPath)
+			if err != nil {
+				return ErrObjectNotFound
+			}
+			st, err := f.Stat()
+			if err != nil || !st.Mode().IsRegular() {
+				_ = f.Close()
+				f = nil
+				return ErrObjectNotFound
+			}
+			info = ObjectInfo{Key: key, Size: st.Size(), Integrity: side.Integrity}
+			return nil
+		}
+		_, dataPath, sidePath := s.objectPaths(key)
+		if err := assertRegularFileUnderRoot(s.root, dataPath); err != nil {
+			return ErrObjectNotFound
+		}
+		side, err := readSidecar(sidePath)
+		if err != nil {
+			return err
+		}
+		f, err = os.Open(dataPath)
+		if err != nil {
+			return ErrObjectNotFound
+		}
+		st, err := f.Stat()
+		if err != nil || !st.Mode().IsRegular() {
+			_ = f.Close()
+			f = nil
+			return ErrObjectNotFound
+		}
+		info = ObjectInfo{Key: key, Size: st.Size(), Integrity: side.Integrity}
+		return nil
+	})
 	if err != nil {
-		return nil, ObjectInfo{}, ErrObjectNotFound
+		return nil, ObjectInfo{}, err
 	}
 	return f, info, nil
 }
@@ -580,10 +737,34 @@ func (s *localStore) Delete(ctx context.Context, key string) error {
 	if err != nil {
 		return err
 	}
-	_, dataPath, sidePath := s.objectPaths(key)
-	_ = os.Remove(dataPath)
-	_ = os.Remove(sidePath)
-	return nil
+	return s.withObjectLock(key, func() error {
+		_ = os.Remove(s.currentPath(key))
+		if err := os.RemoveAll(s.objectRoot(key)); err != nil {
+			return err
+		}
+		_, dataPath, sidePath := s.objectPaths(key)
+		_ = os.Remove(dataPath)
+		_ = os.Remove(sidePath)
+		return nil
+	})
+}
+
+func (s *localStore) cleanupObjectVersions(key, current string) {
+	entries, err := os.ReadDir(s.versionsDir(key))
+	if err != nil {
+		return
+	}
+	cutoff := time.Now().Add(-24 * time.Hour)
+	for _, e := range entries {
+		if !e.IsDir() || e.Name() == current {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil || info.ModTime().After(cutoff) {
+			continue
+		}
+		_ = os.RemoveAll(filepath.Join(s.versionsDir(key), e.Name()))
+	}
 }
 
 func (s *localStore) GCExpired(ctx context.Context, now time.Time) (int, error) {
@@ -604,17 +785,87 @@ func (s *localStore) GCExpired(ctx context.Context, now time.Time) (int, error) 
 			return removed, err
 		}
 		dir := filepath.Join(uploads, e.Name())
-		meta, err := s.readMeta(dir)
+		unlock, lockErr := s.lockUpload(e.Name())
+		if lockErr != nil {
+			continue
+		}
+		func() {
+			defer unlock()
+			meta, err := s.readMeta(dir)
+			if err != nil {
+				return
+			}
+			if now.UTC().After(meta.ExpireAt) && meta.Status != uploadStatusCompleted {
+				if err := os.RemoveAll(dir); err == nil {
+					_ = os.Remove(filepath.Join(s.root, ".reservations", ObjectHash(e.Name())))
+					removed++
+				}
+			}
+		}()
+	}
+	s.cleanupOldObjectVersions(ctx, now)
+	return removed, nil
+}
+
+func (s *localStore) cleanupOldObjectVersions(ctx context.Context, now time.Time) {
+	rootEntries, err := os.ReadDir(s.objectsDir())
+	if err != nil {
+		return
+	}
+	cutoff := now.Add(-24 * time.Hour)
+	for _, rootEntry := range rootEntries {
+		if ctx.Err() != nil || !rootEntry.IsDir() {
+			return
+		}
+		prefixDir := filepath.Join(s.objectsDir(), rootEntry.Name())
+		objectEntries, err := os.ReadDir(prefixDir)
 		if err != nil {
 			continue
 		}
-		if now.UTC().After(meta.ExpireAt) && meta.Status != uploadStatusCompleted {
-			if err := os.RemoveAll(dir); err == nil {
-				removed++
+		for _, objectEntry := range objectEntries {
+			if !objectEntry.IsDir() {
+				continue
 			}
+			h := objectEntry.Name()
+			if len(h) != 64 {
+				continue
+			}
+			_ = s.withObjectHashLock(h, func() error {
+				root := filepath.Join(prefixDir, h)
+				current, _ := s.readCurrentVersionByHash(root)
+				versions := filepath.Join(root, "versions")
+				items, err := os.ReadDir(versions)
+				if err != nil {
+					return nil
+				}
+				for _, item := range items {
+					if !item.IsDir() || item.Name() == current {
+						continue
+					}
+					info, err := item.Info()
+					if err == nil && info.ModTime().Before(cutoff) {
+						_ = os.RemoveAll(filepath.Join(versions, item.Name()))
+					}
+				}
+				return nil
+			})
 		}
 	}
-	return removed, nil
+}
+
+func (s *localStore) readCurrentVersionByHash(root string) (string, error) {
+	b, err := os.ReadFile(filepath.Join(root, "CURRENT"))
+	if err != nil {
+		return "", err
+	}
+	v := strings.TrimSpace(string(b))
+	if len(v) != 32 {
+		return "", ErrObjectNotFound
+	}
+	if _, err := hex.DecodeString(v); err != nil {
+		return "", ErrObjectNotFound
+	}
+	return v, nil
 }
 
 func (s *localStore) loadUpload(key, uploadID string) (string, *uploadMeta, error) {
@@ -665,10 +916,26 @@ func (s *localStore) writeMeta(dir string, meta *uploadMeta) error {
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(tmp, b, 0o600); err != nil {
+	if err := writeFileSync(tmp, b, 0o600); err != nil {
 		return err
 	}
 	return os.Rename(tmp, path)
+}
+
+func writeFileSync(path string, data []byte, perm os.FileMode) error {
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, perm)
+	if err != nil {
+		return err
+	}
+	if _, err := f.Write(data); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		_ = f.Close()
+		return err
+	}
+	return f.Close()
 }
 
 func (s *localStore) ensureDiskSpace(need int64) error {
@@ -677,11 +944,77 @@ func (s *localStore) ensureDiskSpace(need int64) error {
 		return nil // 无法探测时不阻断
 	}
 	free := int64(st.Bavail) * int64(st.Bsize)
-	// 预留一倍 need 作合并峰值粗估下限
-	if free < need {
+	if free < need*2 {
 		return ErrInsufficientSpace
 	}
 	return nil
+}
+
+func (s *localStore) reserveDisk(ctx context.Context, uploadID string, need int64) (func(), error) {
+	reservationDir := filepath.Join(s.root, ".reservations")
+	if err := os.MkdirAll(reservationDir, 0o700); err != nil {
+		return func() {}, err
+	}
+	lockPath := filepath.Join(s.root, ".locks", "budget.lock")
+	if err := os.MkdirAll(filepath.Dir(lockPath), 0o700); err != nil {
+		return func() {}, err
+	}
+	lockFile, err := os.OpenFile(lockPath, os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return func() {}, err
+	}
+	if err := syscall.Flock(int(lockFile.Fd()), syscall.LOCK_EX); err != nil {
+		_ = lockFile.Close()
+		return func() {}, err
+	}
+	unlock := func() {
+		_ = syscall.Flock(int(lockFile.Fd()), syscall.LOCK_UN)
+		_ = lockFile.Close()
+	}
+	if err := ctx.Err(); err != nil {
+		unlock()
+		return func() {}, err
+	}
+	entries, _ := os.ReadDir(reservationDir)
+	var reserved int64
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		raw, err := os.ReadFile(filepath.Join(reservationDir, entry.Name()))
+		if err != nil {
+			continue
+		}
+		n, _ := strconv.ParseInt(strings.TrimSpace(string(raw)), 10, 64)
+		if n > 0 {
+			reserved += n
+		}
+	}
+	var st syscall.Statfs_t
+	if err := syscall.Statfs(s.root, &st); err == nil {
+		free := int64(st.Bavail) * int64(st.Bsize)
+		if free-reserved < need*2 {
+			unlock()
+			return func() {}, ErrInsufficientSpace
+		}
+	}
+	reservationPath := filepath.Join(reservationDir, ObjectHash(uploadID))
+	if err := os.WriteFile(reservationPath, []byte(strconv.FormatInt(need, 10)), 0o600); err != nil {
+		unlock()
+		return func() {}, err
+	}
+	unlock()
+	return func() {
+		lockFile, err := os.OpenFile(lockPath, os.O_CREATE|os.O_RDWR, 0o600)
+		if err != nil {
+			return
+		}
+		if syscall.Flock(int(lockFile.Fd()), syscall.LOCK_EX) == nil {
+			_ = os.Remove(reservationPath)
+			_ = syscall.Flock(int(lockFile.Fd()), syscall.LOCK_UN)
+		}
+		_ = lockFile.Close()
+	}, nil
 }
 
 func readSidecar(path string) (objectSidecar, error) {

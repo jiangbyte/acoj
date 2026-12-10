@@ -1,8 +1,8 @@
 package rank
 
 import (
-	"github.com/jiangbyte/acoj/service/portal/api/internal/logic/biz/oj/contest/shared"
 	"context"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/logic/biz/oj/contest/shared"
 	"strconv"
 	"time"
 
@@ -10,7 +10,7 @@ import (
 	"github.com/jiangbyte/acoj/common/errorx"
 	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
-	bizuser "github.com/jiangbyte/acoj/service/portal/api/internal/model/biz_user"
+	bizuser "github.com/jiangbyte/acoj/service/portal/api/internal/model/biz/user"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 

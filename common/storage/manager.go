@@ -2,6 +2,8 @@ package storage
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"strings"
 	"sync"
@@ -78,7 +80,11 @@ func (m *Manager) StartExpiredGC(interval time.Duration) (stop func()) {
 		interval = 15 * time.Minute
 	}
 	done := make(chan struct{})
+	var stopOnce sync.Once
+	var wg sync.WaitGroup
+	wg.Add(1)
 	go func() {
+		defer wg.Done()
 		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
 		run := func() {
@@ -107,41 +113,50 @@ func (m *Manager) StartExpiredGC(interval time.Duration) (stop func()) {
 			}
 		}
 	}()
-	return func() { close(done) }
+	return func() {
+		stopOnce.Do(func() { close(done) })
+		wg.Wait()
+	}
 }
 
 // ResolveConfig 从 sys_config 组装存储配置。
 func ResolveConfig(ctx context.Context, appCfg *appcfg.Service, allowInsecurePublicURL bool) Config {
+	view := appCfg.Snapshot(ctx)
 	cfg := Config{
-		Provider:               appCfg.GetString(ctx, appcfg.KeyStorageProvider, appcfg.DefaultStorageProvider),
-		AccessMode:             appCfg.GetString(ctx, appcfg.KeyStorageAccessMode, appcfg.DefaultStorageAccessMode),
-		PublicBaseURL:          appCfg.GetString(ctx, appcfg.KeyStoragePublicBaseURL, ""),
+		Provider:               view.GetString(appcfg.KeyStorageProvider, appcfg.DefaultStorageProvider),
+		AccessMode:             view.GetString(appcfg.KeyStorageAccessMode, appcfg.DefaultStorageAccessMode),
+		PublicBaseURL:          view.GetString(appcfg.KeyStoragePublicBaseURL, ""),
 		AllowInsecurePublicURL: allowInsecurePublicURL,
-		ChunkSizeBytes:         int64(appCfg.GetInt(ctx, appcfg.KeyStorageChunkSizeBytes, appcfg.DefaultStorageChunkSizeBytes)),
-		MaxObjectBytes:         int64(appCfg.GetInt(ctx, appcfg.KeyStorageMaxObjectBytes, int(appcfg.DefaultStorageMaxObjectBytes))),
-		UploadExpireSeconds:    int64(appCfg.GetInt(ctx, appcfg.KeyStorageUploadExpireSeconds, appcfg.DefaultStorageUploadExpireSeconds)),
+		ChunkSizeBytes:         int64(view.GetInt(appcfg.KeyStorageChunkSizeBytes, appcfg.DefaultStorageChunkSizeBytes)),
+		MaxObjectBytes:         int64(view.GetInt(appcfg.KeyStorageMaxObjectBytes, int(appcfg.DefaultStorageMaxObjectBytes))),
+		UploadExpireSeconds:    int64(view.GetInt(appcfg.KeyStorageUploadExpireSeconds, appcfg.DefaultStorageUploadExpireSeconds)),
 	}
-	cfg.Integrity.FullContentHash = appCfg.GetBool(ctx, appcfg.KeyStorageIntegrityFullHash, appcfg.DefaultStorageIntegrityFullHash)
-	cfg.Local.Root = appCfg.GetString(ctx, appcfg.KeyStorageLocalRoot, appcfg.DefaultStorageLocalRoot)
+	cfg.Integrity.FullContentHash = view.GetBool(appcfg.KeyStorageIntegrityFullHash, appcfg.DefaultStorageIntegrityFullHash)
+	cfg.Local.Root = view.GetString(appcfg.KeyStorageLocalRoot, appcfg.DefaultStorageLocalRoot)
 	if cfg.Local.Root == "" {
 		cfg.Local.Root = appcfg.DefaultStorageLocalRoot
 	}
-	cfg.S3.Endpoint = appCfg.GetString(ctx, appcfg.KeyStorageS3Endpoint, "")
-	cfg.S3.Region = appCfg.GetString(ctx, appcfg.KeyStorageS3Region, appcfg.DefaultStorageS3Region)
-	cfg.S3.Bucket = appCfg.GetString(ctx, appcfg.KeyStorageS3Bucket, appcfg.DefaultStorageS3Bucket)
-	cfg.S3.AccessKey = appCfg.GetString(ctx, appcfg.KeyStorageS3AccessKey, "")
-	cfg.S3.SecretKey = appCfg.GetString(ctx, appcfg.KeyStorageS3SecretKey, "")
-	cfg.S3.ForcePathStyle = appCfg.GetBool(ctx, appcfg.KeyStorageS3ForcePathStyle, appcfg.DefaultStorageS3ForcePathStyle)
-	cfg.S3.PresignExpireSeconds = int64(appCfg.GetInt(ctx, appcfg.KeyStorageS3PresignExpireSeconds, appcfg.DefaultStorageS3PresignExpireSec))
+	cfg.S3.Endpoint = view.GetString(appcfg.KeyStorageS3Endpoint, "")
+	cfg.S3.Region = view.GetString(appcfg.KeyStorageS3Region, appcfg.DefaultStorageS3Region)
+	cfg.S3.Bucket = view.GetString(appcfg.KeyStorageS3Bucket, appcfg.DefaultStorageS3Bucket)
+	cfg.S3.AccessKey = view.GetString(appcfg.KeyStorageS3AccessKey, "")
+	cfg.S3.SecretKey = view.GetString(appcfg.KeyStorageS3SecretKey, "")
+	cfg.S3.ForcePathStyle = view.GetBool(appcfg.KeyStorageS3ForcePathStyle, appcfg.DefaultStorageS3ForcePathStyle)
+	cfg.S3.PresignExpireSeconds = int64(view.GetInt(appcfg.KeyStorageS3PresignExpireSeconds, appcfg.DefaultStorageS3PresignExpireSec))
 	return cfg
 }
 
 func fingerprint(c Config) string {
-	return fmt.Sprintf("%s|%s|%s|%s|%t|%d|%d|%d|%t|%s|%s|%d|%s|%s|%s|%s|%s|%t|%d",
+	return fmt.Sprintf("%s|%s|%s|%s|%t|%d|%d|%d|%t|%s|%s|%s|%s|%s|%s|%s|%s|%t|%d",
 		c.Provider, c.AccessMode, c.PublicBaseURL, c.LocalPublicPathPrefix, c.AllowInsecurePublicURL,
 		c.ChunkSizeBytes, c.MaxObjectBytes, c.UploadExpireSeconds, c.Integrity.FullContentHash,
-		c.Local.Root, c.Local.APIPrefix, len(c.Local.SignSecret),
-		c.S3.Endpoint, c.S3.Region, c.S3.Bucket, c.S3.AccessKey, c.S3.SecretKey,
+		c.Local.Root, c.Local.APIPrefix, digestSecret(c.Local.SignSecret),
+		c.S3.Endpoint, c.S3.Region, c.S3.Bucket, c.S3.AccessKey, digestSecret(c.S3.SecretKey),
 		c.S3.ForcePathStyle, c.S3.PresignExpireSeconds,
 	)
+}
+
+func digestSecret(secret string) string {
+	sum := sha256.Sum256([]byte(secret))
+	return hex.EncodeToString(sum[:])
 }

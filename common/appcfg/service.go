@@ -9,6 +9,7 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
+	"github.com/zeromicro/go-zero/core/syncx"
 )
 
 const (
@@ -39,6 +40,7 @@ type Service struct {
 	rdb      *redis.Redis
 	loader   Loader
 	cacheTTL time.Duration
+	flight   syncx.SingleFlight
 }
 
 // New 创建配置服务；cacheTTL 建议 60s（仅兜底，写路径靠 Invalidate 立刻失效）。
@@ -46,7 +48,55 @@ func New(rdb *redis.Redis, loader Loader, cacheTTL time.Duration) *Service {
 	if cacheTTL <= 0 {
 		cacheTTL = 60 * time.Second
 	}
-	return &Service{rdb: rdb, loader: loader, cacheTTL: cacheTTL}
+	return &Service{rdb: rdb, loader: loader, cacheTTL: cacheTTL, flight: syncx.NewSingleFlight()}
+}
+
+// View 是同一代际配置的只读快照，供一次业务流程复用。
+type View struct {
+	items map[string]Item
+}
+
+func (s *Service) Snapshot(ctx context.Context) *View {
+	items, err := s.load(ctx)
+	if err != nil {
+		return &View{items: map[string]Item{}}
+	}
+	return &View{items: items}
+}
+
+func (v *View) GetString(key, def string) string {
+	if v == nil {
+		return def
+	}
+	item, ok := v.items[key]
+	if !ok || item.Status != 1 || item.ConfigValue == "" {
+		return def
+	}
+	return item.ConfigValue
+}
+
+func (v *View) GetInt(key string, def int) int {
+	raw := v.GetString(key, "")
+	if raw == "" {
+		return def
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil {
+		return def
+	}
+	return n
+}
+
+func (v *View) GetBool(key string, def bool) bool {
+	raw := v.GetString(key, "")
+	switch raw {
+	case "true", "1":
+		return true
+	case "false", "0":
+		return false
+	default:
+		return def
+	}
 }
 
 // GetString 读取字符串配置；缺失或停用时返回 def。
@@ -141,17 +191,27 @@ func (s *Service) load(ctx context.Context) (map[string]Item, error) {
 		}
 	}
 
-	// 2. miss：装载库内启用项；仅回写「仍是同一 gen」的键，避免覆盖更新后的新代际
-	list, err := s.loader.ListEnabled(ctx)
+	// 2. miss：同代际请求 singleflight 回源，避免配置更新后的缓存击穿。
+	value, err := s.flight.Do(strconv.FormatInt(gen, 10), func() (any, error) {
+		list, loadErr := s.loader.ListEnabled(ctx)
+		if loadErr != nil {
+			return nil, loadErr
+		}
+		if payload, mErr := json.Marshal(list); mErr == nil {
+			if cur, cErr := s.currentGen(ctx); cErr == nil && cur == gen {
+				_ = s.rdb.SetexCtx(ctx, key, string(payload), int(s.cacheTTL.Seconds()))
+			}
+		}
+		return indexItems(list), nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	if payload, mErr := json.Marshal(list); mErr == nil {
-		if cur, cErr := s.currentGen(ctx); cErr == nil && cur == gen {
-			_ = s.rdb.SetexCtx(ctx, key, string(payload), int(s.cacheTTL.Seconds()))
-		}
+	items, ok := value.(map[string]Item)
+	if !ok {
+		return nil, fmt.Errorf("unexpected appcfg cache value")
 	}
-	return indexItems(list), nil
+	return items, nil
 }
 
 func (s *Service) loadFromDB(ctx context.Context) (map[string]Item, error) {

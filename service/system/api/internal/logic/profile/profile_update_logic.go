@@ -55,9 +55,7 @@ func (l *ProfileUpdateLogic) ProfileUpdate(req *types.ProfileUpdateReq) error {
 	if user.Nickname == nickname {
 		return nil
 	}
-	user.Nickname = nickname
-	user.UpdatedBy = uid
-	if err := l.svcCtx.Repo.User.Save(l.ctx, user); err != nil {
+	if err := l.svcCtx.Repo.User.UpdateNickname(l.ctx, uid, uid, nickname); err != nil {
 		return err
 	}
 	operlog.SetSummary(l.ctx, "更新昵称")

@@ -29,6 +29,9 @@ jobs:
       - name: Test
         run: go test ./...
 
+      - name: Race
+        run: go test -race ./common/session ./common/otp ./common/rbac ./common/storage ./common/auditoutbox ./service/system/api/internal/middleware
+
       - name: Build
         run: go build ./common/... ./service/system/... ./service/portal/...
 
@@ -134,6 +137,13 @@ jobs:
       - name: Init SQL
         run: |
           mysql -h 127.0.0.1 -uroot -p'infra123!' --default-character-set=utf8mb4 < deploy/sql/acoj_init_auto_increment.sql
+          # 唯一初始化脚本必须可重复执行并回到同一最终状态
+          mysql -h 127.0.0.1 -uroot -p'infra123!' --default-character-set=utf8mb4 < deploy/sql/acoj_init_auto_increment.sql
+
+      - name: Integration tests
+        env:
+          TEST_MYSQL_DSN: root:infra123!@tcp(127.0.0.1:3306)/acoj_gozero?charset=utf8mb4&parseTime=true&loc=Local
+        run: go test -tags=integration ./common/auditoutbox ./service/system/api/internal/model/user
 
       - name: Build system API
         run: go build -o /tmp/light-system ./service/system/api

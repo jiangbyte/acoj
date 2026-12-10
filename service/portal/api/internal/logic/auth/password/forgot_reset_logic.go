@@ -2,6 +2,7 @@ package password
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -94,7 +95,10 @@ func (l *ForgotResetLogic) ForgotReset(req *types.ForgotResetReq) error {
 		}); err != nil {
 			return err
 		}
-		if err := repo.UpdatePassword(l.ctx, user.Id, user.Id, newHash, now, 0); err != nil {
+		if err := repo.UpdatePasswordIfCurrent(l.ctx, user.Id, user.Id, oldHash, newHash, now, 0); err != nil {
+			if errors.Is(err, bizuser.ErrPasswordConflict) {
+				return errorx.New(409, "密码已被并发修改，请重新发起找回")
+			}
 			return err
 		}
 		return repo.TrimPasswordHistory(l.ctx, user.Id, histN)

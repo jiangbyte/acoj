@@ -19,10 +19,11 @@ import (
 type UserAccess struct {
 	Status      int64
 	LockedUntil *time.Time
+	AuthVersion uint64
 }
 
-// UserAccessLoader 按用户 ID 加载启用状态与锁定截止时间。
-type UserAccessLoader func(userId string) (UserAccess, error)
+// UserAccessLoader 按用户 ID 加载启用状态、锁定截止时间与认证代际。
+type UserAccessLoader func(ctx context.Context, userId string) (UserAccess, error)
 
 // UserStatusLoader 兼容旧签名；优先使用 UserAccessLoader。
 type UserStatusLoader = UserAccessLoader
@@ -64,7 +65,7 @@ func (m *AuthMiddleware) Handle(next http.HandlerFunc) http.HandlerFunc {
 		}
 		// 3. 校验用户仍启用且未锁定；基础设施错误不吊销会话
 		if m.loader != nil {
-			access, err := m.loader(info.UserId)
+			access, err := m.loader(r.Context(), info.UserId)
 			if err != nil {
 				if errors.Is(err, gorm.ErrRecordNotFound) {
 					_ = m.store.Delete(r.Context(), raw, info.UserId)
@@ -76,7 +77,7 @@ func (m *AuthMiddleware) Handle(next http.HandlerFunc) http.HandlerFunc {
 			}
 			now := time.Now()
 			locked := access.LockedUntil != nil && access.LockedUntil.After(now)
-			if access.Status != 1 || locked {
+			if access.Status != 1 || locked || access.AuthVersion != info.AuthVersion {
 				_ = m.store.Delete(r.Context(), raw, info.UserId)
 				httpx.ErrorCtx(r.Context(), w, errorx.New(401, "未登录或登录已失效"))
 				return

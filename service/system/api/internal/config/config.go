@@ -17,6 +17,8 @@ type Config struct {
 	Redis redis.RedisConf
 	// TrustProxy 为 true 时才信任 X-Forwarded-For / X-Real-IP。
 	TrustProxy bool `json:",optional"`
+	// TrustedProxyCIDRs 为允许提供转发头的代理网段；为空永不信任转发头。
+	TrustedProxyCIDRs []string `json:",optional"`
 	// FrontendBaseURL 管理端前端根地址，用于拼密码重置邮件链接。
 	FrontendBaseURL string `json:",optional,env=SYSTEM_FRONTEND_BASE_URL"`
 	// Storage 仅保留本地调试开关；运营项与密钥见 sys_config。

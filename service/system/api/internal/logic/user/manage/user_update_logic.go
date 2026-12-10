@@ -2,6 +2,7 @@ package manage
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -61,11 +62,25 @@ func (l *UserUpdateLogic) UserUpdate(req *types.UserUpdateReq) error {
 	if err := privceil.AssertCanMutateUser(l.ctx, l.svcCtx, uid, user.Id, true); err != nil {
 		return err
 	}
+	sess, _ := authctx.SessionFrom(l.ctx)
+	revalidate := func(fresh *usermodel.SysUser) error {
+		if err := datascope.AllowUser(scope, uid, idconvert.FormatID(fresh.Id), idconvert.FormatID(fresh.OrgId)); err != nil {
+			return err
+		}
+		if req.OrgId != "" {
+			if err := datascope.AllowOrg(scope, sess.OrgId, req.OrgId); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
 
 	kickSessions := false
 	passwordChanged := false
 	orgChanged := false
+	var newOrgID uint64
 	var oldHash, newHash string
+	fields := map[string]any{"updated_by": op}
 
 	if req.OrgId != "" {
 		reqOrgId, _ := idconvert.ParseID(req.OrgId)
@@ -75,17 +90,17 @@ func (l *UserUpdateLogic) UserUpdate(req *types.UserUpdateReq) error {
 		if _, err := l.svcCtx.Repo.Org.FindById(l.ctx, reqOrgId); err != nil {
 			return errorx.New(400, "组织不存在")
 		}
-		sess, _ := authctx.SessionFrom(l.ctx)
 		if err := datascope.AllowOrg(scope, sess.OrgId, req.OrgId); err != nil {
 			return err
 		}
 		if reqOrgId != user.OrgId {
 			orgChanged = true
+			newOrgID = reqOrgId
 		}
-		user.OrgId = reqOrgId
+		fields["org_id"] = reqOrgId
 	}
 	if req.Nickname != "" {
-		user.Nickname = req.Nickname
+		fields["nickname"] = req.Nickname
 	}
 	if req.Password != "" {
 		if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqmeta.ReauthTicket(l.ctx)); err != nil {
@@ -116,11 +131,6 @@ func (l *UserUpdateLogic) UserUpdate(req *types.UserUpdateReq) error {
 			return err
 		}
 		oldHash = user.PasswordHash
-		user.PasswordHash = newHash
-		user.PasswordChangedAt = time.Now()
-		user.MustChangePassword = 1
-		user.FailCount = 0
-		user.LockedUntil = nil
 		passwordChanged = true
 		kickSessions = true
 	}
@@ -130,15 +140,14 @@ func (l *UserUpdateLogic) UserUpdate(req *types.UserUpdateReq) error {
 			return err
 		}
 		if v == 1 {
-			user.FailCount = 0
-			user.LockedUntil = nil
+			fields["fail_count"] = 0
+			fields["locked_until"] = nil
 		}
 		if v == 0 {
 			kickSessions = true
 		}
-		user.Status = v
+		fields["status"] = v
 	}
-	user.UpdatedBy = op
 
 	// 2. 落库（改密时带历史）
 	if passwordChanged {
@@ -147,30 +156,64 @@ func (l *UserUpdateLogic) UserUpdate(req *types.UserUpdateReq) error {
 			histN = appcfg.DefaultPasswordHistoryCount
 		}
 		if err := l.svcCtx.Repo.Transaction(l.ctx, func(tx *model.Repo) error {
+			fresh, err := tx.User.FindByIdForUpdate(l.ctx, user.Id)
+			if err != nil {
+				return err
+			}
+			if err := revalidate(fresh); err != nil {
+				return err
+			}
 			if err := tx.User.AddPasswordHistory(l.ctx, &usermodel.PasswordHistory{
 				UserId: user.Id, PasswordHash: oldHash,
 			}); err != nil {
 				return err
 			}
-			if err := tx.User.Save(l.ctx, user); err != nil {
+			if err := tx.User.UpdatePasswordIfCurrent(l.ctx, user.Id, op, oldHash, newHash, time.Now(), 1); err != nil {
+				return err
+			}
+			delete(fields, "password_hash")
+			delete(fields, "password_changed_at")
+			delete(fields, "must_change_password")
+			delete(fields, "fail_count")
+			delete(fields, "locked_until")
+			if err := tx.User.UpdateFields(l.ctx, user.Id, fields); err != nil {
 				return err
 			}
 			return tx.User.TrimPasswordHistory(l.ctx, user.Id, histN)
 		}); err != nil {
+			if errors.Is(err, usermodel.ErrPasswordConflict) {
+				return errorx.New(409, "密码已被并发修改，请刷新后重试")
+			}
 			return err
 		}
-	} else if err := l.svcCtx.Repo.User.Save(l.ctx, user); err != nil {
-		return err
+	} else {
+		if err := l.svcCtx.Repo.Transaction(l.ctx, func(tx *model.Repo) error {
+			fresh, err := tx.User.FindByIdForUpdate(l.ctx, user.Id)
+			if err != nil {
+				return err
+			}
+			if err := revalidate(fresh); err != nil {
+				return err
+			}
+			return tx.User.UpdateFields(l.ctx, user.Id, fields)
+		}); err != nil {
+			return err
+		}
 	}
 
 	// 3. 事务外踢会话；组织变更刷新数据范围缓存
 	if kickSessions {
+		if !passwordChanged {
+			_ = l.svcCtx.Repo.User.BumpAuthVersion(l.ctx, user.Id)
+		}
 		_ = l.svcCtx.SessionStore.DeleteAllByUser(l.ctx, idconvert.FormatID(user.Id))
 	}
 	if orgChanged {
 		uidStr := idconvert.FormatID(user.Id)
-		l.svcCtx.RbacGuard.InvalidateUser(l.ctx, uidStr)
-		l.svcCtx.SessionStore.UpdateOnlineOrgId(l.ctx, uidStr, idconvert.FormatID(user.OrgId))
+		if err := l.svcCtx.RbacGuard.InvalidateUser(l.ctx, uidStr); err != nil {
+			return err
+		}
+		l.svcCtx.SessionStore.UpdateOnlineOrgId(l.ctx, uidStr, idconvert.FormatID(newOrgID))
 	}
 	operlog.SetSummary(l.ctx, "更新用户「"+user.Username+"」")
 	return nil

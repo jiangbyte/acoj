@@ -85,7 +85,9 @@ func (l *UserDeleteLogic) UserDelete(req *types.IdsReq) error {
 	}); err != nil {
 		return err
 	}
-	l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(idInts))
+	if err := l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(idInts)); err != nil {
+		return err
+	}
 	for _, id := range idInts {
 		_ = l.svcCtx.SessionStore.DeleteAllByUser(l.ctx, idconvert.FormatID(id))
 	}

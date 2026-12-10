@@ -1,7 +1,6 @@
 package manage
 
 import (
-	rolelogic "github.com/jiangbyte/acoj/service/system/api/internal/logic/role"
 	"context"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -14,6 +13,7 @@ import (
 	"github.com/jiangbyte/acoj/common/operlog"
 	"github.com/jiangbyte/acoj/common/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/logic/privceil"
+	rolelogic "github.com/jiangbyte/acoj/service/system/api/internal/logic/role"
 	"github.com/jiangbyte/acoj/service/system/api/internal/model"
 	rolemodel "github.com/jiangbyte/acoj/service/system/api/internal/model/role"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
@@ -175,7 +175,9 @@ func (l *RoleUpdateLogic) RoleUpdate(req *types.RoleUpdateReq) error {
 		return err
 	}
 	if scopeChanged || replaceOrgs || statusChanged {
-		l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(users))
+		if err := l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(users)); err != nil {
+			return err
+		}
 	}
 	operlog.SetSummary(l.ctx, "更新角色「"+role.Name+"」")
 	return nil

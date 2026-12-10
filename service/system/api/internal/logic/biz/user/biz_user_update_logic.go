@@ -2,6 +2,7 @@ package user
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -50,10 +51,12 @@ func (l *BizUserUpdateLogic) BizUserUpdate(req *types.BizUserUpdateReq) error {
 	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
 
 	passwordChanged := false
+	disableUser := false
 	var oldHash, newHash string
+	fields := map[string]any{"updated_by": op}
 
 	if req.Nickname != "" {
-		user.Nickname = req.Nickname
+		fields["nickname"] = req.Nickname
 	}
 	// 2. 可选改密：复杂度 + 历史复用校验
 	if req.Password != "" {
@@ -82,11 +85,6 @@ func (l *BizUserUpdateLogic) BizUserUpdate(req *types.BizUserUpdateReq) error {
 			return err
 		}
 		oldHash = user.PasswordHash
-		user.PasswordHash = newHash
-		user.PasswordChangedAt = time.Now()
-		user.MustChangePassword = 1
-		user.FailCount = 0
-		user.LockedUntil = nil
 		passwordChanged = true
 	}
 	if req.Status != "" {
@@ -95,12 +93,14 @@ func (l *BizUserUpdateLogic) BizUserUpdate(req *types.BizUserUpdateReq) error {
 			return err
 		}
 		if v == 1 {
-			user.FailCount = 0
-			user.LockedUntil = nil
+			fields["fail_count"] = 0
+			fields["locked_until"] = nil
 		}
-		user.Status = v
+		if v == 0 {
+			disableUser = true
+		}
+		fields["status"] = v
 	}
-	user.UpdatedBy = op
 
 	// 3. 落库（改密时写历史并裁剪）
 	if passwordChanged {
@@ -109,20 +109,44 @@ func (l *BizUserUpdateLogic) BizUserUpdate(req *types.BizUserUpdateReq) error {
 			histN = appcfg.DefaultPasswordHistoryCount
 		}
 		if err := l.svcCtx.Repo.Transaction(l.ctx, func(tx *model.Repo) error {
+			if _, err := tx.BizUser.FindByIdForUpdate(l.ctx, user.Id); err != nil {
+				return err
+			}
 			if err := tx.BizUser.AddPasswordHistory(l.ctx, &bizuser.PasswordHistory{
 				UserId: user.Id, PasswordHash: oldHash,
 			}); err != nil {
 				return err
 			}
-			if err := tx.BizUser.Save(l.ctx, user); err != nil {
+			if err := tx.BizUser.UpdatePasswordIfCurrent(l.ctx, user.Id, op, oldHash, newHash, time.Now(), 1); err != nil {
+				return err
+			}
+			delete(fields, "fail_count")
+			delete(fields, "locked_until")
+			if err := tx.BizUser.UpdateFields(l.ctx, user.Id, fields); err != nil {
 				return err
 			}
 			return tx.BizUser.TrimPasswordHistory(l.ctx, user.Id, histN)
 		}); err != nil {
+			if errors.Is(err, bizuser.ErrPasswordConflict) {
+				return errorx.New(409, "密码已被并发修改，请刷新后重试")
+			}
 			return err
 		}
-	} else if err := l.svcCtx.Repo.BizUser.Save(l.ctx, user); err != nil {
-		return err
+	} else {
+		if err := l.svcCtx.Repo.Transaction(l.ctx, func(tx *model.Repo) error {
+			if _, err := tx.BizUser.FindByIdForUpdate(l.ctx, user.Id); err != nil {
+				return err
+			}
+			return tx.BizUser.UpdateFields(l.ctx, user.Id, fields)
+		}); err != nil {
+			return err
+		}
+	}
+	if disableUser && !passwordChanged {
+		_ = l.svcCtx.Repo.BizUser.BumpAuthVersion(l.ctx, user.Id)
+	}
+	if passwordChanged || disableUser {
+		_ = l.svcCtx.PortalStore.DeleteAllByUser(l.ctx, idconvert.FormatID(user.Id))
 	}
 	operlog.SetSummary(l.ctx, "更新门户用户「"+user.Username+"」")
 	return nil
