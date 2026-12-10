@@ -19,27 +19,41 @@
 
 ## 界面预览
 
-<div align="center">
+<p align="center">
+  <img src="docs/screenshots/portal-home-hero.png" alt="ACOJ 门户首页" />
+</p>
 
-**登录页**
+### 门户端
 
-![登录页](docs/screenshots/login.png)
-
-</div>
-
-| 首页 | 用户管理 |
+| 题库 | 竞赛 |
 |:---:|:---:|
-| ![首页](docs/screenshots/home.png) | ![用户管理](docs/screenshots/user.png) |
+| ![题库](docs/screenshots/portal-problems.png) | ![竞赛](docs/screenshots/portal-contests.png) |
 
-| 角色管理 | 操作日志 |
+| 评测记录 | 提交详情 |
 |:---:|:---:|
-| ![角色管理](docs/screenshots/role.png) | ![操作日志](docs/screenshots/oper-log.png) |
+| ![评测记录](docs/screenshots/portal-status.png) | ![提交详情](docs/screenshots/portal-submission-detail.png) |
 
-**门户端**
+### 评测闭环
 
-| 门户首页 | 个人中心 |
+| 题目管理 | 提交记录 |
 |:---:|:---:|
-| ![门户首页](docs/screenshots/portal-home.png) | ![个人中心](docs/screenshots/portal-profile.png) |
+| ![题目管理](docs/screenshots/admin-problems.png) | ![提交记录](docs/screenshots/admin-submissions.png) |
+
+| 提交详情 | 测点摘要与源码复盘 |
+|:---:|:---:|
+| ![提交详情](docs/screenshots/admin-submission-detail.png) | 支持查看评测结果、耗时、内存、源码与分点状态，并可直接重测 |
+
+### 竞赛运营
+
+| 竞赛管理 | 竞赛配置 |
+|:---:|:---:|
+| ![竞赛管理](docs/screenshots/admin-contests.png) | ![竞赛配置](docs/screenshots/admin-contest-edit.png) |
+
+| ACM 榜单 | 竞赛查重 |
+|:---:|:---:|
+| ![ACM 榜单](docs/screenshots/admin-contest-rank.png) | ![竞赛查重](docs/screenshots/admin-contest-similarity.png) |
+
+管理端覆盖题目、测例、提交、竞赛组题、报名、公告答疑、榜单、滚榜与相似代码检测；门户端提供题库、竞赛、评测记录和提交详情。
 
 ## 能力概览
 
