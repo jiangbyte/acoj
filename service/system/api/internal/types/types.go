@@ -311,19 +311,19 @@ type ContestAnnouncementUpdateReq struct {
 }
 
 type ContestCreateReq struct {
-	Title                  string `json:"title"`
-	Mode                   string `json:"mode,optional"`
-	Description            string `json:"description,optional"`
-	StartAt                string `json:"start_at"`
-	EndAt                  string `json:"end_at"`
-	RegisterType           string `json:"register_type,optional"`
-	RegisterPassword       string `json:"register_password,optional"`
-	Visibility             string `json:"visibility,optional"` // 0公开 1私有
-	FreezeMinutes          string `json:"freeze_minutes,optional"`
-	PenaltyMinutes         string `json:"penalty_minutes,optional"`
-	OiScorePolicy          string `json:"oi_score_policy,optional"`
-	PortalShowRank         string `json:"portal_show_rank,optional"` // 0否 1是，默认1
-	PortalShowSubmission   string `json:"portal_show_submission,optional"` // 0否 1是，默认1
+	Title                string `json:"title"`
+	Mode                 string `json:"mode,optional"`
+	Description          string `json:"description,optional"`
+	StartAt              string `json:"start_at"`
+	EndAt                string `json:"end_at"`
+	RegisterType         string `json:"register_type,optional"`
+	RegisterPassword     string `json:"register_password,optional"`
+	Visibility           string `json:"visibility,optional"` // 0公开 1私有
+	FreezeMinutes        string `json:"freeze_minutes,optional"`
+	PenaltyMinutes       string `json:"penalty_minutes,optional"`
+	OiScorePolicy        string `json:"oi_score_policy,optional"`
+	PortalShowRank       string `json:"portal_show_rank,optional"`       // 0否 1是，默认1
+	PortalShowSubmission string `json:"portal_show_submission,optional"` // 0否 1是，默认1
 }
 
 type ContestDetailReq struct {
@@ -340,27 +340,27 @@ type ContestIdReq struct {
 }
 
 type ContestInfo struct {
-	Id                     string               `json:"id"`
-	Title                  string               `json:"title"`
-	Mode                   string               `json:"mode"`
-	Description            string               `json:"description"`
-	StartAt                string               `json:"start_at"`
-	EndAt                  string               `json:"end_at"`
-	RegisterType           string               `json:"register_type"`
-	RegisterPassword       string               `json:"register_password,optional"`
-	Visibility             string               `json:"visibility"` // 0公开 1私有
-	FreezeMinutes          string               `json:"freeze_minutes"`
-	PenaltyMinutes         string               `json:"penalty_minutes"`
-	OiScorePolicy          string               `json:"oi_score_policy"`
-	PortalShowRank         string               `json:"portal_show_rank"` // 0否 1是
-	PortalShowSubmission   string               `json:"portal_show_submission"` // 0否 1是
-	Status                 string               `json:"status"`
-	Phase                  string               `json:"phase"` // draft|upcoming|running|ended
-	ProblemCount           string               `json:"problem_count"`
-	RegisterCount          string               `json:"register_count"`
-	Problems               []ContestProblemItem `json:"problems,optional"`
-	CreatedAt              string               `json:"created_at"`
-	UpdatedAt              string               `json:"updated_at"`
+	Id                   string               `json:"id"`
+	Title                string               `json:"title"`
+	Mode                 string               `json:"mode"`
+	Description          string               `json:"description"`
+	StartAt              string               `json:"start_at"`
+	EndAt                string               `json:"end_at"`
+	RegisterType         string               `json:"register_type"`
+	RegisterPassword     string               `json:"register_password,optional"`
+	Visibility           string               `json:"visibility"` // 0公开 1私有
+	FreezeMinutes        string               `json:"freeze_minutes"`
+	PenaltyMinutes       string               `json:"penalty_minutes"`
+	OiScorePolicy        string               `json:"oi_score_policy"`
+	PortalShowRank       string               `json:"portal_show_rank"`       // 0否 1是
+	PortalShowSubmission string               `json:"portal_show_submission"` // 0否 1是
+	Status               string               `json:"status"`
+	Phase                string               `json:"phase"` // draft|upcoming|running|ended
+	ProblemCount         string               `json:"problem_count"`
+	RegisterCount        string               `json:"register_count"`
+	Problems             []ContestProblemItem `json:"problems,optional"`
+	CreatedAt            string               `json:"created_at"`
+	UpdatedAt            string               `json:"updated_at"`
 }
 
 type ContestInviteReq struct {
@@ -539,6 +539,30 @@ type ContestSimilarityBatchBrief struct {
 	CreatedAt     string `json:"created_at"`
 }
 
+type ContestSimilarityClusterItem struct {
+	ProblemId     string                           `json:"problem_id"`
+	Label         string                           `json:"label"`
+	Language      string                           `json:"language"`
+	ClusterKey    string                           `json:"cluster_key"` // problem_id:language:min_member_id，拉团内对用
+	MemberCount   string                           `json:"member_count"`
+	PairCount     string                           `json:"pair_count"`
+	MaxSimilarity string                           `json:"max_similarity"`
+	Members       []ContestSimilarityClusterMember `json:"members"`
+	Pairs         []ContestSimilarityReportItem    `json:"pairs,optional"` // 列表不再带明细；请 group_by=cluster_pairs 分页拉
+}
+
+type ContestSimilarityClusterMember struct {
+	UserId   string `json:"user_id"`
+	Username string `json:"username"`
+	Nickname string `json:"nickname"`
+}
+
+type ContestSimilarityHistBucket struct {
+	From  string `json:"from"`
+	To    string `json:"to"`
+	Count string `json:"count"`
+}
+
 type ContestSimilarityMatchSpan struct {
 	AStartLine string `json:"a_start_line"`
 	AEndLine   string `json:"a_end_line"`
@@ -572,6 +596,14 @@ type ContestSimilarityPairDetailResp struct {
 	Matches       []ContestSimilarityMatchSpan `json:"matches"`
 }
 
+type ContestSimilarityProblemStat struct {
+	ProblemId     string `json:"problem_id"`
+	Label         string `json:"label"`
+	PairCount     string `json:"pair_count"`
+	UserCount     string `json:"user_count"`
+	MaxSimilarity string `json:"max_similarity"`
+}
+
 type ContestSimilarityReportItem struct {
 	ProblemId     string `json:"problem_id"`
 	Label         string `json:"label"`
@@ -587,69 +619,23 @@ type ContestSimilarityReportItem struct {
 	SubmissionBId string `json:"submission_b_id"`
 }
 
-type ContestSimilarityClusterMember struct {
-	UserId   string `json:"user_id"`
-	Username string `json:"username"`
-	Nickname string `json:"nickname"`
-}
-
-type ContestSimilarityClusterItem struct {
-	ProblemId     string                           `json:"problem_id"`
-	Label         string                           `json:"label"`
-	Language      string                           `json:"language"`
-	ClusterKey    string                           `json:"cluster_key"`
-	MemberCount   string                           `json:"member_count"`
-	PairCount     string                           `json:"pair_count"`
-	MaxSimilarity string                           `json:"max_similarity"`
-	Members       []ContestSimilarityClusterMember `json:"members"`
-	Pairs         []ContestSimilarityReportItem    `json:"pairs,optional"`
-}
-
-type ContestSimilarityHistBucket struct {
-	From  string `json:"from"`
-	To    string `json:"to"`
-	Count string `json:"count"`
-}
-
-type ContestSimilarityProblemStat struct {
-	ProblemId     string `json:"problem_id"`
-	Label         string `json:"label"`
-	PairCount     string `json:"pair_count"`
-	UserCount     string `json:"user_count"`
-	MaxSimilarity string `json:"max_similarity"`
-}
-
-type ContestSimilaritySizeBucket struct {
-	Label string `json:"label"`
-	Count string `json:"count"`
-}
-
-type ContestSimilarityStats struct {
-	PairCount     string                         `json:"pair_count"`
-	ClusterCount  string                         `json:"cluster_count"`
-	MaxSimilarity string                         `json:"max_similarity"`
-	HistBuckets   []ContestSimilarityHistBucket  `json:"hist_buckets"`
-	ProblemStats  []ContestSimilarityProblemStat `json:"problem_stats"`
-	SizeBuckets   []ContestSimilaritySizeBucket  `json:"size_buckets"`
-}
-
 type ContestSimilarityReportPageReq struct {
 	ContestId     string `form:"contest_id"`
 	BatchId       string `form:"batch_id,optional"`
 	ProblemId     string `form:"problem_id,optional"`
 	MinSimilarity string `form:"min_similarity,optional"`
-	GroupBy       string `form:"group_by,optional"`    // pair|cluster|cluster_pairs|stats
-	ClusterKey    string `form:"cluster_key,optional"` // cluster_pairs 必填
-	UserA         string `form:"user_a,optional"`      // 用户名/昵称/ID 模糊
-	UserB         string `form:"user_b,optional"`
-	Language      string `form:"language,optional"`
-	SimOrder      string `form:"sim_order,optional"` // desc|asc，默认 desc；全量排序后再分页
-	Page          string `form:"page,optional"`
-	PageSize      string `form:"page_size,optional"`
+	GroupBy       string `form:"group_by,optional"`    // pair|cluster|cluster_pairs|stats；stats 聚合不走分页
+	ClusterKey    string `form:"cluster_key,optional"` // group_by=cluster_pairs 时必填
+	UserA         string `form:"user_a,optional"`      // 用户 A：用户名/昵称/ID 模糊
+	UserB         string `form:"user_b,optional"`      // 用户 B：用户名/昵称/ID 模糊
+	Language      string `form:"language,optional"`    // 语言精确匹配（pair 明细用）
+	SimOrder      string `form:"sim_order,optional"`   // 相似度排序：desc|asc，默认 desc；对全量过滤结果排序后再分页
+	Page          string `form:"page,optional"`        // pair/cluster/cluster_pairs；stats 忽略
+	PageSize      string `form:"page_size,optional"`   // 默认 20、上限 100；stats 忽略
 }
 
 type ContestSimilarityReportPageResp struct {
-	Items    []ContestSimilarityReportItem `json:"items,optional"`
+	Items    []ContestSimilarityReportItem  `json:"items,optional"`
 	Clusters []ContestSimilarityClusterItem `json:"clusters,optional"`
 	Stats    ContestSimilarityStats         `json:"stats,optional"`
 	Page     string                         `json:"page"`
@@ -668,6 +654,20 @@ type ContestSimilarityRunResp struct {
 	Status  string `json:"status"` // pending|running|done|failed
 }
 
+type ContestSimilaritySizeBucket struct {
+	Label string `json:"label"` // 2|3-5|6+
+	Count string `json:"count"`
+}
+
+type ContestSimilarityStats struct {
+	PairCount     string                         `json:"pair_count"`
+	ClusterCount  string                         `json:"cluster_count"`
+	MaxSimilarity string                         `json:"max_similarity"`
+	HistBuckets   []ContestSimilarityHistBucket  `json:"hist_buckets"`
+	ProblemStats  []ContestSimilarityProblemStat `json:"problem_stats"`
+	SizeBuckets   []ContestSimilaritySizeBucket  `json:"size_buckets"`
+}
+
 type ContestSimilarityStatusReq struct {
 	ContestId string `form:"contest_id"`
 	BatchId   string `form:"batch_id,optional"` // 空=最新批次
@@ -679,20 +679,20 @@ type ContestSimilarityStatusResp struct {
 }
 
 type ContestUpdateReq struct {
-	Id                     string `json:"id"`
-	Title                  string `json:"title,optional"`
-	Mode                   string `json:"mode,optional"`
-	Description            string `json:"description,optional"`
-	StartAt                string `json:"start_at,optional"`
-	EndAt                  string `json:"end_at,optional"`
-	RegisterType           string `json:"register_type,optional"`
-	RegisterPassword       string `json:"register_password,optional"`
-	Visibility             string `json:"visibility,optional"` // 0公开 1私有
-	FreezeMinutes          string `json:"freeze_minutes,optional"`
-	PenaltyMinutes         string `json:"penalty_minutes,optional"`
-	OiScorePolicy          string `json:"oi_score_policy,optional"`
-	PortalShowRank         string `json:"portal_show_rank,optional"` // 0否 1是
-	PortalShowSubmission   string `json:"portal_show_submission,optional"` // 0否 1是
+	Id                   string `json:"id"`
+	Title                string `json:"title,optional"`
+	Mode                 string `json:"mode,optional"`
+	Description          string `json:"description,optional"`
+	StartAt              string `json:"start_at,optional"`
+	EndAt                string `json:"end_at,optional"`
+	RegisterType         string `json:"register_type,optional"`
+	RegisterPassword     string `json:"register_password,optional"`
+	Visibility           string `json:"visibility,optional"` // 0公开 1私有
+	FreezeMinutes        string `json:"freeze_minutes,optional"`
+	PenaltyMinutes       string `json:"penalty_minutes,optional"`
+	OiScorePolicy        string `json:"oi_score_policy,optional"`
+	PortalShowRank       string `json:"portal_show_rank,optional"`       // 0否 1是
+	PortalShowSubmission string `json:"portal_show_submission,optional"` // 0否 1是
 }
 
 type DictByCodeItem struct {
@@ -840,10 +840,6 @@ type FileInfo struct {
 type FileKeyReq struct {
 	Key string `form:"key"`
 }
-
-// FileDownloadReq / FilePublicReq 与 FileKeyReq 同形；历史 logic 签名沿用别名。
-type FileDownloadReq = FileKeyReq
-type FilePublicReq = FileKeyReq
 
 type FilePageReq struct {
 	Page         string `form:"page"`

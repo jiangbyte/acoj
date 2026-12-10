@@ -54,7 +54,7 @@ do_cleanup() {
     done
   fi
   # 兜底：按用户名/角色码删临时数据
-  mysql_cli -e "USE light_gozero;
+  mysql_cli -e "USE acoj_gozero;
     DELETE FROM rel_user_role WHERE user_id IN (SELECT id FROM sys_user WHERE username='${LIM_USER}');
     DELETE FROM sys_user WHERE username='${LIM_USER}';
     DELETE FROM rel_role_resources WHERE role_id IN (SELECT id FROM sys_role WHERE code='${LIM_ROLE_CODE}');
@@ -80,7 +80,7 @@ AUTH=(-H "Authorization: $TOKEN" -H 'Content-Type: application/json')
 refresh_reauth boot
 
 echo "======== bootstrap: limited user (仅 system:org:page) ========"
-ORG_PAGE_RID="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_resources WHERE perm_code='system:org:page' LIMIT 1;" 2>/dev/null | tr -d '\r')"
+ORG_PAGE_RID="$(mysql_cli -N -e "USE acoj_gozero; SELECT id FROM sys_resources WHERE perm_code='system:org:page' LIMIT 1;" 2>/dev/null | tr -d '\r')"
 [[ -n "$ORG_PAGE_RID" ]] || { echo "FAIL missing system:org:page resource" >&2; exit 1; }
 RCREATE="$(curl -sS -X POST "${AUTH[@]}" "$BASE/role/create" -d "{\"name\":\"E2E受限\",\"code\":\"$LIM_ROLE_CODE\",\"data_scope\":\"5\",\"status\":\"1\"}")"
 assert_ok lim_role_create "$RCREATE"
@@ -96,7 +96,7 @@ assert_ok lim_user_create "$UCREATE"
 LIM_UID="$(printf '%s' "$UCREATE" | json_get "['data']['id']")"
 register_cleanup "user:$LIM_UID"
 # 新建用户默认 must_change_password=1，业务接口会被拦截
-mysql_cli -e "USE light_gozero; UPDATE sys_user SET must_change_password=0, fail_count=0, locked_until=NULL WHERE id=$LIM_UID"
+mysql_cli -e "USE acoj_gozero; UPDATE sys_user SET must_change_password=0, fail_count=0, locked_until=NULL WHERE id=$LIM_UID"
 refresh_reauth lim_user_bind
 assert_ok lim_user_bind "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/user/role/bind" \
   -d "{\"user_id\":\"$LIM_UID\",\"role_ids\":[\"$LIM_ROLE_ID\"]}")"
@@ -138,7 +138,7 @@ CPC="$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/create" \
 assert_ok cp_user_create "$CPC"
 CP_UID="$(printf '%s' "$CPC" | json_get "['data']['id']")"
 register_cleanup "user:$CP_UID"
-mysql_cli -e "USE light_gozero; UPDATE sys_user SET must_change_password=0 WHERE id=$CP_UID"
+mysql_cli -e "USE acoj_gozero; UPDATE sys_user SET must_change_password=0 WHERE id=$CP_UID"
 clear_admin_rl
 CP_LOGIN="$(login_sys "$CP_NAME" "$CP_PASS")"
 assert_ok cp_login "$CP_LOGIN"

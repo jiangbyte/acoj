@@ -26,7 +26,7 @@ assert_ok() {
     return 0
   fi
   local got; got="$(printf '%s' "$body" | code_of)"
-  if [[ "$got" != "0" ]]; then
+  if [[ "$got" != "200" ]]; then
     echo "FAIL $name code=$got body=$body" >&2
     exit 1
   fi
@@ -77,7 +77,7 @@ import json, os, sys
 name = os.environ["NAME"]
 specs = [s for s in os.environ.get("SPECS", "").split() if s]
 d = json.load(sys.stdin)
-assert d.get("code") == 0, d
+assert d.get("code") == 200, d
 data = d.get("data")
 for spec in specs:
     path, typ = spec.split("=", 1)
@@ -102,7 +102,7 @@ for spec in specs:
     elif typ == "phase":
         ok = cur in ("draft", "upcoming", "running", "ended")
     elif typ == "mode":
-        ok = cur in ("acm", "oi", "homework")
+        ok = cur in ("acm", "oi", "ioi", "homework")
     elif typ == "datetime":
         ok = isinstance(cur, str) and len(cur) >= 19
     else:
@@ -144,7 +144,7 @@ login_portal() {
   LOGIN="$(curl -sS -X POST "$POR/auth/login" -H 'Content-Type: application/json' \
     -d "{\"login_type\":\"password\",\"username\":\"$user\",\"password\":\"$CPWD\",\"captcha_id\":\"$CID\",\"captcha_code\":\"$CCODE\"}")"
   assert_ok "portal_login($user)" "$LOGIN"
-  PTOKEN="$(printf '%s' "$LOGIN" | json_get "['data']['access_token']")"
+  PTOKEN="$(printf '%s' "$LOGIN" | json_get "['data']['token']")"
   PAUTH=(-H "Authorization: $PTOKEN" -H 'Content-Type: application/json')
 }
 
@@ -440,7 +440,7 @@ import sys,json
 body=sys.stdin.read().strip()
 assert body, 'empty invite body'
 d=json.loads(body)
-assert d.get('code',0)==0, d
+assert d.get('code',0)==200, d
 assert int(d['data']['invited'])>=1, d
 print('OK   contest_invite.values')
 "

@@ -112,10 +112,8 @@ service portal {
 }
 
 @server (
-	prefix:     /api/v1
-	group:      file/upload
-	middleware: Auth
-	authType:   Bearer
+	prefix: /api/v1
+	group:  file/upload
 )
 service portal {
 	@handler FilePutPart

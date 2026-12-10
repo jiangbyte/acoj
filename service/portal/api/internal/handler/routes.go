@@ -9,12 +9,23 @@ import (
 	authemail "github.com/jiangbyte/acoj/service/portal/api/internal/handler/auth/email"
 	authpassword "github.com/jiangbyte/acoj/service/portal/api/internal/handler/auth/password"
 	authsession "github.com/jiangbyte/acoj/service/portal/api/internal/handler/auth/session"
+	bizojcategory "github.com/jiangbyte/acoj/service/portal/api/internal/handler/biz/oj/category"
+	bizojcontest "github.com/jiangbyte/acoj/service/portal/api/internal/handler/biz/oj/contest"
+	bizojcontestannouncement "github.com/jiangbyte/acoj/service/portal/api/internal/handler/biz/oj/contest/announcement"
+	bizojcontestquestion "github.com/jiangbyte/acoj/service/portal/api/internal/handler/biz/oj/contest/question"
+	bizojcontestrank "github.com/jiangbyte/acoj/service/portal/api/internal/handler/biz/oj/contest/rank"
+	bizojcontestregistration "github.com/jiangbyte/acoj/service/portal/api/internal/handler/biz/oj/contest/registration"
+	bizojproblem "github.com/jiangbyte/acoj/service/portal/api/internal/handler/biz/oj/problem"
+	bizojsubmission "github.com/jiangbyte/acoj/service/portal/api/internal/handler/biz/oj/submission"
+	bizojsubmissionworkbench "github.com/jiangbyte/acoj/service/portal/api/internal/handler/biz/oj/submission/workbench"
+	bizojtag "github.com/jiangbyte/acoj/service/portal/api/internal/handler/biz/oj/tag"
 	configpublic "github.com/jiangbyte/acoj/service/portal/api/internal/handler/config/public"
 	dictcode "github.com/jiangbyte/acoj/service/portal/api/internal/handler/dict/code"
 	filedownload "github.com/jiangbyte/acoj/service/portal/api/internal/handler/file/download"
 	fileupload "github.com/jiangbyte/acoj/service/portal/api/internal/handler/file/upload"
 	profileavatar "github.com/jiangbyte/acoj/service/portal/api/internal/handler/profile/avatar"
 	profilemanage "github.com/jiangbyte/acoj/service/portal/api/internal/handler/profile/manage"
+	user "github.com/jiangbyte/acoj/service/portal/api/internal/handler/user"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 
 	"github.com/zeromicro/go-zero/rest"
@@ -123,6 +134,224 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 			}...,
 		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		[]rest.Route{
+			{
+				Method:  http.MethodGet,
+				Path:    "/oj/category/list",
+				Handler: bizojcategory.PortalCategoryListHandler(serverCtx),
+			},
+		},
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.AuthOptional},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/contest/detail",
+					Handler: bizojcontest.PortalContestDetailHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/contest/page",
+					Handler: bizojcontest.PortalContestPageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/contest/problem/detail",
+					Handler: bizojcontest.PortalContestProblemDetailHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/contest/user/recent",
+					Handler: bizojcontest.PortalContestUserRecentHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.AuthOptional},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/contest/announcement/list",
+					Handler: bizojcontestannouncement.PortalContestAnnouncementListHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.AuthOptional},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/contest/question/page",
+					Handler: bizojcontestquestion.PortalContestQuestionPageHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth},
+			[]rest.Route{
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/contest/question/create",
+					Handler: bizojcontestquestion.PortalContestQuestionCreateHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.AuthOptional},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/contest/rank",
+					Handler: bizojcontestrank.PortalContestRankHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/contest/rank/scroll",
+					Handler: bizojcontestrank.PortalContestRankScrollHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/contest/mine/page",
+					Handler: bizojcontestregistration.PortalContestMinePageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/contest/register",
+					Handler: bizojcontestregistration.PortalContestRegisterHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		[]rest.Route{
+			{
+				Method:  http.MethodGet,
+				Path:    "/oj/problem/detail",
+				Handler: bizojproblem.PortalProblemDetailHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
+				Path:    "/oj/problem/page",
+				Handler: bizojproblem.PortalProblemPageHandler(serverCtx),
+			},
+		},
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/problem/mine/page",
+					Handler: bizojproblem.PortalProblemMinePageHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.AuthOptional},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/submission/calendar",
+					Handler: bizojsubmission.PortalSubmissionCalendarHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/submission/page",
+					Handler: bizojsubmission.PortalSubmissionPageHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth},
+			[]rest.Route{
+				{
+					Method:  http.MethodPost,
+					Path:    "/oj/submission/create",
+					Handler: bizojsubmission.PortalSubmitHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/submission/detail",
+					Handler: bizojsubmission.PortalSubmissionDetailHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/workbench/submission/history",
+					Handler: bizojsubmissionworkbench.PortalWorkbenchHistoryHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/oj/workbench/submission/result",
+					Handler: bizojsubmissionworkbench.PortalWorkbenchResultHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		[]rest.Route{
+			{
+				Method:  http.MethodGet,
+				Path:    "/oj/tag/list",
+				Handler: bizojtag.PortalTagListHandler(serverCtx),
+			},
+		},
 		rest.WithPrefix("/api/v1"),
 	)
 
@@ -270,6 +499,17 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 			}...,
 		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		[]rest.Route{
+			{
+				Method:  http.MethodGet,
+				Path:    "/user/public",
+				Handler: user.PortalUserPublicHandler(serverCtx),
+			},
+		},
 		rest.WithPrefix("/api/v1"),
 	)
 }

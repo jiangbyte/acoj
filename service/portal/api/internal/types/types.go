@@ -229,25 +229,25 @@ type PortalContestAnnouncementListResp struct {
 }
 
 type PortalContestDetail struct {
-	Id                     string                     `json:"id"`
-	Title                  string                     `json:"title"`
-	Mode                   string                     `json:"mode"`
-	Description            string                     `json:"description"`
-	StartAt                string                     `json:"start_at"`
-	EndAt                  string                     `json:"end_at"`
-	Phase                  string                     `json:"phase"`
-	Visibility             string                     `json:"visibility"` // 0公开 1私有
-	RegisterType           string                     `json:"register_type"`
-	NeedPassword           string                     `json:"need_password"` // 1=报名需密码
-	FreezeMinutes          string                     `json:"freeze_minutes"`
-	PenaltyMinutes         string                     `json:"penalty_minutes"`
-	OiScorePolicy          string                     `json:"oi_score_policy"`
-	PortalShowRank         string                     `json:"portal_show_rank"` // 0否 1是
-	PortalShowSubmission   string                     `json:"portal_show_submission"` // 0否 1是
-	Registered             string                     `json:"registered"`
-	ProblemCount           string                     `json:"problem_count"`
-	RegisterCount          string                     `json:"register_count"`
-	Problems               []PortalContestProblemItem `json:"problems"`
+	Id                   string                     `json:"id"`
+	Title                string                     `json:"title"`
+	Mode                 string                     `json:"mode"`
+	Description          string                     `json:"description"`
+	StartAt              string                     `json:"start_at"`
+	EndAt                string                     `json:"end_at"`
+	Phase                string                     `json:"phase"`
+	Visibility           string                     `json:"visibility"` // 0公开 1私有
+	RegisterType         string                     `json:"register_type"`
+	NeedPassword         string                     `json:"need_password"` // 1=报名需密码
+	FreezeMinutes        string                     `json:"freeze_minutes"`
+	PenaltyMinutes       string                     `json:"penalty_minutes"`
+	OiScorePolicy        string                     `json:"oi_score_policy"`
+	PortalShowRank       string                     `json:"portal_show_rank"`       // 0否 1是
+	PortalShowSubmission string                     `json:"portal_show_submission"` // 0否 1是
+	Registered           string                     `json:"registered"`
+	ProblemCount         string                     `json:"problem_count"`
+	RegisterCount        string                     `json:"register_count"`
+	Problems             []PortalContestProblemItem `json:"problems"`
 }
 
 type PortalContestDetailReq struct {

@@ -7,7 +7,7 @@ import { computed, ref, watch } from 'vue'
 
 import { pageProblem } from '@/api/biz/oj-problem'
 import EllipsisText from '@/components/ellipsis-text/index.vue'
-import { withEllipsisColumns } from '@/lib/table'
+import { withEllipsisColumns } from '@/lib/ui/table'
 
 export type ProblemPickerValue = {
   id: string

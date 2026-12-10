@@ -18,7 +18,7 @@ import {
 import ContestRankBoard from '@/components/biz/oj/contest-rank-board/index.vue'
 import ContestScrollboard from '@/components/biz/oj/contest-scrollboard/index.vue'
 import { useUserStore } from '@/stores/user'
-import { MdViewer } from '@light/shared/markdown'
+import { MdViewer } from '@/lib/markdown'
 
 defineOptions({ name: 'PortalContestDetail' })
 

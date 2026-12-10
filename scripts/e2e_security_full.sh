@@ -29,7 +29,7 @@ cleanup() {
     local AUTH_C=(-H "Authorization: $TOKEN" -H 'Content-Type: application/json')
     local body ticket
     for u in "$SCOPE_USER" "$OPS_USER" "$RACE_USER" "e2e_hold_${TS}"; do
-      uid="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_user WHERE username='$u';" 2>/dev/null | tr -d '\r')"
+      uid="$(mysql_cli -N -e "USE acoj_gozero; SELECT id FROM sys_user WHERE username='$u';" 2>/dev/null | tr -d '\r')"
       if [[ -n "$uid" ]]; then
         body="$(curl -sS -X POST "${AUTH_C[@]}" "$BASE/auth/reauth" -d "{\"password\":\"$CPWD\"}")"
         ticket="$(printf '%s' "$body" | python3 -c "import sys,json; print(json.load(sys.stdin).get('data',{}).get('reauth_ticket',''))" 2>/dev/null || true)"
@@ -38,7 +38,7 @@ cleanup() {
       fi
     done
     for c in "$SCOPE_ROLE" "$OPS_ROLE" "e2e_hold_${TS}"; do
-      rid="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_role WHERE code='$c';" 2>/dev/null | tr -d '\r')"
+      rid="$(mysql_cli -N -e "USE acoj_gozero; SELECT id FROM sys_role WHERE code='$c';" 2>/dev/null | tr -d '\r')"
       if [[ -n "$rid" ]]; then
         body="$(curl -sS -X POST "${AUTH_C[@]}" "$BASE/auth/reauth" -d "{\"password\":\"$CPWD\"}")"
         ticket="$(printf '%s' "$body" | python3 -c "import sys,json; print(json.load(sys.stdin).get('data',{}).get('reauth_ticket',''))" 2>/dev/null || true)"
@@ -47,7 +47,7 @@ cleanup() {
       fi
     done
   fi
-  mysql_cli -e "USE light_gozero;
+  mysql_cli -e "USE acoj_gozero;
     DELETE FROM rel_user_role WHERE user_id IN (SELECT id FROM sys_user WHERE username IN ('$SCOPE_USER','$OPS_USER','$RACE_USER','e2e_hold_${TS}'));
     DELETE FROM sys_user WHERE username IN ('$SCOPE_USER','$OPS_USER','$RACE_USER','e2e_hold_${TS}');
     DELETE FROM rel_role_resources WHERE role_id IN (SELECT id FROM sys_role WHERE code IN ('$SCOPE_ROLE','$OPS_ROLE','e2e_hold_${TS}'));
@@ -77,17 +77,17 @@ AUTH=(-H "Authorization: $TOKEN" -H 'Content-Type: application/json')
 refresh_reauth boot
 
 # 资源 id
-ROLE_CREATE_RID="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_resources WHERE perm_code='system:role:create' LIMIT 1;" | tr -d '\r')"
-ROLE_UPDATE_RID="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_resources WHERE perm_code='system:role:update' LIMIT 1;" | tr -d '\r')"
-ROLE_PAGE_RID="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_resources WHERE perm_code='system:role:page' LIMIT 1;" | tr -d '\r')"
-USER_PAGE_RID="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_resources WHERE perm_code='system:user:page' LIMIT 1;" | tr -d '\r')"
-USER_UNBIND_RID="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_resources WHERE perm_code='system:user:unbind_roles' LIMIT 1;" | tr -d '\r')"
-USER_DELETE_RID="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_resources WHERE perm_code='system:user:delete' LIMIT 1;" | tr -d '\r')"
-FILE_PAGE_RID="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_resources WHERE perm_code='system:file:page' LIMIT 1;" | tr -d '\r')"
-FILE_DETAIL_RID="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_resources WHERE perm_code='system:file:detail' LIMIT 1;" | tr -d '\r')"
-ORG_UPDATE_RID="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_resources WHERE perm_code='system:org:update' LIMIT 1;" | tr -d '\r')"
-SESS_PAGE_RID="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_resources WHERE perm_code='system:session:page' LIMIT 1;" | tr -d '\r')"
-CFG_DETAIL_RID="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_resources WHERE perm_code='system:config:detail' LIMIT 1;" | tr -d '\r')"
+ROLE_CREATE_RID="$(mysql_cli -N -e "USE acoj_gozero; SELECT id FROM sys_resources WHERE perm_code='system:role:create' LIMIT 1;" | tr -d '\r')"
+ROLE_UPDATE_RID="$(mysql_cli -N -e "USE acoj_gozero; SELECT id FROM sys_resources WHERE perm_code='system:role:update' LIMIT 1;" | tr -d '\r')"
+ROLE_PAGE_RID="$(mysql_cli -N -e "USE acoj_gozero; SELECT id FROM sys_resources WHERE perm_code='system:role:page' LIMIT 1;" | tr -d '\r')"
+USER_PAGE_RID="$(mysql_cli -N -e "USE acoj_gozero; SELECT id FROM sys_resources WHERE perm_code='system:user:page' LIMIT 1;" | tr -d '\r')"
+USER_UNBIND_RID="$(mysql_cli -N -e "USE acoj_gozero; SELECT id FROM sys_resources WHERE perm_code='system:user:unbind_roles' LIMIT 1;" | tr -d '\r')"
+USER_DELETE_RID="$(mysql_cli -N -e "USE acoj_gozero; SELECT id FROM sys_resources WHERE perm_code='system:user:delete' LIMIT 1;" | tr -d '\r')"
+FILE_PAGE_RID="$(mysql_cli -N -e "USE acoj_gozero; SELECT id FROM sys_resources WHERE perm_code='system:file:page' LIMIT 1;" | tr -d '\r')"
+FILE_DETAIL_RID="$(mysql_cli -N -e "USE acoj_gozero; SELECT id FROM sys_resources WHERE perm_code='system:file:detail' LIMIT 1;" | tr -d '\r')"
+ORG_UPDATE_RID="$(mysql_cli -N -e "USE acoj_gozero; SELECT id FROM sys_resources WHERE perm_code='system:org:update' LIMIT 1;" | tr -d '\r')"
+SESS_PAGE_RID="$(mysql_cli -N -e "USE acoj_gozero; SELECT id FROM sys_resources WHERE perm_code='system:session:page' LIMIT 1;" | tr -d '\r')"
+CFG_DETAIL_RID="$(mysql_cli -N -e "USE acoj_gozero; SELECT id FROM sys_resources WHERE perm_code='system:config:detail' LIMIT 1;" | tr -d '\r')"
 [[ -n "$ROLE_CREATE_RID" && -n "$SESS_PAGE_RID" && -n "$FILE_PAGE_RID" && -n "$ORG_UPDATE_RID" ]] || { echo "FAIL missing resource ids" >&2; exit 1; }
 
 # ---------------------------------------------------------------------------
@@ -104,7 +104,7 @@ UC="$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/create" \
   -d "{\"org_id\":\"$ORG_ID\",\"username\":\"$SCOPE_USER\",\"password\":\"$(enc "$SCOPE_PASS")\",\"nickname\":\"范围测\",\"status\":\"1\"}")"
 assert_ok scope_user_create "$UC"
 SCOPE_UID="$(printf '%s' "$UC" | json_get "['data']['id']")"
-mysql_cli -e "USE light_gozero; UPDATE sys_user SET must_change_password=0, fail_count=0, locked_until=NULL WHERE id=$SCOPE_UID"
+mysql_cli -e "USE acoj_gozero; UPDATE sys_user SET must_change_password=0, fail_count=0, locked_until=NULL WHERE id=$SCOPE_UID"
 refresh_reauth scope_user_bind
 assert_ok scope_user_bind "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/user/role/bind" \
   -d "{\"user_id\":\"$SCOPE_UID\",\"role_ids\":[\"$SCOPE_RID\"]}")"
@@ -150,7 +150,7 @@ OUC="$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/create" \
   -d "{\"org_id\":\"$ORG_ID\",\"username\":\"$OPS_USER\",\"password\":\"$(enc "$OPS_PASS")\",\"nickname\":\"运维\",\"status\":\"1\"}")"
 assert_ok ops_user_create "$OUC"
 OPS_UID="$(printf '%s' "$OUC" | json_get "['data']['id']")"
-mysql_cli -e "USE light_gozero; UPDATE sys_user SET must_change_password=0 WHERE id=$OPS_UID"
+mysql_cli -e "USE acoj_gozero; UPDATE sys_user SET must_change_password=0 WHERE id=$OPS_UID"
 refresh_reauth ops_user_bind
 assert_ok ops_user_bind "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/user/role/bind" \
   -d "{\"user_id\":\"$OPS_UID\",\"role_ids\":[\"$OPS_RID\"]}")"
@@ -161,7 +161,7 @@ assert_ok ops_login "$OPS_LOGIN"
 OPS_TOK="$(printf '%s' "$OPS_LOGIN" | json_get "['data']['token']")"
 OAUTH=(-H "Authorization: $OPS_TOK" -H 'Content-Type: application/json')
 # 运维二次确认后仍不可解绑/删除超管
-SUPER_ROLE_ID="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_role WHERE code='super_admin' LIMIT 1;" | tr -d '\r')"
+SUPER_ROLE_ID="$(mysql_cli -N -e "USE acoj_gozero; SELECT id FROM sys_role WHERE code='super_admin' LIMIT 1;" | tr -d '\r')"
 ORB="$(curl -sS -X POST "${OAUTH[@]}" "$BASE/auth/reauth" -d "{\"password\":\"$(enc "$OPS_PASS")\"}")"
 assert_ok ops_reauth "$ORB"
 OPS_TKT="$(printf '%s' "$ORB" | json_get "['data']['reauth_ticket']")"
@@ -231,7 +231,7 @@ expect_code org_reparent_root_deny 403 "$(curl -sS -X POST "${SAUTH[@]}" "$BASE/
 echo "OK   org_reparent_root_deny"
 
 # 共用角色抬档：持有人在操作者范围外 → 403
-HOLDER_ORG="$(mysql_cli -N -e "USE light_gozero; SELECT id FROM sys_org WHERE id<>$ORG_ID ORDER BY id LIMIT 1;" | tr -d '\r')"
+HOLDER_ORG="$(mysql_cli -N -e "USE acoj_gozero; SELECT id FROM sys_org WHERE id<>$ORG_ID ORDER BY id LIMIT 1;" | tr -d '\r')"
 if [[ -n "$HOLDER_ORG" && "$HOLDER_ORG" != "0" ]]; then
   HR_CODE="e2e_hold_${TS}"
   HRC="$(curl -sS -X POST "${AUTH[@]}" "$BASE/role/create" \
@@ -242,12 +242,12 @@ if [[ -n "$HOLDER_ORG" && "$HOLDER_ORG" != "0" ]]; then
     -d "{\"org_id\":\"$HOLDER_ORG\",\"username\":\"e2e_hold_${TS}\",\"password\":\"$(enc 'Hold@123456')\",\"nickname\":\"外组织\",\"status\":\"1\"}")"
   assert_ok holder_user_create "$HU"
   HU_UID="$(printf '%s' "$HU" | json_get "['data']['id']")"
-  mysql_cli -e "USE light_gozero; UPDATE sys_user SET must_change_password=0 WHERE id=$HU_UID"
+  mysql_cli -e "USE acoj_gozero; UPDATE sys_user SET must_change_password=0 WHERE id=$HU_UID"
   refresh_reauth holder_bind
   assert_ok holder_bind "$(curl -sS -X POST "${AUTH_R[@]}" "$BASE/user/role/bind" \
     -d "{\"user_id\":\"$HU_UID\",\"role_ids\":[\"$HR_RID\"]}")"
   # 禁用后再由 Self 启用：外组织持有人触发范围校验 → 403
-  mysql_cli -e "USE light_gozero; UPDATE sys_role SET status=0 WHERE id=$HR_RID"
+  mysql_cli -e "USE acoj_gozero; UPDATE sys_role SET status=0 WHERE id=$HR_RID"
   clear_rbac_cache
   expect_code holder_enable_out_of_scope 403 "$(curl -sS -X POST "${SAUTH[@]}" "$BASE/role/update" \
     -d "{\"id\":\"$HR_RID\",\"status\":\"1\"}")"
@@ -310,13 +310,13 @@ RUC="$(curl -sS -X POST "${AUTH[@]}" "$BASE/user/create" \
   -d "{\"org_id\":\"$ORG_ID\",\"username\":\"$RACE_USER\",\"password\":\"$(enc "$RACE_PASS")\",\"nickname\":\"锁竞态\",\"status\":\"1\"}")"
 assert_ok race_user_create "$RUC"
 RACE_UID="$(printf '%s' "$RUC" | json_get "['data']['id']")"
-mysql_cli -e "USE light_gozero; UPDATE sys_user SET must_change_password=0, fail_count=0, locked_until=NULL WHERE id=$RACE_UID"
+mysql_cli -e "USE acoj_gozero; UPDATE sys_user SET must_change_password=0, fail_count=0, locked_until=NULL WHERE id=$RACE_UID"
 clear_admin_rl
 RLOGIN="$(login_sys "$RACE_USER" "$RACE_PASS")"
 assert_ok race_login "$RLOGIN"
 RTOK="$(printf '%s' "$RLOGIN" | json_get "['data']['token']")"
 BAD="$(enc 'WrongRace@999')"
-MAX_FAIL="$(mysql_cli -N -e "USE light_gozero; SELECT config_value FROM sys_config WHERE config_key='auth.max_fail_attempts';" | tr -d '\r')"
+MAX_FAIL="$(mysql_cli -N -e "USE acoj_gozero; SELECT config_value FROM sys_config WHERE config_key='auth.max_fail_attempts';" | tr -d '\r')"
 [[ "$MAX_FAIL" =~ ^[0-9]+$ ]] || MAX_FAIL=5
 # 并发打满失败次数
 mkdir -p "$WORKDIR/fails"
@@ -332,7 +332,7 @@ for i in $(seq 1 $((MAX_FAIL + 3))); do
 done
 wait
 # 会话应被吊销或账号已锁
-LOCKED="$(mysql_cli -N -e "USE light_gozero; SELECT IF(locked_until IS NOT NULL AND locked_until>NOW(3),1,0), fail_count FROM sys_user WHERE id=$RACE_UID;" | tr '\t' ' ')"
+LOCKED="$(mysql_cli -N -e "USE acoj_gozero; SELECT IF(locked_until IS NOT NULL AND locked_until>NOW(3),1,0), fail_count FROM sys_user WHERE id=$RACE_UID;" | tr '\t' ' ')"
 echo "INFO race_lock state=$LOCKED"
 expect_code race_lock_token 401 "$(curl -sS -H "Authorization: $RTOK" "$BASE/profile/me")"
 # 再登应失败（锁定）
@@ -341,7 +341,7 @@ AFTER="$(login_sys "$RACE_USER" "$RACE_PASS")"
 AFTER_CODE="$(printf '%s' "$AFTER" | code_of)"
 if [[ "$AFTER_CODE" != "401" && "$AFTER_CODE" != "403" && "$AFTER_CODE" != "429" ]]; then
   # 若刚好锁已过期且失败计数未满，至少要求 fail_count>=阈值或 locked
-  FC="$(mysql_cli -N -e "USE light_gozero; SELECT fail_count FROM sys_user WHERE id=$RACE_UID;" | tr -d '\r')"
+  FC="$(mysql_cli -N -e "USE acoj_gozero; SELECT fail_count FROM sys_user WHERE id=$RACE_UID;" | tr -d '\r')"
   if [[ "$FC" -lt "$MAX_FAIL" ]]; then
     echo "FAIL race_lock not enforced code=$AFTER_CODE fail_count=$FC body=$AFTER" >&2
     exit 1
@@ -383,7 +383,7 @@ echo "OK   otp_right_consumes_once"
 # reset token 并发消费：只允许一次成功
 TOK_HEX="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
 # 给 race 用户绑邮箱后写 token
-mysql_cli -e "USE light_gozero; UPDATE sys_user SET email='race_${TS}@example.invalid', locked_until=NULL, fail_count=0 WHERE id=$RACE_UID;"
+mysql_cli -e "USE acoj_gozero; UPDATE sys_user SET email='race_${TS}@example.invalid', locked_until=NULL, fail_count=0 WHERE id=$RACE_UID;"
 redis_cli SETEX "admin:otp:reset_password:email:token:${TOK_HEX}" 300 "race_${TS}@example.invalid" >/dev/null
 NPWD="$(enc 'ResetRace@123456')"
 (

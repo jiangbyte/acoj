@@ -27,7 +27,7 @@ assert_ok() {
     return 0
   fi
   local got; got="$(printf '%s' "$body" | code_of)"
-  if [[ "$got" != "0" ]]; then
+  if [[ "$got" != "200" ]]; then
     echo "FAIL $name code=$got body=$body" >&2
     exit 1
   fi
@@ -76,7 +76,7 @@ import json, os, sys
 name = os.environ["NAME"]
 specs = [s for s in os.environ.get("SPECS", "").split() if s]
 d = json.load(sys.stdin)
-assert d.get("code") == 0, d
+assert d.get("code") == 200, d
 data = d.get("data")
 for spec in specs:
     path, typ = spec.split("=", 1)
@@ -101,7 +101,7 @@ for spec in specs:
     elif typ == "phase":
         ok = cur in ("draft", "upcoming", "running", "ended")
     elif typ == "mode":
-        ok = cur in ("acm", "oi", "homework")
+        ok = cur in ("acm", "oi", "ioi", "homework")
     elif typ == "datetime":
         ok = isinstance(cur, str) and len(cur) >= 19
     else:

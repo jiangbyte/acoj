@@ -2,8 +2,8 @@
 /**
  * 评测状态列表：仅题库正式提交；竞赛提交只在管理端可见。
  */
-import { LANGUAGE_OPTIONS } from '@light/shared/oj/languages'
-import { normalizeVerdict, verdictColor, verdictLabel } from '@light/shared/oj/verdict'
+import { LANGUAGE_OPTIONS } from '@/lib/oj/languages'
+import { normalizeVerdict, verdictColor, verdictLabel } from '@/lib/oj/verdict'
 import { message } from 'antdv-next'
 import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

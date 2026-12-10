@@ -55,8 +55,8 @@ Redis:
 
 # 业务侧判题：与 system 测例同步目录、light-sandbox 挂载一致
 Oj:
-  TestCaseRoot: /home/jiang/workspace/projects/mine/acoj-main/data/acoj/cases
-  OutputRoot: /home/jiang/workspace/projects/mine/acoj-main/data/acoj/outputs
+  TestCaseRoot: ./data/acoj/cases
+  OutputRoot: ./data/acoj/outputs
   PollIntervalMs: 1500
 
 Sandbox:

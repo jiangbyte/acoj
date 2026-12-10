@@ -2,7 +2,7 @@
 /**
  * 提交详情：左右分栏（左结果/评测信息，右源码），窄屏改竖排。
  */
-import { normalizeVerdict, verdictColor, verdictLabel } from '@light/shared/oj/verdict'
+import { normalizeVerdict, verdictColor, verdictLabel } from '@/lib/oj/verdict'
 import { message, useBreakpoint } from 'antdv-next'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

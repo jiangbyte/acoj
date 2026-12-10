@@ -5,7 +5,11 @@
 import * as monaco from 'monaco-editor'
 import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker'
 
-self.MonacoEnvironment = {
+type MonacoGlobal = typeof self & {
+  MonacoEnvironment: { getWorker: () => Worker }
+}
+
+;(self as MonacoGlobal).MonacoEnvironment = {
   getWorker: () => new EditorWorker(),
 }
 

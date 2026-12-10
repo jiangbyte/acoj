@@ -31,6 +31,10 @@ DROP TABLE IF EXISTS biz_user;
 DROP TABLE IF EXISTS oj_judge_task;
 DROP TABLE IF EXISTS oj_contest_registration;
 DROP TABLE IF EXISTS oj_contest_problem;
+DROP TABLE IF EXISTS oj_contest_announcement;
+DROP TABLE IF EXISTS oj_contest_question;
+DROP TABLE IF EXISTS oj_contest_similarity_run;
+DROP TABLE IF EXISTS oj_contest_similarity_batch;
 DROP TABLE IF EXISTS oj_contest;
 DROP TABLE IF EXISTS oj_submission_case;
 DROP TABLE IF EXISTS oj_submission;
@@ -197,6 +201,7 @@ CREATE TABLE sys_notice (
     content    TEXT         NOT NULL COMMENT '正文',
     type       TINYINT      NOT NULL DEFAULT 1 COMMENT '类型：1通知 2公告',
     status     TINYINT      NOT NULL DEFAULT 0 COMMENT '状态：0草稿 1已发布',
+    side       VARCHAR(16)  NOT NULL DEFAULT 'admin' COMMENT '端侧：admin|portal',
     sort       INT          NOT NULL DEFAULT 0 COMMENT '排序',
     publish_at DATETIME(3)  NULL COMMENT '发布时间',
     remark     VARCHAR(255) NOT NULL DEFAULT '' COMMENT '备注',
@@ -205,7 +210,7 @@ CREATE TABLE sys_notice (
     created_at DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     updated_at DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
     PRIMARY KEY (id),
-    KEY idx_sys_notice_status_publish (status, publish_at)
+    KEY idx_sys_notice_side_status_publish (side, status, publish_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='通知公告';
 
 CREATE TABLE sys_file (
@@ -695,6 +700,8 @@ CREATE TABLE IF NOT EXISTS oj_contest (
     freeze_minutes    INT             NOT NULL DEFAULT 0 COMMENT '结束前封榜分钟，0=不封',
     penalty_minutes   INT             NOT NULL DEFAULT 20 COMMENT 'ACM 每次非CE罚时分钟',
     oi_score_policy   VARCHAR(16)     NOT NULL DEFAULT 'last' COMMENT 'last|best',
+    portal_show_rank  TINYINT         NOT NULL DEFAULT 1 COMMENT '门户可看榜单 0否 1是',
+    portal_show_submission TINYINT    NOT NULL DEFAULT 1 COMMENT '门户可看他人提交 0否 1是',
     status            TINYINT         NOT NULL DEFAULT 0 COMMENT '0草稿 1已发布 2已结束',
     created_by        BIGINT UNSIGNED NOT NULL DEFAULT 0,
     updated_by        BIGINT UNSIGNED NOT NULL DEFAULT 0,
@@ -757,6 +764,78 @@ CREATE TABLE IF NOT EXISTS oj_judge_task (
     UNIQUE KEY uk_oj_judge_sandbox_task (sandbox_task_id),
     KEY idx_oj_judge_submission (submission_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='OJ 沙箱判题任务';
+
+CREATE TABLE IF NOT EXISTS oj_contest_announcement (
+    id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    contest_id BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '竞赛ID',
+    title      VARCHAR(200)    NOT NULL DEFAULT '' COMMENT '标题',
+    content    MEDIUMTEXT      NOT NULL COMMENT '正文',
+    status     TINYINT         NOT NULL DEFAULT 0 COMMENT '0草稿 1已发布',
+    publish_at DATETIME(3)     DEFAULT NULL COMMENT '发布时间',
+    created_by BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    updated_by BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    created_at DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (id),
+    KEY idx_oj_ca_contest_status_pub (contest_id, status, publish_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='OJ 竞赛公告';
+
+CREATE TABLE IF NOT EXISTS oj_contest_question (
+    id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    contest_id    BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '竞赛ID',
+    user_id       BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '提问用户',
+    title         VARCHAR(200)    NOT NULL DEFAULT '' COMMENT '标题',
+    content       MEDIUMTEXT      NOT NULL COMMENT '提问正文',
+    reply_content MEDIUMTEXT      NOT NULL COMMENT '回复正文',
+    replied_by    BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '回复人',
+    replied_at    DATETIME(3)     DEFAULT NULL COMMENT '回复时间',
+    status        TINYINT         NOT NULL DEFAULT 0 COMMENT '0待回复 1已回复',
+    is_public     TINYINT         NOT NULL DEFAULT 0 COMMENT '0仅提问者 1公开答疑',
+    created_at    DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at    DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (id),
+    KEY idx_oj_cq_contest_public_created (contest_id, is_public, created_at),
+    KEY idx_oj_cq_contest_user (contest_id, user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='OJ 竞赛提问答疑';
+
+CREATE TABLE IF NOT EXISTS oj_contest_similarity_batch (
+    id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    contest_id     BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '竞赛ID',
+    problem_id     BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '题目ID，0=全赛',
+    status         VARCHAR(16)     NOT NULL DEFAULT 'pending' COMMENT 'pending|running|done|failed',
+    threshold      DOUBLE          NOT NULL DEFAULT 0.3 COMMENT '引擎阈值',
+    run_total      INT             NOT NULL DEFAULT 0 COMMENT '内部 run 总数',
+    run_done       INT             NOT NULL DEFAULT 0 COMMENT '已完成 run 数',
+    run_failed     INT             NOT NULL DEFAULT 0 COMMENT '失败 run 数',
+    pair_count     INT             NOT NULL DEFAULT 0 COMMENT '合并可疑对数',
+    max_similarity DOUBLE          NOT NULL DEFAULT 0 COMMENT '最高相似度',
+    message        VARCHAR(1000)   NOT NULL DEFAULT '' COMMENT '摘要/跳过说明',
+    created_by     BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    created_at     DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at     DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (id),
+    KEY idx_oj_sim_batch_contest_created (contest_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='OJ 竞赛查重批次';
+
+CREATE TABLE IF NOT EXISTS oj_contest_similarity_run (
+    id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    batch_id       BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '批次ID',
+    contest_id     BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '竞赛ID',
+    problem_id     BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '题目ID',
+    language       VARCHAR(16)     NOT NULL DEFAULT '' COMMENT '引擎语言',
+    status         VARCHAR(16)     NOT NULL DEFAULT 'pending' COMMENT 'pending|running|done|failed',
+    job_id         VARCHAR(64)     NOT NULL DEFAULT '' COMMENT 'light-similarity job/run id',
+    result_dir     VARCHAR(512)    NOT NULL DEFAULT '' COMMENT 'ACOJ 本地结果目录',
+    pair_count     INT             NOT NULL DEFAULT 0,
+    max_similarity DOUBLE          NOT NULL DEFAULT 0,
+    summary_json   MEDIUMTEXT      NOT NULL COMMENT '任务摘要 JSON',
+    error_message  VARCHAR(1000)   NOT NULL DEFAULT '',
+    created_at     DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at     DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (id),
+    KEY idx_oj_sim_run_batch (batch_id),
+    KEY idx_oj_sim_run_contest_problem_lang (contest_id, problem_id, language)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='OJ 竞赛查重内部 run';
 
 INSERT INTO sys_org (id, parent_id, name, code, sort, status, created_by, updated_by) VALUES
 (@org_id, 0, '默认组织', 'default', 0, 1, @sys, @sys);

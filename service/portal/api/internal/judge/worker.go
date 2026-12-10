@@ -149,7 +149,11 @@ func (w *Worker) judgeOne(ctx context.Context, sub *ojmodel.Submission) error {
 
 	// 5. 多测：读 cases.jsonl + stdout，与期望 .out 比对
 	if result.CasesFile == "" {
-		return w.fail(ctx, sub, "沙箱未返回测例结果（CasesFile 为空）")
+		detail := truncate(strings.TrimSpace(result.Status+" "+result.Message), 500)
+		if detail == "" {
+			detail = "无状态与错误信息"
+		}
+		return w.fail(ctx, sub, "沙箱未返回测例结果（CasesFile 为空）: "+detail)
 	}
 	lines, err := readCasesJSONL(filepath.Join(outputRoot, result.CasesFile))
 	if err != nil {

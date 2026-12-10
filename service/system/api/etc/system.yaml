@@ -59,11 +59,11 @@ Storage:
 
 Oj:
   # 运营管理端同步测例；与 portal / light-sandbox 共享目录
-  TestCaseRoot: /home/jiang/workspace/projects/mine/acoj-main/data/acoj/cases
+  TestCaseRoot: ./data/acoj/cases
   Similarity:
     # light-similarity 默认 HTTP :8890 与 portal 冲突，本地建议 similarity 起在 8892
     BaseURL: http://127.0.0.1:8892
-    ResultRoot: /home/jiang/workspace/projects/mine/acoj-main/data/acoj/similarity
+    ResultRoot: ./data/acoj/similarity
     TimeoutMs: 60000
     AuthEnabled: false
     AccessKeyId: ""

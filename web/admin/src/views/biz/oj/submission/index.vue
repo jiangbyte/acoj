@@ -2,8 +2,8 @@
 /**
  * 管理端提交查询与测点摘要。
  */
-import { LANGUAGE_OPTIONS } from '@light/shared/oj/languages'
-import { normalizeVerdict, verdictColor, verdictLabel } from '@light/shared/oj/verdict'
+import { LANGUAGE_OPTIONS } from '@/lib/oj/languages'
+import { normalizeVerdict, verdictColor, verdictLabel } from '@/lib/oj/verdict'
 import { message, Modal } from 'antdv-next'
 import { computed, reactive, ref } from 'vue'
 
@@ -12,7 +12,7 @@ import EllipsisText from '@/components/ellipsis-text/index.vue'
 import PageSearch from '@/components/page-search/index.vue'
 import PageTable from '@/components/page-table/index.vue'
 import { usePageReload } from '@/composables/use-page-reload'
-import { withEllipsisColumns } from '@/lib/table'
+import { withEllipsisColumns } from '@/lib/ui/table'
 
 defineOptions({ name: 'OjSubmission' })
 

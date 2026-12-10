@@ -3,15 +3,15 @@
  * 可复用提交工作台：题面 / 评测 / 历史 + 编辑器。
  * 槽：header-left（顶栏左侧业务区）、header-extra、toolbar-extra。
  */
-import { CodeEditor } from '@light/shared/code-editor'
-import { ProblemStatement } from '@light/shared/markdown'
+import { CodeEditor } from '@/lib/code-editor'
+import { ProblemStatement } from '@/lib/markdown'
 import {
   DEFAULT_LANGUAGE,
   filterLanguageOptions,
   STARTER_TEMPLATES,
   starterTemplate,
-} from '@light/shared/oj/languages'
-import { normalizeVerdict, verdictColor, verdictLabel } from '@light/shared/oj/verdict'
+} from '@/lib/oj/languages'
+import { normalizeVerdict, verdictColor, verdictLabel } from '@/lib/oj/verdict'
 import { message, useBreakpoint } from 'antdv-next'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'

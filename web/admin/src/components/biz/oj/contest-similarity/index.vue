@@ -2,7 +2,7 @@
 /**
  * 竞赛相似检测：选题查重 → 团/对双视图报告 → 分析图表 → 双栏对比。
  */
-import { CodeEditor } from '@light/shared/code-editor'
+import { CodeEditor } from '@/lib/code-editor'
 import { message } from 'antdv-next'
 import { BarChart } from 'echarts/charts'
 import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
@@ -18,7 +18,7 @@ import {
   runContestSimilarity,
 } from '@/api/biz/oj-contest'
 import EllipsisText from '@/components/ellipsis-text/index.vue'
-import { withEllipsisColumns } from '@/lib/table'
+import { withEllipsisColumns } from '@/lib/ui/table'
 
 use([CanvasRenderer, BarChart, GridComponent, TooltipComponent, LegendComponent])
 

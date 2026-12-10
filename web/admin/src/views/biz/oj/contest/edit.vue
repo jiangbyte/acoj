@@ -34,8 +34,8 @@ import ProblemPicker, {
 } from '@/components/biz/oj/problem-picker/index.vue'
 import SubmissionPanel from '@/components/biz/oj/submission-panel/index.vue'
 import EllipsisText from '@/components/ellipsis-text/index.vue'
-import { withEllipsisColumns } from '@/lib/table'
-import { MdEditor } from '@light/shared/markdown'
+import { withEllipsisColumns } from '@/lib/ui/table'
+import { MdEditor } from '@/lib/markdown'
 
 const DATETIME_FMT = 'YYYY-MM-DD HH:mm:ss'
 
@@ -101,6 +101,14 @@ const form = reactive({
   portal_show_rank: '1',
   portal_show_submission: '1',
 })
+
+function setPortalShowRank(value: unknown) {
+  form.portal_show_rank = value ? '1' : '0'
+}
+
+function setPortalShowSubmission(value: unknown) {
+  form.portal_show_submission = value ? '1' : '0'
+}
 
 const problems = ref<any[]>([])
 let problemRowSeq = 0
@@ -847,7 +855,7 @@ onMounted(async () => {
                             :checked="form.portal_show_rank === '1'"
                             checked-children="开"
                             un-checked-children="关"
-                            @update:checked="(v: boolean) => (form.portal_show_rank = v ? '1' : '0')"
+                            @update:checked="setPortalShowRank"
                           />
                           <span class="mode-hint" style="margin-inline-start: 8px"
                             >关闭后门户选手不可看榜单</span
@@ -860,9 +868,7 @@ onMounted(async () => {
                             :checked="form.portal_show_submission === '1'"
                             checked-children="开"
                             un-checked-children="关"
-                            @update:checked="
-                              (v: boolean) => (form.portal_show_submission = v ? '1' : '0')
-                            "
+                            @update:checked="setPortalShowSubmission"
                           />
                           <span class="mode-hint" style="margin-inline-start: 8px"
                             >关闭后不可看他人竞赛提交</span

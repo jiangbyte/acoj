@@ -2,15 +2,15 @@
 /**
  * 管理端题目调试：左栏编辑器 + 右栏结果，页面内部分栏滚动。
  */
-import { CodeEditor } from '@light/shared/code-editor'
+import { CodeEditor } from '@/lib/code-editor'
 import {
   DEFAULT_LANGUAGE,
   filterLanguageOptions,
   STARTER_TEMPLATES,
   starterTemplate,
   SUPPORTED_LANGUAGES,
-} from '@light/shared/oj/languages'
-import { normalizeVerdict, verdictColor, verdictLabel } from '@light/shared/oj/verdict'
+} from '@/lib/oj/languages'
+import { normalizeVerdict, verdictColor, verdictLabel } from '@/lib/oj/verdict'
 import { message } from 'antdv-next'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

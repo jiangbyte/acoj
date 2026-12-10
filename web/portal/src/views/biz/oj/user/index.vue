@@ -2,7 +2,7 @@
 /**
  * 公开用户主页：资料卡；右侧贡献热力图 + Tab（近期竞赛 / 通过题目 / 最近提交）。
  */
-import { normalizeVerdict, verdictColor, verdictLabel } from '@light/shared/oj/verdict'
+import { normalizeVerdict, verdictColor, verdictLabel } from '@/lib/oj/verdict'
 import { message } from 'antdv-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

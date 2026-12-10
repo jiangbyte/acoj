@@ -46,10 +46,10 @@ test-integration: ## 需要 TEST_MYSQL_DSN（先执行 make init-sql）；跑 My
 	cd $(ROOT) && go test -tags=integration ./common/auditoutbox ./service/system/api/internal/model/user
 
 run-system: ## 启动 system（:8888，运营管理端）
-	cd $(SYSTEM_DIR) && go run . -f etc/system.yaml
+	cd $(ROOT) && go run ./service/system/api -f service/system/api/etc/system.yaml
 
 run-portal: ## 启动 portal（:8890，用户业务侧，含 OJ 判题 worker）
-	cd $(PORTAL_DIR) && go run . -f etc/portal.yaml
+	cd $(ROOT) && go run ./service/portal/api -f service/portal/api/etc/portal.yaml
 
 sandbox-image: ## 从 light-sandbox 构建本地镜像
 	docker build -f $(LIGHT_SANDBOX_DIR)/Dockerfile -t light-sandbox:local $(LIGHT_SANDBOX_DIR)

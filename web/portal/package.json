@@ -19,6 +19,7 @@
     "dayjs": "^1.11.23",
     "dompurify": "^3.5.1",
     "md-editor-v3": "^7.1.2",
+    "monaco-editor": "^0.55.1",
     "pinia": "^4.1.0",
     "sm-crypto": "^0.5.9",
     "validator": "^13.15.35",

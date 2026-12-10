@@ -70,7 +70,7 @@ cleanup() {
     [[ -n "$DID" ]] && curl -sS -X POST "${SA[@]}" "$SYS/dict/type/delete" -d "{\"ids\":[\"$DID\"]}" >/dev/null
     [[ -n "$BUID" ]] && curl -sS -X POST "${SA[@]}" "$SYS/biz/user/delete" -d "{\"ids\":[\"$BUID\"]}" >/dev/null
   fi
-  mysql_cli -e "USE light_gozero;
+  mysql_cli -e "USE acoj_gozero;
     DELETE FROM biz_user WHERE username='${PU_NAME}';
     DELETE FROM sys_dict WHERE dict_code='${DICT_CODE}';
   " >/dev/null 2>&1 || true

@@ -2,7 +2,7 @@
 /**
  * 个人中心-我的提交：题库正式提交，固定 mine=1，不跳转评测页。
  */
-import { normalizeVerdict, verdictColor, verdictLabel } from '@light/shared/oj/verdict'
+import { normalizeVerdict, verdictColor, verdictLabel } from '@/lib/oj/verdict'
 import { message } from 'antdv-next'
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'

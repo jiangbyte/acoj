@@ -2,8 +2,8 @@
 /**
  * OJ 题目编辑整页：布局对齐安全配置 / 存储配置（Card + Tabs + 底栏）。
  */
-import { HtmlViewer, MdEditor } from '@light/shared/markdown'
-import { LANGUAGE_OPTIONS, SUPPORTED_LANGUAGES } from '@light/shared/oj/languages'
+import { HtmlViewer, MdEditor } from '@/lib/markdown'
+import { LANGUAGE_OPTIONS, SUPPORTED_LANGUAGES } from '@/lib/oj/languages'
 import { message } from 'antdv-next'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

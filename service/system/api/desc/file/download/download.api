@@ -26,10 +26,8 @@ service system {
 }
 
 @server (
-	prefix:     /api/v1
-	group:      file/download
-	middleware: Auth
-	authType:   Bearer
+	prefix: /api/v1
+	group:  file/download
 )
 service system {
 	@handler FileDownload

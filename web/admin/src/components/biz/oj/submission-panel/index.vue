@@ -2,14 +2,14 @@
 /**
  * 提交列表面板：可锁定竞赛维度，供竞赛管理与全局提交页复用。
  */
-import { LANGUAGE_OPTIONS } from '@light/shared/oj/languages'
-import { normalizeVerdict, verdictColor, verdictLabel } from '@light/shared/oj/verdict'
+import { LANGUAGE_OPTIONS } from '@/lib/oj/languages'
+import { normalizeVerdict, verdictColor, verdictLabel } from '@/lib/oj/verdict'
 import { message, Modal } from 'antdv-next'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 
 import { getSubmissionDetail, pageSubmission, rejudgeSubmission } from '@/api/biz/oj-problem'
 import EllipsisText from '@/components/ellipsis-text/index.vue'
-import { withEllipsisColumns } from '@/lib/table'
+import { withEllipsisColumns } from '@/lib/ui/table'
 
 const props = defineProps<{
   /** 锁定竞赛 ID 时只查该赛提交，并隐藏竞赛/来源筛选项 */

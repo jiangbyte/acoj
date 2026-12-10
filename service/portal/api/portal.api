@@ -25,5 +25,11 @@ import (
 	"desc/dict/code/code.api"
 	"desc/file/download/download.api"
 	"desc/file/upload/upload.api"
+	"desc/user/user.api"
+	"desc/biz/oj/problem/problem.api"
+	"desc/biz/oj/category/category.api"
+	"desc/biz/oj/tag/tag.api"
+	"desc/biz/oj/contest/contest.api"
+	"desc/biz/oj/submission/submission.api"
 )
 
