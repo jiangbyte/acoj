@@ -125,6 +125,5 @@ gen_one() {
 
 gen_one system
 gen_one portal
-gen_one demoservice
 
 echo "OK all swagger.json generated"

@@ -8,7 +8,6 @@
 |------|------|----------|------|
 | system | [system.md](./system.md) | 8888 | 管理端底座（RBAC、审计、配置等） |
 | portal | [portal.md](./portal.md) | 8890 | 门户端（注册、个人中心等） |
-| demoservice | [demoservice.md](./demoservice.md) | 8889 | 扩服务示例（生产环境应限制访问） |
 
 完整 URL 形态：`http://host:{port}/api/v1/...`
 
@@ -43,7 +42,7 @@
 
 | 项 | 说明 |
 |----|------|
-| 开关 | yaml `Swagger.Enabled`（默认 `false`）；或环境变量 `SYSTEM_SWAGGER_ENABLED` / `PORTAL_SWAGGER_ENABLED` / `DEMOSERVICE_SWAGGER_ENABLED` |
+| 开关 | yaml `Swagger.Enabled`（默认 `false`）；或环境变量 `SYSTEM_SWAGGER_ENABLED` / `PORTAL_SWAGGER_ENABLED` |
 | UI | `http://host:{port}/swagger/` |
 | 规范 | `http://host:{port}/swagger/doc.json` |
 | 生产 | **务必关闭**；关闭时不注册路由 |
