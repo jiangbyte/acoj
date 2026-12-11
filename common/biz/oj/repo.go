@@ -133,7 +133,7 @@ func (r *Repo) PageProblems(ctx context.Context, page, pageSize int, f ProblemPa
 	}
 	if tag := strings.TrimSpace(f.TagName); tag != "" {
 		q = q.Where(`EXISTS (
-			SELECT 1 FROM oj_problem_tag r
+			SELECT 1 FROM oj_rel_problem_tag r
 			JOIN oj_tag t ON t.id = r.tag_id
 			WHERE r.problem_id = oj_problem.id AND t.name = ?
 		)`, tag)
@@ -629,7 +629,7 @@ func (r *Repo) ListTagNames(ctx context.Context, problemId uint64) ([]string, er
 	var names []string
 	err := r.db.WithContext(ctx).Table("oj_tag t").
 		Select("t.name").
-		Joins("JOIN oj_problem_tag r ON r.tag_id = t.id").
+		Joins("JOIN oj_rel_problem_tag r ON r.tag_id = t.id").
 		Where("r.problem_id = ?", problemId).
 		Order("t.id ASC").
 		Pluck("t.name", &names).Error

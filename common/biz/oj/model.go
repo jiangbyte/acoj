@@ -139,7 +139,7 @@ type OjProblemTag struct {
 	CreatedAt time.Time `gorm:"column:created_at"`
 }
 
-func (OjProblemTag) TableName() string { return "oj_problem_tag" }
+func (OjProblemTag) TableName() string { return "oj_rel_problem_tag" }
 
 // OjImportJob 导入任务。
 type OjImportJob struct {

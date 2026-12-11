@@ -78,13 +78,13 @@ CREATE TABLE IF NOT EXISTS oj_tag (
     UNIQUE KEY uk_oj_tag_name (name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='OJ 标签';
 
-CREATE TABLE IF NOT EXISTS oj_problem_tag (
+CREATE TABLE IF NOT EXISTS oj_rel_problem_tag (
     id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     problem_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
     tag_id     BIGINT UNSIGNED NOT NULL DEFAULT 0,
     created_at DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     PRIMARY KEY (id),
-    UNIQUE KEY uk_oj_problem_tag (problem_id, tag_id),
+    UNIQUE KEY uk_oj_rel_problem_tag (problem_id, tag_id),
     KEY idx_rel_tag_problem (tag_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='题目-标签';
 
