@@ -8,8 +8,8 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 
 	"github.com/jiangbyte/acoj/common/audit"
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
@@ -26,7 +26,7 @@ func NewProblemCreateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Pro
 	return &ProblemCreateLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *ProblemCreateLogic) ProblemCreate(req *types.ProblemCreateReq) (resp *types.IdResp, err error) {
+func (l *ProblemCreateLogic) ProblemCreate(req *types.OjProblemCreateReq) (resp *types.IdResp, err error) {
 	// 1. 权限与标题校验
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjProblemCreate); err != nil {
 		return nil, err
@@ -64,7 +64,7 @@ func (l *ProblemCreateLogic) ProblemCreate(req *types.ProblemCreateReq) (resp *t
 	}
 
 	// 2. 落库题目
-	row := &ojmodel.Problem{
+	row := &ojmodel.OjProblem{
 		ProblemKey:       strings.TrimSpace(req.ProblemKey),
 		Title:            title,
 		StatementFormat:  format,

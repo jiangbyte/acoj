@@ -1,6 +1,6 @@
 syntax = "v1"
 
-type PortalSubmitReq {
+type OjSubmitReq {
 	ProblemId  string `json:"problem_id"`
 	Language   string `json:"language"`
 	SourceCode string `json:"source_code"`
@@ -10,7 +10,7 @@ type PortalSubmitReq {
 	ContestId  string `json:"contest_id,optional"`
 }
 
-type PortalSubmissionInfo {
+type OjSubmissionInfo {
 	Id           string `json:"id"`
 	UserId       string `json:"user_id"`
 	Nickname     string `json:"nickname"`
@@ -33,7 +33,7 @@ type PortalSubmissionInfo {
 	CreatedAt    string `json:"created_at"`
 }
 
-type PortalSubmissionCase {
+type OjSubmissionCase {
 	CaseKey  string `json:"case_key"`
 	Verdict  string `json:"verdict"`
 	TimeMs   string `json:"time_ms"`
@@ -41,13 +41,13 @@ type PortalSubmissionCase {
 	Message  string `json:"message"`
 }
 
-type PortalSubmissionDetailResp {
-	Submission PortalSubmissionInfo   `json:"submission"`
-	Cases      []PortalSubmissionCase `json:"cases"`
+type OjSubmissionDetailResp {
+	Submission OjSubmissionInfo   `json:"submission"`
+	Cases      []OjSubmissionCase `json:"cases"`
 }
 
 // 门户提交分页：公开正式提交列表；mine=1 且已登录时仅本人；可按 user_id 筛用户主页。
-type PortalSubmissionPageReq {
+type OjSubmissionPageReq {
 	Page      string `form:"page"`
 	PageSize  string `form:"page_size"`
 	ProblemId string `form:"problem_id,optional"`
@@ -57,21 +57,21 @@ type PortalSubmissionPageReq {
 	Mine      string `form:"mine,optional"` // 1=仅当前登录用户
 }
 
-type PortalSubmissionPageResp {
-	Items    []PortalSubmissionInfo `json:"items"`
+type OjSubmissionPageResp {
+	Items    []OjSubmissionInfo `json:"items"`
 	Page     string                 `json:"page"`
 	PageSize string                 `json:"page_size"`
 	Total    string                 `json:"total"`
 }
 
-type PortalSubmissionDetailReq {
+type OjSubmissionDetailReq {
 	Id string `form:"id"`
 }
 
 // ---------- 工作台专用精简接口（少暴露字段） ----------
 
 // 本题「我的提交」历史列表项：不含源码、评测信息、题目标题等。
-type PortalWorkbenchHistoryItem {
+type OjWorkbenchHistoryItem {
 	Id           string `json:"id"`
 	Source       string `json:"source"` // problem|contest
 	ContestId    string `json:"contest_id"`
@@ -87,28 +87,28 @@ type PortalWorkbenchHistoryItem {
 	CreatedAt    string `json:"created_at"`
 }
 
-type PortalWorkbenchHistoryReq {
+type OjWorkbenchHistoryReq {
 	ProblemId string `form:"problem_id"`
 	ContestId string `form:"contest_id,optional"` // 有值则仅该竞赛；无值则仅练习
 	Page      string `form:"page"`
 	PageSize  string `form:"page_size"`
 }
 
-type PortalWorkbenchHistoryResp {
-	Items    []PortalWorkbenchHistoryItem `json:"items"`
+type OjWorkbenchHistoryResp {
+	Items    []OjWorkbenchHistoryItem `json:"items"`
 	Page     string                       `json:"page"`
 	PageSize string                       `json:"page_size"`
 	Total    string                       `json:"total"`
 }
 
 // 测点 verdict 聚合，不返回逐测点明细。
-type PortalWorkbenchCaseStat {
+type OjWorkbenchCaseStat {
 	Verdict string `json:"verdict"`
 	Count   string `json:"count"`
 }
 
 // 评测结果摘要：本人提交含源码；不含逐测点 message/耗时。
-type PortalWorkbenchResult {
+type OjWorkbenchResult {
 	Id           string `json:"id"`
 	Source       string `json:"source"` // problem|contest
 	ContestId    string `json:"contest_id"`
@@ -126,28 +126,28 @@ type PortalWorkbenchResult {
 	CreatedAt    string `json:"created_at"`
 }
 
-type PortalWorkbenchResultReq {
+type OjWorkbenchResultReq {
 	Id string `form:"id"`
 }
 
-type PortalWorkbenchResultResp {
-	Result    PortalWorkbenchResult     `json:"result"`
-	CaseStats []PortalWorkbenchCaseStat `json:"case_stats"`
+type OjWorkbenchResultResp {
+	Result    OjWorkbenchResult     `json:"result"`
+	CaseStats []OjWorkbenchCaseStat `json:"case_stats"`
 }
 
-type PortalSubmissionCalendarItem {
+type OjSubmissionCalendarItem {
 	Date  string `json:"date"`
 	Count string `json:"count"`
 }
 
-type PortalSubmissionCalendarReq {
+type OjSubmissionCalendarReq {
 	From   string `form:"from"`
 	To     string `form:"to"`
 	UserId string `form:"user_id,optional"`
 }
 
-type PortalSubmissionCalendarResp {
-	Items []PortalSubmissionCalendarItem `json:"items"`
+type OjSubmissionCalendarResp {
+	Items []OjSubmissionCalendarItem `json:"items"`
 }
 
 @server (
@@ -157,10 +157,10 @@ type PortalSubmissionCalendarResp {
 )
 service portal {
 	@handler PortalSubmissionPage
-	get /oj/submission/page (PortalSubmissionPageReq) returns (PortalSubmissionPageResp)
+	get /oj/submission/page (OjSubmissionPageReq) returns (OjSubmissionPageResp)
 
 	@handler PortalSubmissionCalendar
-	get /oj/submission/calendar (PortalSubmissionCalendarReq) returns (PortalSubmissionCalendarResp)
+	get /oj/submission/calendar (OjSubmissionCalendarReq) returns (OjSubmissionCalendarResp)
 }
 
 @server (
@@ -170,10 +170,10 @@ service portal {
 )
 service portal {
 	@handler PortalSubmit
-	post /oj/submission/create (PortalSubmitReq) returns (IdResp)
+	post /oj/submission/create (OjSubmitReq) returns (IdResp)
 
 	@handler PortalSubmissionDetail
-	get /oj/submission/detail (PortalSubmissionDetailReq) returns (PortalSubmissionDetailResp)
+	get /oj/submission/detail (OjSubmissionDetailReq) returns (OjSubmissionDetailResp)
 }
 
 @server (
@@ -183,8 +183,8 @@ service portal {
 )
 service portal {
 	@handler PortalWorkbenchHistory
-	get /oj/workbench/submission/history (PortalWorkbenchHistoryReq) returns (PortalWorkbenchHistoryResp)
+	get /oj/workbench/submission/history (OjWorkbenchHistoryReq) returns (OjWorkbenchHistoryResp)
 
 	@handler PortalWorkbenchResult
-	get /oj/workbench/submission/result (PortalWorkbenchResultReq) returns (PortalWorkbenchResultResp)
+	get /oj/workbench/submission/result (OjWorkbenchResultReq) returns (OjWorkbenchResultResp)
 }

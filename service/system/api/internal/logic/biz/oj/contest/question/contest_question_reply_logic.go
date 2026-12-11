@@ -6,9 +6,9 @@ import (
 	"time"
 
 	"github.com/jiangbyte/acoj/common/audit"
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
@@ -30,7 +30,7 @@ func NewContestQuestionReplyLogic(ctx context.Context, svcCtx *svc.ServiceContex
 /**
  * 回复竞赛提问，可选公开答疑。
  */
-func (l *ContestQuestionReplyLogic) ContestQuestionReply(req *types.ContestQuestionReplyReq) error {
+func (l *ContestQuestionReplyLogic) ContestQuestionReply(req *types.OjContestQuestionReplyReq) error {
 	// 1. 权限与提问
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestUpdate); err != nil {
 		return err

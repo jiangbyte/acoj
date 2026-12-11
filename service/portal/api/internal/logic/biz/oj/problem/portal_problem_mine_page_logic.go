@@ -27,7 +27,7 @@ func NewPortalProblemMinePageLogic(ctx context.Context, svcCtx *svc.ServiceConte
 /**
  * 个人中心「我的题目」：题库正式提交按题去重，标记是否曾 AC。
  */
-func (l *PortalProblemMinePageLogic) PortalProblemMinePage(req *types.PortalProblemMinePageReq) (*types.PortalProblemMinePageResp, error) {
+func (l *PortalProblemMinePageLogic) PortalProblemMinePage(req *types.OjProblemMinePageReq) (*types.OjProblemMinePageResp, error) {
 	// 1. 登录校验 + 分页
 	uid, err := convert.ParseID(reqctx.UserId(l.ctx))
 	if err != nil || uid == 0 {
@@ -54,14 +54,14 @@ func (l *PortalProblemMinePageLogic) PortalProblemMinePage(req *types.PortalProb
 		return nil, err
 	}
 
-	items := make([]types.PortalProblemMineItem, 0, len(rows))
+	items := make([]types.OjProblemMineItem, 0, len(rows))
 	for _, r := range rows {
 		p := pmap[r.ProblemId]
 		acc := "0"
 		if r.Accepted {
 			acc = "1"
 		}
-		items = append(items, types.PortalProblemMineItem{
+		items = append(items, types.OjProblemMineItem{
 			ProblemId:  convert.FormatID(r.ProblemId),
 			ProblemKey: p.ProblemKey,
 			Title:      p.Title,
@@ -69,7 +69,7 @@ func (l *PortalProblemMinePageLogic) PortalProblemMinePage(req *types.PortalProb
 			Accepted:   acc,
 		})
 	}
-	return &types.PortalProblemMinePageResp{
+	return &types.OjProblemMinePageResp{
 		Items:    items,
 		Page:     strconv.Itoa(page),
 		PageSize: strconv.Itoa(pageSize),

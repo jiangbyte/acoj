@@ -5,9 +5,9 @@ import (
 	"strings"
 	"time"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
@@ -28,7 +28,7 @@ func NewPortalContestRegisterLogic(ctx context.Context, svcCtx *svc.ServiceConte
 /**
  * 门户报名竞赛：私有赛禁止自助报名；公开+密码须校验竞赛密码。
  */
-func (l *PortalContestRegisterLogic) PortalContestRegister(req *types.PortalContestRegisterReq) error {
+func (l *PortalContestRegisterLogic) PortalContestRegister(req *types.OjContestRegisterReq) error {
 	// 1. 登录与竞赛存在性
 	uid, err := convert.ParseID(reqctx.UserId(l.ctx))
 	if err != nil || uid == 0 {
@@ -70,7 +70,7 @@ func (l *PortalContestRegisterLogic) PortalContestRegister(req *types.PortalCont
 	if exist != nil {
 		return nil
 	}
-	return l.svcCtx.OjRepo.CreateContestRegistration(l.ctx, &ojmodel.ContestRegistration{
+	return l.svcCtx.OjRepo.CreateContestRegistration(l.ctx, &ojmodel.OjContestRegistration{
 		ContestId: cid,
 		UserId:    uid,
 	})

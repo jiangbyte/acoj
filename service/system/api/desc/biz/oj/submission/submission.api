@@ -1,6 +1,6 @@
 syntax = "v1"
 
-type SubmissionInfo {
+type OjSubmissionInfo {
 	Id               string `json:"id"`
 	UserId           string `json:"user_id"`
 	ProblemId        string `json:"problem_id"`
@@ -23,7 +23,7 @@ type SubmissionInfo {
 	UpdatedAt        string `json:"updated_at"`
 }
 
-type SubmissionCaseInfo {
+type OjSubmissionCaseInfo {
 	CaseKey  string `json:"case_key"`
 	Verdict  string `json:"verdict"`
 	TimeMs   string `json:"time_ms"`
@@ -31,12 +31,12 @@ type SubmissionCaseInfo {
 	Message  string `json:"message"`
 }
 
-type SubmissionDetailResp {
-	Submission SubmissionInfo       `json:"submission"`
-	Cases      []SubmissionCaseInfo `json:"cases"`
+type OjSubmissionDetailResp {
+	Submission OjSubmissionInfo       `json:"submission"`
+	Cases      []OjSubmissionCaseInfo `json:"cases"`
 }
 
-type SubmissionPageReq {
+type OjSubmissionPageReq {
 	Page       string `form:"page"`
 	PageSize   string `form:"page_size"`
 	UserId     string `form:"user_id,optional"`
@@ -48,14 +48,14 @@ type SubmissionPageReq {
 	ContestId  string `form:"contest_id,optional"`  // 指定竞赛
 }
 
-type SubmissionPageResp {
-	Items    []SubmissionInfo `json:"items"`
+type OjSubmissionPageResp {
+	Items    []OjSubmissionInfo `json:"items"`
 	Page     string           `json:"page"`
 	PageSize string           `json:"page_size"`
 	Total    string           `json:"total"`
 }
 
-type SubmissionDetailReq {
+type OjSubmissionDetailReq {
 	Id string `form:"id"`
 }
 
@@ -66,10 +66,10 @@ type SubmissionDetailReq {
 )
 service system {
 	@handler SubmissionPage
-	get /oj/submission/page (SubmissionPageReq) returns (SubmissionPageResp)
+	get /oj/submission/page (OjSubmissionPageReq) returns (OjSubmissionPageResp)
 
 	@handler SubmissionDetail
-	get /oj/submission/detail (SubmissionDetailReq) returns (SubmissionDetailResp)
+	get /oj/submission/detail (OjSubmissionDetailReq) returns (OjSubmissionDetailResp)
 
 	@handler SubmissionRejudge
 	post /oj/submission/rejudge (IdsReq)

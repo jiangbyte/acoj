@@ -33,7 +33,7 @@ func NewContestSimilarityStatusLogic(ctx context.Context, svcCtx *svc.ServiceCon
 /**
  * 查询查重批次进度；默认最新批次，并返回近期历史列表。
  */
-func (l *ContestSimilarityStatusLogic) ContestSimilarityStatus(req *types.ContestSimilarityStatusReq) (*types.ContestSimilarityStatusResp, error) {
+func (l *ContestSimilarityStatusLogic) ContestSimilarityStatus(req *types.OjContestSimilarityStatusReq) (*types.OjContestSimilarityStatusResp, error) {
 	// 1. 权限与竞赛
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestUpdate); err != nil {
 		return nil, err
@@ -52,7 +52,7 @@ func (l *ContestSimilarityStatusLogic) ContestSimilarityStatus(req *types.Contes
 	if err != nil {
 		return nil, err
 	}
-	briefs := make([]types.ContestSimilarityBatchBrief, 0, len(recent))
+	briefs := make([]types.OjContestSimilarityBatchBrief, 0, len(recent))
 	for i := range recent {
 		briefs = append(briefs, mapBatchBrief(&recent[i]))
 	}
@@ -65,7 +65,7 @@ func (l *ContestSimilarityStatusLogic) ContestSimilarityStatus(req *types.Contes
 			return nil, errorx.New(400, "批次 ID 无效")
 		}
 	}
-	var brief types.ContestSimilarityBatchBrief
+	var brief types.OjContestSimilarityBatchBrief
 	if batchID > 0 {
 		b, err := l.svcCtx.OjRepo.FindSimilarityBatchById(l.ctx, batchID)
 		if err != nil {
@@ -79,7 +79,7 @@ func (l *ContestSimilarityStatusLogic) ContestSimilarityStatus(req *types.Contes
 		brief = mapBatchBrief(&recent[0])
 	}
 
-	return &types.ContestSimilarityStatusResp{
+	return &types.OjContestSimilarityStatusResp{
 		Batch:   brief,
 		Batches: briefs,
 	}, nil

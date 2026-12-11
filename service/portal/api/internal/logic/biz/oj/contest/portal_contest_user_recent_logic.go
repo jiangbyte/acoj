@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
@@ -29,7 +29,7 @@ func NewPortalContestUserRecentLogic(ctx context.Context, svcCtx *svc.ServiceCon
 /**
  * 用户主页近期竞赛：按观众可见性过滤私有赛。
  */
-func (l *PortalContestUserRecentLogic) PortalContestUserRecent(req *types.PortalContestUserRecentReq) (*types.PortalContestUserRecentResp, error) {
+func (l *PortalContestUserRecentLogic) PortalContestUserRecent(req *types.OjContestUserRecentReq) (*types.OjContestUserRecentResp, error) {
 	// 1. 解析主页用户与条数
 	profileId, err := convert.ParseID(strings.TrimSpace(req.UserId))
 	if err != nil || profileId == 0 {
@@ -52,10 +52,10 @@ func (l *PortalContestUserRecentLogic) PortalContestUserRecent(req *types.Portal
 		return nil, err
 	}
 	now := time.Now()
-	items := make([]types.PortalContestItem, 0, len(rows))
+	items := make([]types.OjContestItem, 0, len(rows))
 	for i := range rows {
 		r := &rows[i]
-		items = append(items, types.PortalContestItem{
+		items = append(items, types.OjContestItem{
 			Id:           convert.FormatID(r.Id),
 			Title:        r.Title,
 			Mode:         r.Mode,
@@ -67,5 +67,5 @@ func (l *PortalContestUserRecentLogic) PortalContestUserRecent(req *types.Portal
 			Registered:   "1",
 		})
 	}
-	return &types.PortalContestUserRecentResp{Items: items}, nil
+	return &types.OjContestUserRecentResp{Items: items}, nil
 }

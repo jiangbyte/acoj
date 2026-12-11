@@ -4,9 +4,9 @@ import (
 	"context"
 
 	"github.com/jiangbyte/acoj/common/audit"
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
@@ -28,7 +28,7 @@ func NewContestEndLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Contes
 /**
  * 提前结束竞赛并解封榜。
  */
-func (l *ContestEndLogic) ContestEnd(req *types.ContestIdReq) error {
+func (l *ContestEndLogic) ContestEnd(req *types.OjContestIdReq) error {
 	// 1. 权限与加载
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestEnd); err != nil {
 		return err

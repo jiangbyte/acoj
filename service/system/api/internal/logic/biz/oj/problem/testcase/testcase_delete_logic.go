@@ -24,7 +24,7 @@ func NewTestcaseDeleteLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Te
 	return &TestcaseDeleteLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *TestcaseDeleteLogic) TestcaseDelete(req *types.TestcaseDeleteReq) error {
+func (l *TestcaseDeleteLogic) TestcaseDelete(req *types.OjTestcaseDeleteReq) error {
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjTestcaseDelete); err != nil {
 		return err
 	}

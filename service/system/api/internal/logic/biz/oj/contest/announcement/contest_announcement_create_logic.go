@@ -5,9 +5,9 @@ import (
 	"strings"
 
 	"github.com/jiangbyte/acoj/common/audit"
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
@@ -29,7 +29,7 @@ func NewContestAnnouncementCreateLogic(ctx context.Context, svcCtx *svc.ServiceC
 /**
  * 创建竞赛公告草稿。
  */
-func (l *ContestAnnouncementCreateLogic) ContestAnnouncementCreate(req *types.ContestAnnouncementCreateReq) (*types.IdResp, error) {
+func (l *ContestAnnouncementCreateLogic) ContestAnnouncementCreate(req *types.OjContestAnnouncementCreateReq) (*types.IdResp, error) {
 	// 1. 权限与竞赛
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestUpdate); err != nil {
 		return nil, err
@@ -49,7 +49,7 @@ func (l *ContestAnnouncementCreateLogic) ContestAnnouncementCreate(req *types.Co
 
 	// 2. 落库草稿
 	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
-	row := &ojmodel.ContestAnnouncement{
+	row := &ojmodel.OjContestAnnouncement{
 		ContestId: cid,
 		Title:     title,
 		Content:   req.Content,

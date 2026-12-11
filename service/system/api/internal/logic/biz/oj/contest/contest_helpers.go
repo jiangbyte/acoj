@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
 
@@ -56,8 +56,8 @@ func normalizePortalShowFlag(raw string, def int64) int64 {
 	return 0
 }
 
-func toContestInfo(c *ojmodel.Contest, problemCount, registerCount int64, problems []types.ContestProblemItem) types.ContestInfo {
-	info := types.ContestInfo{
+func toContestInfo(c *ojmodel.OjContest, problemCount, registerCount int64, problems []types.OjContestProblemItem) types.OjContestInfo {
+	info := types.OjContestInfo{
 		Id:                   convert.FormatID(c.Id),
 		Title:                c.Title,
 		Mode:                 c.Mode,
@@ -81,7 +81,7 @@ func toContestInfo(c *ojmodel.Contest, problemCount, registerCount int64, proble
 		UpdatedAt:            convert.TimeToString(c.UpdatedAt),
 	}
 	if info.Problems == nil {
-		info.Problems = []types.ContestProblemItem{}
+		info.Problems = []types.OjContestProblemItem{}
 	}
 	return info
 }

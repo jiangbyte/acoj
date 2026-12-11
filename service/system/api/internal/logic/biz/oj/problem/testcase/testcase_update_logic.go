@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	"github.com/jiangbyte/acoj/common/audit"
+	"github.com/jiangbyte/acoj/common/biz/oj/storageutil"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/oj/storageutil"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
@@ -31,7 +31,7 @@ func NewTestcaseUpdateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Te
 /**
  * 更新测例元数据；若带 input/output 则覆盖对象存储。
  */
-func (l *TestcaseUpdateLogic) TestcaseUpdate(req *types.TestcaseUpdateReq) error {
+func (l *TestcaseUpdateLogic) TestcaseUpdate(req *types.OjTestcaseUpdateReq) error {
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjTestcaseUpload); err != nil {
 		return err
 	}

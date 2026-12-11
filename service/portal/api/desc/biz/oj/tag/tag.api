@@ -1,12 +1,12 @@
 syntax = "v1"
 
-type PortalTagItem {
+type OjTagItem {
 	Id   string `json:"id"`
 	Name string `json:"name"`
 }
 
-type PortalTagListResp {
-	Items []PortalTagItem `json:"items"`
+type OjTagListResp {
+	Items []OjTagItem `json:"items"`
 }
 
 @server (
@@ -15,5 +15,5 @@ type PortalTagListResp {
 )
 service portal {
 	@handler PortalTagList
-	get /oj/tag/list returns (PortalTagListResp)
+	get /oj/tag/list returns (OjTagListResp)
 }

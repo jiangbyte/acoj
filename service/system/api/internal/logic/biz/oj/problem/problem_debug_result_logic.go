@@ -6,8 +6,8 @@ import (
 	"github.com/jiangbyte/acoj/common/convert"
 	"strconv"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
@@ -29,7 +29,7 @@ func NewProblemDebugResultLogic(ctx context.Context, svcCtx *svc.ServiceContext)
 /**
  * 管理端调试结果轮询：允许查看 sample/debug 提交详情。
  */
-func (l *ProblemDebugResultLogic) ProblemDebugResult(req *types.ProblemDebugResultReq) (resp *types.SubmissionDetailResp, err error) {
+func (l *ProblemDebugResultLogic) ProblemDebugResult(req *types.OjProblemDebugResultReq) (resp *types.OjSubmissionDetailResp, err error) {
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjProblemUpdate); err != nil {
 		return nil, err
 	}
@@ -44,7 +44,7 @@ func (l *ProblemDebugResultLogic) ProblemDebugResult(req *types.ProblemDebugResu
 	if row.SubmitKind != ojmodel.SubmitKindSample && row.SubmitKind != ojmodel.SubmitKindDebug {
 		return nil, errorx.New(400, "非调试提交")
 	}
-	sub := types.SubmissionInfo{
+	sub := types.OjSubmissionInfo{
 		Id: convert.FormatID(row.Id), UserId: convert.FormatID(row.UserId),
 		ProblemId: convert.FormatID(row.ProblemId), Language: row.Language,
 		SubmitKind: ojmodel.FormatSubmitKind(row.SubmitKind),
@@ -58,12 +58,12 @@ func (l *ProblemDebugResultLogic) ProblemDebugResult(req *types.ProblemDebugResu
 		sub.ProblemKey, sub.ProblemTitle = p.ProblemKey, p.Title
 	}
 	cases, _ := l.svcCtx.OjRepo.ListSubmissionCases(l.ctx, id)
-	caseInfos := make([]types.SubmissionCaseInfo, 0, len(cases))
+	caseInfos := make([]types.OjSubmissionCaseInfo, 0, len(cases))
 	for _, c := range cases {
-		caseInfos = append(caseInfos, types.SubmissionCaseInfo{
+		caseInfos = append(caseInfos, types.OjSubmissionCaseInfo{
 			CaseKey: c.CaseKey, Verdict: c.Verdict,
 			TimeMs: strconv.FormatInt(c.TimeMs, 10), MemoryKb: strconv.FormatInt(c.MemoryKb, 10), Message: c.Message,
 		})
 	}
-	return &types.SubmissionDetailResp{Submission: sub, Cases: caseInfos}, nil
+	return &types.OjSubmissionDetailResp{Submission: sub, Cases: caseInfos}, nil
 }

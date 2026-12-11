@@ -8,9 +8,9 @@ import (
 	"strings"
 
 	"github.com/jiangbyte/acoj/common/audit"
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
@@ -36,7 +36,7 @@ func NewTagCreateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *TagCrea
 /**
  * 创建题目标签。
  */
-func (l *TagCreateLogic) TagCreate(req *types.TagCreateReq) (resp *types.IdResp, err error) {
+func (l *TagCreateLogic) TagCreate(req *types.OjTagCreateReq) (resp *types.IdResp, err error) {
 	// 1. 权限与名称校验
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjTagCreate); err != nil {
 		return nil, err
@@ -52,7 +52,7 @@ func (l *TagCreateLogic) TagCreate(req *types.TagCreateReq) (resp *types.IdResp,
 	}
 
 	// 2. 落库
-	row := &ojmodel.Tag{Name: name}
+	row := &ojmodel.OjTag{Name: name}
 	if err := l.svcCtx.OjRepo.CreateTag(l.ctx, row); err != nil {
 		return nil, err
 	}

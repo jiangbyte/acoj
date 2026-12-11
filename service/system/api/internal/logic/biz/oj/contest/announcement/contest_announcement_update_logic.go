@@ -28,7 +28,7 @@ func NewContestAnnouncementUpdateLogic(ctx context.Context, svcCtx *svc.ServiceC
 /**
  * 更新竞赛公告标题/正文。
  */
-func (l *ContestAnnouncementUpdateLogic) ContestAnnouncementUpdate(req *types.ContestAnnouncementUpdateReq) error {
+func (l *ContestAnnouncementUpdateLogic) ContestAnnouncementUpdate(req *types.OjContestAnnouncementUpdateReq) error {
 	// 1. 权限与公告
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestUpdate); err != nil {
 		return err

@@ -24,7 +24,7 @@ func NewTestcaseSyncLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Test
 	return &TestcaseSyncLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *TestcaseSyncLogic) TestcaseSync(req *types.TestcaseSyncReq) error {
+func (l *TestcaseSyncLogic) TestcaseSync(req *types.OjTestcaseSyncReq) error {
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjTestcaseSync); err != nil {
 		return err
 	}

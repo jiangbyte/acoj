@@ -5,9 +5,9 @@ import (
 	"github.com/jiangbyte/acoj/service/portal/api/internal/logic/biz/oj/contest/shared"
 	"strconv"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/paging"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
@@ -29,7 +29,7 @@ func NewPortalContestQuestionPageLogic(ctx context.Context, svcCtx *svc.ServiceC
 /**
  * 门户答疑分页：本人提问 + 公开答疑。
  */
-func (l *PortalContestQuestionPageLogic) PortalContestQuestionPage(req *types.PortalContestQuestionPageReq) (*types.PortalContestQuestionPageResp, error) {
+func (l *PortalContestQuestionPageLogic) PortalContestQuestionPage(req *types.OjContestQuestionPageReq) (*types.OjContestQuestionPageResp, error) {
 	// 1. 竞赛可见性与分页参数
 	cid, err := convert.ParseID(req.ContestId)
 	if err != nil || cid == 0 {
@@ -66,13 +66,13 @@ func (l *PortalContestQuestionPageLogic) PortalContestQuestionPage(req *types.Po
 		return nil, err
 	}
 
-	items := make([]types.PortalContestQuestionItem, 0, len(rows))
+	items := make([]types.OjContestQuestionItem, 0, len(rows))
 	for _, r := range rows {
 		mine := "0"
 		if uid > 0 && r.UserId == uid {
 			mine = "1"
 		}
-		it := types.PortalContestQuestionItem{
+		it := types.OjContestQuestionItem{
 			Id:           convert.FormatID(r.Id),
 			UserId:       convert.FormatID(r.UserId),
 			Title:        r.Title,
@@ -91,7 +91,7 @@ func (l *PortalContestQuestionPageLogic) PortalContestQuestionPage(req *types.Po
 		}
 		items = append(items, it)
 	}
-	return &types.PortalContestQuestionPageResp{
+	return &types.OjContestQuestionPageResp{
 		Items:    items,
 		Page:     strconv.Itoa(page),
 		PageSize: strconv.Itoa(pageSize),

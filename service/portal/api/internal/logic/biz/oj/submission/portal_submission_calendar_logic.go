@@ -28,7 +28,7 @@ func NewPortalSubmissionCalendarLogic(ctx context.Context, svcCtx *svc.ServiceCo
 /**
  * 题库正式提交按日聚合：刷题月历 / 贡献热力图共用。
  */
-func (l *PortalSubmissionCalendarLogic) PortalSubmissionCalendar(req *types.PortalSubmissionCalendarReq) (*types.PortalSubmissionCalendarResp, error) {
+func (l *PortalSubmissionCalendarLogic) PortalSubmissionCalendar(req *types.OjSubmissionCalendarReq) (*types.OjSubmissionCalendarResp, error) {
 	// 1. 解析目标用户：显式 user_id 优先，否则当前登录用户
 	var userId uint64
 	if s := strings.TrimSpace(req.UserId); s != "" {
@@ -68,12 +68,12 @@ func (l *PortalSubmissionCalendarLogic) PortalSubmissionCalendar(req *types.Port
 	if err != nil {
 		return nil, err
 	}
-	items := make([]types.PortalSubmissionCalendarItem, 0, len(rows))
+	items := make([]types.OjSubmissionCalendarItem, 0, len(rows))
 	for _, r := range rows {
-		items = append(items, types.PortalSubmissionCalendarItem{
+		items = append(items, types.OjSubmissionCalendarItem{
 			Date:  r.Date,
 			Count: strconv.FormatInt(r.Count, 10),
 		})
 	}
-	return &types.PortalSubmissionCalendarResp{Items: items}, nil
+	return &types.OjSubmissionCalendarResp{Items: items}, nil
 }

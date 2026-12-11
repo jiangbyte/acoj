@@ -23,7 +23,7 @@ func NewProblemDetailLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Pro
 	return &ProblemDetailLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *ProblemDetailLogic) ProblemDetail(req *types.ProblemDetailReq) (resp *types.ProblemInfo, err error) {
+func (l *ProblemDetailLogic) ProblemDetail(req *types.OjProblemDetailReq) (resp *types.OjProblemInfo, err error) {
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjProblemDetail); err != nil {
 		return nil, err
 	}

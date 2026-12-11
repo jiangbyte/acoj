@@ -14,7 +14,7 @@ import (
 
 func PortalWorkbenchHistoryHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		var req types.PortalWorkbenchHistoryReq
+		var req types.OjWorkbenchHistoryReq
 		if err := httpx.Parse(r, &req); err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
 			return

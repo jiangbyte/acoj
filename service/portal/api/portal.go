@@ -35,13 +35,6 @@ func main() {
 	// 1. 注册统一响应包络
 	response.Setup()
 
-	if c.Oj.TestCaseRoot != "" {
-		_ = os.MkdirAll(c.Oj.TestCaseRoot, 0o755)
-	}
-	if c.Oj.OutputRoot != "" {
-		_ = os.MkdirAll(c.Oj.OutputRoot, 0o755)
-	}
-
 	server := rest.MustNewServer(c.RestConf, response.RestOptions()...)
 	defer server.Stop()
 
@@ -61,10 +54,7 @@ func main() {
 	// 4. 业务侧判题 worker（对接 light-sandbox）
 	workerCtx, cancelWorker := context.WithCancel(context.Background())
 	defer cancelWorker()
-	if ctx.Sandbox != nil {
-		judge.NewWorker(ctx).Start(workerCtx)
-		fmt.Println("OJ judge worker started (portal)")
-	}
+	judge.StartWorker(ctx, workerCtx)
 
 	go func() {
 		ch := make(chan os.Signal, 1)

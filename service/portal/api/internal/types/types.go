@@ -203,58 +203,58 @@ type MeResp struct {
 	UpdatedAt string `json:"updated_at"`
 }
 
-type PortalCategoryItem struct {
+type OjCategoryItem struct {
 	Id   string `json:"id"`
 	Name string `json:"name"`
 	Sort string `json:"sort"`
 }
 
-type PortalCategoryListResp struct {
-	Items []PortalCategoryItem `json:"items"`
+type OjCategoryListResp struct {
+	Items []OjCategoryItem `json:"items"`
 }
 
-type PortalContestAnnouncementItem struct {
+type OjContestAnnouncementItem struct {
 	Id        string `json:"id"`
 	Title     string `json:"title"`
 	Content   string `json:"content"`
 	PublishAt string `json:"publish_at"`
 }
 
-type PortalContestAnnouncementListReq struct {
+type OjContestAnnouncementListReq struct {
 	ContestId string `form:"contest_id"`
 }
 
-type PortalContestAnnouncementListResp struct {
-	Items []PortalContestAnnouncementItem `json:"items"`
+type OjContestAnnouncementListResp struct {
+	Items []OjContestAnnouncementItem `json:"items"`
 }
 
-type PortalContestDetail struct {
-	Id                   string                     `json:"id"`
-	Title                string                     `json:"title"`
-	Mode                 string                     `json:"mode"`
-	Description          string                     `json:"description"`
-	StartAt              string                     `json:"start_at"`
-	EndAt                string                     `json:"end_at"`
-	Phase                string                     `json:"phase"`
-	Visibility           string                     `json:"visibility"` // 0公开 1私有
-	RegisterType         string                     `json:"register_type"`
-	NeedPassword         string                     `json:"need_password"` // 1=报名需密码
-	FreezeMinutes        string                     `json:"freeze_minutes"`
-	PenaltyMinutes       string                     `json:"penalty_minutes"`
-	OiScorePolicy        string                     `json:"oi_score_policy"`
-	PortalShowRank       string                     `json:"portal_show_rank"`       // 0否 1是
-	PortalShowSubmission string                     `json:"portal_show_submission"` // 0否 1是
-	Registered           string                     `json:"registered"`
-	ProblemCount         string                     `json:"problem_count"`
-	RegisterCount        string                     `json:"register_count"`
-	Problems             []PortalContestProblemItem `json:"problems"`
+type OjContestDetail struct {
+	Id                   string                 `json:"id"`
+	Title                string                 `json:"title"`
+	Mode                 string                 `json:"mode"`
+	Description          string                 `json:"description"`
+	StartAt              string                 `json:"start_at"`
+	EndAt                string                 `json:"end_at"`
+	Phase                string                 `json:"phase"`
+	Visibility           string                 `json:"visibility"` // 0公开 1私有
+	RegisterType         string                 `json:"register_type"`
+	NeedPassword         string                 `json:"need_password"` // 1=报名需密码
+	FreezeMinutes        string                 `json:"freeze_minutes"`
+	PenaltyMinutes       string                 `json:"penalty_minutes"`
+	OiScorePolicy        string                 `json:"oi_score_policy"`
+	PortalShowRank       string                 `json:"portal_show_rank"`       // 0否 1是
+	PortalShowSubmission string                 `json:"portal_show_submission"` // 0否 1是
+	Registered           string                 `json:"registered"`
+	ProblemCount         string                 `json:"problem_count"`
+	RegisterCount        string                 `json:"register_count"`
+	Problems             []OjContestProblemItem `json:"problems"`
 }
 
-type PortalContestDetailReq struct {
+type OjContestDetailReq struct {
 	Id string `form:"id"`
 }
 
-type PortalContestItem struct {
+type OjContestItem struct {
 	Id            string `json:"id"`
 	Title         string `json:"title"`
 	Mode          string `json:"mode"`
@@ -268,56 +268,56 @@ type PortalContestItem struct {
 	Registered    string `json:"registered"` // 1=已报名
 }
 
-type PortalContestMinePageReq struct {
+type OjContestMinePageReq struct {
 	Page     string `form:"page"`
 	PageSize string `form:"page_size"`
 }
 
-type PortalContestMinePageResp struct {
-	Items    []PortalContestItem `json:"items"`
-	Page     string              `json:"page"`
-	PageSize string              `json:"page_size"`
-	Total    string              `json:"total"`
+type OjContestMinePageResp struct {
+	Items    []OjContestItem `json:"items"`
+	Page     string          `json:"page"`
+	PageSize string          `json:"page_size"`
+	Total    string          `json:"total"`
 }
 
-type PortalContestPageReq struct {
+type OjContestPageReq struct {
 	Page     string `form:"page"`
 	PageSize string `form:"page_size"`
 	Phase    string `form:"phase,optional"` // upcoming|running|ended|all
 }
 
-type PortalContestPageResp struct {
-	Items    []PortalContestItem `json:"items"`
-	Page     string              `json:"page"`
-	PageSize string              `json:"page_size"`
-	Total    string              `json:"total"`
+type OjContestPageResp struct {
+	Items    []OjContestItem `json:"items"`
+	Page     string          `json:"page"`
+	PageSize string          `json:"page_size"`
+	Total    string          `json:"total"`
 }
 
-type PortalContestProblemDetail struct {
-	Id              string                       `json:"id"`
-	ProblemKey      string                       `json:"problem_key"`
-	Title           string                       `json:"title"`
-	Label           string                       `json:"label"`
-	Score           string                       `json:"score"`
-	StatementFormat string                       `json:"statement_format"`
-	Description     string                       `json:"description"`
-	InputDesc       string                       `json:"input_desc"`
-	OutputDesc      string                       `json:"output_desc"`
-	Hint            string                       `json:"hint"`
-	TimeLimitMs     string                       `json:"time_limit_ms"`
-	MemoryLimitMb   string                       `json:"memory_limit_mb"`
-	Difficulty      string                       `json:"difficulty"`
-	Languages       []string                     `json:"languages"`
-	Tags            []string                     `json:"tags"`
-	Samples         []PortalContestProblemSample `json:"samples"`
+type OjContestProblemDetail struct {
+	Id              string                   `json:"id"`
+	ProblemKey      string                   `json:"problem_key"`
+	Title           string                   `json:"title"`
+	Label           string                   `json:"label"`
+	Score           string                   `json:"score"`
+	StatementFormat string                   `json:"statement_format"`
+	Description     string                   `json:"description"`
+	InputDesc       string                   `json:"input_desc"`
+	OutputDesc      string                   `json:"output_desc"`
+	Hint            string                   `json:"hint"`
+	TimeLimitMs     string                   `json:"time_limit_ms"`
+	MemoryLimitMb   string                   `json:"memory_limit_mb"`
+	Difficulty      string                   `json:"difficulty"`
+	Languages       []string                 `json:"languages"`
+	Tags            []string                 `json:"tags"`
+	Samples         []OjContestProblemSample `json:"samples"`
 }
 
-type PortalContestProblemDetailReq struct {
+type OjContestProblemDetailReq struct {
 	ContestId string `form:"contest_id"`
 	ProblemId string `form:"problem_id"`
 }
 
-type PortalContestProblemItem struct {
+type OjContestProblemItem struct {
 	Id           string `json:"id"`
 	ProblemId    string `json:"problem_id"`
 	ProblemKey   string `json:"problem_key"`
@@ -328,18 +328,18 @@ type PortalContestProblemItem struct {
 	MyScore      string `json:"my_score,optional"`
 }
 
-type PortalContestProblemSample struct {
+type OjContestProblemSample struct {
 	InputText  string `json:"input_text"`
 	OutputText string `json:"output_text"`
 }
 
-type PortalContestQuestionCreateReq struct {
+type OjContestQuestionCreateReq struct {
 	ContestId string `json:"contest_id"`
 	Title     string `json:"title"`
 	Content   string `json:"content,optional"`
 }
 
-type PortalContestQuestionItem struct {
+type OjContestQuestionItem struct {
 	Id           string `json:"id"`
 	UserId       string `json:"user_id"`
 	Nickname     string `json:"nickname"`
@@ -353,21 +353,21 @@ type PortalContestQuestionItem struct {
 	CreatedAt    string `json:"created_at"`
 }
 
-type PortalContestQuestionPageReq struct {
+type OjContestQuestionPageReq struct {
 	ContestId string `form:"contest_id"`
 	Page      string `form:"page"`
 	PageSize  string `form:"page_size"`
 	MineOnly  string `form:"mine_only,optional"` // 1=只看我的提问
 }
 
-type PortalContestQuestionPageResp struct {
-	Items    []PortalContestQuestionItem `json:"items"`
-	Page     string                      `json:"page"`
-	PageSize string                      `json:"page_size"`
-	Total    string                      `json:"total"`
+type OjContestQuestionPageResp struct {
+	Items    []OjContestQuestionItem `json:"items"`
+	Page     string                  `json:"page"`
+	PageSize string                  `json:"page_size"`
+	Total    string                  `json:"total"`
 }
 
-type PortalContestRankCell struct {
+type OjContestRankCell struct {
 	Label      string `json:"label"`
 	Score      string `json:"score"`
 	Attempts   string `json:"attempts"`
@@ -377,96 +377,96 @@ type PortalContestRankCell struct {
 	FirstBlood string `json:"first_blood"`
 }
 
-type PortalContestRankReq struct {
+type OjContestRankReq struct {
 	ContestId string `form:"contest_id"`
 	Page      string `form:"page"`
 	PageSize  string `form:"page_size"`
 }
 
-type PortalContestRankResp struct {
-	Items         []PortalContestRankRow `json:"items"`
-	Page          string                 `json:"page"`
-	PageSize      string                 `json:"page_size"`
-	Total         string                 `json:"total"`
-	Frozen        string                 `json:"frozen"`
-	FreezeAt      string                 `json:"freeze_at"`
-	Mode          string                 `json:"mode"`
-	ProblemLabels []string               `json:"problem_labels"`
+type OjContestRankResp struct {
+	Items         []OjContestRankRow `json:"items"`
+	Page          string             `json:"page"`
+	PageSize      string             `json:"page_size"`
+	Total         string             `json:"total"`
+	Frozen        string             `json:"frozen"`
+	FreezeAt      string             `json:"freeze_at"`
+	Mode          string             `json:"mode"`
+	ProblemLabels []string           `json:"problem_labels"`
 }
 
-type PortalContestRankRow struct {
-	Rank     string                  `json:"rank"`
-	UserId   string                  `json:"user_id"`
-	Username string                  `json:"username"`
-	Nickname string                  `json:"nickname"`
-	Solved   string                  `json:"solved"`
-	Penalty  string                  `json:"penalty"`
-	Score    string                  `json:"score"`
-	Cells    []PortalContestRankCell `json:"cells"`
+type OjContestRankRow struct {
+	Rank     string              `json:"rank"`
+	UserId   string              `json:"user_id"`
+	Username string              `json:"username"`
+	Nickname string              `json:"nickname"`
+	Solved   string              `json:"solved"`
+	Penalty  string              `json:"penalty"`
+	Score    string              `json:"score"`
+	Cells    []OjContestRankCell `json:"cells"`
 }
 
-type PortalContestRankScrollEvent struct {
+type OjContestRankScrollEvent struct {
 	UserId     string `json:"user_id"`
 	Nickname   string `json:"nickname"`
 	Label      string `json:"label"`
 	AcceptedAt string `json:"accepted_at"`
 }
 
-type PortalContestRankScrollReq struct {
+type OjContestRankScrollReq struct {
 	ContestId string `form:"contest_id"`
 }
 
-type PortalContestRankScrollResp struct {
-	ProblemLabels []string                       `json:"problem_labels"`
-	FreezeAt      string                         `json:"freeze_at"`
-	Mode          string                         `json:"mode"`
-	FrozenItems   []PortalContestRankRow         `json:"frozen_items"`
-	FinalItems    []PortalContestRankRow         `json:"final_items"`
-	Events        []PortalContestRankScrollEvent `json:"events"`
+type OjContestRankScrollResp struct {
+	ProblemLabels []string                   `json:"problem_labels"`
+	FreezeAt      string                     `json:"freeze_at"`
+	Mode          string                     `json:"mode"`
+	FrozenItems   []OjContestRankRow         `json:"frozen_items"`
+	FinalItems    []OjContestRankRow         `json:"final_items"`
+	Events        []OjContestRankScrollEvent `json:"events"`
 }
 
-type PortalContestRegisterReq struct {
+type OjContestRegisterReq struct {
 	ContestId string `json:"contest_id"`
 	Password  string `json:"password,optional"`
 }
 
-type PortalContestUserRecentReq struct {
+type OjContestUserRecentReq struct {
 	UserId string `form:"user_id"`
 	Limit  string `form:"limit,optional"`
 }
 
-type PortalContestUserRecentResp struct {
-	Items []PortalContestItem `json:"items"`
+type OjContestUserRecentResp struct {
+	Items []OjContestItem `json:"items"`
 }
 
-type PortalProblemDetailReq struct {
+type OjProblemDetailReq struct {
 	Id        string `form:"id"`
 	ContestId string `form:"contest_id,optional"` // 竞赛场景可读私有赛题
 }
 
-type PortalProblemInfo struct {
-	Id              string                `json:"id"`
-	ProblemKey      string                `json:"problem_key"`
-	Title           string                `json:"title"`
-	StatementFormat string                `json:"statement_format"`
-	Description     string                `json:"description"`
-	InputDesc       string                `json:"input_desc"`
-	OutputDesc      string                `json:"output_desc"`
-	Hint            string                `json:"hint"`
-	TimeLimitMs     string                `json:"time_limit_ms"`
-	MemoryLimitMb   string                `json:"memory_limit_mb"`
-	Difficulty      string                `json:"difficulty"`
-	Source          string                `json:"source"`
-	CategoryId      string                `json:"category_id"`
-	CategoryName    string                `json:"category_name"`
-	Languages       []string              `json:"languages"`
-	Tags            []string              `json:"tags"`
-	Samples         []PortalProblemSample `json:"samples"`
-	SubmitCount     string                `json:"submit_count"`
-	AcceptCount     string                `json:"accept_count"`
+type OjProblemInfo struct {
+	Id              string            `json:"id"`
+	ProblemKey      string            `json:"problem_key"`
+	Title           string            `json:"title"`
+	StatementFormat string            `json:"statement_format"`
+	Description     string            `json:"description"`
+	InputDesc       string            `json:"input_desc"`
+	OutputDesc      string            `json:"output_desc"`
+	Hint            string            `json:"hint"`
+	TimeLimitMs     string            `json:"time_limit_ms"`
+	MemoryLimitMb   string            `json:"memory_limit_mb"`
+	Difficulty      string            `json:"difficulty"`
+	Source          string            `json:"source"`
+	CategoryId      string            `json:"category_id"`
+	CategoryName    string            `json:"category_name"`
+	Languages       []string          `json:"languages"`
+	Tags            []string          `json:"tags"`
+	Samples         []OjProblemSample `json:"samples"`
+	SubmitCount     string            `json:"submit_count"`
+	AcceptCount     string            `json:"accept_count"`
 }
 
-type PortalProblemMineItem struct {
+type OjProblemMineItem struct {
 	ProblemId  string `json:"problem_id"`
 	ProblemKey string `json:"problem_key"`
 	Title      string `json:"title"`
@@ -474,19 +474,19 @@ type PortalProblemMineItem struct {
 	Accepted   string `json:"accepted"` // 1=曾 AC；0=做过未 AC
 }
 
-type PortalProblemMinePageReq struct {
+type OjProblemMinePageReq struct {
 	Page     string `form:"page"`
 	PageSize string `form:"page_size"`
 }
 
-type PortalProblemMinePageResp struct {
-	Items    []PortalProblemMineItem `json:"items"`
-	Page     string                  `json:"page"`
-	PageSize string                  `json:"page_size"`
-	Total    string                  `json:"total"`
+type OjProblemMinePageResp struct {
+	Items    []OjProblemMineItem `json:"items"`
+	Page     string              `json:"page"`
+	PageSize string              `json:"page_size"`
+	Total    string              `json:"total"`
 }
 
-type PortalProblemPageReq struct {
+type OjProblemPageReq struct {
 	Page       string `form:"page"`
 	PageSize   string `form:"page_size"`
 	Title      string `form:"title,optional"`
@@ -496,34 +496,34 @@ type PortalProblemPageReq struct {
 	Tag        string `form:"tag,optional"`
 }
 
-type PortalProblemPageResp struct {
-	Items    []PortalProblemInfo `json:"items"`
-	Page     string              `json:"page"`
-	PageSize string              `json:"page_size"`
-	Total    string              `json:"total"`
+type OjProblemPageResp struct {
+	Items    []OjProblemInfo `json:"items"`
+	Page     string          `json:"page"`
+	PageSize string          `json:"page_size"`
+	Total    string          `json:"total"`
 }
 
-type PortalProblemSample struct {
+type OjProblemSample struct {
 	InputText  string `json:"input_text"`
 	OutputText string `json:"output_text"`
 }
 
-type PortalSubmissionCalendarItem struct {
+type OjSubmissionCalendarItem struct {
 	Date  string `json:"date"`
 	Count string `json:"count"`
 }
 
-type PortalSubmissionCalendarReq struct {
+type OjSubmissionCalendarReq struct {
 	From   string `form:"from"`
 	To     string `form:"to"`
 	UserId string `form:"user_id,optional"`
 }
 
-type PortalSubmissionCalendarResp struct {
-	Items []PortalSubmissionCalendarItem `json:"items"`
+type OjSubmissionCalendarResp struct {
+	Items []OjSubmissionCalendarItem `json:"items"`
 }
 
-type PortalSubmissionCase struct {
+type OjSubmissionCase struct {
 	CaseKey  string `json:"case_key"`
 	Verdict  string `json:"verdict"`
 	TimeMs   string `json:"time_ms"`
@@ -531,16 +531,16 @@ type PortalSubmissionCase struct {
 	Message  string `json:"message"`
 }
 
-type PortalSubmissionDetailReq struct {
+type OjSubmissionDetailReq struct {
 	Id string `form:"id"`
 }
 
-type PortalSubmissionDetailResp struct {
-	Submission PortalSubmissionInfo   `json:"submission"`
-	Cases      []PortalSubmissionCase `json:"cases"`
+type OjSubmissionDetailResp struct {
+	Submission OjSubmissionInfo   `json:"submission"`
+	Cases      []OjSubmissionCase `json:"cases"`
 }
 
-type PortalSubmissionInfo struct {
+type OjSubmissionInfo struct {
 	Id           string `json:"id"`
 	UserId       string `json:"user_id"`
 	Nickname     string `json:"nickname"`
@@ -563,7 +563,7 @@ type PortalSubmissionInfo struct {
 	CreatedAt    string `json:"created_at"`
 }
 
-type PortalSubmissionPageReq struct {
+type OjSubmissionPageReq struct {
 	Page      string `form:"page"`
 	PageSize  string `form:"page_size"`
 	ProblemId string `form:"problem_id,optional"`
@@ -573,14 +573,14 @@ type PortalSubmissionPageReq struct {
 	Mine      string `form:"mine,optional"` // 1=仅当前登录用户
 }
 
-type PortalSubmissionPageResp struct {
-	Items    []PortalSubmissionInfo `json:"items"`
-	Page     string                 `json:"page"`
-	PageSize string                 `json:"page_size"`
-	Total    string                 `json:"total"`
+type OjSubmissionPageResp struct {
+	Items    []OjSubmissionInfo `json:"items"`
+	Page     string             `json:"page"`
+	PageSize string             `json:"page_size"`
+	Total    string             `json:"total"`
 }
 
-type PortalSubmitReq struct {
+type OjSubmitReq struct {
 	ProblemId  string `json:"problem_id"`
 	Language   string `json:"language"`
 	SourceCode string `json:"source_code"`
@@ -588,13 +588,13 @@ type PortalSubmitReq struct {
 	ContestId  string `json:"contest_id,optional"`
 }
 
-type PortalTagItem struct {
+type OjTagItem struct {
 	Id   string `json:"id"`
 	Name string `json:"name"`
 }
 
-type PortalTagListResp struct {
-	Items []PortalTagItem `json:"items"`
+type OjTagListResp struct {
+	Items []OjTagItem `json:"items"`
 }
 
 type PortalUserAcceptedItem struct {
@@ -618,12 +618,12 @@ type PortalUserPublicResp struct {
 	AcceptedItems []PortalUserAcceptedItem `json:"accepted_items"`
 }
 
-type PortalWorkbenchCaseStat struct {
+type OjWorkbenchCaseStat struct {
 	Verdict string `json:"verdict"`
 	Count   string `json:"count"`
 }
 
-type PortalWorkbenchHistoryItem struct {
+type OjWorkbenchHistoryItem struct {
 	Id           string `json:"id"`
 	Source       string `json:"source"` // problem|contest
 	ContestId    string `json:"contest_id"`
@@ -639,21 +639,21 @@ type PortalWorkbenchHistoryItem struct {
 	CreatedAt    string `json:"created_at"`
 }
 
-type PortalWorkbenchHistoryReq struct {
+type OjWorkbenchHistoryReq struct {
 	ProblemId string `form:"problem_id"`
 	ContestId string `form:"contest_id,optional"` // 有值则仅该竞赛；无值则仅练习
 	Page      string `form:"page"`
 	PageSize  string `form:"page_size"`
 }
 
-type PortalWorkbenchHistoryResp struct {
-	Items    []PortalWorkbenchHistoryItem `json:"items"`
-	Page     string                       `json:"page"`
-	PageSize string                       `json:"page_size"`
-	Total    string                       `json:"total"`
+type OjWorkbenchHistoryResp struct {
+	Items    []OjWorkbenchHistoryItem `json:"items"`
+	Page     string                   `json:"page"`
+	PageSize string                   `json:"page_size"`
+	Total    string                   `json:"total"`
 }
 
-type PortalWorkbenchResult struct {
+type OjWorkbenchResult struct {
 	Id           string `json:"id"`
 	Source       string `json:"source"` // problem|contest
 	ContestId    string `json:"contest_id"`
@@ -671,13 +671,13 @@ type PortalWorkbenchResult struct {
 	CreatedAt    string `json:"created_at"`
 }
 
-type PortalWorkbenchResultReq struct {
+type OjWorkbenchResultReq struct {
 	Id string `form:"id"`
 }
 
-type PortalWorkbenchResultResp struct {
-	Result    PortalWorkbenchResult     `json:"result"`
-	CaseStats []PortalWorkbenchCaseStat `json:"case_stats"`
+type OjWorkbenchResultResp struct {
+	Result    OjWorkbenchResult     `json:"result"`
+	CaseStats []OjWorkbenchCaseStat `json:"case_stats"`
 }
 
 type ProfileAvatarGetReq struct {

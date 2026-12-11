@@ -9,8 +9,8 @@ import (
 	"strings"
 
 	"github.com/jiangbyte/acoj/common/audit"
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
@@ -36,7 +36,7 @@ func NewCategoryCreateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Ca
 /**
  * 创建题目分类。
  */
-func (l *CategoryCreateLogic) CategoryCreate(req *types.CategoryCreateReq) (resp *types.IdResp, err error) {
+func (l *CategoryCreateLogic) CategoryCreate(req *types.OjCategoryCreateReq) (resp *types.IdResp, err error) {
 	// 1. 权限与名称校验
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjCategoryCreate); err != nil {
 		return nil, err
@@ -53,7 +53,7 @@ func (l *CategoryCreateLogic) CategoryCreate(req *types.CategoryCreateReq) (resp
 	sort, _ := convert.Int64FromStringDef(req.Sort, 0)
 
 	// 2. 落库
-	row := &ojmodel.Category{Name: name, Sort: sort}
+	row := &ojmodel.OjCategory{Name: name, Sort: sort}
 	if err := l.svcCtx.OjRepo.CreateCategory(l.ctx, row); err != nil {
 		return nil, err
 	}

@@ -34,7 +34,7 @@ func NewTagPageLogic(ctx context.Context, svcCtx *svc.ServiceContext) *TagPageLo
 /**
  * 标签分页（含引用题目数）。
  */
-func (l *TagPageLogic) TagPage(req *types.TagPageReq) (resp *types.TagPageResp, err error) {
+func (l *TagPageLogic) TagPage(req *types.OjTagPageReq) (resp *types.OjTagPageResp, err error) {
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjTagPage); err != nil {
 		return nil, err
 	}
@@ -46,16 +46,16 @@ func (l *TagPageLogic) TagPage(req *types.TagPageReq) (resp *types.TagPageResp, 
 	if err != nil {
 		return nil, err
 	}
-	items := make([]types.TagInfo, 0, len(rows))
+	items := make([]types.OjTagInfo, 0, len(rows))
 	for _, r := range rows {
-		items = append(items, types.TagInfo{
+		items = append(items, types.OjTagInfo{
 			Id:        convert.FormatID(r.Id),
 			Name:      r.Name,
 			RefCount:  strconv.FormatInt(refCounts[r.Id], 10),
 			CreatedAt: convert.TimeToString(r.CreatedAt),
 		})
 	}
-	return &types.TagPageResp{
+	return &types.OjTagPageResp{
 		Items: items, Page: strconv.Itoa(page), PageSize: strconv.Itoa(pageSize), Total: strconv.FormatInt(total, 10),
 	}, nil
 }

@@ -9,11 +9,11 @@ import (
 	"strings"
 
 	"github.com/jiangbyte/acoj/common/audit"
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
+	"github.com/jiangbyte/acoj/common/biz/similarity"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
-	"github.com/jiangbyte/acoj/common/similarity"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
@@ -38,7 +38,7 @@ func NewContestSimilarityRunLogic(ctx context.Context, svcCtx *svc.ServiceContex
 /**
  * 一键开始竞赛查重：按题×语言拆内部任务投递 light-similarity。
  */
-func (l *ContestSimilarityRunLogic) ContestSimilarityRun(req *types.ContestSimilarityRunReq) (*types.ContestSimilarityRunResp, error) {
+func (l *ContestSimilarityRunLogic) ContestSimilarityRun(req *types.OjContestSimilarityRunReq) (*types.OjContestSimilarityRunResp, error) {
 	// 1. 权限与竞赛校验
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestUpdate); err != nil {
 		return nil, err
@@ -117,7 +117,7 @@ func (l *ContestSimilarityRunLogic) ContestSimilarityRun(req *types.ContestSimil
 	}
 
 	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
-	batch := &ojmodel.ContestSimilarityBatch{
+	batch := &ojmodel.OjContestSimilarityBatch{
 		ContestId: cid,
 		ProblemId: filterProblemID,
 		Status:    ojmodel.SimilarityStatusPending,
@@ -132,9 +132,9 @@ func (l *ContestSimilarityRunLogic) ContestSimilarityRun(req *types.ContestSimil
 
 	// 4. 对每组创建 run 并投递 jobs（远程 IO 在事务外；429 退避）
 	omitFalse := false
-	runs := make([]ojmodel.ContestSimilarityRun, 0, len(plans))
+	runs := make([]ojmodel.OjContestSimilarityRun, 0, len(plans))
 	for _, plan := range plans {
-		run := ojmodel.ContestSimilarityRun{
+		run := ojmodel.OjContestSimilarityRun{
 			BatchId:   batch.Id,
 			ContestId: cid,
 			ProblemId: plan.key.ProblemId,
@@ -199,7 +199,7 @@ func (l *ContestSimilarityRunLogic) ContestSimilarityRun(req *types.ContestSimil
 	// 5. 返回 batch_id，后台轮询落盘
 	startSimilarityBatchWorker(l.svcCtx, batch.Id)
 	audit.SetSummary(l.ctx, fmt.Sprintf("竞赛查重 batch=%d runs=%d", batch.Id, submitted))
-	return &types.ContestSimilarityRunResp{
+	return &types.OjContestSimilarityRunResp{
 		BatchId: convert.FormatID(batch.Id),
 		Status:  ojmodel.SimilarityStatusPending,
 	}, nil

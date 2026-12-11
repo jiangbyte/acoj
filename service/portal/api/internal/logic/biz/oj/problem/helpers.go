@@ -3,13 +3,13 @@ package problem
 import (
 	"strconv"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 )
 
-func toPortalProblem(p *ojmodel.Problem, tags []string, samples []ojmodel.Sample, categoryName string) types.PortalProblemInfo {
-	info := types.PortalProblemInfo{
+func toPortalProblem(p *ojmodel.OjProblem, tags []string, samples []ojmodel.OjSample, categoryName string) types.OjProblemInfo {
+	info := types.OjProblemInfo{
 		Id: convert.FormatID(p.Id), ProblemKey: p.ProblemKey, Title: p.Title,
 		StatementFormat: p.StatementFormat, Description: p.Description,
 		InputDesc: p.InputDesc, OutputDesc: p.OutputDesc, Hint: p.Hint,
@@ -26,9 +26,9 @@ func toPortalProblem(p *ojmodel.Problem, tags []string, samples []ojmodel.Sample
 	if info.Languages == nil {
 		info.Languages = []string{}
 	}
-	info.Samples = make([]types.PortalProblemSample, 0, len(samples))
+	info.Samples = make([]types.OjProblemSample, 0, len(samples))
 	for _, s := range samples {
-		info.Samples = append(info.Samples, types.PortalProblemSample{InputText: s.InputText, OutputText: s.OutputText})
+		info.Samples = append(info.Samples, types.OjProblemSample{InputText: s.InputText, OutputText: s.OutputText})
 	}
 	return info
 }

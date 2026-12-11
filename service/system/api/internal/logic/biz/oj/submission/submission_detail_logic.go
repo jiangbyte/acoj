@@ -6,9 +6,9 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
@@ -28,7 +28,7 @@ func NewSubmissionDetailLogic(ctx context.Context, svcCtx *svc.ServiceContext) *
 /**
  * 管理端提交详情：含源码、测点，并标明练习/竞赛来源。
  */
-func (l *SubmissionDetailLogic) SubmissionDetail(req *types.SubmissionDetailReq) (resp *types.SubmissionDetailResp, err error) {
+func (l *SubmissionDetailLogic) SubmissionDetail(req *types.OjSubmissionDetailReq) (resp *types.OjSubmissionDetailResp, err error) {
 	// 1. 权限与 ID
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjSubmissionDetail); err != nil {
 		return nil, err
@@ -45,7 +45,7 @@ func (l *SubmissionDetailLogic) SubmissionDetail(req *types.SubmissionDetailReq)
 	}
 
 	// 3. 批量补题目/竞赛标题（单条也走统一拼装）
-	problemMap := map[uint64]ojmodel.Problem{}
+	problemMap := map[uint64]ojmodel.OjProblem{}
 	if p, _ := l.svcCtx.OjRepo.FindProblemById(l.ctx, row.ProblemId); p != nil {
 		problemMap[p.Id] = *p
 	}
@@ -59,12 +59,12 @@ func (l *SubmissionDetailLogic) SubmissionDetail(req *types.SubmissionDetailReq)
 
 	// 4. 测点列表
 	cases, _ := l.svcCtx.OjRepo.ListSubmissionCases(l.ctx, id)
-	caseInfos := make([]types.SubmissionCaseInfo, 0, len(cases))
+	caseInfos := make([]types.OjSubmissionCaseInfo, 0, len(cases))
 	for _, c := range cases {
-		caseInfos = append(caseInfos, types.SubmissionCaseInfo{
+		caseInfos = append(caseInfos, types.OjSubmissionCaseInfo{
 			CaseKey: c.CaseKey, Verdict: c.Verdict,
 			TimeMs: strconv.FormatInt(c.TimeMs, 10), MemoryKb: strconv.FormatInt(c.MemoryKb, 10), Message: c.Message,
 		})
 	}
-	return &types.SubmissionDetailResp{Submission: sub, Cases: caseInfos}, nil
+	return &types.OjSubmissionDetailResp{Submission: sub, Cases: caseInfos}, nil
 }

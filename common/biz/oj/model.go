@@ -45,8 +45,8 @@ const (
 	VerdictSE      = "SE"
 )
 
-// Problem 题目主表。
-type Problem struct {
+// OjProblem 题目主表。
+type OjProblem struct {
 	Id               uint64     `gorm:"column:id;primaryKey;autoIncrement"`
 	ProblemKey       string     `gorm:"column:problem_key;size:64;not null;default:''"`
 	Title            string     `gorm:"column:title;size:200;not null;default:''"`
@@ -76,10 +76,10 @@ type Problem struct {
 	UpdatedAt        time.Time  `gorm:"column:updated_at"`
 }
 
-func (Problem) TableName() string { return "oj_problem" }
+func (OjProblem) TableName() string { return "oj_problem" }
 
-// Sample 样例。
-type Sample struct {
+// OjSample 样例。
+type OjSample struct {
 	Id         uint64    `gorm:"column:id;primaryKey;autoIncrement"`
 	ProblemId  uint64    `gorm:"column:problem_id;not null;default:0"`
 	InputText  string    `gorm:"column:input_text;type:mediumtext;not null"`
@@ -89,10 +89,10 @@ type Sample struct {
 	UpdatedAt  time.Time `gorm:"column:updated_at"`
 }
 
-func (Sample) TableName() string { return "oj_problem_sample" }
+func (OjSample) TableName() string { return "oj_problem_sample" }
 
-// Testcase 正式测例元数据。
-type Testcase struct {
+// OjTestcase 正式测例元数据。
+type OjTestcase struct {
 	Id              uint64    `gorm:"column:id;primaryKey;autoIncrement"`
 	ProblemId       uint64    `gorm:"column:problem_id;not null;default:0"`
 	CaseKey         string    `gorm:"column:case_key;size:64;not null;default:''"`
@@ -109,10 +109,10 @@ type Testcase struct {
 	UpdatedAt       time.Time `gorm:"column:updated_at"`
 }
 
-func (Testcase) TableName() string { return "oj_problem_testcase" }
+func (OjTestcase) TableName() string { return "oj_problem_testcase" }
 
-// Category 题目分类。
-type Category struct {
+// OjCategory 题目分类。
+type OjCategory struct {
 	Id        uint64    `gorm:"column:id;primaryKey;autoIncrement"`
 	Name      string    `gorm:"column:name;size:64;not null;default:''"`
 	Sort      int64     `gorm:"column:sort;not null;default:0"`
@@ -120,29 +120,29 @@ type Category struct {
 	UpdatedAt time.Time `gorm:"column:updated_at"`
 }
 
-func (Category) TableName() string { return "oj_category" }
+func (OjCategory) TableName() string { return "oj_category" }
 
-// Tag 标签。
-type Tag struct {
+// OjTag 标签。
+type OjTag struct {
 	Id        uint64    `gorm:"column:id;primaryKey;autoIncrement"`
 	Name      string    `gorm:"column:name;size:64;not null;default:''"`
 	CreatedAt time.Time `gorm:"column:created_at"`
 }
 
-func (Tag) TableName() string { return "oj_tag" }
+func (OjTag) TableName() string { return "oj_tag" }
 
-// ProblemTag 关联。
-type ProblemTag struct {
+// OjProblemTag 关联。
+type OjProblemTag struct {
 	Id        uint64    `gorm:"column:id;primaryKey;autoIncrement"`
 	ProblemId uint64    `gorm:"column:problem_id;not null;default:0"`
 	TagId     uint64    `gorm:"column:tag_id;not null;default:0"`
 	CreatedAt time.Time `gorm:"column:created_at"`
 }
 
-func (ProblemTag) TableName() string { return "rel_problem_tag" }
+func (OjProblemTag) TableName() string { return "oj_problem_tag" }
 
-// ImportJob 导入任务。
-type ImportJob struct {
+// OjImportJob 导入任务。
+type OjImportJob struct {
 	Id           uint64    `gorm:"column:id;primaryKey;autoIncrement"`
 	Format       string    `gorm:"column:format;size:16;not null;default:''"`
 	Status       int64     `gorm:"column:status;not null;default:0"`
@@ -155,7 +155,7 @@ type ImportJob struct {
 	UpdatedAt    time.Time `gorm:"column:updated_at"`
 }
 
-func (ImportJob) TableName() string { return "oj_import_job" }
+func (OjImportJob) TableName() string { return "oj_import_job" }
 
 // 竞赛状态。
 const (
@@ -186,8 +186,8 @@ const (
 	ContestVisibilityPrivate int64 = 1
 )
 
-// Contest 竞赛。
-type Contest struct {
+// OjContest 竞赛。
+type OjContest struct {
 	Id                   uint64    `gorm:"column:id;primaryKey;autoIncrement"`
 	Title                string    `gorm:"column:title;size:200;not null;default:''"`
 	Mode                 string    `gorm:"column:mode;size:16;not null;default:acm"`
@@ -209,10 +209,10 @@ type Contest struct {
 	UpdatedAt            time.Time `gorm:"column:updated_at"`
 }
 
-func (Contest) TableName() string { return "oj_contest" }
+func (OjContest) TableName() string { return "oj_contest" }
 
-// ContestProblem 竞赛内题目。
-type ContestProblem struct {
+// OjContestProblem 竞赛内题目。
+type OjContestProblem struct {
 	Id        uint64    `gorm:"column:id;primaryKey;autoIncrement"`
 	ContestId uint64    `gorm:"column:contest_id;not null;default:0"`
 	ProblemId uint64    `gorm:"column:problem_id;not null;default:0"`
@@ -223,17 +223,17 @@ type ContestProblem struct {
 	UpdatedAt time.Time `gorm:"column:updated_at"`
 }
 
-func (ContestProblem) TableName() string { return "oj_contest_problem" }
+func (OjContestProblem) TableName() string { return "oj_contest_problem" }
 
-// ContestRegistration 竞赛报名。
-type ContestRegistration struct {
+// OjContestRegistration 竞赛报名。
+type OjContestRegistration struct {
 	Id        uint64    `gorm:"column:id;primaryKey;autoIncrement"`
 	ContestId uint64    `gorm:"column:contest_id;not null;default:0"`
 	UserId    uint64    `gorm:"column:user_id;not null;default:0"`
 	CreatedAt time.Time `gorm:"column:created_at"`
 }
 
-func (ContestRegistration) TableName() string { return "oj_contest_registration" }
+func (OjContestRegistration) TableName() string { return "oj_contest_registration" }
 
 // 竞赛公告状态。
 const (
@@ -241,8 +241,8 @@ const (
 	AnnouncementStatusPublished int64 = 1
 )
 
-// ContestAnnouncement 竞赛公告。
-type ContestAnnouncement struct {
+// OjContestAnnouncement 竞赛公告。
+type OjContestAnnouncement struct {
 	Id        uint64     `gorm:"column:id;primaryKey;autoIncrement"`
 	ContestId uint64     `gorm:"column:contest_id;not null;default:0"`
 	Title     string     `gorm:"column:title;size:200;not null;default:''"`
@@ -255,7 +255,7 @@ type ContestAnnouncement struct {
 	UpdatedAt time.Time  `gorm:"column:updated_at"`
 }
 
-func (ContestAnnouncement) TableName() string { return "oj_contest_announcement" }
+func (OjContestAnnouncement) TableName() string { return "oj_contest_announcement" }
 
 // 竞赛提问状态。
 const (
@@ -263,8 +263,8 @@ const (
 	QuestionStatusReplied int64 = 1
 )
 
-// ContestQuestion 竞赛提问与答疑。
-type ContestQuestion struct {
+// OjContestQuestion 竞赛提问与答疑。
+type OjContestQuestion struct {
 	Id           uint64     `gorm:"column:id;primaryKey;autoIncrement"`
 	ContestId    uint64     `gorm:"column:contest_id;not null;default:0"`
 	UserId       uint64     `gorm:"column:user_id;not null;default:0"`
@@ -279,10 +279,10 @@ type ContestQuestion struct {
 	UpdatedAt    time.Time  `gorm:"column:updated_at"`
 }
 
-func (ContestQuestion) TableName() string { return "oj_contest_question" }
+func (OjContestQuestion) TableName() string { return "oj_contest_question" }
 
-// Submission 提交。
-type Submission struct {
+// OjSubmission 提交。
+type OjSubmission struct {
 	Id               uint64    `gorm:"column:id;primaryKey;autoIncrement"`
 	UserId           uint64    `gorm:"column:user_id;not null;default:0"`
 	ProblemId        uint64    `gorm:"column:problem_id;not null;default:0"`
@@ -302,10 +302,10 @@ type Submission struct {
 	UpdatedAt        time.Time `gorm:"column:updated_at"`
 }
 
-func (Submission) TableName() string { return "oj_submission" }
+func (OjSubmission) TableName() string { return "oj_submission" }
 
-// SubmissionCase 分点结果。
-type SubmissionCase struct {
+// OjSubmissionCase 分点结果。
+type OjSubmissionCase struct {
 	Id           uint64 `gorm:"column:id;primaryKey;autoIncrement"`
 	SubmissionId uint64 `gorm:"column:submission_id;not null;default:0"`
 	CaseKey      string `gorm:"column:case_key;size:64;not null;default:''"`
@@ -315,10 +315,10 @@ type SubmissionCase struct {
 	Message      string `gorm:"column:message;size:500;not null;default:''"`
 }
 
-func (SubmissionCase) TableName() string { return "oj_submission_case" }
+func (OjSubmissionCase) TableName() string { return "oj_submission_case" }
 
-// JudgeTask 沙箱任务映射。
-type JudgeTask struct {
+// OjJudgeTask 沙箱任务映射。
+type OjJudgeTask struct {
 	Id            uint64    `gorm:"column:id;primaryKey;autoIncrement"`
 	SubmissionId  uint64    `gorm:"column:submission_id;not null;default:0"`
 	SandboxTaskId string    `gorm:"column:sandbox_task_id;size:64;not null;default:''"`
@@ -330,7 +330,7 @@ type JudgeTask struct {
 	UpdatedAt     time.Time `gorm:"column:updated_at"`
 }
 
-func (JudgeTask) TableName() string { return "oj_judge_task" }
+func (OjJudgeTask) TableName() string { return "oj_judge_task" }
 
 // 竞赛相似检测批次/子任务状态。
 const (
@@ -340,8 +340,8 @@ const (
 	SimilarityStatusFailed  = "failed"
 )
 
-// ContestSimilarityBatch 一次「开始查重」。
-type ContestSimilarityBatch struct {
+// OjContestSimilarityBatch 一次「开始查重」。
+type OjContestSimilarityBatch struct {
 	Id            uint64    `gorm:"column:id;primaryKey;autoIncrement"`
 	ContestId     uint64    `gorm:"column:contest_id;not null;default:0"`
 	ProblemId     uint64    `gorm:"column:problem_id;not null;default:0"` // 0=全赛
@@ -358,10 +358,10 @@ type ContestSimilarityBatch struct {
 	UpdatedAt     time.Time `gorm:"column:updated_at"`
 }
 
-func (ContestSimilarityBatch) TableName() string { return "oj_contest_similarity_batch" }
+func (OjContestSimilarityBatch) TableName() string { return "oj_contest_similarity_batch" }
 
-// ContestSimilarityRun 内部 (problem_id, language) 子任务。
-type ContestSimilarityRun struct {
+// OjContestSimilarityRun 内部 (problem_id, language) 子任务。
+type OjContestSimilarityRun struct {
 	Id            uint64    `gorm:"column:id;primaryKey;autoIncrement"`
 	BatchId       uint64    `gorm:"column:batch_id;not null;default:0"`
 	ContestId     uint64    `gorm:"column:contest_id;not null;default:0"`
@@ -378,7 +378,7 @@ type ContestSimilarityRun struct {
 	UpdatedAt     time.Time `gorm:"column:updated_at"`
 }
 
-func (ContestSimilarityRun) TableName() string { return "oj_contest_similarity_run" }
+func (OjContestSimilarityRun) TableName() string { return "oj_contest_similarity_run" }
 
 // CaseDirRel 沙箱 test_case_dir 相对路径（正式测例）。
 func CaseDirRel(problemId uint64) string {

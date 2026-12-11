@@ -11,9 +11,9 @@ import (
 	"strconv"
 	"strings"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/paging"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
@@ -41,7 +41,7 @@ func NewContestSimilarityReportPageLogic(ctx context.Context, svcCtx *svc.Servic
  * 可疑对报告：group_by=pair|cluster|cluster_pairs|stats。
  * pair/cluster/cluster_pairs 强制分页（page_size 上限 100）；stats 流式聚合，不走分页参数。
  */
-func (l *ContestSimilarityReportPageLogic) ContestSimilarityReportPage(req *types.ContestSimilarityReportPageReq) (*types.ContestSimilarityReportPageResp, error) {
+func (l *ContestSimilarityReportPageLogic) ContestSimilarityReportPage(req *types.OjContestSimilarityReportPageReq) (*types.OjContestSimilarityReportPageResp, error) {
 	// 1. 权限与竞赛
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestUpdate); err != nil {
 		return nil, err
@@ -80,9 +80,9 @@ func (l *ContestSimilarityReportPageLogic) ContestSimilarityReportPage(req *type
 	if err != nil {
 		return nil, err
 	}
-	empty := &types.ContestSimilarityReportPageResp{
-		Items:    []types.ContestSimilarityReportItem{},
-		Clusters: []types.ContestSimilarityClusterItem{},
+	empty := &types.OjContestSimilarityReportPageResp{
+		Items:    []types.OjContestSimilarityReportItem{},
+		Clusters: []types.OjContestSimilarityClusterItem{},
 		Page:     strconv.Itoa(page),
 		PageSize: strconv.Itoa(pageSize),
 		Total:    "0",
@@ -121,9 +121,9 @@ func (l *ContestSimilarityReportPageLogic) ContestSimilarityReportPage(req *type
 		if err != nil {
 			return nil, err
 		}
-		return &types.ContestSimilarityReportPageResp{
-			Items:    []types.ContestSimilarityReportItem{},
-			Clusters: []types.ContestSimilarityClusterItem{},
+		return &types.OjContestSimilarityReportPageResp{
+			Items:    []types.OjContestSimilarityReportItem{},
+			Clusters: []types.OjContestSimilarityClusterItem{},
 			Stats:    stats,
 			Page:     "1",
 			PageSize: "0",
@@ -220,14 +220,14 @@ func fallbackPage(raw, def string) string {
 	return raw
 }
 
-func emptySimilarityStats() types.ContestSimilarityStats {
-	return types.ContestSimilarityStats{
+func emptySimilarityStats() types.OjContestSimilarityStats {
+	return types.OjContestSimilarityStats{
 		PairCount:     "0",
 		ClusterCount:  "0",
 		MaxSimilarity: "0",
-		HistBuckets:   []types.ContestSimilarityHistBucket{},
-		ProblemStats:  []types.ContestSimilarityProblemStat{},
-		SizeBuckets:   []types.ContestSimilaritySizeBucket{},
+		HistBuckets:   []types.OjContestSimilarityHistBucket{},
+		ProblemStats:  []types.OjContestSimilarityProblemStat{},
+		SizeBuckets:   []types.OjContestSimilaritySizeBucket{},
 	}
 }
 
@@ -260,12 +260,12 @@ func sortReportPairs(pairs []reportPairRow, simOrder string) {
 
 // 对视图分页：扫边 → 补用户 → 按检索过滤 → 排序分页（page_size≤100）。
 func (l *ContestSimilarityReportPageLogic) pageSimilarityPairs(
-	batch *ojmodel.ContestSimilarityBatch,
+	batch *ojmodel.OjContestSimilarityBatch,
 	problemFilter uint64,
 	minSim float64,
 	search pairSearchFilter,
 	page, pageSize int,
-) (*types.ContestSimilarityReportPageResp, error) {
+) (*types.OjContestSimilarityReportPageResp, error) {
 	// 1. 流式收集轻量边
 	var pairs []reportPairRow
 	err := forEachBatchReportPair(l.ctx, l.svcCtx, batch, problemFilter, minSim, func(p reportPairRow) error {
@@ -288,13 +288,13 @@ func (l *ContestSimilarityReportPageLogic) pageSimilarityPairs(
 	sortReportPairs(pairs, search.SimOrder)
 	pageRows, total := paginatePairs(pairs, page, pageSize)
 
-	items := make([]types.ContestSimilarityReportItem, 0, len(pageRows))
+	items := make([]types.OjContestSimilarityReportItem, 0, len(pageRows))
 	for _, p := range pageRows {
 		items = append(items, toReportItem(p, umapAll))
 	}
-	return &types.ContestSimilarityReportPageResp{
+	return &types.OjContestSimilarityReportPageResp{
 		Items:    items,
-		Clusters: []types.ContestSimilarityClusterItem{},
+		Clusters: []types.OjContestSimilarityClusterItem{},
 		Page:     strconv.Itoa(page),
 		PageSize: strconv.Itoa(pageSize),
 		Total:    strconv.Itoa(total),
@@ -303,11 +303,11 @@ func (l *ContestSimilarityReportPageLogic) pageSimilarityPairs(
 
 // 团列表分页：只返回团摘要与成员，不带对明细（明细走 cluster_pairs）。
 func (l *ContestSimilarityReportPageLogic) pageSimilarityClusters(
-	batch *ojmodel.ContestSimilarityBatch,
+	batch *ojmodel.OjContestSimilarityBatch,
 	problemFilter uint64,
 	minSim float64,
 	page, pageSize int,
-) (*types.ContestSimilarityReportPageResp, error) {
+) (*types.OjContestSimilarityReportPageResp, error) {
 	// 1. 流式收集轻量边并建团
 	raw, err := l.loadRawClusters(batch, problemFilter, minSim)
 	if err != nil {
@@ -335,12 +335,12 @@ func (l *ContestSimilarityReportPageLogic) pageSimilarityClusters(
 	if err != nil {
 		return nil, err
 	}
-	clusters := make([]types.ContestSimilarityClusterItem, 0, len(pageRaw))
+	clusters := make([]types.OjContestSimilarityClusterItem, 0, len(pageRaw))
 	for _, cl := range pageRaw {
 		clusters = append(clusters, toClusterItemSummary(cl, umap))
 	}
-	return &types.ContestSimilarityReportPageResp{
-		Items:    []types.ContestSimilarityReportItem{},
+	return &types.OjContestSimilarityReportPageResp{
+		Items:    []types.OjContestSimilarityReportItem{},
 		Clusters: clusters,
 		Page:     strconv.Itoa(page),
 		PageSize: strconv.Itoa(pageSize),
@@ -350,13 +350,13 @@ func (l *ContestSimilarityReportPageLogic) pageSimilarityClusters(
 
 // 团内对分页：按 cluster_key 定位团，支持用户检索后再分页。
 func (l *ContestSimilarityReportPageLogic) pageSimilarityClusterPairs(
-	batch *ojmodel.ContestSimilarityBatch,
+	batch *ojmodel.OjContestSimilarityBatch,
 	problemFilter uint64,
 	minSim float64,
 	clusterKey string,
 	search pairSearchFilter,
 	page, pageSize int,
-) (*types.ContestSimilarityReportPageResp, error) {
+) (*types.OjContestSimilarityReportPageResp, error) {
 	// 1. 解析 cluster_key = problem_id:language:min_member_id
 	pid, lang, minMember, err := parseClusterKey(clusterKey)
 	if err != nil {
@@ -379,9 +379,9 @@ func (l *ContestSimilarityReportPageLogic) pageSimilarityClusterPairs(
 		}
 	}
 	if target == nil {
-		return &types.ContestSimilarityReportPageResp{
-			Items:    []types.ContestSimilarityReportItem{},
-			Clusters: []types.ContestSimilarityClusterItem{},
+		return &types.OjContestSimilarityReportPageResp{
+			Items:    []types.OjContestSimilarityReportItem{},
+			Clusters: []types.OjContestSimilarityClusterItem{},
 			Page:     strconv.Itoa(page),
 			PageSize: strconv.Itoa(pageSize),
 			Total:    "0",
@@ -400,13 +400,13 @@ func (l *ContestSimilarityReportPageLogic) pageSimilarityClusterPairs(
 	sortReportPairs(pairs, search.SimOrder)
 	pageRows, total := paginatePairs(pairs, page, pageSize)
 
-	items := make([]types.ContestSimilarityReportItem, 0, len(pageRows))
+	items := make([]types.OjContestSimilarityReportItem, 0, len(pageRows))
 	for _, p := range pageRows {
 		items = append(items, toReportItem(p, umap))
 	}
-	return &types.ContestSimilarityReportPageResp{
+	return &types.OjContestSimilarityReportPageResp{
 		Items:    items,
-		Clusters: []types.ContestSimilarityClusterItem{},
+		Clusters: []types.OjContestSimilarityClusterItem{},
 		Page:     strconv.Itoa(page),
 		PageSize: strconv.Itoa(pageSize),
 		Total:    strconv.Itoa(total),
@@ -415,7 +415,7 @@ func (l *ContestSimilarityReportPageLogic) pageSimilarityClusterPairs(
 
 // 流式扫边 → 补 userId → 并查集建团（团内边按相似度降序）。
 func (l *ContestSimilarityReportPageLogic) loadRawClusters(
-	batch *ojmodel.ContestSimilarityBatch,
+	batch *ojmodel.OjContestSimilarityBatch,
 	problemFilter uint64,
 	minSim float64,
 ) ([]*rawCluster, error) {
@@ -435,10 +435,10 @@ func (l *ContestSimilarityReportPageLogic) loadRawClusters(
 
 // 分析汇总：流式扫轻量边后一次聚合；不返回明细 list，不用分页参数冒充全量。
 func (l *ContestSimilarityReportPageLogic) scanSimilarityStats(
-	batch *ojmodel.ContestSimilarityBatch,
+	batch *ojmodel.OjContestSimilarityBatch,
 	problemFilter uint64,
 	minSim float64,
-) (types.ContestSimilarityStats, error) {
+) (types.OjContestSimilarityStats, error) {
 	// 1. 流式收集轻量边并批量补 userId（团规模 / 按题用户数依赖归属）
 	var briefs []reportPairRow
 	err := forEachBatchReportPair(l.ctx, l.svcCtx, batch, problemFilter, minSim, func(p reportPairRow) error {
@@ -547,17 +547,17 @@ func (l *ContestSimilarityReportPageLogic) scanSimilarityStats(
 		}
 	}
 
-	buckets := make([]types.ContestSimilarityHistBucket, 0, len(bounds))
+	buckets := make([]types.OjContestSimilarityHistBucket, 0, len(bounds))
 	for i, b := range bounds {
-		buckets = append(buckets, types.ContestSimilarityHistBucket{
+		buckets = append(buckets, types.OjContestSimilarityHistBucket{
 			From:  formatSimilarity(b.from),
 			To:    formatSimilarity(b.to),
 			Count: strconv.Itoa(histCnt[i]),
 		})
 	}
-	probStats := make([]types.ContestSimilarityProblemStat, 0, len(byProb))
+	probStats := make([]types.OjContestSimilarityProblemStat, 0, len(byProb))
 	for _, a := range byProb {
-		probStats = append(probStats, types.ContestSimilarityProblemStat{
+		probStats = append(probStats, types.OjContestSimilarityProblemStat{
 			ProblemId:     convert.FormatID(a.pid),
 			Label:         a.label,
 			PairCount:     strconv.Itoa(a.pairs),
@@ -569,13 +569,13 @@ func (l *ContestSimilarityReportPageLogic) scanSimilarityStats(
 		return probStats[i].Label < probStats[j].Label
 	})
 
-	return types.ContestSimilarityStats{
+	return types.OjContestSimilarityStats{
 		PairCount:     strconv.Itoa(len(briefs)),
 		ClusterCount:  strconv.Itoa(clusterCount),
 		MaxSimilarity: formatSimilarity(maxSim),
 		HistBuckets:   buckets,
 		ProblemStats:  probStats,
-		SizeBuckets: []types.ContestSimilaritySizeBucket{
+		SizeBuckets: []types.OjContestSimilaritySizeBucket{
 			{Label: "2", Count: strconv.Itoa(size2)},
 			{Label: "3-5", Count: strconv.Itoa(size35)},
 			{Label: "6+", Count: strconv.Itoa(size6)},
@@ -635,8 +635,8 @@ func loadUserBriefMap(ctx context.Context, svcCtx *svc.ServiceContext, pairs []r
 	return umap, nil
 }
 
-func toReportItem(p reportPairRow, umap map[uint64]struct{ Username, Nickname string }) types.ContestSimilarityReportItem {
-	it := types.ContestSimilarityReportItem{
+func toReportItem(p reportPairRow, umap map[uint64]struct{ Username, Nickname string }) types.OjContestSimilarityReportItem {
+	it := types.OjContestSimilarityReportItem{
 		ProblemId:     convert.FormatID(p.ProblemId),
 		Label:         p.Label,
 		Language:      p.Language,
@@ -800,22 +800,22 @@ func parseClusterKey(raw string) (problemID uint64, language string, minMember u
 }
 
 // 团摘要（不含对明细）。
-func toClusterItemSummary(cl *rawCluster, umap map[uint64]struct{ Username, Nickname string }) types.ContestSimilarityClusterItem {
+func toClusterItemSummary(cl *rawCluster, umap map[uint64]struct{ Username, Nickname string }) types.OjContestSimilarityClusterItem {
 	memberIDs := make([]uint64, 0, len(cl.members))
 	for id := range cl.members {
 		memberIDs = append(memberIDs, id)
 	}
 	sort.Slice(memberIDs, func(i, j int) bool { return memberIDs[i] < memberIDs[j] })
-	members := make([]types.ContestSimilarityClusterMember, 0, len(memberIDs))
+	members := make([]types.OjContestSimilarityClusterMember, 0, len(memberIDs))
 	for _, id := range memberIDs {
-		m := types.ContestSimilarityClusterMember{UserId: convert.FormatID(id)}
+		m := types.OjContestSimilarityClusterMember{UserId: convert.FormatID(id)}
 		if u, ok := umap[id]; ok {
 			m.Username = u.Username
 			m.Nickname = u.Nickname
 		}
 		members = append(members, m)
 	}
-	return types.ContestSimilarityClusterItem{
+	return types.OjContestSimilarityClusterItem{
 		ProblemId:     convert.FormatID(cl.key.ProblemId),
 		Label:         cl.label,
 		Language:      cl.key.Language,
@@ -824,11 +824,11 @@ func toClusterItemSummary(cl *rawCluster, umap map[uint64]struct{ Username, Nick
 		PairCount:     strconv.Itoa(len(cl.pairs)),
 		MaxSimilarity: formatSimilarity(cl.maxSim),
 		Members:       members,
-		Pairs:         []types.ContestSimilarityReportItem{},
+		Pairs:         []types.OjContestSimilarityReportItem{},
 	}
 }
 
-func resolveSimilarityBatch(ctx context.Context, svcCtx *svc.ServiceContext, contestID uint64, batchIDStr string) (*ojmodel.ContestSimilarityBatch, error) {
+func resolveSimilarityBatch(ctx context.Context, svcCtx *svc.ServiceContext, contestID uint64, batchIDStr string) (*ojmodel.OjContestSimilarityBatch, error) {
 	if batchIDStr != "" {
 		bid, err := convert.ParseID(batchIDStr)
 		if err != nil || bid == 0 {

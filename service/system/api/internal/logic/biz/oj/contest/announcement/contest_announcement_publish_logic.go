@@ -28,7 +28,7 @@ func NewContestAnnouncementPublishLogic(ctx context.Context, svcCtx *svc.Service
 /**
  * 发布竞赛公告（幂等：已发布可再触达并刷新 publish_at）。
  */
-func (l *ContestAnnouncementPublishLogic) ContestAnnouncementPublish(req *types.ContestAnnouncementIdReq) error {
+func (l *ContestAnnouncementPublishLogic) ContestAnnouncementPublish(req *types.OjContestAnnouncementIdReq) error {
 	// 1. 权限与公告
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestUpdate); err != nil {
 		return err

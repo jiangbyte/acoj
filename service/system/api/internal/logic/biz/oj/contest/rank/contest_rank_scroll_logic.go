@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"time"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
@@ -31,7 +31,7 @@ func NewContestRankScrollLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
 /**
  * 管理端 ACM 滚榜数据：封榜快照 + 终榜 + 封榜后 AC 揭晓事件。
  */
-func (l *ContestRankScrollLogic) ContestRankScroll(req *types.ContestRankScrollReq) (*types.ContestRankScrollResp, error) {
+func (l *ContestRankScrollLogic) ContestRankScroll(req *types.OjContestRankScrollReq) (*types.OjContestRankScrollResp, error) {
 	// 1. 权限与竞赛校验：仅已结束 ACM
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestRank); err != nil {
 		return nil, err
@@ -120,7 +120,7 @@ func (l *ContestRankScrollLogic) ContestRankScroll(req *types.ContestRankScrollR
 	for _, p := range probs {
 		labels = append(labels, p.Label)
 	}
-	return &types.ContestRankScrollResp{
+	return &types.OjContestRankScrollResp{
 		ProblemLabels: labels,
 		FreezeAt:      convert.TimeToString(freezeAt),
 		Mode:          c.Mode,
@@ -130,16 +130,16 @@ func (l *ContestRankScrollLogic) ContestRankScroll(req *types.ContestRankScrollR
 	}, nil
 }
 
-func mapScrollRankRows(rows []ojmodel.RankRow, umap map[uint64]struct{ Username, Nickname string }) []types.ContestRankRow {
-	items := make([]types.ContestRankRow, 0, len(rows))
+func mapScrollRankRows(rows []ojmodel.RankRow, umap map[uint64]struct{ Username, Nickname string }) []types.OjContestRankRow {
+	items := make([]types.OjContestRankRow, 0, len(rows))
 	for i, r := range rows {
-		it := types.ContestRankRow{
+		it := types.OjContestRankRow{
 			Rank:    strconv.Itoa(i + 1),
 			UserId:  convert.FormatID(r.UserId),
 			Solved:  strconv.FormatInt(r.Solved, 10),
 			Penalty: strconv.FormatInt(r.Penalty, 10),
 			Score:   strconv.FormatInt(r.Score, 10),
-			Cells:   make([]types.ContestRankCell, 0, len(r.Cells)),
+			Cells:   make([]types.OjContestRankCell, 0, len(r.Cells)),
 		}
 		if u, ok := umap[r.UserId]; ok {
 			it.Username = u.Username
@@ -150,7 +150,7 @@ func mapScrollRankRows(rows []ojmodel.RankRow, umap map[uint64]struct{ Username,
 			if cell.FirstBlood {
 				fb = "1"
 			}
-			it.Cells = append(it.Cells, types.ContestRankCell{
+			it.Cells = append(it.Cells, types.OjContestRankCell{
 				Label:      cell.Label,
 				Score:      strconv.FormatInt(cell.Score, 10),
 				Attempts:   strconv.FormatInt(cell.Attempts, 10),
@@ -165,10 +165,10 @@ func mapScrollRankRows(rows []ojmodel.RankRow, umap map[uint64]struct{ Username,
 	return items
 }
 
-func mapScrollEvents(events []ojmodel.ScrollRevealEvent, umap map[uint64]struct{ Username, Nickname string }) []types.ContestRankScrollEvent {
-	out := make([]types.ContestRankScrollEvent, 0, len(events))
+func mapScrollEvents(events []ojmodel.ScrollRevealEvent, umap map[uint64]struct{ Username, Nickname string }) []types.OjContestRankScrollEvent {
+	out := make([]types.OjContestRankScrollEvent, 0, len(events))
 	for _, e := range events {
-		it := types.ContestRankScrollEvent{
+		it := types.OjContestRankScrollEvent{
 			UserId:     convert.FormatID(e.UserId),
 			Label:      e.Label,
 			AcceptedAt: convert.TimeToString(e.AcceptedAt),

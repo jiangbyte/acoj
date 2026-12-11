@@ -4,9 +4,9 @@ import (
 	"context"
 
 	"github.com/jiangbyte/acoj/common/audit"
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
@@ -28,7 +28,7 @@ func NewContestPublishLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Co
 /**
  * 发布竞赛：需已组题。
  */
-func (l *ContestPublishLogic) ContestPublish(req *types.ContestIdReq) error {
+func (l *ContestPublishLogic) ContestPublish(req *types.OjContestIdReq) error {
 	// 1. 权限与加载
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestPublish); err != nil {
 		return err

@@ -14,7 +14,7 @@ import (
 
 func ContestAnnouncementUpdateHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		var req types.ContestAnnouncementUpdateReq
+		var req types.OjContestAnnouncementUpdateReq
 		if err := httpx.Parse(r, &req); err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
 			return

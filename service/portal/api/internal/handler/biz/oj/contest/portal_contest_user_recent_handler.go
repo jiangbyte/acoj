@@ -14,7 +14,7 @@ import (
 
 func PortalContestUserRecentHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		var req types.PortalContestUserRecentReq
+		var req types.OjContestUserRecentReq
 		if err := httpx.Parse(r, &req); err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
 			return

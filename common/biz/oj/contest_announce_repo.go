@@ -15,7 +15,7 @@ const (
 )
 
 // CreateContestAnnouncement 新建公告草稿。
-func (r *Repo) CreateContestAnnouncement(ctx context.Context, row *ContestAnnouncement) error {
+func (r *Repo) CreateContestAnnouncement(ctx context.Context, row *OjContestAnnouncement) error {
 	return r.db.WithContext(ctx).Create(row).Error
 }
 
@@ -24,7 +24,7 @@ func (r *Repo) UpdateContestAnnouncement(ctx context.Context, id uint64, updates
 	if id == 0 || len(updates) == 0 {
 		return nil
 	}
-	return r.db.WithContext(ctx).Model(&ContestAnnouncement{}).Where("id = ?", id).Updates(updates).Error
+	return r.db.WithContext(ctx).Model(&OjContestAnnouncement{}).Where("id = ?", id).Updates(updates).Error
 }
 
 // DeleteContestAnnouncements 按 ID 批量删除公告。
@@ -34,7 +34,7 @@ func (r *Repo) DeleteContestAnnouncements(ctx context.Context, ids []uint64) err
 		return nil
 	}
 	for _, batch := range paging.Chunk(ids, paging.InSize) {
-		if err := r.db.WithContext(ctx).Where("id IN ?", batch).Delete(&ContestAnnouncement{}).Error; err != nil {
+		if err := r.db.WithContext(ctx).Where("id IN ?", batch).Delete(&OjContestAnnouncement{}).Error; err != nil {
 			return err
 		}
 	}
@@ -42,11 +42,11 @@ func (r *Repo) DeleteContestAnnouncements(ctx context.Context, ids []uint64) err
 }
 
 // FindContestAnnouncementById 按主键查公告。
-func (r *Repo) FindContestAnnouncementById(ctx context.Context, id uint64) (*ContestAnnouncement, error) {
+func (r *Repo) FindContestAnnouncementById(ctx context.Context, id uint64) (*OjContestAnnouncement, error) {
 	if id == 0 {
 		return nil, nil
 	}
-	var row ContestAnnouncement
+	var row OjContestAnnouncement
 	err := r.db.WithContext(ctx).Select(announcementSelectCols).Where("id = ?", id).First(&row).Error
 	if err == gorm.ErrRecordNotFound {
 		return nil, nil
@@ -58,8 +58,8 @@ func (r *Repo) FindContestAnnouncementById(ctx context.Context, id uint64) (*Con
 }
 
 // PageContestAnnouncements 管理端公告分页。
-func (r *Repo) PageContestAnnouncements(ctx context.Context, contestId uint64, page, pageSize int, status *int64) ([]ContestAnnouncement, int64, error) {
-	q := r.db.WithContext(ctx).Model(&ContestAnnouncement{}).Where("contest_id = ?", contestId)
+func (r *Repo) PageContestAnnouncements(ctx context.Context, contestId uint64, page, pageSize int, status *int64) ([]OjContestAnnouncement, int64, error) {
+	q := r.db.WithContext(ctx).Model(&OjContestAnnouncement{}).Where("contest_id = ?", contestId)
 	if status != nil {
 		q = q.Where("status = ?", *status)
 	}
@@ -67,7 +67,7 @@ func (r *Repo) PageContestAnnouncements(ctx context.Context, contestId uint64, p
 	if err := q.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-	var rows []ContestAnnouncement
+	var rows []OjContestAnnouncement
 	err := q.Select(announcementSelectCols).
 		Order("id DESC").
 		Offset(paging.Offset(page, pageSize)).
@@ -77,8 +77,8 @@ func (r *Repo) PageContestAnnouncements(ctx context.Context, contestId uint64, p
 }
 
 // ListPublishedContestAnnouncements 门户已发布公告（按发布时间倒序）。
-func (r *Repo) ListPublishedContestAnnouncements(ctx context.Context, contestId uint64) ([]ContestAnnouncement, error) {
-	var rows []ContestAnnouncement
+func (r *Repo) ListPublishedContestAnnouncements(ctx context.Context, contestId uint64) ([]OjContestAnnouncement, error) {
+	var rows []OjContestAnnouncement
 	err := r.db.WithContext(ctx).
 		Select(announcementSelectCols).
 		Where("contest_id = ? AND status = ?", contestId, AnnouncementStatusPublished).
@@ -88,7 +88,7 @@ func (r *Repo) ListPublishedContestAnnouncements(ctx context.Context, contestId 
 }
 
 // CreateContestQuestion 选手提问。
-func (r *Repo) CreateContestQuestion(ctx context.Context, row *ContestQuestion) error {
+func (r *Repo) CreateContestQuestion(ctx context.Context, row *OjContestQuestion) error {
 	return r.db.WithContext(ctx).Create(row).Error
 }
 
@@ -97,15 +97,15 @@ func (r *Repo) UpdateContestQuestion(ctx context.Context, id uint64, updates map
 	if id == 0 || len(updates) == 0 {
 		return nil
 	}
-	return r.db.WithContext(ctx).Model(&ContestQuestion{}).Where("id = ?", id).Updates(updates).Error
+	return r.db.WithContext(ctx).Model(&OjContestQuestion{}).Where("id = ?", id).Updates(updates).Error
 }
 
 // FindContestQuestionById 按主键查提问。
-func (r *Repo) FindContestQuestionById(ctx context.Context, id uint64) (*ContestQuestion, error) {
+func (r *Repo) FindContestQuestionById(ctx context.Context, id uint64) (*OjContestQuestion, error) {
 	if id == 0 {
 		return nil, nil
 	}
-	var row ContestQuestion
+	var row OjContestQuestion
 	err := r.db.WithContext(ctx).Select(questionSelectCols).Where("id = ?", id).First(&row).Error
 	if err == gorm.ErrRecordNotFound {
 		return nil, nil
@@ -117,8 +117,8 @@ func (r *Repo) FindContestQuestionById(ctx context.Context, id uint64) (*Contest
 }
 
 // PageContestQuestions 管理端提问分页。
-func (r *Repo) PageContestQuestions(ctx context.Context, contestId uint64, page, pageSize int, status *int64) ([]ContestQuestion, int64, error) {
-	q := r.db.WithContext(ctx).Model(&ContestQuestion{}).Where("contest_id = ?", contestId)
+func (r *Repo) PageContestQuestions(ctx context.Context, contestId uint64, page, pageSize int, status *int64) ([]OjContestQuestion, int64, error) {
+	q := r.db.WithContext(ctx).Model(&OjContestQuestion{}).Where("contest_id = ?", contestId)
 	if status != nil {
 		q = q.Where("status = ?", *status)
 	}
@@ -126,7 +126,7 @@ func (r *Repo) PageContestQuestions(ctx context.Context, contestId uint64, page,
 	if err := q.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-	var rows []ContestQuestion
+	var rows []OjContestQuestion
 	err := q.Select(questionSelectCols).
 		Order("id DESC").
 		Offset(paging.Offset(page, pageSize)).
@@ -136,8 +136,8 @@ func (r *Repo) PageContestQuestions(ctx context.Context, contestId uint64, page,
 }
 
 // PagePortalContestQuestions 门户可见提问分页：默认本人全部 + 他人公开；mineOnly 时仅本人。
-func (r *Repo) PagePortalContestQuestions(ctx context.Context, contestId, userId uint64, page, pageSize int, mineOnly bool) ([]ContestQuestion, int64, error) {
-	q := r.db.WithContext(ctx).Model(&ContestQuestion{}).Where("contest_id = ?", contestId)
+func (r *Repo) PagePortalContestQuestions(ctx context.Context, contestId, userId uint64, page, pageSize int, mineOnly bool) ([]OjContestQuestion, int64, error) {
+	q := r.db.WithContext(ctx).Model(&OjContestQuestion{}).Where("contest_id = ?", contestId)
 	if mineOnly {
 		if userId == 0 {
 			return nil, 0, nil
@@ -152,7 +152,7 @@ func (r *Repo) PagePortalContestQuestions(ctx context.Context, contestId, userId
 	if err := q.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-	var rows []ContestQuestion
+	var rows []OjContestQuestion
 	err := q.Select(questionSelectCols).
 		Order("created_at DESC, id DESC").
 		Offset(paging.Offset(page, pageSize)).
@@ -164,10 +164,10 @@ func (r *Repo) PagePortalContestQuestions(ctx context.Context, contestId, userId
 // DeleteContestAnnounceAndQuestions 按竞赛批量清理公告与提问（删赛事务内调用）。
 func (r *Repo) deleteContestAnnounceAndQuestions(tx *gorm.DB, contestIds []uint64) error {
 	for _, batch := range paging.Chunk(contestIds, paging.InSize) {
-		if err := tx.Where("contest_id IN ?", batch).Delete(&ContestAnnouncement{}).Error; err != nil {
+		if err := tx.Where("contest_id IN ?", batch).Delete(&OjContestAnnouncement{}).Error; err != nil {
 			return err
 		}
-		if err := tx.Where("contest_id IN ?", batch).Delete(&ContestQuestion{}).Error; err != nil {
+		if err := tx.Where("contest_id IN ?", batch).Delete(&OjContestQuestion{}).Error; err != nil {
 			return err
 		}
 	}
@@ -176,7 +176,7 @@ func (r *Repo) deleteContestAnnounceAndQuestions(tx *gorm.DB, contestIds []uint6
 
 // PublishContestAnnouncement 发布公告并写入发布时间。
 func (r *Repo) PublishContestAnnouncement(ctx context.Context, id, updatedBy uint64, publishAt time.Time) error {
-	return r.db.WithContext(ctx).Model(&ContestAnnouncement{}).Where("id = ?", id).Updates(map[string]any{
+	return r.db.WithContext(ctx).Model(&OjContestAnnouncement{}).Where("id = ?", id).Updates(map[string]any{
 		"status":     AnnouncementStatusPublished,
 		"publish_at": publishAt,
 		"updated_by": updatedBy,

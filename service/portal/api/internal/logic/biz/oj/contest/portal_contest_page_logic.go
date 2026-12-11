@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"time"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/paging"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
@@ -29,7 +29,7 @@ func NewPortalContestPageLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
 /**
  * 门户竞赛列表：公开赛全员可见；私有赛仅已报名可见。
  */
-func (l *PortalContestPageLogic) PortalContestPage(req *types.PortalContestPageReq) (*types.PortalContestPageResp, error) {
+func (l *PortalContestPageLogic) PortalContestPage(req *types.OjContestPageReq) (*types.OjContestPageResp, error) {
 	// 1. 分页
 	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
@@ -60,14 +60,14 @@ func (l *PortalContestPageLogic) PortalContestPage(req *types.PortalContestPageR
 		return nil, err
 	}
 
-	items := make([]types.PortalContestItem, 0, len(rows))
+	items := make([]types.OjContestItem, 0, len(rows))
 	for i := range rows {
 		r := &rows[i]
 		regFlag := "0"
 		if registered[r.Id] {
 			regFlag = "1"
 		}
-		items = append(items, types.PortalContestItem{
+		items = append(items, types.OjContestItem{
 			Id:            convert.FormatID(r.Id),
 			Title:         r.Title,
 			Mode:          r.Mode,
@@ -81,7 +81,7 @@ func (l *PortalContestPageLogic) PortalContestPage(req *types.PortalContestPageR
 			Registered:    regFlag,
 		})
 	}
-	return &types.PortalContestPageResp{
+	return &types.OjContestPageResp{
 		Items:    items,
 		Page:     strconv.Itoa(page),
 		PageSize: strconv.Itoa(pageSize),

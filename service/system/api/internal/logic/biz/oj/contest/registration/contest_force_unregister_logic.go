@@ -27,7 +27,7 @@ func NewContestForceUnregisterLogic(ctx context.Context, svcCtx *svc.ServiceCont
 /**
  * 管理端强制退赛。
  */
-func (l *ContestForceUnregisterLogic) ContestForceUnregister(req *types.ContestForceUnregisterReq) error {
+func (l *ContestForceUnregisterLogic) ContestForceUnregister(req *types.OjContestForceUnregisterReq) error {
 	// 1. 权限与参数
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestRegistration); err != nil {
 		return err

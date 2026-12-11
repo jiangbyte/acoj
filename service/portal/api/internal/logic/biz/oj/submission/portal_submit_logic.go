@@ -7,11 +7,11 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
+	"github.com/jiangbyte/acoj/common/biz/sandbox"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
-	"github.com/jiangbyte/acoj/common/sandbox"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 )
@@ -29,7 +29,7 @@ func NewPortalSubmitLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Port
 /**
  * 创建提交：formal 跑正式测例；练习计入公开统计，竞赛提交不计入。
  */
-func (l *PortalSubmitLogic) PortalSubmit(req *types.PortalSubmitReq) (resp *types.IdResp, err error) {
+func (l *PortalSubmitLogic) PortalSubmit(req *types.OjSubmitReq) (resp *types.IdResp, err error) {
 	// 1. 登录与题目校验
 	uid, err := convert.ParseID(reqctx.UserId(l.ctx))
 	if err != nil || uid == 0 {
@@ -41,7 +41,7 @@ func (l *PortalSubmitLogic) PortalSubmit(req *types.PortalSubmitReq) (resp *type
 	}
 
 	var contestId, contestProblemId uint64
-	var contest *ojmodel.Contest
+	var contest *ojmodel.OjContest
 	if strings.TrimSpace(req.ContestId) != "" {
 		contestId, err = convert.ParseID(req.ContestId)
 		if err != nil || contestId == 0 {
@@ -113,7 +113,7 @@ func (l *PortalSubmitLogic) PortalSubmit(req *types.PortalSubmitReq) (resp *type
 	}
 
 	// 4. 落库；仅练习正式提交累计公开统计
-	row := &ojmodel.Submission{
+	row := &ojmodel.OjSubmission{
 		UserId: uid, ProblemId: pid, ContestId: contestId, ContestProblemId: contestProblemId,
 		Language: lang, SubmitKind: kind, SourceCode: code,
 		Status: ojmodel.SubmissionPending, Verdict: ojmodel.VerdictPending,

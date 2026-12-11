@@ -6,12 +6,12 @@ import (
 	"strconv"
 	"strings"
 
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
 
-func toProblemInfo(p *ojmodel.Problem, tags []string, samples []ojmodel.Sample, tcCount int64, categoryName string) types.ProblemInfo {
-	info := types.ProblemInfo{
+func toProblemInfo(p *ojmodel.OjProblem, tags []string, samples []ojmodel.OjSample, tcCount int64, categoryName string) types.OjProblemInfo {
+	info := types.OjProblemInfo{
 		Id:              convert.FormatID(p.Id),
 		ProblemKey:      p.ProblemKey,
 		Title:           p.Title,
@@ -46,9 +46,9 @@ func toProblemInfo(p *ojmodel.Problem, tags []string, samples []ojmodel.Sample, 
 	if info.Languages == nil {
 		info.Languages = []string{}
 	}
-	info.Samples = make([]types.ProblemSampleItem, 0, len(samples))
+	info.Samples = make([]types.OjProblemSampleItem, 0, len(samples))
 	for _, s := range samples {
-		info.Samples = append(info.Samples, types.ProblemSampleItem{
+		info.Samples = append(info.Samples, types.OjProblemSampleItem{
 			InputText:  s.InputText,
 			OutputText: s.OutputText,
 			Sort:       strconv.FormatInt(s.Sort, 10),
@@ -57,14 +57,14 @@ func toProblemInfo(p *ojmodel.Problem, tags []string, samples []ojmodel.Sample, 
 	return info
 }
 
-func samplesFromReq(items []types.ProblemSampleItem) []ojmodel.Sample {
-	out := make([]ojmodel.Sample, 0, len(items))
+func samplesFromReq(items []types.OjProblemSampleItem) []ojmodel.OjSample {
+	out := make([]ojmodel.OjSample, 0, len(items))
 	for i, it := range items {
 		sort := int64(i)
 		if v, err := convert.Int64FromStringDef(it.Sort, int64(i)); err == nil {
 			sort = v
 		}
-		out = append(out, ojmodel.Sample{
+		out = append(out, ojmodel.OjSample{
 			InputText:  it.InputText,
 			OutputText: it.OutputText,
 			Sort:       sort,

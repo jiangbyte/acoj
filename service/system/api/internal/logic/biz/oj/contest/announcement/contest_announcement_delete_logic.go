@@ -27,7 +27,7 @@ func NewContestAnnouncementDeleteLogic(ctx context.Context, svcCtx *svc.ServiceC
 /**
  * 删除竞赛公告。
  */
-func (l *ContestAnnouncementDeleteLogic) ContestAnnouncementDelete(req *types.ContestAnnouncementIdReq) error {
+func (l *ContestAnnouncementDeleteLogic) ContestAnnouncementDelete(req *types.OjContestAnnouncementIdReq) error {
 	// 1. 权限与存在性
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestUpdate); err != nil {
 		return err

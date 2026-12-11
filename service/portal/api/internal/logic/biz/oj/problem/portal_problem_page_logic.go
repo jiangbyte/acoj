@@ -7,8 +7,8 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/paging"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
@@ -27,7 +27,7 @@ func NewPortalProblemPageLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
 /**
  * 门户题库分页：仅已发布，支持分类/标签/难度筛选。
  */
-func (l *PortalProblemPageLogic) PortalProblemPage(req *types.PortalProblemPageReq) (resp *types.PortalProblemPageResp, err error) {
+func (l *PortalProblemPageLogic) PortalProblemPage(req *types.OjProblemPageReq) (resp *types.OjProblemPageResp, err error) {
 	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, err
@@ -64,7 +64,7 @@ func (l *PortalProblemPageLogic) PortalProblemPage(req *types.PortalProblemPageR
 	}
 	catNames, _ := l.svcCtx.OjRepo.MapCategoryNamesByIds(l.ctx, catIds)
 
-	items := make([]types.PortalProblemInfo, 0, len(rows))
+	items := make([]types.OjProblemInfo, 0, len(rows))
 	for i := range rows {
 		tags, _ := l.svcCtx.OjRepo.ListTagNames(l.ctx, rows[i].Id)
 		info := toPortalProblem(&rows[i], tags, nil, catNames[rows[i].CategoryId])
@@ -74,7 +74,7 @@ func (l *PortalProblemPageLogic) PortalProblemPage(req *types.PortalProblemPageR
 		info.Hint = ""
 		items = append(items, info)
 	}
-	return &types.PortalProblemPageResp{
+	return &types.OjProblemPageResp{
 		Items: items, Page: strconv.Itoa(page), PageSize: strconv.Itoa(pageSize), Total: strconv.FormatInt(total, 10),
 	}, nil
 }

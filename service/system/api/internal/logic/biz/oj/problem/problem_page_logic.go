@@ -7,7 +7,7 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/paging"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
@@ -25,7 +25,7 @@ func NewProblemPageLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Probl
 	return &ProblemPageLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *ProblemPageLogic) ProblemPage(req *types.ProblemPageReq) (resp *types.ProblemPageResp, err error) {
+func (l *ProblemPageLogic) ProblemPage(req *types.OjProblemPageReq) (resp *types.OjProblemPageResp, err error) {
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjProblemPage); err != nil {
 		return nil, err
 	}
@@ -80,12 +80,12 @@ func (l *ProblemPageLogic) ProblemPage(req *types.ProblemPageReq) (resp *types.P
 	}
 	cntMap, _ := l.svcCtx.OjRepo.CountTestcases(l.ctx, ids)
 	catNames, _ := l.svcCtx.OjRepo.MapCategoryNamesByIds(l.ctx, catIds)
-	items := make([]types.ProblemInfo, 0, len(rows))
+	items := make([]types.OjProblemInfo, 0, len(rows))
 	for i := range rows {
 		tags, _ := l.svcCtx.OjRepo.ListTagNames(l.ctx, rows[i].Id)
 		items = append(items, toProblemInfo(&rows[i], tags, nil, cntMap[rows[i].Id], catNames[rows[i].CategoryId]))
 	}
-	return &types.ProblemPageResp{
+	return &types.OjProblemPageResp{
 		Items: items, Page: strconv.Itoa(page), PageSize: strconv.Itoa(pageSize), Total: strconv.FormatInt(total, 10),
 	}, nil
 }

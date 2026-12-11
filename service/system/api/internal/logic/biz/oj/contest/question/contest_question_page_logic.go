@@ -28,7 +28,7 @@ func NewContestQuestionPageLogic(ctx context.Context, svcCtx *svc.ServiceContext
 /**
  * 管理端竞赛提问分页。
  */
-func (l *ContestQuestionPageLogic) ContestQuestionPage(req *types.ContestQuestionPageReq) (*types.ContestQuestionPageResp, error) {
+func (l *ContestQuestionPageLogic) ContestQuestionPage(req *types.OjContestQuestionPageReq) (*types.OjContestQuestionPageResp, error) {
 	// 1. 权限与分页
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestUpdate); err != nil {
 		return nil, err
@@ -68,9 +68,9 @@ func (l *ContestQuestionPageLogic) ContestQuestionPage(req *types.ContestQuestio
 		umap[u.Id] = struct{ Username, Nickname string }{u.Username, u.Nickname}
 	}
 
-	items := make([]types.ContestQuestionItem, 0, len(rows))
+	items := make([]types.OjContestQuestionItem, 0, len(rows))
 	for _, r := range rows {
-		it := types.ContestQuestionItem{
+		it := types.OjContestQuestionItem{
 			Id:           convert.FormatID(r.Id),
 			ContestId:    convert.FormatID(r.ContestId),
 			UserId:       convert.FormatID(r.UserId),
@@ -92,7 +92,7 @@ func (l *ContestQuestionPageLogic) ContestQuestionPage(req *types.ContestQuestio
 		}
 		items = append(items, it)
 	}
-	return &types.ContestQuestionPageResp{
+	return &types.OjContestQuestionPageResp{
 		Items:    items,
 		Page:     strconv.Itoa(page),
 		PageSize: strconv.Itoa(pageSize),

@@ -1,12 +1,12 @@
 syntax = "v1"
 
-type ProblemSampleItem {
+type OjProblemSampleItem {
 	InputText  string `json:"input_text"`
 	OutputText string `json:"output_text"`
 	Sort       string `json:"sort,optional"`
 }
 
-type ProblemInfo {
+type OjProblemInfo {
 	Id              string   `json:"id"`
 	ProblemKey      string   `json:"problem_key"`
 	Title           string   `json:"title"`
@@ -32,12 +32,12 @@ type ProblemInfo {
 	SubmitCount     string   `json:"submit_count"`
 	AcceptCount     string   `json:"accept_count"`
 	Tags            []string `json:"tags"`
-	Samples         []ProblemSampleItem `json:"samples"`
+	Samples         []OjProblemSampleItem `json:"samples"`
 	CreatedAt       string   `json:"created_at"`
 	UpdatedAt       string   `json:"updated_at"`
 }
 
-type ProblemCreateReq {
+type OjProblemCreateReq {
 	ProblemKey      string              `json:"problem_key,optional"`
 	Title           string              `json:"title"`
 	StatementFormat string              `json:"statement_format,optional"`
@@ -55,10 +55,10 @@ type ProblemCreateReq {
 	Status          string              `json:"status,optional"`
 	Visibility      string              `json:"visibility,optional"` // 0公开 1私有
 	Tags            []string            `json:"tags,optional"`
-	Samples         []ProblemSampleItem `json:"samples,optional"`
+	Samples         []OjProblemSampleItem `json:"samples,optional"`
 }
 
-type ProblemUpdateReq {
+type OjProblemUpdateReq {
 	Id              string              `json:"id"`
 	ProblemKey      string              `json:"problem_key,optional"`
 	Title           string              `json:"title,optional"`
@@ -77,14 +77,14 @@ type ProblemUpdateReq {
 	Status          string              `json:"status,optional"`
 	Visibility      string              `json:"visibility,optional"` // 0公开 1私有
 	Tags            []string            `json:"tags,optional"`
-	Samples         []ProblemSampleItem `json:"samples,optional"`
+	Samples         []OjProblemSampleItem `json:"samples,optional"`
 }
 
-type ProblemDetailReq {
+type OjProblemDetailReq {
 	Id string `form:"id"`
 }
 
-type ProblemPageReq {
+type OjProblemPageReq {
 	Page       string `form:"page"`
 	PageSize   string `form:"page_size"`
 	Title      string `form:"title,optional"`
@@ -96,14 +96,14 @@ type ProblemPageReq {
 	Tag        string `form:"tag,optional"`
 }
 
-type ProblemPageResp {
-	Items    []ProblemInfo `json:"items"`
+type OjProblemPageResp {
+	Items    []OjProblemInfo `json:"items"`
 	Page     string        `json:"page"`
 	PageSize string        `json:"page_size"`
 	Total    string        `json:"total"`
 }
 
-type TestcaseInfo {
+type OjTestcaseInfo {
 	Id              string `json:"id"`
 	ProblemId       string `json:"problem_id"`
 	CaseKey         string `json:"case_key"`
@@ -117,7 +117,7 @@ type TestcaseInfo {
 	UpdatedAt       string `json:"updated_at"`
 }
 
-type TestcaseDetail {
+type OjTestcaseDetail {
 	Id       string `json:"id"`
 	ProblemId string `json:"problem_id"`
 	CaseKey  string `json:"case_key"`
@@ -129,24 +129,24 @@ type TestcaseDetail {
 	Truncated string `json:"truncated"` // 1=内容超限被截断
 }
 
-type TestcaseDetailReq {
+type OjTestcaseDetailReq {
 	Id string `form:"id"`
 }
 
-type TestcasePageReq {
+type OjTestcasePageReq {
 	ProblemId string `form:"problem_id"`
 	Page      string `form:"page"`
 	PageSize  string `form:"page_size"`
 }
 
-type TestcasePageResp {
-	Items    []TestcaseInfo `json:"items"`
+type OjTestcasePageResp {
+	Items    []OjTestcaseInfo `json:"items"`
 	Page     string         `json:"page"`
 	PageSize string         `json:"page_size"`
 	Total    string         `json:"total"`
 }
 
-type TestcaseUploadReq {
+type OjTestcaseUploadReq {
 	ProblemId string `json:"problem_id"`
 	CaseKey   string `json:"case_key,optional"`
 	Sort      string `json:"sort,optional"`
@@ -155,7 +155,7 @@ type TestcaseUploadReq {
 	Output    string `json:"output"`
 }
 
-type TestcaseUpdateReq {
+type OjTestcaseUpdateReq {
 	Id      string `json:"id"`
 	CaseKey string `json:"case_key,optional"`
 	Sort    string `json:"sort,optional"`
@@ -165,32 +165,32 @@ type TestcaseUpdateReq {
 	Output  string `json:"output,optional"`
 }
 
-type TestcaseDeleteReq {
+type OjTestcaseDeleteReq {
 	Id string `json:"id"`
 }
 
-type TestcaseSyncReq {
+type OjTestcaseSyncReq {
 	ProblemId string `json:"problem_id"`
 }
 
-type TestcaseZipUploadResp {
+type OjTestcaseZipUploadResp {
 	SuccessCount string `json:"success_count"`
 	SkipCount    string `json:"skip_count"`
 	Message      string `json:"message"`
 }
 
-type ProblemImportReq {
+type OjProblemImportReq {
 	Format string `json:"format,optional"` // auto|fps|hydro
 }
 
-type ProblemImportResp {
+type OjProblemImportResp {
 	JobId        string `json:"job_id"`
 	SuccessCount string `json:"success_count"`
 	FailCount    string `json:"fail_count"`
 	Message      string `json:"message"`
 }
 
-type ProblemDebugSubmitReq {
+type OjProblemDebugSubmitReq {
 	ProblemId  string `json:"problem_id"`
 	Language   string `json:"language"`
 	SourceCode string `json:"source_code"`
@@ -198,7 +198,7 @@ type ProblemDebugSubmitReq {
 	SubmitKind string `json:"submit_kind,optional"`
 }
 
-type ProblemDebugResultReq {
+type OjProblemDebugResultReq {
 	Id string `form:"id"`
 }
 
@@ -209,29 +209,29 @@ type ProblemDebugResultReq {
 )
 service system {
 	@handler ProblemCreate
-	post /oj/problem/create (ProblemCreateReq) returns (IdResp)
+	post /oj/problem/create (OjProblemCreateReq) returns (IdResp)
 
 	@handler ProblemUpdate
-	post /oj/problem/update (ProblemUpdateReq)
+	post /oj/problem/update (OjProblemUpdateReq)
 
 	@handler ProblemDelete
 	post /oj/problem/delete (IdsReq)
 
 	@handler ProblemDetail
-	get /oj/problem/detail (ProblemDetailReq) returns (ProblemInfo)
+	get /oj/problem/detail (OjProblemDetailReq) returns (OjProblemInfo)
 
 	@handler ProblemPage
-	get /oj/problem/page (ProblemPageReq) returns (ProblemPageResp)
+	get /oj/problem/page (OjProblemPageReq) returns (OjProblemPageResp)
 
 	@handler ProblemDebugSubmit
-	post /oj/problem/debug-submit (ProblemDebugSubmitReq) returns (IdResp)
+	post /oj/problem/debug-submit (OjProblemDebugSubmitReq) returns (IdResp)
 
 	@handler ProblemDebugResult
-	get /oj/problem/debug-result (ProblemDebugResultReq) returns (SubmissionDetailResp)
+	get /oj/problem/debug-result (OjProblemDebugResultReq) returns (OjSubmissionDetailResp)
 
 	// multipart 导入：handler 读 form-file
 	@handler ProblemImport
-	post /oj/problem/import returns (ProblemImportResp)
+	post /oj/problem/import returns (OjProblemImportResp)
 }
 
 @server (
@@ -241,23 +241,23 @@ service system {
 )
 service system {
 	@handler TestcasePage
-	get /oj/testcase/page (TestcasePageReq) returns (TestcasePageResp)
+	get /oj/testcase/page (OjTestcasePageReq) returns (OjTestcasePageResp)
 
 	@handler TestcaseDetail
-	get /oj/testcase/detail (TestcaseDetailReq) returns (TestcaseDetail)
+	get /oj/testcase/detail (OjTestcaseDetailReq) returns (OjTestcaseDetail)
 
 	@handler TestcaseUpload
-	post /oj/testcase/upload (TestcaseUploadReq) returns (IdResp)
+	post /oj/testcase/upload (OjTestcaseUploadReq) returns (IdResp)
 
 	@handler TestcaseUpdate
-	post /oj/testcase/update (TestcaseUpdateReq)
+	post /oj/testcase/update (OjTestcaseUpdateReq)
 
 	@handler TestcaseDelete
-	post /oj/testcase/delete (TestcaseDeleteReq)
+	post /oj/testcase/delete (OjTestcaseDeleteReq)
 
 	@handler TestcaseSync
-	post /oj/testcase/sync (TestcaseSyncReq)
+	post /oj/testcase/sync (OjTestcaseSyncReq)
 
 	@handler TestcaseZipUpload
-	post /oj/testcase/upload-zip returns (TestcaseZipUploadResp)
+	post /oj/testcase/upload-zip returns (OjTestcaseZipUploadResp)
 }

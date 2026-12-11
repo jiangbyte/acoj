@@ -28,7 +28,7 @@ func NewContestPageLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Conte
 /**
  * 竞赛分页列表。
  */
-func (l *ContestPageLogic) ContestPage(req *types.ContestPageReq) (resp *types.ContestPageResp, err error) {
+func (l *ContestPageLogic) ContestPage(req *types.OjContestPageReq) (resp *types.OjContestPageResp, err error) {
 	// 1. 权限与分页
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestPage); err != nil {
 		return nil, err
@@ -65,11 +65,11 @@ func (l *ContestPageLogic) ContestPage(req *types.ContestPageReq) (resp *types.C
 	}
 
 	// 3. 组装
-	items := make([]types.ContestInfo, 0, len(rows))
+	items := make([]types.OjContestInfo, 0, len(rows))
 	for i := range rows {
 		items = append(items, toContestInfo(&rows[i], pc[rows[i].Id], rc[rows[i].Id], nil))
 	}
-	return &types.ContestPageResp{
+	return &types.OjContestPageResp{
 		Items:    items,
 		Page:     strconv.Itoa(page),
 		PageSize: strconv.Itoa(pageSize),

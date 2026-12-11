@@ -10,18 +10,18 @@ import (
 )
 
 // CreateContest 创建竞赛。
-func (r *Repo) CreateContest(ctx context.Context, row *Contest) error {
+func (r *Repo) CreateContest(ctx context.Context, row *OjContest) error {
 	return r.db.WithContext(ctx).Create(row).Error
 }
 
 // SaveContest 保存竞赛。
-func (r *Repo) SaveContest(ctx context.Context, row *Contest) error {
+func (r *Repo) SaveContest(ctx context.Context, row *OjContest) error {
 	return r.db.WithContext(ctx).Save(row).Error
 }
 
 // FindContestById 按主键查竞赛。
-func (r *Repo) FindContestById(ctx context.Context, id uint64) (*Contest, error) {
-	var row Contest
+func (r *Repo) FindContestById(ctx context.Context, id uint64) (*OjContest, error) {
+	var row OjContest
 	err := r.db.WithContext(ctx).Where("id = ?", id).First(&row).Error
 	if err == gorm.ErrRecordNotFound {
 		return nil, nil
@@ -30,14 +30,14 @@ func (r *Repo) FindContestById(ctx context.Context, id uint64) (*Contest, error)
 }
 
 // ListContestsByIds 按 ID 批量加载竞赛（显式列）。
-func (r *Repo) ListContestsByIds(ctx context.Context, ids []uint64) ([]Contest, error) {
+func (r *Repo) ListContestsByIds(ctx context.Context, ids []uint64) ([]OjContest, error) {
 	ids = paging.UniqueUint64s(ids)
-	out := make([]Contest, 0, len(ids))
+	out := make([]OjContest, 0, len(ids))
 	if len(ids) == 0 {
 		return out, nil
 	}
 	for _, batch := range paging.Chunk(ids, paging.InSize) {
-		var rows []Contest
+		var rows []OjContest
 		if err := r.db.WithContext(ctx).
 			Select("id, title, mode, status, start_at, end_at").
 			Where("id IN ?", batch).
@@ -71,22 +71,22 @@ func (r *Repo) DeleteContests(ctx context.Context, ids []uint64) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		// 1. 分批删组题、报名、公告/提问，避免单次 IN 过大
 		for _, batch := range paging.Chunk(ids, paging.InSize) {
-			if err := tx.Where("contest_id IN ?", batch).Delete(&ContestProblem{}).Error; err != nil {
+			if err := tx.Where("contest_id IN ?", batch).Delete(&OjContestProblem{}).Error; err != nil {
 				return err
 			}
-			if err := tx.Where("contest_id IN ?", batch).Delete(&ContestRegistration{}).Error; err != nil {
+			if err := tx.Where("contest_id IN ?", batch).Delete(&OjContestRegistration{}).Error; err != nil {
 				return err
 			}
 			if err := r.deleteContestAnnounceAndQuestions(tx, batch); err != nil {
 				return err
 			}
 			// 2. 提交保留练习痕迹：仅解开竞赛关联
-			if err := tx.Model(&Submission{}).
+			if err := tx.Model(&OjSubmission{}).
 				Where("contest_id IN ?", batch).
 				Updates(map[string]any{"contest_id": 0, "contest_problem_id": 0}).Error; err != nil {
 				return err
 			}
-			if err := tx.Where("id IN ?", batch).Delete(&Contest{}).Error; err != nil {
+			if err := tx.Where("id IN ?", batch).Delete(&OjContest{}).Error; err != nil {
 				return err
 			}
 		}
@@ -95,8 +95,8 @@ func (r *Repo) DeleteContests(ctx context.Context, ids []uint64) error {
 }
 
 // PageContests 管理端分页。
-func (r *Repo) PageContests(ctx context.Context, page, pageSize int, title, mode string, status *int64) ([]Contest, int64, error) {
-	q := r.db.WithContext(ctx).Model(&Contest{})
+func (r *Repo) PageContests(ctx context.Context, page, pageSize int, title, mode string, status *int64) ([]OjContest, int64, error) {
+	q := r.db.WithContext(ctx).Model(&OjContest{})
 	if title = strings.TrimSpace(title); title != "" {
 		q = q.Where("title LIKE ?", "%"+title+"%")
 	}
@@ -110,15 +110,15 @@ func (r *Repo) PageContests(ctx context.Context, page, pageSize int, title, mode
 	if err := q.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-	var rows []Contest
+	var rows []OjContest
 	err := q.Order("id DESC").Offset((page - 1) * pageSize).Limit(pageSize).Find(&rows).Error
 	return rows, total, err
 }
 
 // PagePublishedContests 门户分页（仅已发布/已结束）。
 // 可见性：公开赛所有人可见；私有赛仅已报名（被邀请）用户可见。
-func (r *Repo) PagePublishedContests(ctx context.Context, page, pageSize int, phase string, now time.Time, viewerUserId uint64) ([]Contest, int64, error) {
-	q := r.db.WithContext(ctx).Model(&Contest{}).Where("status IN ?", []int64{ContestStatusPublished, ContestStatusEnded})
+func (r *Repo) PagePublishedContests(ctx context.Context, page, pageSize int, phase string, now time.Time, viewerUserId uint64) ([]OjContest, int64, error) {
+	q := r.db.WithContext(ctx).Model(&OjContest{}).Where("status IN ?", []int64{ContestStatusPublished, ContestStatusEnded})
 	switch strings.ToLower(strings.TrimSpace(phase)) {
 	case "upcoming":
 		q = q.Where("status = ? AND start_at > ?", ContestStatusPublished, now)
@@ -139,15 +139,15 @@ func (r *Repo) PagePublishedContests(ctx context.Context, page, pageSize int, ph
 	if err := q.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-	var rows []Contest
+	var rows []OjContest
 	err := q.Order("start_at DESC, id DESC").Offset((page - 1) * pageSize).Limit(pageSize).Find(&rows).Error
 	return rows, total, err
 }
 
 // ReplaceContestProblems 全量替换竞赛题目（短事务）。
-func (r *Repo) ReplaceContestProblems(ctx context.Context, contestId uint64, rows []ContestProblem) error {
+func (r *Repo) ReplaceContestProblems(ctx context.Context, contestId uint64, rows []OjContestProblem) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Where("contest_id = ?", contestId).Delete(&ContestProblem{}).Error; err != nil {
+		if err := tx.Where("contest_id = ?", contestId).Delete(&OjContestProblem{}).Error; err != nil {
 			return err
 		}
 		if len(rows) == 0 {
@@ -158,8 +158,8 @@ func (r *Repo) ReplaceContestProblems(ctx context.Context, contestId uint64, row
 }
 
 // ListContestProblems 列出竞赛题目（按 sort）。
-func (r *Repo) ListContestProblems(ctx context.Context, contestId uint64) ([]ContestProblem, error) {
-	var rows []ContestProblem
+func (r *Repo) ListContestProblems(ctx context.Context, contestId uint64) ([]OjContestProblem, error) {
+	var rows []OjContestProblem
 	err := r.db.WithContext(ctx).
 		Select("id, contest_id, problem_id, label, score, sort, created_at, updated_at").
 		Where("contest_id = ?", contestId).
@@ -169,8 +169,8 @@ func (r *Repo) ListContestProblems(ctx context.Context, contestId uint64) ([]Con
 }
 
 // FindContestProblem 按竞赛+题目查绑定。
-func (r *Repo) FindContestProblem(ctx context.Context, contestId, problemId uint64) (*ContestProblem, error) {
-	var row ContestProblem
+func (r *Repo) FindContestProblem(ctx context.Context, contestId, problemId uint64) (*OjContestProblem, error) {
+	var row OjContestProblem
 	err := r.db.WithContext(ctx).Where("contest_id = ? AND problem_id = ?", contestId, problemId).First(&row).Error
 	if err == gorm.ErrRecordNotFound {
 		return nil, nil
@@ -191,7 +191,7 @@ func (r *Repo) CountContestProblems(ctx context.Context, contestIds []uint64) (m
 	}
 	for _, batch := range paging.Chunk(contestIds, paging.InSize) {
 		var rows []row
-		if err := r.db.WithContext(ctx).Model(&ContestProblem{}).
+		if err := r.db.WithContext(ctx).Model(&OjContestProblem{}).
 			Select("contest_id, COUNT(*) AS cnt").
 			Where("contest_id IN ?", batch).
 			Group("contest_id").
@@ -218,7 +218,7 @@ func (r *Repo) CountContestRegistrations(ctx context.Context, contestIds []uint6
 	}
 	for _, batch := range paging.Chunk(contestIds, paging.InSize) {
 		var rows []row
-		if err := r.db.WithContext(ctx).Model(&ContestRegistration{}).
+		if err := r.db.WithContext(ctx).Model(&OjContestRegistration{}).
 			Select("contest_id, COUNT(*) AS cnt").
 			Where("contest_id IN ?", batch).
 			Group("contest_id").
@@ -244,7 +244,7 @@ func (r *Repo) MapUserRegisteredContestIds(ctx context.Context, userId uint64, c
 	}
 	for _, batch := range paging.Chunk(contestIds, paging.InSize) {
 		var ids []uint64
-		if err := r.db.WithContext(ctx).Model(&ContestRegistration{}).
+		if err := r.db.WithContext(ctx).Model(&OjContestRegistration{}).
 			Where("user_id = ? AND contest_id IN ?", userId, batch).
 			Pluck("contest_id", &ids).Error; err != nil {
 			return nil, err
@@ -257,7 +257,7 @@ func (r *Repo) MapUserRegisteredContestIds(ctx context.Context, userId uint64, c
 }
 
 // CreateContestRegistration 报名。
-func (r *Repo) CreateContestRegistration(ctx context.Context, row *ContestRegistration) error {
+func (r *Repo) CreateContestRegistration(ctx context.Context, row *OjContestRegistration) error {
 	return r.db.WithContext(ctx).Create(row).Error
 }
 
@@ -271,7 +271,7 @@ func (r *Repo) CreateContestRegistrations(ctx context.Context, contestId uint64,
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		for _, batch := range paging.Chunk(userIds, paging.InSize) {
 			var exist []uint64
-			if err := tx.Model(&ContestRegistration{}).
+			if err := tx.Model(&OjContestRegistration{}).
 				Where("contest_id = ? AND user_id IN ?", contestId, batch).
 				Pluck("user_id", &exist).Error; err != nil {
 				return err
@@ -280,7 +280,7 @@ func (r *Repo) CreateContestRegistrations(ctx context.Context, contestId uint64,
 			for _, id := range exist {
 				existSet[id] = struct{}{}
 			}
-			rows := make([]ContestRegistration, 0, len(batch))
+			rows := make([]OjContestRegistration, 0, len(batch))
 			for _, uid := range batch {
 				if uid == 0 {
 					continue
@@ -288,7 +288,7 @@ func (r *Repo) CreateContestRegistrations(ctx context.Context, contestId uint64,
 				if _, ok := existSet[uid]; ok {
 					continue
 				}
-				rows = append(rows, ContestRegistration{ContestId: contestId, UserId: uid})
+				rows = append(rows, OjContestRegistration{ContestId: contestId, UserId: uid})
 			}
 			if len(rows) == 0 {
 				continue
@@ -304,8 +304,8 @@ func (r *Repo) CreateContestRegistrations(ctx context.Context, contestId uint64,
 }
 
 // FindContestRegistration 查报名。
-func (r *Repo) FindContestRegistration(ctx context.Context, contestId, userId uint64) (*ContestRegistration, error) {
-	var row ContestRegistration
+func (r *Repo) FindContestRegistration(ctx context.Context, contestId, userId uint64) (*OjContestRegistration, error) {
+	var row OjContestRegistration
 	err := r.db.WithContext(ctx).Where("contest_id = ? AND user_id = ?", contestId, userId).First(&row).Error
 	if err == gorm.ErrRecordNotFound {
 		return nil, nil
@@ -315,28 +315,28 @@ func (r *Repo) FindContestRegistration(ctx context.Context, contestId, userId ui
 
 // DeleteContestRegistration 退赛。
 func (r *Repo) DeleteContestRegistration(ctx context.Context, contestId, userId uint64) error {
-	return r.db.WithContext(ctx).Where("contest_id = ? AND user_id = ?", contestId, userId).Delete(&ContestRegistration{}).Error
+	return r.db.WithContext(ctx).Where("contest_id = ? AND user_id = ?", contestId, userId).Delete(&OjContestRegistration{}).Error
 }
 
 // PageContestRegistrations 报名分页。
-func (r *Repo) PageContestRegistrations(ctx context.Context, contestId uint64, page, pageSize int) ([]ContestRegistration, int64, error) {
-	q := r.db.WithContext(ctx).Model(&ContestRegistration{}).Where("contest_id = ?", contestId)
+func (r *Repo) PageContestRegistrations(ctx context.Context, contestId uint64, page, pageSize int) ([]OjContestRegistration, int64, error) {
+	q := r.db.WithContext(ctx).Model(&OjContestRegistration{}).Where("contest_id = ?", contestId)
 	var total int64
 	if err := q.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-	var rows []ContestRegistration
+	var rows []OjContestRegistration
 	err := q.Order("id ASC").Offset((page - 1) * pageSize).Limit(pageSize).Find(&rows).Error
 	return rows, total, err
 }
 
 // PageContestsRegisteredByUser 当前用户已报名竞赛分页（按报名 id 倒序），再批量加载竞赛。
-func (r *Repo) PageContestsRegisteredByUser(ctx context.Context, userId uint64, page, pageSize int) ([]Contest, int64, error) {
+func (r *Repo) PageContestsRegisteredByUser(ctx context.Context, userId uint64, page, pageSize int) ([]OjContest, int64, error) {
 	if userId == 0 {
 		return nil, 0, nil
 	}
 	// 1. 报名总数
-	q := r.db.WithContext(ctx).Model(&ContestRegistration{}).Where("user_id = ?", userId)
+	q := r.db.WithContext(ctx).Model(&OjContestRegistration{}).Where("user_id = ?", userId)
 	var total int64
 	if err := q.Count(&total).Error; err != nil {
 		return nil, 0, err
@@ -346,7 +346,7 @@ func (r *Repo) PageContestsRegisteredByUser(ctx context.Context, userId uint64, 
 	}
 
 	// 2. 分页取出 contest_id（保持报名先后）
-	var regs []ContestRegistration
+	var regs []OjContestRegistration
 	if err := q.Select("id, contest_id").
 		Order("id DESC").
 		Offset((page - 1) * pageSize).
@@ -363,9 +363,9 @@ func (r *Repo) PageContestsRegisteredByUser(ctx context.Context, userId uint64, 
 	}
 
 	// 3. IN 批量加载竞赛列表字段，禁止循环单查
-	byId := make(map[uint64]Contest, len(ids))
+	byId := make(map[uint64]OjContest, len(ids))
 	for _, batch := range paging.Chunk(paging.UniqueUint64s(ids), paging.InSize) {
-		var rows []Contest
+		var rows []OjContest
 		if err := r.db.WithContext(ctx).
 			Select("id, title, mode, status, start_at, end_at, register_type, visibility").
 			Where("id IN ?", batch).
@@ -378,7 +378,7 @@ func (r *Repo) PageContestsRegisteredByUser(ctx context.Context, userId uint64, 
 	}
 
 	// 4. 按报名顺序组装（跳过已删竞赛）
-	out := make([]Contest, 0, len(regs))
+	out := make([]OjContest, 0, len(regs))
 	for _, reg := range regs {
 		if c, ok := byId[reg.ContestId]; ok {
 			out = append(out, c)
@@ -388,7 +388,7 @@ func (r *Repo) PageContestsRegisteredByUser(ctx context.Context, userId uint64, 
 }
 
 // ListRecentContestsRegisteredByUserVisible 用户报名竞赛近期列表，按观众可见性过滤（草稿排除）。
-func (r *Repo) ListRecentContestsRegisteredByUserVisible(ctx context.Context, profileUserId, viewerUserId uint64, limit int) ([]Contest, error) {
+func (r *Repo) ListRecentContestsRegisteredByUserVisible(ctx context.Context, profileUserId, viewerUserId uint64, limit int) ([]OjContest, error) {
 	if profileUserId == 0 {
 		return nil, nil
 	}
@@ -404,8 +404,8 @@ func (r *Repo) ListRecentContestsRegisteredByUserVisible(ctx context.Context, pr
 	if fetchN > 50 {
 		fetchN = 50
 	}
-	var regs []ContestRegistration
-	if err := r.db.WithContext(ctx).Model(&ContestRegistration{}).
+	var regs []OjContestRegistration
+	if err := r.db.WithContext(ctx).Model(&OjContestRegistration{}).
 		Select("id, contest_id").
 		Where("user_id = ?", profileUserId).
 		Order("id DESC").
@@ -422,9 +422,9 @@ func (r *Repo) ListRecentContestsRegisteredByUserVisible(ctx context.Context, pr
 	}
 
 	// 2. 批量加载竞赛
-	byId := make(map[uint64]Contest, len(ids))
+	byId := make(map[uint64]OjContest, len(ids))
 	for _, batch := range paging.Chunk(paging.UniqueUint64s(ids), paging.InSize) {
-		var rows []Contest
+		var rows []OjContest
 		if err := r.db.WithContext(ctx).
 			Select("id, title, mode, status, start_at, end_at, register_type, visibility").
 			Where("id IN ? AND status IN ?", batch, []int64{ContestStatusPublished, ContestStatusEnded}).
@@ -457,7 +457,7 @@ func (r *Repo) ListRecentContestsRegisteredByUserVisible(ctx context.Context, pr
 	}
 
 	// 4. 按报名序过滤可见并截断
-	out := make([]Contest, 0, limit)
+	out := make([]OjContest, 0, limit)
 	for _, reg := range regs {
 		c, ok := byId[reg.ContestId]
 		if !ok {
@@ -477,7 +477,7 @@ func (r *Repo) ListRecentContestsRegisteredByUserVisible(ctx context.Context, pr
 // ListContestRegistrationUserIds 列出全部报名用户（榜单用，按批查提交前先拿用户集合）。
 func (r *Repo) ListContestRegistrationUserIds(ctx context.Context, contestId uint64) ([]uint64, error) {
 	var ids []uint64
-	err := r.db.WithContext(ctx).Model(&ContestRegistration{}).
+	err := r.db.WithContext(ctx).Model(&OjContestRegistration{}).
 		Where("contest_id = ?", contestId).
 		Order("id ASC").
 		Pluck("user_id", &ids).Error
@@ -485,8 +485,8 @@ func (r *Repo) ListContestRegistrationUserIds(ctx context.Context, contestId uin
 }
 
 // ListContestSubmissionsForRank 拉取竞赛正式提交（计分用，显式列）。
-func (r *Repo) ListContestSubmissionsForRank(ctx context.Context, contestId uint64) ([]Submission, error) {
-	var rows []Submission
+func (r *Repo) ListContestSubmissionsForRank(ctx context.Context, contestId uint64) ([]OjSubmission, error) {
+	var rows []OjSubmission
 	err := r.db.WithContext(ctx).
 		Select("id, user_id, problem_id, contest_id, contest_problem_id, submit_kind, status, verdict, time_ms, pass_count, total_count, created_at").
 		Where("contest_id = ? AND submit_kind = ?", contestId, SubmitKindFormal).
@@ -496,7 +496,7 @@ func (r *Repo) ListContestSubmissionsForRank(ctx context.Context, contestId uint
 }
 
 // ContestPhase 根据状态与时间窗计算阶段。
-func ContestPhase(c *Contest, now time.Time) string {
+func ContestPhase(c *OjContest, now time.Time) string {
 	if c == nil {
 		return "draft"
 	}
@@ -513,7 +513,7 @@ func ContestPhase(c *Contest, now time.Time) string {
 }
 
 // ContestFreezeAt 封榜时刻；不封榜返回零值。
-func ContestFreezeAt(c *Contest) time.Time {
+func ContestFreezeAt(c *OjContest) time.Time {
 	if c == nil || c.FreezeMinutes <= 0 {
 		return time.Time{}
 	}

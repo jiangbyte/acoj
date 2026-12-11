@@ -6,9 +6,9 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
@@ -27,7 +27,7 @@ func NewPortalProblemDetailLogic(ctx context.Context, svcCtx *svc.ServiceContext
 /**
  * 门户题目详情：公开题库仅公开已发布；带 contest_id 时校验报名与组题后可读私有赛题。
  */
-func (l *PortalProblemDetailLogic) PortalProblemDetail(req *types.PortalProblemDetailReq) (resp *types.PortalProblemInfo, err error) {
+func (l *PortalProblemDetailLogic) PortalProblemDetail(req *types.OjProblemDetailReq) (resp *types.OjProblemInfo, err error) {
 	// 1. 加载题目
 	id, err := convert.ParseID(req.Id)
 	if err != nil || id == 0 {

@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/jiangbyte/acoj/common/audit"
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
@@ -29,7 +29,7 @@ func NewContestUpdateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Con
 /**
  * 更新竞赛元数据。
  */
-func (l *ContestUpdateLogic) ContestUpdate(req *types.ContestUpdateReq) error {
+func (l *ContestUpdateLogic) ContestUpdate(req *types.OjContestUpdateReq) error {
 	// 1. 权限与加载
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestUpdate); err != nil {
 		return err

@@ -25,7 +25,7 @@ func NewTestcaseUploadLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Te
 	return &TestcaseUploadLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *TestcaseUploadLogic) TestcaseUpload(req *types.TestcaseUploadReq) (resp *types.IdResp, err error) {
+func (l *TestcaseUploadLogic) TestcaseUpload(req *types.OjTestcaseUploadReq) (resp *types.IdResp, err error) {
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjTestcaseUpload); err != nil {
 		return nil, err
 	}

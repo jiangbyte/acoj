@@ -4,9 +4,9 @@ import (
 	"context"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/logic/biz/oj/contest/shared"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 
@@ -26,7 +26,7 @@ func NewPortalContestAnnouncementListLogic(ctx context.Context, svcCtx *svc.Serv
 /**
  * 门户已发布公告列表（可见性同竞赛详情）。
  */
-func (l *PortalContestAnnouncementListLogic) PortalContestAnnouncementList(req *types.PortalContestAnnouncementListReq) (*types.PortalContestAnnouncementListResp, error) {
+func (l *PortalContestAnnouncementListLogic) PortalContestAnnouncementList(req *types.OjContestAnnouncementListReq) (*types.OjContestAnnouncementListResp, error) {
 	// 1. 竞赛可见性
 	cid, err := convert.ParseID(req.ContestId)
 	if err != nil || cid == 0 {
@@ -45,9 +45,9 @@ func (l *PortalContestAnnouncementListLogic) PortalContestAnnouncementList(req *
 	if err != nil {
 		return nil, err
 	}
-	items := make([]types.PortalContestAnnouncementItem, 0, len(rows))
+	items := make([]types.OjContestAnnouncementItem, 0, len(rows))
 	for _, r := range rows {
-		it := types.PortalContestAnnouncementItem{
+		it := types.OjContestAnnouncementItem{
 			Id:      convert.FormatID(r.Id),
 			Title:   r.Title,
 			Content: r.Content,
@@ -57,5 +57,5 @@ func (l *PortalContestAnnouncementListLogic) PortalContestAnnouncementList(req *
 		}
 		items = append(items, it)
 	}
-	return &types.PortalContestAnnouncementListResp{Items: items}, nil
+	return &types.OjContestAnnouncementListResp{Items: items}, nil
 }

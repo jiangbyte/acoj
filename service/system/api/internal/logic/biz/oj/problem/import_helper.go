@@ -7,10 +7,10 @@ import (
 	"fmt"
 	"strings"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
+	"github.com/jiangbyte/acoj/common/biz/oj/ojimport"
+	"github.com/jiangbyte/acoj/common/biz/oj/storageutil"
 	"github.com/jiangbyte/acoj/common/convert"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/oj/ojimport"
-	"github.com/jiangbyte/acoj/common/oj/storageutil"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 )
@@ -18,7 +18,7 @@ import (
 // ImportParsed 将解析结果写入库与存储。
 func ImportParsed(ctx context.Context, svcCtx *svc.ServiceContext, format string, problems []ojimport.ParsedProblem) (jobID uint64, okCount, failCount int, message string, err error) {
 	op, _ := convert.ParseID(reqctx.UserId(ctx))
-	job := &ojmodel.ImportJob{Format: format, Status: 0, CreatedBy: op, DetailJSON: "[]"}
+	job := &ojmodel.OjImportJob{Format: format, Status: 0, CreatedBy: op, DetailJSON: "[]"}
 	if err := svcCtx.OjRepo.CreateImportJob(ctx, job); err != nil {
 		return 0, 0, 0, "", err
 	}
@@ -28,7 +28,7 @@ func ImportParsed(ctx context.Context, svcCtx *svc.ServiceContext, format string
 	}
 	details := make([]map[string]any, 0, len(problems))
 	for _, p := range problems {
-		row := &ojmodel.Problem{
+		row := &ojmodel.OjProblem{
 			Title: p.Title, StatementFormat: p.StatementFormat,
 			Description: p.Description, InputDesc: p.InputDesc, OutputDesc: p.OutputDesc, Hint: p.Hint,
 			TimeLimitMs: p.TimeLimitMs, MemoryLimitMb: p.MemoryLimitMb, OutputLimitKb: 16384,
@@ -42,9 +42,9 @@ func ImportParsed(ctx context.Context, svcCtx *svc.ServiceContext, format string
 		}
 		row.ProblemKey = autoProblemKey(row.Id)
 		_ = svcCtx.OjRepo.SaveProblem(ctx, row)
-		samples := make([]ojmodel.Sample, 0, len(p.Samples))
+		samples := make([]ojmodel.OjSample, 0, len(p.Samples))
 		for i, s := range p.Samples {
-			samples = append(samples, ojmodel.Sample{InputText: s.Input, OutputText: s.Output, Sort: int64(i)})
+			samples = append(samples, ojmodel.OjSample{InputText: s.Input, OutputText: s.Output, Sort: int64(i)})
 		}
 		_ = svcCtx.OjRepo.ReplaceSamples(ctx, row.Id, samples)
 		for i, t := range p.Tests {
@@ -63,7 +63,7 @@ func ImportParsed(ctx context.Context, svcCtx *svc.ServiceContext, format string
 				details = append(details, map[string]any{"title": p.Title, "error": err.Error()})
 				continue
 			}
-			tc := &ojmodel.Testcase{
+			tc := &ojmodel.OjTestcase{
 				ProblemId: row.Id, CaseKey: caseKey, Sort: int64(i), Enabled: 1,
 				InputObjectKey: inKey, OutputObjectKey: outKey,
 				InputSize: uint64(len(inData)), OutputSize: uint64(len(outData)),

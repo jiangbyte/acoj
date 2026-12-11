@@ -7,11 +7,11 @@ import (
 
 func TestBuildContestRankACM(t *testing.T) {
 	start := time.Date(2026, 3, 1, 10, 0, 0, 0, time.Local)
-	probs := []ContestProblem{
+	probs := []OjContestProblem{
 		{ProblemId: 1, Label: "A", Score: 100, Sort: 0},
 		{ProblemId: 2, Label: "B", Score: 100, Sort: 1},
 	}
-	subs := []Submission{
+	subs := []OjSubmission{
 		{UserId: 1, ProblemId: 1, SubmitKind: SubmitKindFormal, Status: SubmissionDone, Verdict: VerdictWA, CreatedAt: start.Add(5 * time.Minute)},
 		{UserId: 1, ProblemId: 1, SubmitKind: SubmitKindFormal, Status: SubmissionDone, Verdict: VerdictAC, CreatedAt: start.Add(15 * time.Minute)},
 		{UserId: 2, ProblemId: 1, SubmitKind: SubmitKindFormal, Status: SubmissionDone, Verdict: VerdictAC, CreatedAt: start.Add(10 * time.Minute)},
@@ -53,9 +53,9 @@ func TestBuildContestRankACM(t *testing.T) {
 
 func TestBuildContestRankFirstBloodTieUserId(t *testing.T) {
 	start := time.Date(2026, 3, 1, 10, 0, 0, 0, time.Local)
-	probs := []ContestProblem{{ProblemId: 1, Label: "A", Score: 100, Sort: 0}}
+	probs := []OjContestProblem{{ProblemId: 1, Label: "A", Score: 100, Sort: 0}}
 	at := start.Add(10 * time.Minute)
-	subs := []Submission{
+	subs := []OjSubmission{
 		{UserId: 3, ProblemId: 1, Status: SubmissionDone, Verdict: VerdictAC, CreatedAt: at},
 		{UserId: 1, ProblemId: 1, Status: SubmissionDone, Verdict: VerdictAC, CreatedAt: at},
 	}
@@ -81,8 +81,8 @@ func TestBuildContestRankFirstBloodTieUserId(t *testing.T) {
 
 func TestBuildContestRankOIAlwaysLast(t *testing.T) {
 	start := time.Date(2026, 3, 1, 10, 0, 0, 0, time.Local)
-	probs := []ContestProblem{{ProblemId: 1, Label: "A", Score: 100, Sort: 0}}
-	subs := []Submission{
+	probs := []OjContestProblem{{ProblemId: 1, Label: "A", Score: 100, Sort: 0}}
+	subs := []OjSubmission{
 		{UserId: 1, ProblemId: 1, Status: SubmissionDone, Verdict: VerdictWA, PassCount: 5, TotalCount: 10, CreatedAt: start.Add(time.Minute)},
 		{UserId: 1, ProblemId: 1, Status: SubmissionDone, Verdict: VerdictWA, PassCount: 2, TotalCount: 10, CreatedAt: start.Add(2 * time.Minute)},
 	}
@@ -103,8 +103,8 @@ func TestBuildContestRankOIAlwaysLast(t *testing.T) {
 
 func TestBuildContestRankIOIAlwaysBest(t *testing.T) {
 	start := time.Date(2026, 3, 1, 10, 0, 0, 0, time.Local)
-	probs := []ContestProblem{{ProblemId: 1, Label: "A", Score: 100, Sort: 0}}
-	subs := []Submission{
+	probs := []OjContestProblem{{ProblemId: 1, Label: "A", Score: 100, Sort: 0}}
+	subs := []OjSubmission{
 		{UserId: 1, ProblemId: 1, Status: SubmissionDone, Verdict: VerdictWA, PassCount: 5, TotalCount: 10, CreatedAt: start.Add(time.Minute)},
 		{UserId: 1, ProblemId: 1, Status: SubmissionDone, Verdict: VerdictWA, PassCount: 2, TotalCount: 10, CreatedAt: start.Add(2 * time.Minute)},
 	}
@@ -125,8 +125,8 @@ func TestBuildContestRankIOIAlwaysBest(t *testing.T) {
 
 func TestBuildContestRankHomeworkPolicy(t *testing.T) {
 	start := time.Date(2026, 3, 1, 10, 0, 0, 0, time.Local)
-	probs := []ContestProblem{{ProblemId: 1, Label: "A", Score: 100, Sort: 0}}
-	subs := []Submission{
+	probs := []OjContestProblem{{ProblemId: 1, Label: "A", Score: 100, Sort: 0}}
+	subs := []OjSubmission{
 		{UserId: 1, ProblemId: 1, Status: SubmissionDone, Verdict: VerdictWA, PassCount: 5, TotalCount: 10, CreatedAt: start.Add(time.Minute)},
 		{UserId: 1, ProblemId: 1, Status: SubmissionDone, Verdict: VerdictWA, PassCount: 2, TotalCount: 10, CreatedAt: start.Add(2 * time.Minute)},
 	}
@@ -156,8 +156,8 @@ func TestCollectScrollRevealEvents(t *testing.T) {
 	start := time.Date(2026, 3, 1, 10, 0, 0, 0, time.Local)
 	end := start.Add(3 * time.Hour)
 	freeze := start.Add(2 * time.Hour)
-	probs := []ContestProblem{{ProblemId: 1, Label: "A"}, {ProblemId: 2, Label: "B"}}
-	subs := []Submission{
+	probs := []OjContestProblem{{ProblemId: 1, Label: "A"}, {ProblemId: 2, Label: "B"}}
+	subs := []OjSubmission{
 		{UserId: 1, ProblemId: 1, Status: SubmissionDone, Verdict: VerdictAC, CreatedAt: start.Add(30 * time.Minute)},
 		{UserId: 1, ProblemId: 2, Status: SubmissionDone, Verdict: VerdictWA, CreatedAt: freeze.Add(5 * time.Minute)},
 		{UserId: 1, ProblemId: 2, Status: SubmissionDone, Verdict: VerdictAC, CreatedAt: freeze.Add(10 * time.Minute)},

@@ -7,9 +7,9 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/paging"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
@@ -29,7 +29,7 @@ func NewPortalSubmissionPageLogic(ctx context.Context, svcCtx *svc.ServiceContex
 /**
  * 门户「评测状态」分页：只展示题库正式提交；竞赛提交仅管理端可见。
  */
-func (l *PortalSubmissionPageLogic) PortalSubmissionPage(req *types.PortalSubmissionPageReq) (resp *types.PortalSubmissionPageResp, err error) {
+func (l *PortalSubmissionPageLogic) PortalSubmissionPage(req *types.OjSubmissionPageReq) (resp *types.OjSubmissionPageResp, err error) {
 	// 1. 分页参数
 	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
@@ -90,9 +90,9 @@ func (l *PortalSubmissionPageLogic) PortalSubmissionPage(req *types.PortalSubmis
 	}
 
 	// 6. 组装响应（来源固定为题目提交）
-	items := make([]types.PortalSubmissionInfo, 0, len(rows))
+	items := make([]types.OjSubmissionInfo, 0, len(rows))
 	for _, r := range rows {
-		item := types.PortalSubmissionInfo{
+		item := types.OjSubmissionInfo{
 			Id:           convert.FormatID(r.Id),
 			UserId:       convert.FormatID(r.UserId),
 			ProblemId:    convert.FormatID(r.ProblemId),
@@ -123,7 +123,7 @@ func (l *PortalSubmissionPageLogic) PortalSubmissionPage(req *types.PortalSubmis
 		}
 		items = append(items, item)
 	}
-	return &types.PortalSubmissionPageResp{
+	return &types.OjSubmissionPageResp{
 		Items: items, Page: strconv.Itoa(page), PageSize: strconv.Itoa(pageSize), Total: strconv.FormatInt(total, 10),
 	}, nil
 }

@@ -8,8 +8,8 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 
 	"github.com/jiangbyte/acoj/common/audit"
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
@@ -26,7 +26,7 @@ func NewProblemUpdateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Pro
 	return &ProblemUpdateLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *ProblemUpdateLogic) ProblemUpdate(req *types.ProblemUpdateReq) error {
+func (l *ProblemUpdateLogic) ProblemUpdate(req *types.OjProblemUpdateReq) error {
 	// 1. 权限与定位题目
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjProblemUpdate); err != nil {
 		return err

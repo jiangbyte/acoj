@@ -1,6 +1,6 @@
 syntax = "v1"
 
-type PortalContestItem {
+type OjContestItem {
 	Id            string `json:"id"`
 	Title         string `json:"title"`
 	Mode          string `json:"mode"`
@@ -14,45 +14,45 @@ type PortalContestItem {
 	Registered    string `json:"registered"` // 1=已报名
 }
 
-type PortalContestMinePageReq {
+type OjContestMinePageReq {
 	Page     string `form:"page"`
 	PageSize string `form:"page_size"`
 }
 
-type PortalContestMinePageResp {
-	Items    []PortalContestItem `json:"items"`
+type OjContestMinePageResp {
+	Items    []OjContestItem `json:"items"`
 	Page     string              `json:"page"`
 	PageSize string              `json:"page_size"`
 	Total    string              `json:"total"`
 }
 
-type PortalContestUserRecentReq {
+type OjContestUserRecentReq {
 	UserId string `form:"user_id"`
 	Limit  string `form:"limit,optional"`
 }
 
-type PortalContestUserRecentResp {
-	Items []PortalContestItem `json:"items"`
+type OjContestUserRecentResp {
+	Items []OjContestItem `json:"items"`
 }
 
-type PortalContestPageReq {
+type OjContestPageReq {
 	Page     string `form:"page"`
 	PageSize string `form:"page_size"`
 	Phase    string `form:"phase,optional"` // upcoming|running|ended|all
 }
 
-type PortalContestPageResp {
-	Items    []PortalContestItem `json:"items"`
+type OjContestPageResp {
+	Items    []OjContestItem `json:"items"`
 	Page     string              `json:"page"`
 	PageSize string              `json:"page_size"`
 	Total    string              `json:"total"`
 }
 
-type PortalContestDetailReq {
+type OjContestDetailReq {
 	Id string `form:"id"`
 }
 
-type PortalContestProblemItem {
+type OjContestProblemItem {
 	Id           string `json:"id"`
 	ProblemId    string `json:"problem_id"`
 	ProblemKey   string `json:"problem_key"`
@@ -63,7 +63,7 @@ type PortalContestProblemItem {
 	MyScore      string `json:"my_score,optional"`
 }
 
-type PortalContestDetail {
+type OjContestDetail {
 	Id             string                     `json:"id"`
 	Title          string                     `json:"title"`
 	Mode           string                     `json:"mode"`
@@ -82,21 +82,21 @@ type PortalContestDetail {
 	Registered           string                     `json:"registered"`
 	ProblemCount         string                     `json:"problem_count"`
 	RegisterCount        string                     `json:"register_count"`
-	Problems             []PortalContestProblemItem `json:"problems"`
+	Problems             []OjContestProblemItem `json:"problems"`
 }
 
-type PortalContestRegisterReq {
+type OjContestRegisterReq {
 	ContestId string `json:"contest_id"`
 	Password  string `json:"password,optional"`
 }
 
-type PortalContestRankReq {
+type OjContestRankReq {
 	ContestId string `form:"contest_id"`
 	Page      string `form:"page"`
 	PageSize  string `form:"page_size"`
 }
 
-type PortalContestRankCell {
+type OjContestRankCell {
 	Label      string `json:"label"`
 	Score      string `json:"score"`
 	Attempts   string `json:"attempts"`
@@ -106,7 +106,7 @@ type PortalContestRankCell {
 	FirstBlood string `json:"first_blood"`
 }
 
-type PortalContestRankRow {
+type OjContestRankRow {
 	Rank     string                  `json:"rank"`
 	UserId   string                  `json:"user_id"`
 	Username string                  `json:"username"`
@@ -114,11 +114,11 @@ type PortalContestRankRow {
 	Solved   string                  `json:"solved"`
 	Penalty  string                  `json:"penalty"`
 	Score    string                  `json:"score"`
-	Cells    []PortalContestRankCell `json:"cells"`
+	Cells    []OjContestRankCell `json:"cells"`
 }
 
-type PortalContestRankResp {
-	Items         []PortalContestRankRow `json:"items"`
+type OjContestRankResp {
+	Items         []OjContestRankRow `json:"items"`
 	Page          string                 `json:"page"`
 	PageSize      string                 `json:"page_size"`
 	Total         string                 `json:"total"`
@@ -128,29 +128,29 @@ type PortalContestRankResp {
 	ProblemLabels []string               `json:"problem_labels"`
 }
 
-type PortalContestAnnouncementListReq {
+type OjContestAnnouncementListReq {
 	ContestId string `form:"contest_id"`
 }
 
-type PortalContestAnnouncementItem {
+type OjContestAnnouncementItem {
 	Id        string `json:"id"`
 	Title     string `json:"title"`
 	Content   string `json:"content"`
 	PublishAt string `json:"publish_at"`
 }
 
-type PortalContestAnnouncementListResp {
-	Items []PortalContestAnnouncementItem `json:"items"`
+type OjContestAnnouncementListResp {
+	Items []OjContestAnnouncementItem `json:"items"`
 }
 
-type PortalContestQuestionPageReq {
+type OjContestQuestionPageReq {
 	ContestId string `form:"contest_id"`
 	Page      string `form:"page"`
 	PageSize  string `form:"page_size"`
 	MineOnly  string `form:"mine_only,optional"` // 1=只看我的提问
 }
 
-type PortalContestQuestionItem {
+type OjContestQuestionItem {
 	Id           string `json:"id"`
 	UserId       string `json:"user_id"`
 	Nickname     string `json:"nickname"`
@@ -164,51 +164,51 @@ type PortalContestQuestionItem {
 	CreatedAt    string `json:"created_at"`
 }
 
-type PortalContestQuestionPageResp {
-	Items    []PortalContestQuestionItem `json:"items"`
+type OjContestQuestionPageResp {
+	Items    []OjContestQuestionItem `json:"items"`
 	Page     string                      `json:"page"`
 	PageSize string                      `json:"page_size"`
 	Total    string                      `json:"total"`
 }
 
-type PortalContestQuestionCreateReq {
+type OjContestQuestionCreateReq {
 	ContestId string `json:"contest_id"`
 	Title     string `json:"title"`
 	Content   string `json:"content,optional"`
 }
 
-type PortalContestRankScrollReq {
+type OjContestRankScrollReq {
 	ContestId string `form:"contest_id"`
 }
 
-type PortalContestRankScrollEvent {
+type OjContestRankScrollEvent {
 	UserId     string `json:"user_id"`
 	Nickname   string `json:"nickname"`
 	Label      string `json:"label"`
 	AcceptedAt string `json:"accepted_at"`
 }
 
-type PortalContestRankScrollResp {
+type OjContestRankScrollResp {
 	ProblemLabels []string                       `json:"problem_labels"`
 	FreezeAt      string                         `json:"freeze_at"`
 	Mode          string                         `json:"mode"`
-	FrozenItems   []PortalContestRankRow         `json:"frozen_items"`
-	FinalItems    []PortalContestRankRow         `json:"final_items"`
-	Events        []PortalContestRankScrollEvent `json:"events"`
+	FrozenItems   []OjContestRankRow         `json:"frozen_items"`
+	FinalItems    []OjContestRankRow         `json:"final_items"`
+	Events        []OjContestRankScrollEvent `json:"events"`
 }
 
-type PortalContestProblemDetailReq {
+type OjContestProblemDetailReq {
 	ContestId string `form:"contest_id"`
 	ProblemId string `form:"problem_id"`
 }
 
-type PortalContestProblemSample {
+type OjContestProblemSample {
 	InputText  string `json:"input_text"`
 	OutputText string `json:"output_text"`
 }
 
 // 竞赛题面：对齐门户题面字段，并带赛内 label/score
-type PortalContestProblemDetail {
+type OjContestProblemDetail {
 	Id              string                        `json:"id"`
 	ProblemKey      string                        `json:"problem_key"`
 	Title           string                        `json:"title"`
@@ -224,7 +224,7 @@ type PortalContestProblemDetail {
 	Difficulty      string                        `json:"difficulty"`
 	Languages       []string                      `json:"languages"`
 	Tags            []string                      `json:"tags"`
-	Samples         []PortalContestProblemSample  `json:"samples"`
+	Samples         []OjContestProblemSample  `json:"samples"`
 }
 
 @server (
@@ -234,16 +234,16 @@ type PortalContestProblemDetail {
 )
 service portal {
 	@handler PortalContestPage
-	get /oj/contest/page (PortalContestPageReq) returns (PortalContestPageResp)
+	get /oj/contest/page (OjContestPageReq) returns (OjContestPageResp)
 
 	@handler PortalContestDetail
-	get /oj/contest/detail (PortalContestDetailReq) returns (PortalContestDetail)
+	get /oj/contest/detail (OjContestDetailReq) returns (OjContestDetail)
 
 	@handler PortalContestProblemDetail
-	get /oj/contest/problem/detail (PortalContestProblemDetailReq) returns (PortalContestProblemDetail)
+	get /oj/contest/problem/detail (OjContestProblemDetailReq) returns (OjContestProblemDetail)
 
 	@handler PortalContestUserRecent
-	get /oj/contest/user/recent (PortalContestUserRecentReq) returns (PortalContestUserRecentResp)
+	get /oj/contest/user/recent (OjContestUserRecentReq) returns (OjContestUserRecentResp)
 }
 
 @server (
@@ -253,10 +253,10 @@ service portal {
 )
 service portal {
 	@handler PortalContestRank
-	get /oj/contest/rank (PortalContestRankReq) returns (PortalContestRankResp)
+	get /oj/contest/rank (OjContestRankReq) returns (OjContestRankResp)
 
 	@handler PortalContestRankScroll
-	get /oj/contest/rank/scroll (PortalContestRankScrollReq) returns (PortalContestRankScrollResp)
+	get /oj/contest/rank/scroll (OjContestRankScrollReq) returns (OjContestRankScrollResp)
 }
 
 @server (
@@ -266,7 +266,7 @@ service portal {
 )
 service portal {
 	@handler PortalContestAnnouncementList
-	get /oj/contest/announcement/list (PortalContestAnnouncementListReq) returns (PortalContestAnnouncementListResp)
+	get /oj/contest/announcement/list (OjContestAnnouncementListReq) returns (OjContestAnnouncementListResp)
 }
 
 @server (
@@ -276,7 +276,7 @@ service portal {
 )
 service portal {
 	@handler PortalContestQuestionPage
-	get /oj/contest/question/page (PortalContestQuestionPageReq) returns (PortalContestQuestionPageResp)
+	get /oj/contest/question/page (OjContestQuestionPageReq) returns (OjContestQuestionPageResp)
 }
 
 @server (
@@ -286,10 +286,10 @@ service portal {
 )
 service portal {
 	@handler PortalContestRegister
-	post /oj/contest/register (PortalContestRegisterReq)
+	post /oj/contest/register (OjContestRegisterReq)
 
 	@handler PortalContestMinePage
-	get /oj/contest/mine/page (PortalContestMinePageReq) returns (PortalContestMinePageResp)
+	get /oj/contest/mine/page (OjContestMinePageReq) returns (OjContestMinePageResp)
 }
 
 @server (
@@ -299,5 +299,5 @@ service portal {
 )
 service portal {
 	@handler PortalContestQuestionCreate
-	post /oj/contest/question/create (PortalContestQuestionCreateReq) returns (IdResp)
+	post /oj/contest/question/create (OjContestQuestionCreateReq) returns (IdResp)
 }

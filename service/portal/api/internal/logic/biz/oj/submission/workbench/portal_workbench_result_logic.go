@@ -2,8 +2,8 @@ package workbench
 
 import (
 	"context"
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"strconv"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -27,7 +27,7 @@ func NewPortalWorkbenchResultLogic(ctx context.Context, svcCtx *svc.ServiceConte
 /**
  * 工作台「评测结果」：本人提交摘要（含源码）+ 测点 verdict 聚合，不返回逐测点明细。
  */
-func (l *PortalWorkbenchResultLogic) PortalWorkbenchResult(req *types.PortalWorkbenchResultReq) (*types.PortalWorkbenchResultResp, error) {
+func (l *PortalWorkbenchResultLogic) PortalWorkbenchResult(req *types.OjWorkbenchResultReq) (*types.OjWorkbenchResultResp, error) {
 	// 1. 登录与提交 ID
 	uid, err := convert.ParseID(reqctx.UserId(l.ctx))
 	if err != nil || uid == 0 {
@@ -64,16 +64,16 @@ func (l *PortalWorkbenchResultLogic) PortalWorkbenchResult(req *types.PortalWork
 		}
 		countByVerdict[v]++
 	}
-	stats := make([]types.PortalWorkbenchCaseStat, 0, len(order))
+	stats := make([]types.OjWorkbenchCaseStat, 0, len(order))
 	for _, v := range order {
-		stats = append(stats, types.PortalWorkbenchCaseStat{
+		stats = append(stats, types.OjWorkbenchCaseStat{
 			Verdict: v,
 			Count:   strconv.FormatInt(countByVerdict[v], 10),
 		})
 	}
 
 	// 4. 组装结果（本人可见源码；标明练习/竞赛来源；仍不返回逐测点）
-	result := types.PortalWorkbenchResult{
+	result := types.OjWorkbenchResult{
 		Id:           convert.FormatID(row.Id),
 		Source:       ojmodel.FormatSubmitSource(row.ContestId),
 		ContestId:    convert.FormatID(row.ContestId),
@@ -94,5 +94,5 @@ func (l *PortalWorkbenchResultLogic) PortalWorkbenchResult(req *types.PortalWork
 			result.ContestTitle = titles[row.ContestId]
 		}
 	}
-	return &types.PortalWorkbenchResultResp{Result: result, CaseStats: stats}, nil
+	return &types.OjWorkbenchResultResp{Result: result, CaseStats: stats}, nil
 }

@@ -7,9 +7,9 @@ import (
 	"context"
 	"strconv"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
@@ -35,7 +35,7 @@ func NewContestSimilarityPairDetailLogic(ctx context.Context, svcCtx *svc.Servic
 /**
  * 可疑对详情：双方源码 + matches 行号，供双栏对比高亮。
  */
-func (l *ContestSimilarityPairDetailLogic) ContestSimilarityPairDetail(req *types.ContestSimilarityPairDetailReq) (*types.ContestSimilarityPairDetailResp, error) {
+func (l *ContestSimilarityPairDetailLogic) ContestSimilarityPairDetail(req *types.OjContestSimilarityPairDetailReq) (*types.OjContestSimilarityPairDetailResp, error) {
 	// 1. 权限与参数
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestUpdate); err != nil {
 		return nil, err
@@ -127,13 +127,13 @@ func (l *ContestSimilarityPairDetailLogic) ContestSimilarityPairDetail(req *type
 		label = cp.Label
 	}
 
-	matches := make([]types.ContestSimilarityMatchSpan, 0, len(hit.Matches))
+	matches := make([]types.OjContestSimilarityMatchSpan, 0, len(hit.Matches))
 	for _, m := range hit.Matches {
 		aStart, aEnd, bStart, bEnd := m.AStartLine, m.AEndLine, m.BStartLine, m.BEndLine
 		if swapped {
 			aStart, aEnd, bStart, bEnd = m.BStartLine, m.BEndLine, m.AStartLine, m.AEndLine
 		}
-		matches = append(matches, types.ContestSimilarityMatchSpan{
+		matches = append(matches, types.OjContestSimilarityMatchSpan{
 			AStartLine: strconv.Itoa(aStart),
 			AEndLine:   strconv.Itoa(aEnd),
 			BStartLine: strconv.Itoa(bStart),
@@ -142,7 +142,7 @@ func (l *ContestSimilarityPairDetailLogic) ContestSimilarityPairDetail(req *type
 		})
 	}
 
-	resp := &types.ContestSimilarityPairDetailResp{
+	resp := &types.OjContestSimilarityPairDetailResp{
 		ProblemId:  convert.FormatID(pid),
 		Label:      label,
 		Language:   run.Language,

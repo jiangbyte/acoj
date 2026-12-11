@@ -58,7 +58,7 @@ func TestcaseZipUploadHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			return
 		}
 		audit.SetSummary(ctx, "zip 导入测例："+msg)
-		httpx.OkJsonCtx(ctx, w, types.TestcaseZipUploadResp{
+		httpx.OkJsonCtx(ctx, w, types.OjTestcaseZipUploadResp{
 			SuccessCount: strconv.Itoa(okN),
 			SkipCount:    strconv.Itoa(skipN),
 			Message:      msg,

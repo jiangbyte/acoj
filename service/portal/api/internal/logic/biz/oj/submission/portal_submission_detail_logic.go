@@ -6,9 +6,9 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
@@ -27,7 +27,7 @@ func NewPortalSubmissionDetailLogic(ctx context.Context, svcCtx *svc.ServiceCont
 /**
  * 门户公开评测详情：只开放题库正式提交；竞赛提交不在此入口，样例仅本人。
  */
-func (l *PortalSubmissionDetailLogic) PortalSubmissionDetail(req *types.PortalSubmissionDetailReq) (resp *types.PortalSubmissionDetailResp, err error) {
+func (l *PortalSubmissionDetailLogic) PortalSubmissionDetail(req *types.OjSubmissionDetailReq) (resp *types.OjSubmissionDetailResp, err error) {
 	// 1. 登录校验
 	uid, err := convert.ParseID(reqctx.UserId(l.ctx))
 	if err != nil || uid == 0 {
@@ -59,7 +59,7 @@ func (l *PortalSubmissionDetailLogic) PortalSubmissionDetail(req *types.PortalSu
 	}
 
 	// 3. 组装基础信息 + 来源
-	sub := types.PortalSubmissionInfo{
+	sub := types.OjSubmissionInfo{
 		Id: convert.FormatID(row.Id), UserId: convert.FormatID(row.UserId),
 		ProblemId: convert.FormatID(row.ProblemId),
 		Source:    ojmodel.FormatSubmitSource(row.ContestId),
@@ -95,12 +95,12 @@ func (l *PortalSubmissionDetailLogic) PortalSubmissionDetail(req *types.PortalSu
 
 	// 4. 测点列表
 	cases, _ := l.svcCtx.OjRepo.ListSubmissionCases(l.ctx, id)
-	caseInfos := make([]types.PortalSubmissionCase, 0, len(cases))
+	caseInfos := make([]types.OjSubmissionCase, 0, len(cases))
 	for _, c := range cases {
-		caseInfos = append(caseInfos, types.PortalSubmissionCase{
+		caseInfos = append(caseInfos, types.OjSubmissionCase{
 			CaseKey: c.CaseKey, Verdict: c.Verdict,
 			TimeMs: strconv.FormatInt(c.TimeMs, 10), MemoryKb: strconv.FormatInt(c.MemoryKb, 10), Message: c.Message,
 		})
 	}
-	return &types.PortalSubmissionDetailResp{Submission: sub, Cases: caseInfos}, nil
+	return &types.OjSubmissionDetailResp{Submission: sub, Cases: caseInfos}, nil
 }

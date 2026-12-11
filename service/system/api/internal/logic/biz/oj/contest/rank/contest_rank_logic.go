@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"time"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/paging"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
@@ -30,7 +30,7 @@ func NewContestRankLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Conte
 /**
  * 管理端竞赛榜单（分页切片，全量计分后切页）。
  */
-func (l *ContestRankLogic) ContestRank(req *types.ContestRankReq) (*types.ContestRankResp, error) {
+func (l *ContestRankLogic) ContestRank(req *types.OjContestRankReq) (*types.OjContestRankResp, error) {
 	// 1. 权限与竞赛
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestRank); err != nil {
 		return nil, err
@@ -104,15 +104,15 @@ func (l *ContestRankLogic) ContestRank(req *types.ContestRankReq) (*types.Contes
 	for _, p := range probs {
 		labels = append(labels, p.Label)
 	}
-	items := make([]types.ContestRankRow, 0, len(slice))
+	items := make([]types.OjContestRankRow, 0, len(slice))
 	for i, r := range slice {
-		it := types.ContestRankRow{
+		it := types.OjContestRankRow{
 			Rank:    strconv.Itoa(start + i + 1),
 			UserId:  convert.FormatID(r.UserId),
 			Solved:  strconv.FormatInt(r.Solved, 10),
 			Penalty: strconv.FormatInt(r.Penalty, 10),
 			Score:   strconv.FormatInt(r.Score, 10),
-			Cells:   make([]types.ContestRankCell, 0, len(r.Cells)),
+			Cells:   make([]types.OjContestRankCell, 0, len(r.Cells)),
 		}
 		if u, ok := umap[r.UserId]; ok {
 			it.Username = u.Username
@@ -123,7 +123,7 @@ func (l *ContestRankLogic) ContestRank(req *types.ContestRankReq) (*types.Contes
 			if cell.FirstBlood {
 				fb = "1"
 			}
-			it.Cells = append(it.Cells, types.ContestRankCell{
+			it.Cells = append(it.Cells, types.OjContestRankCell{
 				Label:      cell.Label,
 				Score:      strconv.FormatInt(cell.Score, 10),
 				Attempts:   strconv.FormatInt(cell.Attempts, 10),
@@ -139,7 +139,7 @@ func (l *ContestRankLogic) ContestRank(req *types.ContestRankReq) (*types.Contes
 	if !freezeAt.IsZero() && !now.Before(freezeAt) && phase != "ended" {
 		frozen = "1"
 	}
-	return &types.ContestRankResp{
+	return &types.OjContestRankResp{
 		Items:         items,
 		Page:          strconv.Itoa(page),
 		PageSize:      strconv.Itoa(pageSize),

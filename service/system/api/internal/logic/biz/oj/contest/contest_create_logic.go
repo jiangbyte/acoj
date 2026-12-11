@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/jiangbyte/acoj/common/audit"
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
@@ -29,7 +29,7 @@ func NewContestCreateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Con
 /**
  * 创建竞赛草稿。
  */
-func (l *ContestCreateLogic) ContestCreate(req *types.ContestCreateReq) (resp *types.IdResp, err error) {
+func (l *ContestCreateLogic) ContestCreate(req *types.OjContestCreateReq) (resp *types.IdResp, err error) {
 	// 1. 权限与基础字段
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestCreate); err != nil {
 		return nil, err
@@ -61,7 +61,7 @@ func (l *ContestCreateLogic) ContestCreate(req *types.ContestCreateReq) (resp *t
 	portalShowSubmission := normalizePortalShowFlag(req.PortalShowSubmission, 1)
 
 	// 2. 落库草稿
-	row := &ojmodel.Contest{
+	row := &ojmodel.OjContest{
 		Title:                title,
 		Mode:                 normalizeContestMode(req.Mode),
 		Description:          req.Description,

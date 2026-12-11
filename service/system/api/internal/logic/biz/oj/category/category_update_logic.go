@@ -35,7 +35,7 @@ func NewCategoryUpdateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Ca
 /**
  * 更新题目分类。
  */
-func (l *CategoryUpdateLogic) CategoryUpdate(req *types.CategoryUpdateReq) error {
+func (l *CategoryUpdateLogic) CategoryUpdate(req *types.OjCategoryUpdateReq) error {
 	// 1. 权限与定位
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjCategoryUpdate); err != nil {
 		return err

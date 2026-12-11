@@ -4,7 +4,6 @@ import (
 	_ "embed"
 	"flag"
 	"fmt"
-	"os"
 
 	"github.com/jiangbyte/acoj/common/response"
 	"github.com/jiangbyte/acoj/common/swaggerui"
@@ -30,10 +29,6 @@ func main() {
 
 	// 1. 注册统一响应包络（含业务错误与路由 404/405）
 	response.Setup()
-
-	if c.Oj.TestCaseRoot != "" {
-		_ = os.MkdirAll(c.Oj.TestCaseRoot, 0o755)
-	}
 
 	server := rest.MustNewServer(c.RestConf, response.RestOptions()...)
 	defer server.Stop()

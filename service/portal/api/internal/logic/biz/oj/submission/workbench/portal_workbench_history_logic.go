@@ -7,9 +7,9 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/paging"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
@@ -29,7 +29,7 @@ func NewPortalWorkbenchHistoryLogic(ctx context.Context, svcCtx *svc.ServiceCont
 /**
  * 工作台「提交历史」：本人 + 指定题目；有 contest_id 仅该竞赛，否则仅练习。
  */
-func (l *PortalWorkbenchHistoryLogic) PortalWorkbenchHistory(req *types.PortalWorkbenchHistoryReq) (*types.PortalWorkbenchHistoryResp, error) {
+func (l *PortalWorkbenchHistoryLogic) PortalWorkbenchHistory(req *types.OjWorkbenchHistoryReq) (*types.OjWorkbenchHistoryResp, error) {
 	// 1. 登录与分页
 	uid, err := convert.ParseID(reqctx.UserId(l.ctx))
 	if err != nil || uid == 0 {
@@ -102,9 +102,9 @@ func (l *PortalWorkbenchHistoryLogic) PortalWorkbenchHistory(req *types.PortalWo
 	}
 
 	// 4. 组装精简项并标明来源
-	items := make([]types.PortalWorkbenchHistoryItem, 0, len(rows))
+	items := make([]types.OjWorkbenchHistoryItem, 0, len(rows))
 	for _, r := range rows {
-		item := types.PortalWorkbenchHistoryItem{
+		item := types.OjWorkbenchHistoryItem{
 			Id:         convert.FormatID(r.Id),
 			Source:     ojmodel.FormatSubmitSource(r.ContestId),
 			ContestId:  convert.FormatID(r.ContestId),
@@ -123,7 +123,7 @@ func (l *PortalWorkbenchHistoryLogic) PortalWorkbenchHistory(req *types.PortalWo
 		}
 		items = append(items, item)
 	}
-	return &types.PortalWorkbenchHistoryResp{
+	return &types.OjWorkbenchHistoryResp{
 		Items: items, Page: strconv.Itoa(page), PageSize: strconv.Itoa(pageSize), Total: strconv.FormatInt(total, 10),
 	}, nil
 }

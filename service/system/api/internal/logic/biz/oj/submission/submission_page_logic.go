@@ -7,9 +7,9 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/paging"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
@@ -30,7 +30,7 @@ func NewSubmissionPageLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Su
 /**
  * 管理端提交分页：可筛正式/样例、练习/竞赛来源；默认全部。
  */
-func (l *SubmissionPageLogic) SubmissionPage(req *types.SubmissionPageReq) (resp *types.SubmissionPageResp, err error) {
+func (l *SubmissionPageLogic) SubmissionPage(req *types.OjSubmissionPageReq) (resp *types.OjSubmissionPageResp, err error) {
 	// 1. 权限与分页
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjSubmissionPage); err != nil {
 		return nil, err
@@ -94,19 +94,19 @@ func (l *SubmissionPageLogic) SubmissionPage(req *types.SubmissionPageReq) (resp
 	}
 
 	// 5. 组装响应，标明练习/竞赛来源
-	items := make([]types.SubmissionInfo, 0, len(rows))
+	items := make([]types.OjSubmissionInfo, 0, len(rows))
 	for _, r := range rows {
 		item := toSubmissionInfo(r, problemMap, contestTitleMap, false)
 		items = append(items, item)
 	}
-	return &types.SubmissionPageResp{
+	return &types.OjSubmissionPageResp{
 		Items: items, Page: strconv.Itoa(page), PageSize: strconv.Itoa(pageSize), Total: strconv.FormatInt(total, 10),
 	}, nil
 }
 
 /** toSubmissionInfo 组装提交对外信息；withSource 为 true 时带源码。 */
-func toSubmissionInfo(r ojmodel.Submission, problemMap map[uint64]ojmodel.Problem, contestTitleMap map[uint64]string, withSource bool) types.SubmissionInfo {
-	item := types.SubmissionInfo{
+func toSubmissionInfo(r ojmodel.OjSubmission, problemMap map[uint64]ojmodel.OjProblem, contestTitleMap map[uint64]string, withSource bool) types.OjSubmissionInfo {
+	item := types.OjSubmissionInfo{
 		Id: convert.FormatID(r.Id), UserId: convert.FormatID(r.UserId),
 		ProblemId: convert.FormatID(r.ProblemId),
 		Source:    ojmodel.FormatSubmitSource(r.ContestId),

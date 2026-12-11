@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"time"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
@@ -29,7 +29,7 @@ func NewPortalContestDetailLogic(ctx context.Context, svcCtx *svc.ServiceContext
 /**
  * 门户竞赛详情：私有未报名 404；公开+密码未报名返回完整简介，need_password=1 仅表报名需密码。
  */
-func (l *PortalContestDetailLogic) PortalContestDetail(req *types.PortalContestDetailReq) (*types.PortalContestDetail, error) {
+func (l *PortalContestDetailLogic) PortalContestDetail(req *types.OjContestDetailReq) (*types.OjContestDetail, error) {
 	// 1. 加载已发布竞赛
 	id, err := convert.ParseID(req.Id)
 	if err != nil || id == 0 {
@@ -70,10 +70,10 @@ func (l *PortalContestDetailLogic) PortalContestDetail(req *types.PortalContestD
 	}
 
 	showProblems := registered && (phase == "running" || phase == "ended")
-	problems := make([]types.PortalContestProblemItem, 0, len(cps))
+	problems := make([]types.OjContestProblemItem, 0, len(cps))
 	if showProblems {
 		for _, cp := range cps {
-			it := types.PortalContestProblemItem{
+			it := types.OjContestProblemItem{
 				Id:        convert.FormatID(cp.Id),
 				ProblemId: convert.FormatID(cp.ProblemId),
 				Label:     cp.Label,
@@ -87,7 +87,7 @@ func (l *PortalContestDetailLogic) PortalContestDetail(req *types.PortalContestD
 		}
 	} else if phase == "upcoming" || !registered {
 		for _, cp := range cps {
-			problems = append(problems, types.PortalContestProblemItem{
+			problems = append(problems, types.OjContestProblemItem{
 				Id:    convert.FormatID(cp.Id),
 				Label: cp.Label,
 				Score: strconv.FormatInt(cp.Score, 10),
@@ -103,7 +103,7 @@ func (l *PortalContestDetailLogic) PortalContestDetail(req *types.PortalContestD
 	if c.RegisterType == ojmodel.ContestRegisterPassword && !registered {
 		needPwd = "1"
 	}
-	return &types.PortalContestDetail{
+	return &types.OjContestDetail{
 		Id:                   convert.FormatID(c.Id),
 		Title:                c.Title,
 		Mode:                 c.Mode,

@@ -28,7 +28,7 @@ func NewContestRegistrationPageLogic(ctx context.Context, svcCtx *svc.ServiceCon
 /**
  * 竞赛报名分页。
  */
-func (l *ContestRegistrationPageLogic) ContestRegistrationPage(req *types.ContestRegistrationPageReq) (*types.ContestRegistrationPageResp, error) {
+func (l *ContestRegistrationPageLogic) ContestRegistrationPage(req *types.OjContestRegistrationPageReq) (*types.OjContestRegistrationPageResp, error) {
 	// 1. 权限与分页
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestRegistration); err != nil {
 		return nil, err
@@ -61,9 +61,9 @@ func (l *ContestRegistrationPageLogic) ContestRegistrationPage(req *types.Contes
 	}
 
 	// 3. 组装
-	items := make([]types.ContestRegistrationItem, 0, len(rows))
+	items := make([]types.OjContestRegistrationItem, 0, len(rows))
 	for _, r := range rows {
-		it := types.ContestRegistrationItem{
+		it := types.OjContestRegistrationItem{
 			Id:        convert.FormatID(r.Id),
 			UserId:    convert.FormatID(r.UserId),
 			CreatedAt: convert.TimeToString(r.CreatedAt),
@@ -74,7 +74,7 @@ func (l *ContestRegistrationPageLogic) ContestRegistrationPage(req *types.Contes
 		}
 		items = append(items, it)
 	}
-	return &types.ContestRegistrationPageResp{
+	return &types.OjContestRegistrationPageResp{
 		Items:    items,
 		Page:     strconv.Itoa(page),
 		PageSize: strconv.Itoa(pageSize),

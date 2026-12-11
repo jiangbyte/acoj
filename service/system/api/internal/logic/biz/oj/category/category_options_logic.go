@@ -26,7 +26,7 @@ func NewCategoryOptionsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *C
 /**
  * 题目编辑取用分类下拉：仅需 oj:problem:page。
  */
-func (l *CategoryOptionsLogic) CategoryOptions() (resp *types.CategoryOptionsResp, err error) {
+func (l *CategoryOptionsLogic) CategoryOptions() (resp *types.OjCategoryOptionsResp, err error) {
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjProblemPage); err != nil {
 		return nil, err
 	}
@@ -34,9 +34,9 @@ func (l *CategoryOptionsLogic) CategoryOptions() (resp *types.CategoryOptionsRes
 	if err != nil {
 		return nil, err
 	}
-	items := make([]types.CategoryOption, 0, len(rows))
+	items := make([]types.OjCategoryOption, 0, len(rows))
 	for _, r := range rows {
-		items = append(items, types.CategoryOption{Id: convert.FormatID(r.Id), Name: r.Name})
+		items = append(items, types.OjCategoryOption{Id: convert.FormatID(r.Id), Name: r.Name})
 	}
-	return &types.CategoryOptionsResp{Items: items}, nil
+	return &types.OjCategoryOptionsResp{Items: items}, nil
 }

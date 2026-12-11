@@ -5,9 +5,9 @@ import (
 	"github.com/jiangbyte/acoj/service/portal/api/internal/logic/biz/oj/contest/shared"
 	"strconv"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
@@ -28,7 +28,7 @@ func NewPortalContestProblemDetailLogic(ctx context.Context, svcCtx *svc.Service
 /**
  * 竞赛题面：必须已报名且题目已组入本赛；不走门户公开题库接口。
  */
-func (l *PortalContestProblemDetailLogic) PortalContestProblemDetail(req *types.PortalContestProblemDetailReq) (*types.PortalContestProblemDetail, error) {
+func (l *PortalContestProblemDetailLogic) PortalContestProblemDetail(req *types.OjContestProblemDetailReq) (*types.OjContestProblemDetail, error) {
 	// 1. 解析竞赛与题目 ID
 	cid, err := convert.ParseID(req.ContestId)
 	if err != nil || cid == 0 {
@@ -82,14 +82,14 @@ func (l *PortalContestProblemDetailLogic) PortalContestProblemDetail(req *types.
 	if tags == nil {
 		tags = []string{}
 	}
-	outSamples := make([]types.PortalContestProblemSample, 0, len(samples))
+	outSamples := make([]types.OjContestProblemSample, 0, len(samples))
 	for _, s := range samples {
-		outSamples = append(outSamples, types.PortalContestProblemSample{
+		outSamples = append(outSamples, types.OjContestProblemSample{
 			InputText:  s.InputText,
 			OutputText: s.OutputText,
 		})
 	}
-	return &types.PortalContestProblemDetail{
+	return &types.OjContestProblemDetail{
 		Id:              convert.FormatID(row.Id),
 		ProblemKey:      row.ProblemKey,
 		Title:           row.Title,

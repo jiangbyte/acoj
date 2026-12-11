@@ -12,9 +12,9 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/oj/judgecmp"
-	"github.com/jiangbyte/acoj/common/sandbox"
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
+	"github.com/jiangbyte/acoj/common/biz/oj/judgecmp"
+	"github.com/jiangbyte/acoj/common/biz/sandbox"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 )
 
@@ -24,6 +24,15 @@ type Worker struct {
 }
 
 func NewWorker(svcCtx *svc.ServiceContext) *Worker { return &Worker{svc: svcCtx} }
+
+// StartWorker 启动后台判题 worker；沙箱未配置时跳过。
+func StartWorker(svcCtx *svc.ServiceContext, workerCtx context.Context) {
+	if svcCtx.Sandbox == nil {
+		return
+	}
+	NewWorker(svcCtx).Start(workerCtx)
+	fmt.Println("OJ judge worker started (portal)")
+}
 
 // Start 后台循环。
 func (w *Worker) Start(ctx context.Context) {
@@ -55,7 +64,7 @@ func (w *Worker) tick(ctx context.Context) error {
 	return w.judgeOne(ctx, sub)
 }
 
-func (w *Worker) judgeOne(ctx context.Context, sub *ojmodel.Submission) error {
+func (w *Worker) judgeOne(ctx context.Context, sub *ojmodel.OjSubmission) error {
 	// 1. 校验题目与语言
 	p, err := w.svc.OjRepo.FindProblemById(ctx, sub.ProblemId)
 	if err != nil || p == nil {
@@ -142,7 +151,7 @@ func (w *Worker) judgeOne(ctx context.Context, sub *ojmodel.Submission) error {
 		outputRoot = "./data/acoj/outputs"
 	}
 
-	var caseRows []ojmodel.SubmissionCase
+	var caseRows []ojmodel.OjSubmissionCase
 	pass, total := 0, 0
 	maxTime, maxMem := int64(0), int64(0)
 	final := ojmodel.VerdictAC
@@ -162,7 +171,7 @@ func (w *Worker) judgeOne(ctx context.Context, sub *ojmodel.Submission) error {
 	total = len(lines)
 	for _, line := range lines {
 		v, tm, mm, msg := mapSandboxCase(line, expectedOutDir, outputRoot)
-		caseRows = append(caseRows, ojmodel.SubmissionCase{
+		caseRows = append(caseRows, ojmodel.OjSubmissionCase{
 			CaseKey: line.ID, Verdict: v, TimeMs: tm, MemoryKb: mm, Message: msg,
 		})
 		if tm > maxTime {
@@ -197,7 +206,7 @@ func (w *Worker) judgeOne(ctx context.Context, sub *ojmodel.Submission) error {
 	return nil
 }
 
-func (w *Worker) fail(ctx context.Context, sub *ojmodel.Submission, msg string) error {
+func (w *Worker) fail(ctx context.Context, sub *ojmodel.OjSubmission, msg string) error {
 	sub.Status = ojmodel.SubmissionDone
 	sub.Verdict = ojmodel.VerdictSE
 	sub.JudgeMessage = truncate(msg, 500)
@@ -207,7 +216,7 @@ func (w *Worker) fail(ctx context.Context, sub *ojmodel.Submission, msg string) 
 /**
  * 把题面样例写成沙箱可用的临时测例目录（info.json + *.in/*.out）。
  */
-func materializeSamples(caseRoot string, submissionId uint64, samples []ojmodel.Sample) (rel string, abs string, err error) {
+func materializeSamples(caseRoot string, submissionId uint64, samples []ojmodel.OjSample) (rel string, abs string, err error) {
 	// 1. 按提交隔离目录，避免并发互相覆盖
 	rel = ojmodel.SampleCaseDirRel(submissionId)
 	abs = filepath.Join(caseRoot, filepath.FromSlash(rel))

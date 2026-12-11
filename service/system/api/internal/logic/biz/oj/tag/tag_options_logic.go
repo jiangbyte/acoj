@@ -26,7 +26,7 @@ func NewTagOptionsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *TagOpt
 /**
  * 题目编辑取用标签下拉：仅需 oj:problem:page。
  */
-func (l *TagOptionsLogic) TagOptions() (resp *types.TagOptionsResp, err error) {
+func (l *TagOptionsLogic) TagOptions() (resp *types.OjTagOptionsResp, err error) {
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjProblemPage); err != nil {
 		return nil, err
 	}
@@ -34,9 +34,9 @@ func (l *TagOptionsLogic) TagOptions() (resp *types.TagOptionsResp, err error) {
 	if err != nil {
 		return nil, err
 	}
-	items := make([]types.TagOption, 0, len(rows))
+	items := make([]types.OjTagOption, 0, len(rows))
 	for _, r := range rows {
-		items = append(items, types.TagOption{Id: convert.FormatID(r.Id), Name: r.Name})
+		items = append(items, types.OjTagOption{Id: convert.FormatID(r.Id), Name: r.Name})
 	}
-	return &types.TagOptionsResp{Items: items}, nil
+	return &types.OjTagOptionsResp{Items: items}, nil
 }

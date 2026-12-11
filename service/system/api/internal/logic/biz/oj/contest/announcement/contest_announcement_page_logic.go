@@ -28,7 +28,7 @@ func NewContestAnnouncementPageLogic(ctx context.Context, svcCtx *svc.ServiceCon
 /**
  * 管理端竞赛公告分页。
  */
-func (l *ContestAnnouncementPageLogic) ContestAnnouncementPage(req *types.ContestAnnouncementPageReq) (*types.ContestAnnouncementPageResp, error) {
+func (l *ContestAnnouncementPageLogic) ContestAnnouncementPage(req *types.OjContestAnnouncementPageReq) (*types.OjContestAnnouncementPageResp, error) {
 	// 1. 权限与分页
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestUpdate); err != nil {
 		return nil, err
@@ -55,9 +55,9 @@ func (l *ContestAnnouncementPageLogic) ContestAnnouncementPage(req *types.Contes
 	if err != nil {
 		return nil, err
 	}
-	items := make([]types.ContestAnnouncementItem, 0, len(rows))
+	items := make([]types.OjContestAnnouncementItem, 0, len(rows))
 	for _, r := range rows {
-		it := types.ContestAnnouncementItem{
+		it := types.OjContestAnnouncementItem{
 			Id:        convert.FormatID(r.Id),
 			ContestId: convert.FormatID(r.ContestId),
 			Title:     r.Title,
@@ -71,7 +71,7 @@ func (l *ContestAnnouncementPageLogic) ContestAnnouncementPage(req *types.Contes
 		}
 		items = append(items, it)
 	}
-	return &types.ContestAnnouncementPageResp{
+	return &types.OjContestAnnouncementPageResp{
 		Items:    items,
 		Page:     strconv.Itoa(page),
 		PageSize: strconv.Itoa(pageSize),

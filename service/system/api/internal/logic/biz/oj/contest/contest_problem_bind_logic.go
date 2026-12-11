@@ -7,8 +7,8 @@ import (
 	"strings"
 
 	"github.com/jiangbyte/acoj/common/audit"
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
@@ -30,7 +30,7 @@ func NewContestProblemBindLogic(ctx context.Context, svcCtx *svc.ServiceContext)
 /**
  * 全量绑定竞赛题目。
  */
-func (l *ContestProblemBindLogic) ContestProblemBind(req *types.ContestProblemBindReq) error {
+func (l *ContestProblemBindLogic) ContestProblemBind(req *types.OjContestProblemBindReq) error {
 	// 1. 权限与竞赛
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestProblemBind); err != nil {
 		return err
@@ -51,7 +51,7 @@ func (l *ContestProblemBindLogic) ContestProblemBind(req *types.ContestProblemBi
 	seenLabel := map[string]struct{}{}
 	seenPid := map[uint64]struct{}{}
 	pids := make([]uint64, 0, len(req.Problems))
-	rows := make([]ojmodel.ContestProblem, 0, len(req.Problems))
+	rows := make([]ojmodel.OjContestProblem, 0, len(req.Problems))
 	for i, it := range req.Problems {
 		pid, e := convert.ParseID(it.ProblemId)
 		if e != nil || pid == 0 {
@@ -72,7 +72,7 @@ func (l *ContestProblemBindLogic) ContestProblemBind(req *types.ContestProblemBi
 		pids = append(pids, pid)
 		score, _ := convert.Int64FromStringDef(it.Score, 100)
 		sort, _ := convert.Int64FromStringDef(it.Sort, int64(i))
-		rows = append(rows, ojmodel.ContestProblem{
+		rows = append(rows, ojmodel.OjContestProblem{
 			ContestId: cid,
 			ProblemId: pid,
 			Label:     label,

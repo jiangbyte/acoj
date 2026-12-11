@@ -14,7 +14,7 @@ type ScrollRevealEvent struct {
 }
 
 // CollectScrollRevealEvents 从正式提交列表提取滚榜揭晓事件：仅封榜后、终赛前的首次 AC；CE 不计。
-func CollectScrollRevealEvents(subs []Submission, problems []ContestProblem, freezeAt, endAt time.Time) []ScrollRevealEvent {
+func CollectScrollRevealEvents(subs []OjSubmission, problems []OjContestProblem, freezeAt, endAt time.Time) []ScrollRevealEvent {
 	// 1. 无封榜则无需揭晓
 	if freezeAt.IsZero() || len(problems) == 0 {
 		return nil

@@ -1,6 +1,6 @@
 syntax = "v1"
 
-type ContestInfo {
+type OjContestInfo {
 	Id               string              `json:"id"`
 	Title            string              `json:"title"`
 	Mode             string              `json:"mode"`
@@ -19,12 +19,12 @@ type ContestInfo {
 	Phase            string              `json:"phase"` // draft|upcoming|running|ended
 	ProblemCount     string              `json:"problem_count"`
 	RegisterCount    string              `json:"register_count"`
-	Problems         []ContestProblemItem `json:"problems,optional"`
+	Problems         []OjContestProblemItem `json:"problems,optional"`
 	CreatedAt        string              `json:"created_at"`
 	UpdatedAt        string              `json:"updated_at"`
 }
 
-type ContestProblemItem {
+type OjContestProblemItem {
 	Id           string `json:"id"`
 	ProblemId    string `json:"problem_id"`
 	ProblemKey   string `json:"problem_key"`
@@ -34,7 +34,7 @@ type ContestProblemItem {
 	Sort         string `json:"sort"`
 }
 
-type ContestCreateReq {
+type OjContestCreateReq {
 	Title            string `json:"title"`
 	Mode             string `json:"mode,optional"`
 	Description      string `json:"description,optional"`
@@ -50,7 +50,7 @@ type ContestCreateReq {
 	PortalShowSubmission   string `json:"portal_show_submission,optional"` // 0否 1是，默认1
 }
 
-type ContestUpdateReq {
+type OjContestUpdateReq {
 	Id               string `json:"id"`
 	Title            string `json:"title,optional"`
 	Mode             string `json:"mode,optional"`
@@ -67,11 +67,11 @@ type ContestUpdateReq {
 	PortalShowSubmission   string `json:"portal_show_submission,optional"` // 0否 1是
 }
 
-type ContestDetailReq {
+type OjContestDetailReq {
 	Id string `form:"id"`
 }
 
-type ContestPageReq {
+type OjContestPageReq {
 	Page     string `form:"page"`
 	PageSize string `form:"page_size"`
 	Title    string `form:"title,optional"`
@@ -79,36 +79,36 @@ type ContestPageReq {
 	Status   string `form:"status,optional"`
 }
 
-type ContestPageResp {
-	Items    []ContestInfo `json:"items"`
+type OjContestPageResp {
+	Items    []OjContestInfo `json:"items"`
 	Page     string        `json:"page"`
 	PageSize string        `json:"page_size"`
 	Total    string        `json:"total"`
 }
 
-type ContestIdReq {
+type OjContestIdReq {
 	Id string `json:"id"`
 }
 
-type ContestProblemBindReq {
+type OjContestProblemBindReq {
 	ContestId string                    `json:"contest_id"`
-	Problems  []ContestProblemBindItem  `json:"problems"`
+	Problems  []OjContestProblemBindItem  `json:"problems"`
 }
 
-type ContestProblemBindItem {
+type OjContestProblemBindItem {
 	ProblemId string `json:"problem_id"`
 	Label     string `json:"label"`
 	Score     string `json:"score,optional"`
 	Sort      string `json:"sort,optional"`
 }
 
-type ContestRegistrationPageReq {
+type OjContestRegistrationPageReq {
 	ContestId string `form:"contest_id"`
 	Page      string `form:"page"`
 	PageSize  string `form:"page_size"`
 }
 
-type ContestRegistrationItem {
+type OjContestRegistrationItem {
 	Id        string `json:"id"`
 	UserId    string `json:"user_id"`
 	Username  string `json:"username"`
@@ -116,34 +116,34 @@ type ContestRegistrationItem {
 	CreatedAt string `json:"created_at"`
 }
 
-type ContestRegistrationPageResp {
-	Items    []ContestRegistrationItem `json:"items"`
+type OjContestRegistrationPageResp {
+	Items    []OjContestRegistrationItem `json:"items"`
 	Page     string                    `json:"page"`
 	PageSize string                    `json:"page_size"`
 	Total    string                    `json:"total"`
 }
 
-type ContestForceUnregisterReq {
+type OjContestForceUnregisterReq {
 	ContestId string `json:"contest_id"`
 	UserId    string `json:"user_id"`
 }
 
-type ContestInviteReq {
+type OjContestInviteReq {
 	ContestId string   `json:"contest_id"`
 	UserIds   []string `json:"user_ids"`
 }
 
-type ContestInviteResp {
+type OjContestInviteResp {
 	Invited string `json:"invited"` // 新写入报名数
 }
 
-type ContestRankReq {
+type OjContestRankReq {
 	ContestId string `form:"contest_id"`
 	Page      string `form:"page"`
 	PageSize  string `form:"page_size"`
 }
 
-type ContestRankCell {
+type OjContestRankCell {
 	Label      string `json:"label"`
 	Score      string `json:"score"`
 	Attempts   string `json:"attempts"`
@@ -153,7 +153,7 @@ type ContestRankCell {
 	FirstBlood string `json:"first_blood"`
 }
 
-type ContestRankRow {
+type OjContestRankRow {
 	Rank     string            `json:"rank"`
 	UserId   string            `json:"user_id"`
 	Username string            `json:"username"`
@@ -161,11 +161,11 @@ type ContestRankRow {
 	Solved   string            `json:"solved"`
 	Penalty  string            `json:"penalty"`
 	Score    string            `json:"score"`
-	Cells    []ContestRankCell `json:"cells"`
+	Cells    []OjContestRankCell `json:"cells"`
 }
 
-type ContestRankResp {
-	Items       []ContestRankRow `json:"items"`
+type OjContestRankResp {
+	Items       []OjContestRankRow `json:"items"`
 	Page        string           `json:"page"`
 	PageSize    string           `json:"page_size"`
 	Total       string           `json:"total"`
@@ -175,30 +175,30 @@ type ContestRankResp {
 	ProblemLabels []string       `json:"problem_labels"`
 }
 
-type ContestAnnouncementCreateReq {
+type OjContestAnnouncementCreateReq {
 	ContestId string `json:"contest_id"`
 	Title     string `json:"title"`
 	Content   string `json:"content,optional"`
 }
 
-type ContestAnnouncementUpdateReq {
+type OjContestAnnouncementUpdateReq {
 	Id      string `json:"id"`
 	Title   string `json:"title,optional"`
 	Content string `json:"content,optional"`
 }
 
-type ContestAnnouncementIdReq {
+type OjContestAnnouncementIdReq {
 	Id string `json:"id"`
 }
 
-type ContestAnnouncementPageReq {
+type OjContestAnnouncementPageReq {
 	ContestId string `form:"contest_id"`
 	Page      string `form:"page"`
 	PageSize  string `form:"page_size"`
 	Status    string `form:"status,optional"`
 }
 
-type ContestAnnouncementItem {
+type OjContestAnnouncementItem {
 	Id        string `json:"id"`
 	ContestId string `json:"contest_id"`
 	Title     string `json:"title"`
@@ -209,21 +209,21 @@ type ContestAnnouncementItem {
 	UpdatedAt string `json:"updated_at"`
 }
 
-type ContestAnnouncementPageResp {
-	Items    []ContestAnnouncementItem `json:"items"`
+type OjContestAnnouncementPageResp {
+	Items    []OjContestAnnouncementItem `json:"items"`
 	Page     string                    `json:"page"`
 	PageSize string                    `json:"page_size"`
 	Total    string                    `json:"total"`
 }
 
-type ContestQuestionPageReq {
+type OjContestQuestionPageReq {
 	ContestId string `form:"contest_id"`
 	Page      string `form:"page"`
 	PageSize  string `form:"page_size"`
 	Status    string `form:"status,optional"`
 }
 
-type ContestQuestionItem {
+type OjContestQuestionItem {
 	Id           string `json:"id"`
 	ContestId    string `json:"contest_id"`
 	UserId       string `json:"user_id"`
@@ -240,58 +240,58 @@ type ContestQuestionItem {
 	UpdatedAt    string `json:"updated_at"`
 }
 
-type ContestQuestionPageResp {
-	Items    []ContestQuestionItem `json:"items"`
+type OjContestQuestionPageResp {
+	Items    []OjContestQuestionItem `json:"items"`
 	Page     string                `json:"page"`
 	PageSize string                `json:"page_size"`
 	Total    string                `json:"total"`
 }
 
-type ContestQuestionReplyReq {
+type OjContestQuestionReplyReq {
 	Id           string `json:"id"`
 	ReplyContent string `json:"reply_content"`
 	IsPublic     string `json:"is_public,optional"`
 }
 
-type ContestRankScrollReq {
+type OjContestRankScrollReq {
 	ContestId string `form:"contest_id"`
 }
 
-type ContestRankScrollEvent {
+type OjContestRankScrollEvent {
 	UserId     string `json:"user_id"`
 	Nickname   string `json:"nickname"`
 	Label      string `json:"label"`
 	AcceptedAt string `json:"accepted_at"`
 }
 
-type ContestRankScrollResp {
+type OjContestRankScrollResp {
 	ProblemLabels []string                 `json:"problem_labels"`
 	FreezeAt      string                   `json:"freeze_at"`
 	Mode          string                   `json:"mode"`
-	FrozenItems   []ContestRankRow         `json:"frozen_items"`
-	FinalItems    []ContestRankRow         `json:"final_items"`
-	Events        []ContestRankScrollEvent `json:"events"`
+	FrozenItems   []OjContestRankRow         `json:"frozen_items"`
+	FinalItems    []OjContestRankRow         `json:"final_items"`
+	Events        []OjContestRankScrollEvent `json:"events"`
 }
 
 // ---------- 竞赛相似检测（常规查重） ----------
 
-type ContestSimilarityRunReq {
+type OjContestSimilarityRunReq {
 	ContestId string `json:"contest_id"`
 	ProblemId string `json:"problem_id,optional"` // 空=全赛
 	Threshold string `json:"threshold,optional"` // 引擎阈值，空则用默认 0.3
 }
 
-type ContestSimilarityRunResp {
+type OjContestSimilarityRunResp {
 	BatchId string `json:"batch_id"`
 	Status  string `json:"status"` // pending|running|done|failed
 }
 
-type ContestSimilarityStatusReq {
+type OjContestSimilarityStatusReq {
 	ContestId string `form:"contest_id"`
 	BatchId   string `form:"batch_id,optional"` // 空=最新批次
 }
 
-type ContestSimilarityBatchBrief {
+type OjContestSimilarityBatchBrief {
 	Id          string `json:"id"`
 	ProblemId   string `json:"problem_id"` // 0=全赛
 	Status      string `json:"status"`
@@ -305,12 +305,12 @@ type ContestSimilarityBatchBrief {
 	CreatedAt   string `json:"created_at"`
 }
 
-type ContestSimilarityStatusResp {
-	Batch   ContestSimilarityBatchBrief   `json:"batch"`
-	Batches []ContestSimilarityBatchBrief `json:"batches"` // 近期批次，供历史切换
+type OjContestSimilarityStatusResp {
+	Batch   OjContestSimilarityBatchBrief   `json:"batch"`
+	Batches []OjContestSimilarityBatchBrief `json:"batches"` // 近期批次，供历史切换
 }
 
-type ContestSimilarityReportPageReq {
+type OjContestSimilarityReportPageReq {
 	ContestId     string `form:"contest_id"`
 	BatchId       string `form:"batch_id,optional"`
 	ProblemId     string `form:"problem_id,optional"`
@@ -325,7 +325,7 @@ type ContestSimilarityReportPageReq {
 	PageSize      string `form:"page_size,optional"`   // 默认 20、上限 100；stats 忽略
 }
 
-type ContestSimilarityReportItem {
+type OjContestSimilarityReportItem {
 	ProblemId     string `json:"problem_id"`
 	Label         string `json:"label"`
 	Language      string `json:"language"`
@@ -340,13 +340,13 @@ type ContestSimilarityReportItem {
 	SubmissionBId string `json:"submission_b_id"`
 }
 
-type ContestSimilarityClusterMember {
+type OjContestSimilarityClusterMember {
 	UserId   string `json:"user_id"`
 	Username string `json:"username"`
 	Nickname string `json:"nickname"`
 }
 
-type ContestSimilarityClusterItem {
+type OjContestSimilarityClusterItem {
 	ProblemId     string                           `json:"problem_id"`
 	Label         string                           `json:"label"`
 	Language      string                           `json:"language"`
@@ -354,17 +354,17 @@ type ContestSimilarityClusterItem {
 	MemberCount   string                           `json:"member_count"`
 	PairCount     string                           `json:"pair_count"`
 	MaxSimilarity string                           `json:"max_similarity"`
-	Members       []ContestSimilarityClusterMember `json:"members"`
-	Pairs         []ContestSimilarityReportItem    `json:"pairs,optional"` // 列表不再带明细；请 group_by=cluster_pairs 分页拉
+	Members       []OjContestSimilarityClusterMember `json:"members"`
+	Pairs         []OjContestSimilarityReportItem    `json:"pairs,optional"` // 列表不再带明细；请 group_by=cluster_pairs 分页拉
 }
 
-type ContestSimilarityHistBucket {
+type OjContestSimilarityHistBucket {
 	From  string `json:"from"`
 	To    string `json:"to"`
 	Count string `json:"count"`
 }
 
-type ContestSimilarityProblemStat {
+type OjContestSimilarityProblemStat {
 	ProblemId     string `json:"problem_id"`
 	Label         string `json:"label"`
 	PairCount     string `json:"pair_count"`
@@ -372,30 +372,30 @@ type ContestSimilarityProblemStat {
 	MaxSimilarity string `json:"max_similarity"`
 }
 
-type ContestSimilaritySizeBucket {
+type OjContestSimilaritySizeBucket {
 	Label string `json:"label"` // 2|3-5|6+
 	Count string `json:"count"`
 }
 
-type ContestSimilarityStats {
+type OjContestSimilarityStats {
 	PairCount     string                           `json:"pair_count"`
 	ClusterCount  string                           `json:"cluster_count"`
 	MaxSimilarity string                           `json:"max_similarity"`
-	HistBuckets   []ContestSimilarityHistBucket    `json:"hist_buckets"`
-	ProblemStats  []ContestSimilarityProblemStat   `json:"problem_stats"`
-	SizeBuckets   []ContestSimilaritySizeBucket    `json:"size_buckets"`
+	HistBuckets   []OjContestSimilarityHistBucket    `json:"hist_buckets"`
+	ProblemStats  []OjContestSimilarityProblemStat   `json:"problem_stats"`
+	SizeBuckets   []OjContestSimilaritySizeBucket    `json:"size_buckets"`
 }
 
-type ContestSimilarityReportPageResp {
-	Items    []ContestSimilarityReportItem  `json:"items,optional"`
-	Clusters []ContestSimilarityClusterItem  `json:"clusters,optional"`
-	Stats    ContestSimilarityStats          `json:"stats,optional"`
+type OjContestSimilarityReportPageResp {
+	Items    []OjContestSimilarityReportItem  `json:"items,optional"`
+	Clusters []OjContestSimilarityClusterItem  `json:"clusters,optional"`
+	Stats    OjContestSimilarityStats          `json:"stats,optional"`
 	Page     string                          `json:"page"`
 	PageSize string                          `json:"page_size"`
 	Total    string                          `json:"total"`
 }
 
-type ContestSimilarityPairDetailReq {
+type OjContestSimilarityPairDetailReq {
 	ContestId     string `form:"contest_id"`
 	BatchId       string `form:"batch_id"`
 	ProblemId     string `form:"problem_id"`
@@ -404,7 +404,7 @@ type ContestSimilarityPairDetailReq {
 	SubmissionBId string `form:"submission_b_id"`
 }
 
-type ContestSimilarityMatchSpan {
+type OjContestSimilarityMatchSpan {
 	AStartLine string `json:"a_start_line"`
 	AEndLine   string `json:"a_end_line"`
 	BStartLine string `json:"b_start_line"`
@@ -412,7 +412,7 @@ type ContestSimilarityMatchSpan {
 	Length     string `json:"length"`
 }
 
-type ContestSimilarityPairDetailResp {
+type OjContestSimilarityPairDetailResp {
 	ProblemId     string                       `json:"problem_id"`
 	Label         string                       `json:"label"`
 	Language      string                       `json:"language"`
@@ -425,7 +425,7 @@ type ContestSimilarityPairDetailResp {
 	UserBNickname string                       `json:"user_b_nickname"`
 	SourceA       string                       `json:"source_a"`
 	SourceB       string                       `json:"source_b"`
-	Matches       []ContestSimilarityMatchSpan `json:"matches"`
+	Matches       []OjContestSimilarityMatchSpan `json:"matches"`
 }
 
 @server (
@@ -435,28 +435,28 @@ type ContestSimilarityPairDetailResp {
 )
 service system {
 	@handler ContestCreate
-	post /oj/contest/create (ContestCreateReq) returns (IdResp)
+	post /oj/contest/create (OjContestCreateReq) returns (IdResp)
 
 	@handler ContestUpdate
-	post /oj/contest/update (ContestUpdateReq)
+	post /oj/contest/update (OjContestUpdateReq)
 
 	@handler ContestDelete
 	post /oj/contest/delete (IdsReq)
 
 	@handler ContestPublish
-	post /oj/contest/publish (ContestIdReq)
+	post /oj/contest/publish (OjContestIdReq)
 
 	@handler ContestEnd
-	post /oj/contest/end (ContestIdReq)
+	post /oj/contest/end (OjContestIdReq)
 
 	@handler ContestDetail
-	get /oj/contest/detail (ContestDetailReq) returns (ContestInfo)
+	get /oj/contest/detail (OjContestDetailReq) returns (OjContestInfo)
 
 	@handler ContestPage
-	get /oj/contest/page (ContestPageReq) returns (ContestPageResp)
+	get /oj/contest/page (OjContestPageReq) returns (OjContestPageResp)
 
 	@handler ContestProblemBind
-	post /oj/contest/problem-bind (ContestProblemBindReq)
+	post /oj/contest/problem-bind (OjContestProblemBindReq)
 }
 
 @server (
@@ -466,13 +466,13 @@ service system {
 )
 service system {
 	@handler ContestRegistrationPage
-	get /oj/contest/registration/page (ContestRegistrationPageReq) returns (ContestRegistrationPageResp)
+	get /oj/contest/registration/page (OjContestRegistrationPageReq) returns (OjContestRegistrationPageResp)
 
 	@handler ContestForceUnregister
-	post /oj/contest/registration/unregister (ContestForceUnregisterReq)
+	post /oj/contest/registration/unregister (OjContestForceUnregisterReq)
 
 	@handler ContestInvite
-	post /oj/contest/registration/invite (ContestInviteReq) returns (ContestInviteResp)
+	post /oj/contest/registration/invite (OjContestInviteReq) returns (OjContestInviteResp)
 }
 
 @server (
@@ -482,10 +482,10 @@ service system {
 )
 service system {
 	@handler ContestRank
-	get /oj/contest/rank (ContestRankReq) returns (ContestRankResp)
+	get /oj/contest/rank (OjContestRankReq) returns (OjContestRankResp)
 
 	@handler ContestRankScroll
-	get /oj/contest/rank/scroll (ContestRankScrollReq) returns (ContestRankScrollResp)
+	get /oj/contest/rank/scroll (OjContestRankScrollReq) returns (OjContestRankScrollResp)
 }
 
 @server (
@@ -495,19 +495,19 @@ service system {
 )
 service system {
 	@handler ContestAnnouncementCreate
-	post /oj/contest/announcement/create (ContestAnnouncementCreateReq) returns (IdResp)
+	post /oj/contest/announcement/create (OjContestAnnouncementCreateReq) returns (IdResp)
 
 	@handler ContestAnnouncementUpdate
-	post /oj/contest/announcement/update (ContestAnnouncementUpdateReq)
+	post /oj/contest/announcement/update (OjContestAnnouncementUpdateReq)
 
 	@handler ContestAnnouncementDelete
-	post /oj/contest/announcement/delete (ContestAnnouncementIdReq)
+	post /oj/contest/announcement/delete (OjContestAnnouncementIdReq)
 
 	@handler ContestAnnouncementPublish
-	post /oj/contest/announcement/publish (ContestAnnouncementIdReq)
+	post /oj/contest/announcement/publish (OjContestAnnouncementIdReq)
 
 	@handler ContestAnnouncementPage
-	get /oj/contest/announcement/page (ContestAnnouncementPageReq) returns (ContestAnnouncementPageResp)
+	get /oj/contest/announcement/page (OjContestAnnouncementPageReq) returns (OjContestAnnouncementPageResp)
 }
 
 @server (
@@ -517,10 +517,10 @@ service system {
 )
 service system {
 	@handler ContestQuestionPage
-	get /oj/contest/question/page (ContestQuestionPageReq) returns (ContestQuestionPageResp)
+	get /oj/contest/question/page (OjContestQuestionPageReq) returns (OjContestQuestionPageResp)
 
 	@handler ContestQuestionReply
-	post /oj/contest/question/reply (ContestQuestionReplyReq)
+	post /oj/contest/question/reply (OjContestQuestionReplyReq)
 }
 
 @server (
@@ -530,14 +530,14 @@ service system {
 )
 service system {
 	@handler ContestSimilarityRun
-	post /oj/contest/similarity/run (ContestSimilarityRunReq) returns (ContestSimilarityRunResp)
+	post /oj/contest/similarity/run (OjContestSimilarityRunReq) returns (OjContestSimilarityRunResp)
 
 	@handler ContestSimilarityStatus
-	get /oj/contest/similarity/status (ContestSimilarityStatusReq) returns (ContestSimilarityStatusResp)
+	get /oj/contest/similarity/status (OjContestSimilarityStatusReq) returns (OjContestSimilarityStatusResp)
 
 	@handler ContestSimilarityReportPage
-	get /oj/contest/similarity/report/page (ContestSimilarityReportPageReq) returns (ContestSimilarityReportPageResp)
+	get /oj/contest/similarity/report/page (OjContestSimilarityReportPageReq) returns (OjContestSimilarityReportPageResp)
 
 	@handler ContestSimilarityPairDetail
-	get /oj/contest/similarity/pair/detail (ContestSimilarityPairDetailReq) returns (ContestSimilarityPairDetailResp)
+	get /oj/contest/similarity/pair/detail (OjContestSimilarityPairDetailReq) returns (OjContestSimilarityPairDetailResp)
 }

@@ -26,7 +26,7 @@ func NewProblemImportLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Pro
 	}
 }
 
-func (l *ProblemImportLogic) ProblemImport() (resp *types.ProblemImportResp, err error) {
+func (l *ProblemImportLogic) ProblemImport() (resp *types.OjProblemImportResp, err error) {
 	// todo: add your logic here and delete this line
 
 	return

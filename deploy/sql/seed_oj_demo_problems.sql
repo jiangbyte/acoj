@@ -120,11 +120,11 @@ UNION ALL SELECT id, '6\n1 4 2 3 5 0\n', '4\n', 1 FROM oj_problem WHERE problem_
 UNION ALL SELECT id, '3 3\n1 2 1\n2 3 2\n1 3 5\n', '3\n', 1 FROM oj_problem WHERE problem_key='P1012';
 
 -- 标签关联
-DELETE r FROM rel_problem_tag r
+DELETE r FROM oj_problem_tag r
 JOIN oj_problem p ON p.id = r.problem_id
 WHERE p.problem_key LIKE 'P10%';
 
-INSERT INTO rel_problem_tag (problem_id, tag_id)
+INSERT INTO oj_problem_tag (problem_id, tag_id)
 SELECT p.id, t.id FROM oj_problem p JOIN oj_tag t ON t.name='入门' WHERE p.problem_key IN ('P1001','P1002','P1003','P1004','P1006')
 UNION ALL SELECT p.id, t.id FROM oj_problem p JOIN oj_tag t ON t.name='模拟' WHERE p.problem_key IN ('P1001','P1002','P1003','P1006','P1007')
 UNION ALL SELECT p.id, t.id FROM oj_problem p JOIN oj_tag t ON t.name='数学' WHERE p.problem_key IN ('P1005','P1010')

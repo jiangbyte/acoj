@@ -53,12 +53,12 @@ func (r *Repo) ListFormalACSourcesForSimilarity(ctx context.Context, contestId u
 }
 
 // CreateSimilarityBatch 创建查重批次。
-func (r *Repo) CreateSimilarityBatch(ctx context.Context, row *ContestSimilarityBatch) error {
+func (r *Repo) CreateSimilarityBatch(ctx context.Context, row *OjContestSimilarityBatch) error {
 	return r.db.WithContext(ctx).Create(row).Error
 }
 
 // CreateSimilarityRuns 批量创建内部 run。
-func (r *Repo) CreateSimilarityRuns(ctx context.Context, rows []ContestSimilarityRun) error {
+func (r *Repo) CreateSimilarityRuns(ctx context.Context, rows []OjContestSimilarityRun) error {
 	if len(rows) == 0 {
 		return nil
 	}
@@ -71,18 +71,18 @@ func (r *Repo) CreateSimilarityRuns(ctx context.Context, rows []ContestSimilarit
 }
 
 // SaveSimilarityBatch 保存批次。
-func (r *Repo) SaveSimilarityBatch(ctx context.Context, row *ContestSimilarityBatch) error {
+func (r *Repo) SaveSimilarityBatch(ctx context.Context, row *OjContestSimilarityBatch) error {
 	return r.db.WithContext(ctx).Save(row).Error
 }
 
 // SaveSimilarityRun 保存内部 run。
-func (r *Repo) SaveSimilarityRun(ctx context.Context, row *ContestSimilarityRun) error {
+func (r *Repo) SaveSimilarityRun(ctx context.Context, row *OjContestSimilarityRun) error {
 	return r.db.WithContext(ctx).Save(row).Error
 }
 
 // FindSimilarityBatchById 按主键查批次。
-func (r *Repo) FindSimilarityBatchById(ctx context.Context, id uint64) (*ContestSimilarityBatch, error) {
-	var row ContestSimilarityBatch
+func (r *Repo) FindSimilarityBatchById(ctx context.Context, id uint64) (*OjContestSimilarityBatch, error) {
+	var row OjContestSimilarityBatch
 	err := r.db.WithContext(ctx).Where("id = ?", id).First(&row).Error
 	if err == gorm.ErrRecordNotFound {
 		return nil, nil
@@ -91,8 +91,8 @@ func (r *Repo) FindSimilarityBatchById(ctx context.Context, id uint64) (*Contest
 }
 
 // FindLatestSimilarityBatch 竞赛最新批次。
-func (r *Repo) FindLatestSimilarityBatch(ctx context.Context, contestId uint64) (*ContestSimilarityBatch, error) {
-	var row ContestSimilarityBatch
+func (r *Repo) FindLatestSimilarityBatch(ctx context.Context, contestId uint64) (*OjContestSimilarityBatch, error) {
+	var row OjContestSimilarityBatch
 	err := r.db.WithContext(ctx).
 		Where("contest_id = ?", contestId).
 		Order("id DESC").
@@ -104,14 +104,14 @@ func (r *Repo) FindLatestSimilarityBatch(ctx context.Context, contestId uint64) 
 }
 
 // ListRecentSimilarityBatches 近期批次（历史切换）。
-func (r *Repo) ListRecentSimilarityBatches(ctx context.Context, contestId uint64, limit int) ([]ContestSimilarityBatch, error) {
+func (r *Repo) ListRecentSimilarityBatches(ctx context.Context, contestId uint64, limit int) ([]OjContestSimilarityBatch, error) {
 	if limit <= 0 {
 		limit = 20
 	}
 	if limit > 100 {
 		limit = 100
 	}
-	var rows []ContestSimilarityBatch
+	var rows []OjContestSimilarityBatch
 	err := r.db.WithContext(ctx).
 		Where("contest_id = ?", contestId).
 		Order("id DESC").
@@ -121,8 +121,8 @@ func (r *Repo) ListRecentSimilarityBatches(ctx context.Context, contestId uint64
 }
 
 // ListSimilarityRunsByBatch 列出批次下全部 run。
-func (r *Repo) ListSimilarityRunsByBatch(ctx context.Context, batchId uint64) ([]ContestSimilarityRun, error) {
-	var rows []ContestSimilarityRun
+func (r *Repo) ListSimilarityRunsByBatch(ctx context.Context, batchId uint64) ([]OjContestSimilarityRun, error) {
+	var rows []OjContestSimilarityRun
 	err := r.db.WithContext(ctx).
 		Where("batch_id = ?", batchId).
 		Order("id ASC").
@@ -131,8 +131,8 @@ func (r *Repo) ListSimilarityRunsByBatch(ctx context.Context, batchId uint64) ([
 }
 
 // FindSimilarityRun 按批次+题+语言定位 run。
-func (r *Repo) FindSimilarityRun(ctx context.Context, batchId, problemId uint64, language string) (*ContestSimilarityRun, error) {
-	var row ContestSimilarityRun
+func (r *Repo) FindSimilarityRun(ctx context.Context, batchId, problemId uint64, language string) (*OjContestSimilarityRun, error) {
+	var row OjContestSimilarityRun
 	err := r.db.WithContext(ctx).
 		Where("batch_id = ? AND problem_id = ? AND language = ?", batchId, problemId, strings.TrimSpace(language)).
 		First(&row).Error

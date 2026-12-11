@@ -35,7 +35,7 @@ func NewTagUpdateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *TagUpda
 /**
  * 更新标签名称。
  */
-func (l *TagUpdateLogic) TagUpdate(req *types.TagUpdateReq) error {
+func (l *TagUpdateLogic) TagUpdate(req *types.OjTagUpdateReq) error {
 	// 1. 权限与定位
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjTagUpdate); err != nil {
 		return err

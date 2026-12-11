@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/oj/storageutil"
+	"github.com/jiangbyte/acoj/common/biz/oj"
+	"github.com/jiangbyte/acoj/common/biz/oj/storageutil"
 	"github.com/jiangbyte/acoj/common/storage"
 )
 

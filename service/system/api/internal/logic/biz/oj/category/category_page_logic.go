@@ -34,7 +34,7 @@ func NewCategoryPageLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Cate
 /**
  * 分类分页（含引用题目数）。
  */
-func (l *CategoryPageLogic) CategoryPage(req *types.CategoryPageReq) (resp *types.CategoryPageResp, err error) {
+func (l *CategoryPageLogic) CategoryPage(req *types.OjCategoryPageReq) (resp *types.OjCategoryPageResp, err error) {
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjCategoryPage); err != nil {
 		return nil, err
 	}
@@ -46,9 +46,9 @@ func (l *CategoryPageLogic) CategoryPage(req *types.CategoryPageReq) (resp *type
 	if err != nil {
 		return nil, err
 	}
-	items := make([]types.CategoryInfo, 0, len(rows))
+	items := make([]types.OjCategoryInfo, 0, len(rows))
 	for _, r := range rows {
-		items = append(items, types.CategoryInfo{
+		items = append(items, types.OjCategoryInfo{
 			Id:        convert.FormatID(r.Id),
 			Name:      r.Name,
 			Sort:      strconv.FormatInt(r.Sort, 10),
@@ -57,7 +57,7 @@ func (l *CategoryPageLogic) CategoryPage(req *types.CategoryPageReq) (resp *type
 			UpdatedAt: convert.TimeToString(r.UpdatedAt),
 		})
 	}
-	return &types.CategoryPageResp{
+	return &types.OjCategoryPageResp{
 		Items: items, Page: strconv.Itoa(page), PageSize: strconv.Itoa(pageSize), Total: strconv.FormatInt(total, 10),
 	}, nil
 }

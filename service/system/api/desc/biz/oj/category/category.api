@@ -1,6 +1,6 @@
 syntax = "v1"
 
-type CategoryInfo {
+type OjCategoryInfo {
 	Id        string `json:"id"`
 	Name      string `json:"name"`
 	Sort      string `json:"sort"`
@@ -9,38 +9,38 @@ type CategoryInfo {
 	UpdatedAt string `json:"updated_at"`
 }
 
-type CategoryCreateReq {
+type OjCategoryCreateReq {
 	Name string `json:"name"`
 	Sort string `json:"sort,optional"`
 }
 
-type CategoryUpdateReq {
+type OjCategoryUpdateReq {
 	Id   string `json:"id"`
 	Name string `json:"name,optional"`
 	Sort string `json:"sort,optional"`
 }
 
-type CategoryPageReq {
+type OjCategoryPageReq {
 	Page     string `form:"page"`
 	PageSize string `form:"page_size"`
 	Name     string `form:"name,optional"`
 }
 
-type CategoryPageResp {
-	Items    []CategoryInfo `json:"items"`
+type OjCategoryPageResp {
+	Items    []OjCategoryInfo `json:"items"`
 	Page     string         `json:"page"`
 	PageSize string         `json:"page_size"`
 	Total    string         `json:"total"`
 }
 
 // 题目编辑取用的轻量选项（不含引用数）。
-type CategoryOption {
+type OjCategoryOption {
 	Id   string `json:"id"`
 	Name string `json:"name"`
 }
 
-type CategoryOptionsResp {
-	Items []CategoryOption `json:"items"`
+type OjCategoryOptionsResp {
+	Items []OjCategoryOption `json:"items"`
 }
 
 @server (
@@ -50,17 +50,17 @@ type CategoryOptionsResp {
 )
 service system {
 	@handler CategoryCreate
-	post /oj/category/create (CategoryCreateReq) returns (IdResp)
+	post /oj/category/create (OjCategoryCreateReq) returns (IdResp)
 
 	@handler CategoryUpdate
-	post /oj/category/update (CategoryUpdateReq)
+	post /oj/category/update (OjCategoryUpdateReq)
 
 	@handler CategoryDelete
 	post /oj/category/delete (IdsReq)
 
 	@handler CategoryPage
-	get /oj/category/page (CategoryPageReq) returns (CategoryPageResp)
+	get /oj/category/page (OjCategoryPageReq) returns (OjCategoryPageResp)
 
 	@handler CategoryOptions
-	get /oj/category/options returns (CategoryOptionsResp)
+	get /oj/category/options returns (OjCategoryOptionsResp)
 }

@@ -31,18 +31,18 @@ func NewPortalCategoryListLogic(ctx context.Context, svcCtx *svc.ServiceContext)
 /**
  * 门户分类下拉：全量按 sort 返回。
  */
-func (l *PortalCategoryListLogic) PortalCategoryList() (resp *types.PortalCategoryListResp, err error) {
+func (l *PortalCategoryListLogic) PortalCategoryList() (resp *types.OjCategoryListResp, err error) {
 	rows, err := l.svcCtx.OjRepo.ListCategories(l.ctx)
 	if err != nil {
 		return nil, err
 	}
-	items := make([]types.PortalCategoryItem, 0, len(rows))
+	items := make([]types.OjCategoryItem, 0, len(rows))
 	for _, r := range rows {
-		items = append(items, types.PortalCategoryItem{
+		items = append(items, types.OjCategoryItem{
 			Id:   convert.FormatID(r.Id),
 			Name: r.Name,
 			Sort: strconv.FormatInt(r.Sort, 10),
 		})
 	}
-	return &types.PortalCategoryListResp{Items: items}, nil
+	return &types.OjCategoryListResp{Items: items}, nil
 }

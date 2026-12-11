@@ -25,7 +25,7 @@ func NewTestcasePageLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Test
 	return &TestcasePageLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *TestcasePageLogic) TestcasePage(req *types.TestcasePageReq) (resp *types.TestcasePageResp, err error) {
+func (l *TestcasePageLogic) TestcasePage(req *types.OjTestcasePageReq) (resp *types.OjTestcasePageResp, err error) {
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjTestcasePage); err != nil {
 		return nil, err
 	}
@@ -51,9 +51,9 @@ func (l *TestcasePageLogic) TestcasePage(req *types.TestcasePageReq) (resp *type
 		end = len(rows)
 	}
 	slice := rows[start:end]
-	items := make([]types.TestcaseInfo, 0, len(slice))
+	items := make([]types.OjTestcaseInfo, 0, len(slice))
 	for _, r := range slice {
-		items = append(items, types.TestcaseInfo{
+		items = append(items, types.OjTestcaseInfo{
 			Id: convert.FormatID(r.Id), ProblemId: convert.FormatID(r.ProblemId),
 			CaseKey: r.CaseKey, Sort: strconv.FormatInt(r.Sort, 10), Score: strconv.FormatInt(r.Score, 10),
 			Enabled:   strconv.FormatInt(r.Enabled, 10),
@@ -61,7 +61,7 @@ func (l *TestcasePageLogic) TestcasePage(req *types.TestcasePageReq) (resp *type
 			InputSha256: r.InputSha256, OutputSha256: r.OutputSha256, UpdatedAt: convert.TimeToString(r.UpdatedAt),
 		})
 	}
-	return &types.TestcasePageResp{
+	return &types.OjTestcasePageResp{
 		Items: items, Page: strconv.Itoa(page), PageSize: strconv.Itoa(pageSize), Total: strconv.FormatInt(total, 10),
 	}, nil
 }

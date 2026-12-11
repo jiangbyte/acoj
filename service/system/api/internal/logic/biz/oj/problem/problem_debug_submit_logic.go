@@ -6,9 +6,9 @@ import (
 	"strings"
 
 	"github.com/jiangbyte/acoj/common/audit"
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
@@ -30,7 +30,7 @@ func NewProblemDebugSubmitLogic(ctx context.Context, svcCtx *svc.ServiceContext)
 /**
  * 管理端调试提交：草稿也可用；sample 跑样例，debug 跑正式测例且不计公开统计。
  */
-func (l *ProblemDebugSubmitLogic) ProblemDebugSubmit(req *types.ProblemDebugSubmitReq) (resp *types.IdResp, err error) {
+func (l *ProblemDebugSubmitLogic) ProblemDebugSubmit(req *types.OjProblemDebugSubmitReq) (resp *types.IdResp, err error) {
 	// 1. 权限与题目
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjProblemUpdate); err != nil {
 		return nil, err
@@ -87,7 +87,7 @@ func (l *ProblemDebugSubmitLogic) ProblemDebugSubmit(req *types.ProblemDebugSubm
 	}
 
 	// 4. 入队；不计公开提交数
-	row := &ojmodel.Submission{
+	row := &ojmodel.OjSubmission{
 		UserId: uid, ProblemId: pid, Language: lang, SubmitKind: kind, SourceCode: code,
 		Status: ojmodel.SubmissionPending, Verdict: ojmodel.VerdictPending,
 	}

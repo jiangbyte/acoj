@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
+	"github.com/jiangbyte/acoj/common/biz/similarity"
 	"github.com/jiangbyte/acoj/common/convert"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/similarity"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -73,11 +73,11 @@ func formatSimilarity(v float64) string {
 	return strconv.FormatFloat(v, 'f', 4, 64)
 }
 
-func mapBatchBrief(b *ojmodel.ContestSimilarityBatch) types.ContestSimilarityBatchBrief {
+func mapBatchBrief(b *ojmodel.OjContestSimilarityBatch) types.OjContestSimilarityBatchBrief {
 	if b == nil {
-		return types.ContestSimilarityBatchBrief{}
+		return types.OjContestSimilarityBatchBrief{}
 	}
-	return types.ContestSimilarityBatchBrief{
+	return types.OjContestSimilarityBatchBrief{
 		Id:            convert.FormatID(b.Id),
 		ProblemId:     convert.FormatID(b.ProblemId),
 		Status:        b.Status,
@@ -160,7 +160,7 @@ func startSimilarityBatchWorker(svcCtx *svc.ServiceContext, batchID uint64) {
 	}()
 }
 
-func pollAndPersistSimilarityRun(ctx context.Context, svcCtx *svc.ServiceContext, batch *ojmodel.ContestSimilarityBatch, run *ojmodel.ContestSimilarityRun) error {
+func pollAndPersistSimilarityRun(ctx context.Context, svcCtx *svc.ServiceContext, batch *ojmodel.OjContestSimilarityBatch, run *ojmodel.OjContestSimilarityRun) error {
 	client := svcCtx.SimilarityClient
 	if client == nil {
 		return errors.New("similarity 客户端未配置")
@@ -194,7 +194,7 @@ func pollAndPersistSimilarityRun(ctx context.Context, svcCtx *svc.ServiceContext
 	}
 }
 
-func persistSimilarityRunResult(ctx context.Context, svcCtx *svc.ServiceContext, batch *ojmodel.ContestSimilarityBatch, run *ojmodel.ContestSimilarityRun, st *similarity.JobStatus) error {
+func persistSimilarityRunResult(ctx context.Context, svcCtx *svc.ServiceContext, batch *ojmodel.OjContestSimilarityBatch, run *ojmodel.OjContestSimilarityRun, st *similarity.JobStatus) error {
 	client := svcCtx.SimilarityClient
 	pairsRaw, err := client.GetResultFile(ctx, run.JobId, "pairs")
 	if err != nil {
@@ -279,7 +279,7 @@ type reportPairRow struct {
 func forEachBatchReportPair(
 	ctx context.Context,
 	svcCtx *svc.ServiceContext,
-	batch *ojmodel.ContestSimilarityBatch,
+	batch *ojmodel.OjContestSimilarityBatch,
 	problemFilter uint64,
 	minSim float64,
 	fn func(reportPairRow) error,

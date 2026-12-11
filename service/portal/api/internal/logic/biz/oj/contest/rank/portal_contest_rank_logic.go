@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"time"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/paging"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
@@ -30,7 +30,7 @@ func NewPortalContestRankLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
 /**
  * 门户分页榜单；封榜时观众仅看自己最新。
  */
-func (l *PortalContestRankLogic) PortalContestRank(req *types.PortalContestRankReq) (*types.PortalContestRankResp, error) {
+func (l *PortalContestRankLogic) PortalContestRank(req *types.OjContestRankReq) (*types.OjContestRankResp, error) {
 	// 1. 竞赛与分页
 	cid, err := convert.ParseID(req.ContestId)
 	if err != nil || cid == 0 {
@@ -105,15 +105,15 @@ func (l *PortalContestRankLogic) PortalContestRank(req *types.PortalContestRankR
 	for _, p := range probs {
 		labels = append(labels, p.Label)
 	}
-	items := make([]types.PortalContestRankRow, 0, len(slice))
+	items := make([]types.OjContestRankRow, 0, len(slice))
 	for i, r := range slice {
-		it := types.PortalContestRankRow{
+		it := types.OjContestRankRow{
 			Rank:    strconv.Itoa(start + i + 1),
 			UserId:  convert.FormatID(r.UserId),
 			Solved:  strconv.FormatInt(r.Solved, 10),
 			Penalty: strconv.FormatInt(r.Penalty, 10),
 			Score:   strconv.FormatInt(r.Score, 10),
-			Cells:   make([]types.PortalContestRankCell, 0, len(r.Cells)),
+			Cells:   make([]types.OjContestRankCell, 0, len(r.Cells)),
 		}
 		if u, ok := umap[r.UserId]; ok {
 			it.Nickname = u.Nickname
@@ -124,7 +124,7 @@ func (l *PortalContestRankLogic) PortalContestRank(req *types.PortalContestRankR
 			if cell.FirstBlood {
 				fb = "1"
 			}
-			it.Cells = append(it.Cells, types.PortalContestRankCell{
+			it.Cells = append(it.Cells, types.OjContestRankCell{
 				Label:      cell.Label,
 				Score:      strconv.FormatInt(cell.Score, 10),
 				Attempts:   strconv.FormatInt(cell.Attempts, 10),
@@ -140,7 +140,7 @@ func (l *PortalContestRankLogic) PortalContestRank(req *types.PortalContestRankR
 	if !freezeAt.IsZero() && !now.Before(freezeAt) && phase != "ended" {
 		frozen = "1"
 	}
-	return &types.PortalContestRankResp{
+	return &types.OjContestRankResp{
 		Items:         items,
 		Page:          strconv.Itoa(page),
 		PageSize:      strconv.Itoa(pageSize),

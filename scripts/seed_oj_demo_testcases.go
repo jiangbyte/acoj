@@ -16,8 +16,8 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/oj/storageutil"
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
+	"github.com/jiangbyte/acoj/common/biz/oj/storageutil"
 	"github.com/jiangbyte/acoj/common/storage"
 )
 
@@ -41,7 +41,7 @@ func main() {
 	ctx := context.Background()
 
 	// 2. 拉取 demo 题及其样例
-	var problems []ojmodel.Problem
+	var problems []ojmodel.OjProblem
 	must(db.WithContext(ctx).Where("problem_key LIKE ? AND source = ?", "P10%", "Demo").
 		Order("problem_key asc").Find(&problems).Error)
 	if len(problems) == 0 {
@@ -50,7 +50,7 @@ func main() {
 
 	repo := ojmodel.NewRepo(db)
 	for _, p := range problems {
-		var samples []ojmodel.Sample
+		var samples []ojmodel.OjSample
 		must(db.WithContext(ctx).Where("problem_id = ?", p.Id).Order("sort asc, id asc").Find(&samples).Error)
 		if len(samples) == 0 {
 			fmt.Printf("skip %s: 无样例\n", p.ProblemKey)
@@ -73,7 +73,7 @@ func main() {
 			outKey := fmt.Sprintf("oj/testdata/%d/%s.out", p.Id, caseKey)
 			must(storageutil.PutBytes(ctx, store, inKey, inData, "text/plain"))
 			must(storageutil.PutBytes(ctx, store, outKey, outData, "text/plain"))
-			row := &ojmodel.Testcase{
+			row := &ojmodel.OjTestcase{
 				ProblemId:       p.Id,
 				CaseKey:         caseKey,
 				Sort:            int64(i + 1),

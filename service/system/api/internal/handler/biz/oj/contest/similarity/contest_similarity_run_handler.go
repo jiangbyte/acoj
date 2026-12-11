@@ -14,7 +14,7 @@ import (
 
 func ContestSimilarityRunHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		var req types.ContestSimilarityRunReq
+		var req types.OjContestSimilarityRunReq
 		if err := httpx.Parse(r, &req); err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
 			return

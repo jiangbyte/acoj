@@ -3,9 +3,9 @@ package shared
 import (
 	"context"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 )
@@ -27,7 +27,7 @@ func ContestRegistered(ctx context.Context, svcCtx *svc.ServiceContext, contestI
 /**
  * 私有赛未报名视为不存在；公开赛放行。不改 token 中间件。
  */
-func RequireContestVisible(ctx context.Context, svcCtx *svc.ServiceContext, c *ojmodel.Contest) error {
+func RequireContestVisible(ctx context.Context, svcCtx *svc.ServiceContext, c *ojmodel.OjContest) error {
 	if c == nil {
 		return errorx.New(404, "竞赛不存在")
 	}

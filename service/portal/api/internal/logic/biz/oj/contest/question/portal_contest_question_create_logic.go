@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
@@ -29,7 +29,7 @@ func NewPortalContestQuestionCreateLogic(ctx context.Context, svcCtx *svc.Servic
 /**
  * 已报名选手提问：开赛后至赛后可提；草稿赛不可。
  */
-func (l *PortalContestQuestionCreateLogic) PortalContestQuestionCreate(req *types.PortalContestQuestionCreateReq) (*types.IdResp, error) {
+func (l *PortalContestQuestionCreateLogic) PortalContestQuestionCreate(req *types.OjContestQuestionCreateReq) (*types.IdResp, error) {
 	// 1. 登录与竞赛
 	uid, err := convert.ParseID(reqctx.UserId(l.ctx))
 	if err != nil || uid == 0 {
@@ -60,7 +60,7 @@ func (l *PortalContestQuestionCreateLogic) PortalContestQuestionCreate(req *type
 	}
 
 	// 2. 落库
-	row := &ojmodel.ContestQuestion{
+	row := &ojmodel.OjContestQuestion{
 		ContestId:    cid,
 		UserId:       uid,
 		Title:        title,

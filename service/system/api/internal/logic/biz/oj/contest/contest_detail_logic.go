@@ -27,7 +27,7 @@ func NewContestDetailLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Con
 /**
  * 竞赛详情（含组题列表）。
  */
-func (l *ContestDetailLogic) ContestDetail(req *types.ContestDetailReq) (resp *types.ContestInfo, err error) {
+func (l *ContestDetailLogic) ContestDetail(req *types.OjContestDetailReq) (resp *types.OjContestInfo, err error) {
 	// 1. 权限与加载
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestDetail); err != nil {
 		return nil, err
@@ -54,9 +54,9 @@ func (l *ContestDetailLogic) ContestDetail(req *types.ContestDetailReq) (resp *t
 	if err != nil {
 		return nil, err
 	}
-	items := make([]types.ContestProblemItem, 0, len(cps))
+	items := make([]types.OjContestProblemItem, 0, len(cps))
 	for _, cp := range cps {
-		it := types.ContestProblemItem{
+		it := types.OjContestProblemItem{
 			Id:        convert.FormatID(cp.Id),
 			ProblemId: convert.FormatID(cp.ProblemId),
 			Label:     cp.Label,

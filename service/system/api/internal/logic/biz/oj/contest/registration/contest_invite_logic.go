@@ -30,7 +30,7 @@ func NewContestInviteLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Con
 /**
  * 管理端邀请门户用户参赛：邀请即报名，幂等写入。
  */
-func (l *ContestInviteLogic) ContestInvite(req *types.ContestInviteReq) (*types.ContestInviteResp, error) {
+func (l *ContestInviteLogic) ContestInvite(req *types.OjContestInviteReq) (*types.OjContestInviteResp, error) {
 	// 1. 权限与竞赛
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestRegistration); err != nil {
 		return nil, err
@@ -80,5 +80,5 @@ func (l *ContestInviteLogic) ContestInvite(req *types.ContestInviteReq) (*types.
 		return nil, err
 	}
 	audit.SetSummary(l.ctx, fmt.Sprintf("邀请参赛「%s」新增 %d 人", c.Title, n))
-	return &types.ContestInviteResp{Invited: strconv.Itoa(n)}, nil
+	return &types.OjContestInviteResp{Invited: strconv.Itoa(n)}, nil
 }

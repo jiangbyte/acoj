@@ -5,9 +5,9 @@ import (
 	"context"
 	"strconv"
 
+	"github.com/jiangbyte/acoj/common/biz/oj/storageutil"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/oj/storageutil"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
@@ -31,7 +31,7 @@ func NewTestcaseDetailLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Te
 /**
  * 读取测例元数据与 in/out 文本（超限截断）。
  */
-func (l *TestcaseDetailLogic) TestcaseDetail(req *types.TestcaseDetailReq) (resp *types.TestcaseDetail, err error) {
+func (l *TestcaseDetailLogic) TestcaseDetail(req *types.OjTestcaseDetailReq) (resp *types.OjTestcaseDetail, err error) {
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjTestcasePage); err != nil {
 		return nil, err
 	}
@@ -64,7 +64,7 @@ func (l *TestcaseDetailLogic) TestcaseDetail(req *types.TestcaseDetailReq) (resp
 		outData = outData[:testcaseContentLimit]
 		truncated = "1"
 	}
-	return &types.TestcaseDetail{
+	return &types.OjTestcaseDetail{
 		Id: convert.FormatID(row.Id), ProblemId: convert.FormatID(row.ProblemId),
 		CaseKey: row.CaseKey, Sort: strconv.FormatInt(row.Sort, 10), Score: strconv.FormatInt(row.Score, 10),
 		Enabled: strconv.FormatInt(row.Enabled, 10),

@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"time"
 
+	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/paging"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
@@ -29,7 +29,7 @@ func NewPortalContestMinePageLogic(ctx context.Context, svcCtx *svc.ServiceConte
 /**
  * 个人中心「我的竞赛」：已报名竞赛分页，附阶段与题数。
  */
-func (l *PortalContestMinePageLogic) PortalContestMinePage(req *types.PortalContestMinePageReq) (*types.PortalContestMinePageResp, error) {
+func (l *PortalContestMinePageLogic) PortalContestMinePage(req *types.OjContestMinePageReq) (*types.OjContestMinePageResp, error) {
 	// 1. 登录校验 + 分页
 	uid, err := convert.ParseID(reqctx.UserId(l.ctx))
 	if err != nil || uid == 0 {
@@ -59,10 +59,10 @@ func (l *PortalContestMinePageLogic) PortalContestMinePage(req *types.PortalCont
 	}
 
 	now := time.Now()
-	items := make([]types.PortalContestItem, 0, len(rows))
+	items := make([]types.OjContestItem, 0, len(rows))
 	for i := range rows {
 		r := &rows[i]
-		items = append(items, types.PortalContestItem{
+		items = append(items, types.OjContestItem{
 			Id:            convert.FormatID(r.Id),
 			Title:         r.Title,
 			Mode:          r.Mode,
@@ -76,7 +76,7 @@ func (l *PortalContestMinePageLogic) PortalContestMinePage(req *types.PortalCont
 			Registered:    "1",
 		})
 	}
-	return &types.PortalContestMinePageResp{
+	return &types.OjContestMinePageResp{
 		Items:    items,
 		Page:     strconv.Itoa(page),
 		PageSize: strconv.Itoa(pageSize),

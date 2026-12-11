@@ -1,13 +1,13 @@
 syntax = "v1"
 
-type PortalCategoryItem {
+type OjCategoryItem {
 	Id   string `json:"id"`
 	Name string `json:"name"`
 	Sort string `json:"sort"`
 }
 
-type PortalCategoryListResp {
-	Items []PortalCategoryItem `json:"items"`
+type OjCategoryListResp {
+	Items []OjCategoryItem `json:"items"`
 }
 
 @server (
@@ -16,5 +16,5 @@ type PortalCategoryListResp {
 )
 service portal {
 	@handler PortalCategoryList
-	get /oj/category/list returns (PortalCategoryListResp)
+	get /oj/category/list returns (OjCategoryListResp)
 }

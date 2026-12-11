@@ -30,7 +30,7 @@ type RankOptions struct {
 	Mode           string
 	PenaltyMinutes int64
 	OiScorePolicy  string
-	Problems       []ContestProblem
+	Problems       []OjContestProblem
 	StartAt        time.Time
 	FreezeAt       time.Time
 	// ViewerUserId>0 且封榜时：该用户可见自己最新结果，他人冻结到 FreezeAt
@@ -56,7 +56,7 @@ func effectiveScorePolicy(mode, policy string) string {
 }
 
 // BuildContestRank 内存计分：一次提交列表 + 题目绑定，禁止 N+1。
-func BuildContestRank(subs []Submission, opts RankOptions) []RankRow {
+func BuildContestRank(subs []OjSubmission, opts RankOptions) []RankRow {
 	if len(opts.Problems) == 0 {
 		return nil
 	}
@@ -241,7 +241,7 @@ func markFirstBlood(rows []RankRow) {
 }
 
 // oiSubmissionScore 按通过测点比例折算题目分值。
-func oiSubmissionScore(s Submission, problemScore int64) int64 {
+func oiSubmissionScore(s OjSubmission, problemScore int64) int64 {
 	if problemScore <= 0 {
 		problemScore = 100
 	}

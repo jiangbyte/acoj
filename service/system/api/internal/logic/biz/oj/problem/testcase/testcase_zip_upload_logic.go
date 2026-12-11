@@ -26,7 +26,7 @@ func NewTestcaseZipUploadLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
 	}
 }
 
-func (l *TestcaseZipUploadLogic) TestcaseZipUpload() (resp *types.TestcaseZipUploadResp, err error) {
+func (l *TestcaseZipUploadLogic) TestcaseZipUpload() (resp *types.OjTestcaseZipUploadResp, err error) {
 	// todo: add your logic here and delete this line
 
 	return
