@@ -218,14 +218,6 @@ make run-sandbox       # :18888，挂载 ./data/acoj/cases|outputs
 - 门户端 http://127.0.0.1:8082  
   题库 `/problems`、竞赛 `/contests`、评测 `/status`；游客可读公开内容，提交与提问需登录 / 报名
 
-若库已存在，竞赛相关表可单独补丁：
-
-```bash
-# 示例（密码以本机为准）
-docker exec -i mysql mysql -uroot -p'infra123!' --default-character-set=utf8mb4 acoj_gozero \
-  < deploy/sql/patch_oj_contest_announce_qa.sql
-```
-
 ### 测例与沙箱约定
 
 - 对象存储源：`oj/testdata/{problem_id}/{case_key}.in|.out`
