@@ -2,18 +2,18 @@ package download
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/jiangbyte/acoj/common/appcfg"
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/common/storage"
 	filelogic "github.com/jiangbyte/acoj/service/system/api/internal/logic/file"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
-
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 )
@@ -34,18 +34,19 @@ func NewFileDownloadUrlLogic(ctx context.Context, svcCtx *svc.ServiceContext) *F
 
 // FileDownloadUrl 按 AccessMode 组装下载地址：public 直链；private 预签名（local HMAC / s3）。
 func (l *FileDownloadUrlLogic) FileDownloadUrl(req *types.FileDownloadUrlReq) (resp *types.FileDownloadUrlResp, err error) {
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemFileDownloadURL); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemFileDownloadURL); err != nil {
 		return nil, err
 	}
 	source, err := filelogic.ParseSource(req.Source)
 	if err != nil {
 		return nil, err
 	}
-	id, err := idconvert.ParseID(req.Id)
+	id, err := convert.ParseID(req.Id)
 	if err != nil || id == 0 {
 		return nil, errorx.New(400, "id 无效")
 	}
 	var objectKey string
+	rowPublic := false
 	if source == filelogic.SourceBiz {
 		row, qErr := l.svcCtx.Repo.BizFile.FindById(l.ctx, id)
 		if qErr != nil {
@@ -55,6 +56,7 @@ func (l *FileDownloadUrlLogic) FileDownloadUrl(req *types.FileDownloadUrlReq) (r
 			return nil, qErr
 		}
 		objectKey = row.ObjectKey
+		rowPublic = strings.EqualFold(row.AccessMode, string(storage.AccessPublic))
 	} else {
 		row, qErr := l.svcCtx.Repo.SysFile.FindById(l.ctx, id)
 		if qErr != nil {
@@ -67,18 +69,18 @@ func (l *FileDownloadUrlLogic) FileDownloadUrl(req *types.FileDownloadUrlReq) (r
 			return nil, err
 		}
 		objectKey = row.ObjectKey
+		rowPublic = strings.EqualFold(row.AccessMode, string(storage.AccessPublic))
 	}
 
 	store, err := l.svcCtx.FileStore.Get(l.ctx)
 	if err != nil {
 		return nil, errorx.New(500, "存储不可用")
 	}
-	if store.AccessMode() == storage.AccessPublic {
-		u := storage.AssemblePublicURL(store, objectKey)
-		if u == "" {
-			return nil, errorx.New(500, "无法组装公开地址")
+	// 以行级 access_mode 为准：仅 public 行在公开存储下给直链；其余走预签名。
+	if rowPublic {
+		if u := storage.AssemblePublicURL(store, objectKey); u != "" {
+			return &types.FileDownloadUrlResp{DownloadUrl: u}, nil
 		}
-		return &types.FileDownloadUrlResp{DownloadUrl: u}, nil
 	}
 	sec := l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyStorageS3PresignExpireSeconds, appcfg.DefaultStorageS3PresignExpireSec)
 	expire := time.Duration(sec) * time.Second

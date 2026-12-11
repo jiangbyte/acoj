@@ -1,5 +1,5 @@
 // Code scaffolded by goctl. Safe to edit.
-// goctl 1.9.2
+// goctl 1.11.0
 
 package shortcut
 
@@ -8,10 +8,10 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
-	"github.com/jiangbyte/acoj/common/batchutil"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	resmodel "github.com/jiangbyte/acoj/service/system/api/internal/model/resource"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
@@ -35,7 +35,7 @@ func NewShortcutListLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Shor
 // ShortcutList 返回当前用户快捷入口；标题/路径/图标一律从资源现算。
 func (l *ShortcutListLogic) ShortcutList() (resp *types.ShortcutListResp, err error) {
 	// 1. 仅要求登录
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	if uid == 0 {
 		return nil, errorx.New(401, "未登录或登录已失效")
 	}
@@ -50,7 +50,7 @@ func (l *ShortcutListLogic) ShortcutList() (resp *types.ShortcutListResp, err er
 	// 3. 批量加载资源及祖先，拼完整路由，禁止 N+1
 	seedIds := make([]string, 0, len(list))
 	for i := range list {
-		seedIds = append(seedIds, idconvert.FormatID(list[i].ResourceId))
+		seedIds = append(seedIds, convert.FormatID(list[i].ResourceId))
 	}
 	resMap, err := l.loadResourceClosure(seedIds)
 	if err != nil {
@@ -58,11 +58,11 @@ func (l *ShortcutListLogic) ShortcutList() (resp *types.ShortcutListResp, err er
 	}
 	items := make([]types.ShortcutItem, 0, len(list))
 	for i := range list {
-		resKey := idconvert.FormatID(list[i].ResourceId)
+		resKey := convert.FormatID(list[i].ResourceId)
 		res := resMap[resKey]
 		fullPath := ""
 		if res != nil {
-			fullPath = resolveFullPath(resMap, idconvert.FormatID(res.Id))
+			fullPath = resolveFullPath(resMap, convert.FormatID(res.Id))
 		}
 		items = append(items, toShortcutItem(&list[i], res, fullPath))
 	}
@@ -72,9 +72,9 @@ func (l *ShortcutListLogic) ShortcutList() (resp *types.ShortcutListResp, err er
 /** 加载资源及其祖先闭包，用于拼 path */
 func (l *ShortcutListLogic) loadResourceClosure(seedIds []string) (map[string]*resmodel.SysResource, error) {
 	resMap := make(map[string]*resmodel.SysResource)
-	pending := batchutil.UniqueStrings(seedIds)
+	pending := paging.UniqueStrings(seedIds)
 	for len(pending) > 0 {
-		ids, err := idconvert.ParseIDs(pending)
+		ids, err := convert.ParseIDs(pending)
 		if err != nil {
 			return nil, errorx.New(400, "资源 id 格式错误")
 		}
@@ -86,17 +86,17 @@ func (l *ShortcutListLogic) loadResourceClosure(seedIds []string) (map[string]*r
 		for i := range rows {
 			// 必须拷贝，避免循环变量地址复用
 			cp := rows[i]
-			nodeId := idconvert.FormatID(cp.Id)
+			nodeId := convert.FormatID(cp.Id)
 			resMap[nodeId] = &cp
 			if cp.ParentId != 0 {
-				parentId := idconvert.FormatID(cp.ParentId)
+				parentId := convert.FormatID(cp.ParentId)
 				if _, ok := resMap[parentId]; !ok {
 					next = append(next, parentId)
 				}
 			}
 		}
 		pending = make([]string, 0, len(next))
-		for _, id := range batchutil.UniqueStrings(next) {
+		for _, id := range paging.UniqueStrings(next) {
 			if _, ok := resMap[id]; !ok {
 				pending = append(pending, id)
 			}

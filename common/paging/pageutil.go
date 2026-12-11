@@ -1,4 +1,4 @@
-package pageutil
+package paging
 
 import (
 	"github.com/jiangbyte/acoj/common/convert"

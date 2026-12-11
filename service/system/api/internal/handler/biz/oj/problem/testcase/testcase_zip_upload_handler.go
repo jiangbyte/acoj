@@ -8,12 +8,12 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/audit"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	ojlogic "github.com/jiangbyte/acoj/service/system/api/internal/logic/biz/oj/problem/testcase"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 	"github.com/zeromicro/go-zero/rest/httpx"
@@ -23,7 +23,7 @@ import (
 func TestcaseZipUploadHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
-		if err := svcCtx.RbacGuard.Require(ctx, authctx.UserId(ctx), perm.OjTestcaseUpload); err != nil {
+		if err := svcCtx.RbacGuard.Require(ctx, reqctx.UserId(ctx), perm.OjTestcaseUpload); err != nil {
 			httpx.ErrorCtx(ctx, w, err)
 			return
 		}
@@ -31,7 +31,7 @@ func TestcaseZipUploadHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			httpx.ErrorCtx(ctx, w, errorx.New(400, "解析上传失败"))
 			return
 		}
-		pid, err := idconvert.ParseID(r.FormValue("problem_id"))
+		pid, err := convert.ParseID(r.FormValue("problem_id"))
 		if err != nil || pid == 0 {
 			httpx.ErrorCtx(ctx, w, errorx.New(400, "题目 ID 无效"))
 			return
@@ -57,7 +57,7 @@ func TestcaseZipUploadHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			httpx.ErrorCtx(ctx, w, errorx.New(400, err.Error()))
 			return
 		}
-		operlog.SetSummary(ctx, "zip 导入测例："+msg)
+		audit.SetSummary(ctx, "zip 导入测例："+msg)
 		httpx.OkJsonCtx(ctx, w, types.TestcaseZipUploadResp{
 			SuccessCount: strconv.Itoa(okN),
 			SkipCount:    strconv.Itoa(skipN),

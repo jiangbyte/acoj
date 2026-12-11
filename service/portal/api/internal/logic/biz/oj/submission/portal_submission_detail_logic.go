@@ -6,11 +6,10 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 )
@@ -30,11 +29,11 @@ func NewPortalSubmissionDetailLogic(ctx context.Context, svcCtx *svc.ServiceCont
  */
 func (l *PortalSubmissionDetailLogic) PortalSubmissionDetail(req *types.PortalSubmissionDetailReq) (resp *types.PortalSubmissionDetailResp, err error) {
 	// 1. 登录校验
-	uid, err := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, err := convert.ParseID(reqctx.UserId(l.ctx))
 	if err != nil || uid == 0 {
 		return nil, errorx.New(401, "请先登录")
 	}
-	id, err := idconvert.ParseID(req.Id)
+	id, err := convert.ParseID(req.Id)
 	if err != nil || id == 0 {
 		return nil, errorx.New(400, "提交 ID 无效")
 	}
@@ -61,10 +60,10 @@ func (l *PortalSubmissionDetailLogic) PortalSubmissionDetail(req *types.PortalSu
 
 	// 3. 组装基础信息 + 来源
 	sub := types.PortalSubmissionInfo{
-		Id: idconvert.FormatID(row.Id), UserId: idconvert.FormatID(row.UserId),
-		ProblemId: idconvert.FormatID(row.ProblemId),
+		Id: convert.FormatID(row.Id), UserId: convert.FormatID(row.UserId),
+		ProblemId: convert.FormatID(row.ProblemId),
 		Source:    ojmodel.FormatSubmitSource(row.ContestId),
-		ContestId: idconvert.FormatID(row.ContestId),
+		ContestId: convert.FormatID(row.ContestId),
 		Language:  row.Language, SubmitKind: ojmodel.FormatSubmitKind(row.SubmitKind),
 		Status: ojmodel.FormatSubmissionStatus(row.Status), Verdict: row.Verdict,
 		TimeMs: strconv.FormatInt(row.TimeMs, 10), MemoryKb: strconv.FormatInt(row.MemoryKb, 10),

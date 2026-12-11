@@ -6,10 +6,10 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/pageutil"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 )
@@ -29,11 +29,11 @@ func NewPortalProblemMinePageLogic(ctx context.Context, svcCtx *svc.ServiceConte
  */
 func (l *PortalProblemMinePageLogic) PortalProblemMinePage(req *types.PortalProblemMinePageReq) (*types.PortalProblemMinePageResp, error) {
 	// 1. 登录校验 + 分页
-	uid, err := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, err := convert.ParseID(reqctx.UserId(l.ctx))
 	if err != nil || uid == 0 {
 		return nil, errorx.New(401, "请先登录")
 	}
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, errorx.New(400, err.Error())
 	}
@@ -62,7 +62,7 @@ func (l *PortalProblemMinePageLogic) PortalProblemMinePage(req *types.PortalProb
 			acc = "1"
 		}
 		items = append(items, types.PortalProblemMineItem{
-			ProblemId:  idconvert.FormatID(r.ProblemId),
+			ProblemId:  convert.FormatID(r.ProblemId),
 			ProblemKey: p.ProblemKey,
 			Title:      p.Title,
 			Difficulty: strconv.FormatInt(p.Difficulty, 10),

@@ -2,7 +2,7 @@ package datascope
 
 import (
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/rbac"
+	"github.com/jiangbyte/acoj/service/system/api/internal/rbac"
 )
 
 // ForUserPage 将 Resolve 结果转为用户分页约束。

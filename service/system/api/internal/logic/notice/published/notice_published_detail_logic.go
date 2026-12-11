@@ -1,13 +1,13 @@
 package published
 
 import (
-	noticelogic "github.com/jiangbyte/acoj/service/system/api/internal/logic/notice"
 	"context"
+	noticelogic "github.com/jiangbyte/acoj/service/system/api/internal/logic/notice"
 
 	"github.com/zeromicro/go-zero/core/logx"
 
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	noticemodel "github.com/jiangbyte/acoj/service/system/api/internal/model/notice"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
@@ -28,7 +28,7 @@ func (l *NoticePublishedDetailLogic) NoticePublishedDetail(req *types.NoticePubl
 	if req.Id == "" {
 		return nil, errorx.New(400, "缺少 id")
 	}
-	id, _ := idconvert.ParseID(req.Id)
+	id, _ := convert.ParseID(req.Id)
 	if id == 0 {
 		return nil, errorx.New(400, "缺少 id")
 	}

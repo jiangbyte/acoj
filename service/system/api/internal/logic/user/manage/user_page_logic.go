@@ -5,12 +5,11 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/pageutil"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/logic/datascope"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -26,11 +25,11 @@ func NewUserPageLogic(ctx context.Context, svcCtx *svc.ServiceContext) *UserPage
 }
 
 func (l *UserPageLogic) UserPage(req *types.UserPageReq) (resp *types.UserPageResp, err error) {
-	uid := authctx.UserId(l.ctx)
+	uid := reqctx.UserId(l.ctx)
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.SystemUserPage); err != nil {
 		return nil, err
 	}
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -56,15 +55,15 @@ func (l *UserPageLogic) UserPage(req *types.UserPageReq) (resp *types.UserPageRe
 			PageSize: convert.Int64ToString(int64(pageSize)), Total: "0",
 		}, nil
 	}
-	scopeOrgIds, _ := idconvert.ParseIDs(scopeOrgIdStrs)
-	selfUserId, _ := idconvert.ParseID(selfUserIdStr)
-	filterOrgId, _ := idconvert.ParseID(req.OrgId)
+	scopeOrgIds, _ := convert.ParseIDs(scopeOrgIdStrs)
+	selfUserId, _ := convert.ParseID(selfUserIdStr)
+	filterOrgId, _ := convert.ParseID(req.OrgId)
 	if scope != nil && !scope.All && !scope.SelfOnly {
 		// 已在 scopeOrgIds 中求交，避免重复 org_id= 与 IN 冲突放大
 		filterOrgId = 0
 	}
 
-	list, total, err := l.svcCtx.Repo.User.Page(l.ctx, req.Username, filterOrgId, status, hasStatus, scopeOrgIds, selfUserId, pageutil.Offset(page, pageSize), pageSize)
+	list, total, err := l.svcCtx.Repo.User.Page(l.ctx, req.Username, filterOrgId, status, hasStatus, scopeOrgIds, selfUserId, paging.Offset(page, pageSize), pageSize)
 	if err != nil {
 		return nil, err
 	}

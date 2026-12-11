@@ -5,12 +5,11 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/auditlabel"
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/pageutil"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/auditlabel"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -26,21 +25,21 @@ func NewAuditLoginPageLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Au
 }
 
 func (l *AuditLoginPageLogic) AuditLoginPage(req *types.AuditLoginPageReq) (resp *types.AuditLoginPageResp, err error) {
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemAuditLoginPage); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemAuditLoginPage); err != nil {
 		return nil, err
 	}
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, err
 	}
-	list, total, err := l.svcCtx.Repo.Audit.PageLoginLogs(l.ctx, req.Username, req.Result, pageutil.Offset(page, pageSize), pageSize)
+	list, total, err := l.svcCtx.Repo.Audit.PageLoginLogs(l.ctx, req.Username, req.Result, paging.Offset(page, pageSize), pageSize)
 	if err != nil {
 		return nil, err
 	}
 	items := make([]types.AuditLoginItem, 0, len(list))
 	for _, row := range list {
 		items = append(items, types.AuditLoginItem{
-			Id: idconvert.FormatID(row.Id), UserId: idconvert.FormatID(row.UserId), Username: row.Username, Ip: row.Ip, UserAgent: row.UserAgent,
+			Id: convert.FormatID(row.Id), UserId: convert.FormatID(row.UserId), Username: row.Username, Ip: row.Ip, UserAgent: row.UserAgent,
 			Result: row.Result, ResultName: auditlabel.ResultName(row.Result), Message: row.Message,
 			CreatedAt: convert.TimeToString(row.CreatedAt),
 		})

@@ -5,12 +5,11 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/auditlabel"
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/pageutil"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/auditlabel"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -26,21 +25,21 @@ func NewAuditOperPageLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Aud
 }
 
 func (l *AuditOperPageLogic) AuditOperPage(req *types.AuditOperPageReq) (resp *types.AuditOperPageResp, err error) {
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemAuditOperPage); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemAuditOperPage); err != nil {
 		return nil, err
 	}
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, err
 	}
-	list, total, err := l.svcCtx.Repo.Audit.PageOperLogs(l.ctx, req.Username, req.Module, req.Result, pageutil.Offset(page, pageSize), pageSize)
+	list, total, err := l.svcCtx.Repo.Audit.PageOperLogs(l.ctx, req.Username, req.Module, req.Result, paging.Offset(page, pageSize), pageSize)
 	if err != nil {
 		return nil, err
 	}
 	items := make([]types.AuditOperItem, 0, len(list))
 	for _, row := range list {
 		items = append(items, types.AuditOperItem{
-			Id: idconvert.FormatID(row.Id), UserId: idconvert.FormatID(row.UserId), Username: row.Username,
+			Id: convert.FormatID(row.Id), UserId: convert.FormatID(row.UserId), Username: row.Username,
 			Module: row.Module, Action: row.Action,
 			Method: row.Method, Path: row.Path, ReqBody: row.ReqBody, Ip: row.Ip,
 			LatencyMs: convert.Int64ToString(row.LatencyMs),

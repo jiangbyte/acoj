@@ -7,11 +7,11 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	"github.com/jiangbyte/acoj/common/notify"
 	"github.com/jiangbyte/acoj/common/otp"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -28,7 +28,7 @@ func NewBindEmailSendLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Bin
 
 // BindEmailSend 登录用户换绑邮箱发码。
 func (l *BindEmailSendLogic) BindEmailSend(req *types.BindEmailSendReq) error {
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	if uid == 0 {
 		return errorx.New(401, "未登录或登录已失效")
 	}

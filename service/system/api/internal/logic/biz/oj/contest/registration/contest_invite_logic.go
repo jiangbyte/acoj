@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/jiangbyte/acoj/common/authctx"
-	"github.com/jiangbyte/acoj/common/batchutil"
+	"github.com/jiangbyte/acoj/common/audit"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
@@ -32,10 +32,10 @@ func NewContestInviteLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Con
  */
 func (l *ContestInviteLogic) ContestInvite(req *types.ContestInviteReq) (*types.ContestInviteResp, error) {
 	// 1. 权限与竞赛
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjContestRegistration); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestRegistration); err != nil {
 		return nil, err
 	}
-	cid, err := idconvert.ParseID(req.ContestId)
+	cid, err := convert.ParseID(req.ContestId)
 	if err != nil || cid == 0 {
 		return nil, errorx.New(400, "竞赛 ID 无效")
 	}
@@ -45,7 +45,7 @@ func (l *ContestInviteLogic) ContestInvite(req *types.ContestInviteReq) (*types.
 	}
 
 	// 2. 解析用户 ID 并截断批量上限
-	rawIDs, err := batchutil.CapRequestIDs(req.UserIds)
+	rawIDs, err := paging.CapRequestIDs(req.UserIds)
 	if err != nil {
 		return nil, err
 	}
@@ -54,13 +54,13 @@ func (l *ContestInviteLogic) ContestInvite(req *types.ContestInviteReq) (*types.
 	}
 	uids := make([]uint64, 0, len(rawIDs))
 	for _, sid := range rawIDs {
-		id, e := idconvert.ParseID(sid)
+		id, e := convert.ParseID(sid)
 		if e != nil || id == 0 {
 			continue
 		}
 		uids = append(uids, id)
 	}
-	uids = batchutil.UniqueUint64s(uids)
+	uids = paging.UniqueUint64s(uids)
 	if len(uids) == 0 {
 		return nil, errorx.New(400, "用户 ID 无效")
 	}
@@ -79,6 +79,6 @@ func (l *ContestInviteLogic) ContestInvite(req *types.ContestInviteReq) (*types.
 	if err != nil {
 		return nil, err
 	}
-	operlog.SetSummary(l.ctx, fmt.Sprintf("邀请参赛「%s」新增 %d 人", c.Title, n))
+	audit.SetSummary(l.ctx, fmt.Sprintf("邀请参赛「%s」新增 %d 人", c.Title, n))
 	return &types.ContestInviteResp{Invited: strconv.Itoa(n)}, nil
 }

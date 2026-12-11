@@ -3,16 +3,15 @@ package upload
 import (
 	"context"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/audit"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/common/storage"
 	"github.com/jiangbyte/acoj/service/system/api/internal/model/sysfile"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
-
-	"github.com/jiangbyte/acoj/common/storage"
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 )
@@ -34,10 +33,10 @@ func NewFileUploadAbortLogic(ctx context.Context, svcCtx *svc.ServiceContext) *F
 // FileUploadAbort 中止上传并清理临时分片。
 func (l *FileUploadAbortLogic) FileUploadAbort(req *types.FileUploadAbortReq) error {
 	// 1. 权限与会话归属
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemFileUpload); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemFileUpload); err != nil {
 		return err
 	}
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	if req.ObjectKey == "" || req.UploadId == "" {
 		return errorx.New(400, "object_key 与 upload_id 不能为空")
 	}
@@ -67,6 +66,7 @@ func (l *FileUploadAbortLogic) FileUploadAbort(req *types.FileUploadAbortReq) er
 	if err := store.Abort(l.ctx, req.ObjectKey, req.UploadId); err != nil {
 		return storage.MapError(err)
 	}
-	operlog.SetSummary(l.ctx, "中止文件上传 "+sess.OriginalName)
+	_ = l.svcCtx.Repo.SysFile.DeleteUpload(l.ctx, req.UploadId)
+	audit.SetSummary(l.ctx, "中止文件上传 "+sess.OriginalName)
 	return nil
 }

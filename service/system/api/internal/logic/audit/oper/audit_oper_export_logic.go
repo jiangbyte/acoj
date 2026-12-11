@@ -10,13 +10,11 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/perm"
 	"github.com/jiangbyte/acoj/common/reauth"
-	"github.com/jiangbyte/acoj/common/reqmeta"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	auditmodel "github.com/jiangbyte/acoj/service/system/api/internal/model/audit"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -34,10 +32,10 @@ func NewAuditOperExportLogic(ctx context.Context, svcCtx *svc.ServiceContext) *A
 // AuditOperExport 流式导出操作审计 CSV（keyset 分批，不静默截断）。
 func (l *AuditOperExportLogic) AuditOperExport(req *types.AuditOperExportReq, w io.Writer) (filename string, err error) {
 	// 1. 权限、二次确认与时间窗
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemAuditOperExport); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemAuditOperExport); err != nil {
 		return "", err
 	}
-	if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqmeta.ReauthTicket(l.ctx)); err != nil {
+	if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqctx.ReauthTicket(l.ctx)); err != nil {
 		return "", err
 	}
 	from, to, err := auditlogic.ParseExportRange(req.CreatedFrom, req.CreatedTo)
@@ -72,8 +70,8 @@ func (l *AuditOperExportLogic) AuditOperExport(req *types.AuditOperExportReq, w 
 		}
 		for _, row := range list {
 			if err := cw.Write([]string{
-				idconvert.FormatID(row.Id),
-				idconvert.FormatID(row.UserId),
+				convert.FormatID(row.Id),
+				convert.FormatID(row.UserId),
 				row.Username,
 				row.Module,
 				row.Action,
@@ -101,11 +99,11 @@ func (l *AuditOperExportLogic) AuditOperExport(req *types.AuditOperExportReq, w 
 		}
 	}
 
-	sess, _ := authctx.SessionFrom(l.ctx)
-	uid, _ := idconvert.ParseID(sess.UserId)
+	sess, _ := reqctx.SessionFrom(l.ctx)
+	uid, _ := convert.ParseID(sess.UserId)
 	_ = l.svcCtx.Repo.Audit.CreateOperLog(l.ctx, &auditmodel.OperLog{
 		UserId: uid, Username: sess.Username, Module: "audit", Action: "oper_export",
-		Method: "GET", Path: "/api/v1/audit/oper/export", Ip: reqmeta.ClientIP(l.ctx),
+		Method: "GET", Path: "/api/v1/audit/oper/export", Ip: reqctx.ClientIP(l.ctx),
 		Result: "success", Message: "导出操作日志 " + convert.Int64ToString(total) + " 条",
 	})
 	return "oper_audit.csv", nil

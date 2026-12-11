@@ -7,9 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/reqmeta"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/common/session"
 	"github.com/zeromicro/go-zero/rest/httpx"
 	"gorm.io/gorm"
@@ -47,7 +46,7 @@ func (m *AuthMiddleware) Handle(next http.HandlerFunc) http.HandlerFunc {
 	return m.handle(next, true)
 }
 
-// HandleOptional 有合法 token 则写入 authctx；无 token / 非法则当游客放行（用于公开评测列表 mine 过滤）。
+// HandleOptional 有合法 token 则写入 reqctx；无 token / 非法则当游客放行（用于公开评测列表 mine 过滤）。
 func (m *AuthMiddleware) HandleOptional(next http.HandlerFunc) http.HandlerFunc {
 	return m.handle(next, false)
 }
@@ -113,8 +112,8 @@ func (m *AuthMiddleware) handle(next http.HandlerFunc, required bool) http.Handl
 			httpx.ErrorCtx(r.Context(), w, errorx.New(403, "请先修改密码"))
 			return
 		}
-		// 6. 写入 authctx
-		ctx := authctx.WithSession(r.Context(), authctx.Session{
+		// 6. 写入 reqctx
+		ctx := reqctx.WithSession(r.Context(), reqctx.Session{
 			UserId:             info.UserId,
 			Username:           info.Username,
 			OrgId:              info.OrgId,
@@ -127,12 +126,12 @@ func (m *AuthMiddleware) handle(next http.HandlerFunc, required bool) http.Handl
 
 func (m *AuthMiddleware) checkBinding(r *http.Request, info *session.Info) bool {
 	if m.bindIPFn != nil && m.bindIPFn(r.Context()) {
-		if reqIP := reqmeta.ClientIP(r.Context()); reqIP != "" && info.Ip != "" && reqIP != info.Ip {
+		if reqIP := reqctx.ClientIP(r.Context()); reqIP != "" && info.Ip != "" && reqIP != info.Ip {
 			return false
 		}
 	}
 	if m.bindUAFn != nil && m.bindUAFn(r.Context()) {
-		if reqUA := reqmeta.UserAgent(r.Context()); reqUA != "" && info.UserAgent != "" && reqUA != info.UserAgent {
+		if reqUA := reqctx.UserAgent(r.Context()); reqUA != "" && info.UserAgent != "" && reqUA != info.UserAgent {
 			return false
 		}
 	}

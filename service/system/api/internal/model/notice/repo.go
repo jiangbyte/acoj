@@ -5,7 +5,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/jiangbyte/acoj/common/batchutil"
+	"github.com/jiangbyte/acoj/common/paging"
 )
 
 // Repo 通知公告数据访问。
@@ -32,12 +32,12 @@ func (r *Repo) FindById(ctx context.Context, id uint64) (*SysNotice, error) {
 
 // ListByIds 按 ID 批量加载。
 func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]SysNotice, error) {
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil, nil
 	}
 	var list []SysNotice
-	for _, part := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, part := range paging.Chunk(ids, paging.InSize) {
 		var chunk []SysNotice
 		if err := r.withCtx(ctx).
 			Select(noticeSelect).
@@ -101,11 +101,11 @@ func (r *Repo) Save(ctx context.Context, row *SysNotice) error {
 }
 
 func (r *Repo) Delete(ctx context.Context, ids []uint64) error {
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil
 	}
-	for _, part := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, part := range paging.Chunk(ids, paging.InSize) {
 		if err := r.withCtx(ctx).Where("id IN ?", part).Delete(&SysNotice{}).Error; err != nil {
 			return err
 		}

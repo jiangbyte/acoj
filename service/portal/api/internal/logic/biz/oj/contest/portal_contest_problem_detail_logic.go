@@ -1,14 +1,14 @@
 package contest
 
 import (
-	"github.com/jiangbyte/acoj/service/portal/api/internal/logic/biz/oj/contest/shared"
 	"context"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/logic/biz/oj/contest/shared"
 	"strconv"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 
@@ -30,11 +30,11 @@ func NewPortalContestProblemDetailLogic(ctx context.Context, svcCtx *svc.Service
  */
 func (l *PortalContestProblemDetailLogic) PortalContestProblemDetail(req *types.PortalContestProblemDetailReq) (*types.PortalContestProblemDetail, error) {
 	// 1. 解析竞赛与题目 ID
-	cid, err := idconvert.ParseID(req.ContestId)
+	cid, err := convert.ParseID(req.ContestId)
 	if err != nil || cid == 0 {
 		return nil, errorx.New(400, "竞赛 ID 无效")
 	}
-	pid, err := idconvert.ParseID(req.ProblemId)
+	pid, err := convert.ParseID(req.ProblemId)
 	if err != nil || pid == 0 {
 		return nil, errorx.New(400, "题目 ID 无效")
 	}
@@ -47,7 +47,7 @@ func (l *PortalContestProblemDetailLogic) PortalContestProblemDetail(req *types.
 	if err := shared.RequireContestVisible(l.ctx, l.svcCtx, c); err != nil {
 		return nil, err
 	}
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	ok, err := shared.ContestRegistered(l.ctx, l.svcCtx, cid, uid)
 	if err != nil {
 		return nil, err
@@ -90,7 +90,7 @@ func (l *PortalContestProblemDetailLogic) PortalContestProblemDetail(req *types.
 		})
 	}
 	return &types.PortalContestProblemDetail{
-		Id:              idconvert.FormatID(row.Id),
+		Id:              convert.FormatID(row.Id),
 		ProblemKey:      row.ProblemKey,
 		Title:           row.Title,
 		Label:           cp.Label,

@@ -112,8 +112,8 @@ service system {
 }
 
 @server (
-	prefix: /api/v1
-	group:  file/upload
+	prefix:     /api/v1
+	group:      file/upload
 )
 service system {
 	// handler 写 ETag / 二进制流，勿改回 OkJson

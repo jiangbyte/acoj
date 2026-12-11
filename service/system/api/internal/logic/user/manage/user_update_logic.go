@@ -8,19 +8,17 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 
 	"github.com/jiangbyte/acoj/common/appcfg"
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/audit"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/passwd"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/password"
 	"github.com/jiangbyte/acoj/common/reauth"
-	"github.com/jiangbyte/acoj/common/reqmeta"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/logic/datascope"
 	"github.com/jiangbyte/acoj/service/system/api/internal/logic/privceil"
 	"github.com/jiangbyte/acoj/service/system/api/internal/model"
 	usermodel "github.com/jiangbyte/acoj/service/system/api/internal/model/user"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -36,15 +34,15 @@ func NewUserUpdateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *UserUp
 }
 
 func (l *UserUpdateLogic) UserUpdate(req *types.UserUpdateReq) error {
-	uid := authctx.UserId(l.ctx)
+	uid := reqctx.UserId(l.ctx)
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.SystemUserUpdate); err != nil {
 		return err
 	}
 	if req.Id == "" {
 		return errorx.New(400, "缺少 id")
 	}
-	id, _ := idconvert.ParseID(req.Id)
-	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	id, _ := convert.ParseID(req.Id)
+	op, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	if id == 0 {
 		return errorx.New(400, "缺少 id")
 	}
@@ -56,15 +54,15 @@ func (l *UserUpdateLogic) UserUpdate(req *types.UserUpdateReq) error {
 	if err != nil {
 		return err
 	}
-	if err := datascope.AllowUser(scope, uid, idconvert.FormatID(user.Id), idconvert.FormatID(user.OrgId)); err != nil {
+	if err := datascope.AllowUser(scope, uid, convert.FormatID(user.Id), convert.FormatID(user.OrgId)); err != nil {
 		return err
 	}
 	if err := privceil.AssertCanMutateUser(l.ctx, l.svcCtx, uid, user.Id, true); err != nil {
 		return err
 	}
-	sess, _ := authctx.SessionFrom(l.ctx)
+	sess, _ := reqctx.SessionFrom(l.ctx)
 	revalidate := func(fresh *usermodel.SysUser) error {
-		if err := datascope.AllowUser(scope, uid, idconvert.FormatID(fresh.Id), idconvert.FormatID(fresh.OrgId)); err != nil {
+		if err := datascope.AllowUser(scope, uid, convert.FormatID(fresh.Id), convert.FormatID(fresh.OrgId)); err != nil {
 			return err
 		}
 		if req.OrgId != "" {
@@ -83,7 +81,7 @@ func (l *UserUpdateLogic) UserUpdate(req *types.UserUpdateReq) error {
 	fields := map[string]any{"updated_by": op}
 
 	if req.OrgId != "" {
-		reqOrgId, _ := idconvert.ParseID(req.OrgId)
+		reqOrgId, _ := convert.ParseID(req.OrgId)
 		if reqOrgId == 0 {
 			return errorx.New(400, "组织不存在")
 		}
@@ -103,7 +101,7 @@ func (l *UserUpdateLogic) UserUpdate(req *types.UserUpdateReq) error {
 		fields["nickname"] = req.Nickname
 	}
 	if req.Password != "" {
-		if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqmeta.ReauthTicket(l.ctx)); err != nil {
+		if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqctx.ReauthTicket(l.ctx)); err != nil {
 			return err
 		}
 		plainPwd, err := l.svcCtx.PwdCipher.Decrypt(req.Password)
@@ -112,7 +110,7 @@ func (l *UserUpdateLogic) UserUpdate(req *types.UserUpdateReq) error {
 		}
 		minLen := l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyPasswordMinLen, appcfg.DefaultPasswordMinLen)
 		complexityOn := l.svcCtx.AppConfig.GetBool(l.ctx, appcfg.KeyPasswordComplexityEnabled, appcfg.DefaultPasswordComplexityEnabled)
-		if err := passwd.ValidateComplexity(plainPwd, minLen, complexityOn); err != nil {
+		if err := password.ValidateComplexity(plainPwd, minLen, complexityOn); err != nil {
 			return err
 		}
 		histN := l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyPasswordHistoryCount, appcfg.DefaultPasswordHistoryCount)
@@ -123,10 +121,10 @@ func (l *UserUpdateLogic) UserUpdate(req *types.UserUpdateReq) error {
 		if err != nil {
 			return err
 		}
-		if passwd.InHistory(plainPwd, append([]string{user.PasswordHash}, hashes...)) {
+		if password.InHistory(plainPwd, append([]string{user.PasswordHash}, hashes...)) {
 			return errorx.New(400, "不能使用最近用过的密码")
 		}
-		newHash, err = passwd.Hash(plainPwd)
+		newHash, err = password.Hash(plainPwd)
 		if err != nil {
 			return err
 		}
@@ -206,15 +204,15 @@ func (l *UserUpdateLogic) UserUpdate(req *types.UserUpdateReq) error {
 		if !passwordChanged {
 			_ = l.svcCtx.Repo.User.BumpAuthVersion(l.ctx, user.Id)
 		}
-		_ = l.svcCtx.SessionStore.DeleteAllByUser(l.ctx, idconvert.FormatID(user.Id))
+		_ = l.svcCtx.SessionStore.DeleteAllByUser(l.ctx, convert.FormatID(user.Id))
 	}
 	if orgChanged {
-		uidStr := idconvert.FormatID(user.Id)
+		uidStr := convert.FormatID(user.Id)
 		if err := l.svcCtx.RbacGuard.InvalidateUser(l.ctx, uidStr); err != nil {
 			return err
 		}
-		l.svcCtx.SessionStore.UpdateOnlineOrgId(l.ctx, uidStr, idconvert.FormatID(newOrgID))
+		l.svcCtx.SessionStore.UpdateOnlineOrgId(l.ctx, uidStr, convert.FormatID(newOrgID))
 	}
-	operlog.SetSummary(l.ctx, "更新用户「"+user.Username+"」")
+	audit.SetSummary(l.ctx, "更新用户「"+user.Username+"」")
 	return nil
 }

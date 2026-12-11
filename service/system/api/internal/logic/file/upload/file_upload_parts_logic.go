@@ -4,16 +4,14 @@ import (
 	"context"
 	"time"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/common/storage"
 	"github.com/jiangbyte/acoj/service/system/api/internal/model/sysfile"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
-
-	"github.com/jiangbyte/acoj/common/convert"
-	"github.com/jiangbyte/acoj/common/storage"
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 )
@@ -35,10 +33,10 @@ func NewFileUploadPartsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *F
 // FileUploadParts 列出已上传分片（断点续传）。
 func (l *FileUploadPartsLogic) FileUploadParts(req *types.FileUploadPartsReq) (resp *types.FileUploadPartsResp, err error) {
 	// 1. 权限与会话归属
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemFileUpload); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemFileUpload); err != nil {
 		return nil, err
 	}
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	if req.ObjectKey == "" || req.UploadId == "" {
 		return nil, errorx.New(400, "object_key 与 upload_id 不能为空")
 	}

@@ -8,9 +8,9 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 )
@@ -32,13 +32,13 @@ func (l *PortalSubmissionCalendarLogic) PortalSubmissionCalendar(req *types.Port
 	// 1. 解析目标用户：显式 user_id 优先，否则当前登录用户
 	var userId uint64
 	if s := strings.TrimSpace(req.UserId); s != "" {
-		v, err := idconvert.ParseID(s)
+		v, err := convert.ParseID(s)
 		if err != nil || v == 0 {
 			return nil, errorx.New(400, "用户 ID 无效")
 		}
 		userId = v
 	} else {
-		uid, err := idconvert.ParseID(authctx.UserId(l.ctx))
+		uid, err := convert.ParseID(reqctx.UserId(l.ctx))
 		if err != nil || uid == 0 {
 			return nil, errorx.New(401, "请先登录")
 		}

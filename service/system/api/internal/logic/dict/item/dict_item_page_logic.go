@@ -6,12 +6,11 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/pageutil"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -28,17 +27,17 @@ func NewDictItemPageLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Dict
 
 func (l *DictItemPageLogic) DictItemPage(req *types.DictItemPageReq) (resp *types.DictItemPageResp, err error) {
 	// 1. 校验权限；右侧列表必须绑定左侧选中的类型
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemDictPage); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemDictPage); err != nil {
 		return nil, err
 	}
 	if req.ParentId == "" {
 		return nil, errorx.New(400, "缺少 parent_id")
 	}
-	parentId, _ := idconvert.ParseID(req.ParentId)
+	parentId, _ := convert.ParseID(req.ParentId)
 	if parentId == 0 {
 		return nil, errorx.New(400, "上级字典不存在")
 	}
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -59,7 +58,7 @@ func (l *DictItemPageLogic) DictItemPage(req *types.DictItemPageReq) (resp *type
 		hasStatus = true
 	}
 	// 2. 按类型 id 分页查项
-	list, total, err := l.svcCtx.Repo.Dict.PageItems(l.ctx, parentId, req.Label, req.Value, status, hasStatus, pageutil.Offset(page, pageSize), pageSize)
+	list, total, err := l.svcCtx.Repo.Dict.PageItems(l.ctx, parentId, req.Label, req.Value, status, hasStatus, paging.Offset(page, pageSize), pageSize)
 	if err != nil {
 		return nil, err
 	}

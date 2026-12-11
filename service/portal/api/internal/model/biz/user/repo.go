@@ -8,7 +8,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/jiangbyte/acoj/common/batchutil"
+	"github.com/jiangbyte/acoj/common/paging"
 )
 
 var ErrPasswordConflict = errors.New("password changed concurrently")
@@ -88,12 +88,12 @@ func (r *Repo) FindAccessById(ctx context.Context, id uint64) (status int64, loc
 }
 
 func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]BizUser, error) {
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil, nil
 	}
 	var out []BizUser
-	for _, part := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, part := range paging.Chunk(ids, paging.InSize) {
 		var rows []BizUser
 		if err := r.withCtx(ctx).Where("id IN ?", part).Find(&rows).Error; err != nil {
 			return nil, err
@@ -105,13 +105,13 @@ func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]BizUser, error) {
 
 // MapPublicBriefByIds 批量取公开展示字段（不含密码/邮箱等敏感列）。
 func (r *Repo) MapPublicBriefByIds(ctx context.Context, ids []uint64) (map[uint64]BizUser, error) {
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	out := make(map[uint64]BizUser, len(ids))
 	if len(ids) == 0 {
 		return out, nil
 	}
 	const cols = "id, nickname, avatar, status, created_at"
-	for _, part := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, part := range paging.Chunk(ids, paging.InSize) {
 		var rows []BizUser
 		if err := r.withCtx(ctx).Select(cols).Where("id IN ?", part).Find(&rows).Error; err != nil {
 			return nil, err
@@ -240,11 +240,11 @@ WHERE id = ?`, maxFail, lockUntil, maxFail, updatedBy, time.Now(), userId)
 }
 
 func (r *Repo) Delete(ctx context.Context, ids []uint64) error {
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil
 	}
-	for _, part := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, part := range paging.Chunk(ids, paging.InSize) {
 		if err := r.withCtx(ctx).Where("id IN ?", part).Delete(&BizUser{}).Error; err != nil {
 			return err
 		}
@@ -299,7 +299,7 @@ func (r *Repo) TrimPasswordHistory(ctx context.Context, userId uint64, keep int)
 			delIds = append(delIds, id)
 		}
 	}
-	for _, part := range batchutil.Chunk(delIds, batchutil.InSize) {
+	for _, part := range paging.Chunk(delIds, paging.InSize) {
 		if err := r.withCtx(ctx).Where("id IN ?", part).Delete(&PasswordHistory{}).Error; err != nil {
 			return err
 		}
@@ -308,11 +308,11 @@ func (r *Repo) TrimPasswordHistory(ctx context.Context, userId uint64, keep int)
 }
 
 func (r *Repo) DeletePasswordHistoryByUserIds(ctx context.Context, userIds []uint64) error {
-	userIds = batchutil.UniqueUint64s(userIds)
+	userIds = paging.UniqueUint64s(userIds)
 	if len(userIds) == 0 {
 		return nil
 	}
-	for _, part := range batchutil.Chunk(userIds, batchutil.InSize) {
+	for _, part := range paging.Chunk(userIds, paging.InSize) {
 		if err := r.withCtx(ctx).Where("user_id IN ?", part).Delete(&PasswordHistory{}).Error; err != nil {
 			return err
 		}

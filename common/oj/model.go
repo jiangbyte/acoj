@@ -188,25 +188,25 @@ const (
 
 // Contest 竞赛。
 type Contest struct {
-	Id               uint64    `gorm:"column:id;primaryKey;autoIncrement"`
-	Title            string    `gorm:"column:title;size:200;not null;default:''"`
-	Mode             string    `gorm:"column:mode;size:16;not null;default:acm"`
-	Description      string    `gorm:"column:description;type:mediumtext;not null"`
-	StartAt          time.Time `gorm:"column:start_at"`
-	EndAt            time.Time `gorm:"column:end_at"`
-	RegisterType     int64     `gorm:"column:register_type;not null;default:0"`
-	RegisterPassword string    `gorm:"column:register_password;size:64;not null;default:''"`
-	Visibility            int64  `gorm:"column:visibility;not null;default:0"` // 0公开 1私有
-	FreezeMinutes         int64  `gorm:"column:freeze_minutes;not null;default:0"`
-	PenaltyMinutes        int64  `gorm:"column:penalty_minutes;not null;default:20"`
-	OiScorePolicy         string `gorm:"column:oi_score_policy;size:16;not null;default:last"`
-	PortalShowRank        int64  `gorm:"column:portal_show_rank;not null;default:1"`        // 门户可看榜单 0否 1是
-	PortalShowSubmission  int64  `gorm:"column:portal_show_submission;not null;default:1"` // 门户可看他人提交 0否 1是
-	Status                int64  `gorm:"column:status;not null;default:0"`
-	CreatedBy        uint64    `gorm:"column:created_by;not null;default:0"`
-	UpdatedBy        uint64    `gorm:"column:updated_by;not null;default:0"`
-	CreatedAt        time.Time `gorm:"column:created_at"`
-	UpdatedAt        time.Time `gorm:"column:updated_at"`
+	Id                   uint64    `gorm:"column:id;primaryKey;autoIncrement"`
+	Title                string    `gorm:"column:title;size:200;not null;default:''"`
+	Mode                 string    `gorm:"column:mode;size:16;not null;default:acm"`
+	Description          string    `gorm:"column:description;type:mediumtext;not null"`
+	StartAt              time.Time `gorm:"column:start_at"`
+	EndAt                time.Time `gorm:"column:end_at"`
+	RegisterType         int64     `gorm:"column:register_type;not null;default:0"`
+	RegisterPassword     string    `gorm:"column:register_password;size:64;not null;default:''"`
+	Visibility           int64     `gorm:"column:visibility;not null;default:0"` // 0公开 1私有
+	FreezeMinutes        int64     `gorm:"column:freeze_minutes;not null;default:0"`
+	PenaltyMinutes       int64     `gorm:"column:penalty_minutes;not null;default:20"`
+	OiScorePolicy        string    `gorm:"column:oi_score_policy;size:16;not null;default:last"`
+	PortalShowRank       int64     `gorm:"column:portal_show_rank;not null;default:1"`       // 门户可看榜单 0否 1是
+	PortalShowSubmission int64     `gorm:"column:portal_show_submission;not null;default:1"` // 门户可看他人提交 0否 1是
+	Status               int64     `gorm:"column:status;not null;default:0"`
+	CreatedBy            uint64    `gorm:"column:created_by;not null;default:0"`
+	UpdatedBy            uint64    `gorm:"column:updated_by;not null;default:0"`
+	CreatedAt            time.Time `gorm:"column:created_at"`
+	UpdatedAt            time.Time `gorm:"column:updated_at"`
 }
 
 func (Contest) TableName() string { return "oj_contest" }
@@ -362,20 +362,20 @@ func (ContestSimilarityBatch) TableName() string { return "oj_contest_similarity
 
 // ContestSimilarityRun 内部 (problem_id, language) 子任务。
 type ContestSimilarityRun struct {
-	Id           uint64    `gorm:"column:id;primaryKey;autoIncrement"`
-	BatchId      uint64    `gorm:"column:batch_id;not null;default:0"`
-	ContestId    uint64    `gorm:"column:contest_id;not null;default:0"`
-	ProblemId    uint64    `gorm:"column:problem_id;not null;default:0"`
-	Language     string    `gorm:"column:language;size:16;not null;default:''"`
-	Status       string    `gorm:"column:status;size:16;not null;default:pending"`
-	JobId        string    `gorm:"column:job_id;size:64;not null;default:''"`
-	ResultDir    string    `gorm:"column:result_dir;size:512;not null;default:''"`
-	PairCount    int64     `gorm:"column:pair_count;not null;default:0"`
-	MaxSimilarity float64  `gorm:"column:max_similarity;not null;default:0"`
-	SummaryJSON  string    `gorm:"column:summary_json;type:mediumtext;not null"`
-	ErrorMessage string    `gorm:"column:error_message;size:1000;not null;default:''"`
-	CreatedAt    time.Time `gorm:"column:created_at"`
-	UpdatedAt    time.Time `gorm:"column:updated_at"`
+	Id            uint64    `gorm:"column:id;primaryKey;autoIncrement"`
+	BatchId       uint64    `gorm:"column:batch_id;not null;default:0"`
+	ContestId     uint64    `gorm:"column:contest_id;not null;default:0"`
+	ProblemId     uint64    `gorm:"column:problem_id;not null;default:0"`
+	Language      string    `gorm:"column:language;size:16;not null;default:''"`
+	Status        string    `gorm:"column:status;size:16;not null;default:pending"`
+	JobId         string    `gorm:"column:job_id;size:64;not null;default:''"`
+	ResultDir     string    `gorm:"column:result_dir;size:512;not null;default:''"`
+	PairCount     int64     `gorm:"column:pair_count;not null;default:0"`
+	MaxSimilarity float64   `gorm:"column:max_similarity;not null;default:0"`
+	SummaryJSON   string    `gorm:"column:summary_json;type:mediumtext;not null"`
+	ErrorMessage  string    `gorm:"column:error_message;size:1000;not null;default:''"`
+	CreatedAt     time.Time `gorm:"column:created_at"`
+	UpdatedAt     time.Time `gorm:"column:updated_at"`
 }
 
 func (ContestSimilarityRun) TableName() string { return "oj_contest_similarity_run" }

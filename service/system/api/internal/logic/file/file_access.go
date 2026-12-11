@@ -3,16 +3,16 @@ package file
 import (
 	"context"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 )
 
 // AssertCanAccessSysFile 管理端 sys_file：属主可访问，否则须具备全局数据范围。
 func AssertCanAccessSysFile(ctx context.Context, svcCtx *svc.ServiceContext, createdBy uint64) error {
-	uid := authctx.UserId(ctx)
-	opID, err := idconvert.ParseID(uid)
+	uid := reqctx.UserId(ctx)
+	opID, err := convert.ParseID(uid)
 	if err != nil || opID == 0 {
 		return errorx.New(401, "未登录")
 	}

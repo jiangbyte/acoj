@@ -7,12 +7,11 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/pageutil"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 )
@@ -32,7 +31,7 @@ func NewPortalSubmissionPageLogic(ctx context.Context, svcCtx *svc.ServiceContex
  */
 func (l *PortalSubmissionPageLogic) PortalSubmissionPage(req *types.PortalSubmissionPageReq) (resp *types.PortalSubmissionPageResp, err error) {
 	// 1. 分页参数
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -40,13 +39,13 @@ func (l *PortalSubmissionPageLogic) PortalSubmissionPage(req *types.PortalSubmis
 	// 2. 解析用户过滤：mine 优先；否则可用 user_id 看指定用户公开记录
 	var userId *uint64
 	if strings.TrimSpace(req.Mine) == "1" {
-		uid, e := idconvert.ParseID(authctx.UserId(l.ctx))
+		uid, e := convert.ParseID(reqctx.UserId(l.ctx))
 		if e != nil || uid == 0 {
 			return nil, errorx.New(401, "请先登录")
 		}
 		userId = &uid
 	} else if s := strings.TrimSpace(req.UserId); s != "" {
-		v, e := idconvert.ParseID(s)
+		v, e := convert.ParseID(s)
 		if e != nil || v == 0 {
 			return nil, errorx.New(400, "用户 ID 无效")
 		}
@@ -56,7 +55,7 @@ func (l *PortalSubmissionPageLogic) PortalSubmissionPage(req *types.PortalSubmis
 	// 3. 题目过滤（非法直接 400）
 	var problemId *uint64
 	if s := strings.TrimSpace(req.ProblemId); s != "" {
-		v, e := idconvert.ParseID(s)
+		v, e := convert.ParseID(s)
 		if e != nil || v == 0 {
 			return nil, errorx.New(400, "题目 ID 无效")
 		}
@@ -94,9 +93,9 @@ func (l *PortalSubmissionPageLogic) PortalSubmissionPage(req *types.PortalSubmis
 	items := make([]types.PortalSubmissionInfo, 0, len(rows))
 	for _, r := range rows {
 		item := types.PortalSubmissionInfo{
-			Id:           idconvert.FormatID(r.Id),
-			UserId:       idconvert.FormatID(r.UserId),
-			ProblemId:    idconvert.FormatID(r.ProblemId),
+			Id:           convert.FormatID(r.Id),
+			UserId:       convert.FormatID(r.UserId),
+			ProblemId:    convert.FormatID(r.ProblemId),
 			Source:       ojmodel.SubmitSourceProblem,
 			ContestId:    "0",
 			Language:     r.Language,

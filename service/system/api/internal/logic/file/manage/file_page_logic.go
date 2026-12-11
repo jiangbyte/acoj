@@ -1,16 +1,15 @@
 package manage
 
 import (
-	filelogic "github.com/jiangbyte/acoj/service/system/api/internal/logic/file"
 	"context"
+	filelogic "github.com/jiangbyte/acoj/service/system/api/internal/logic/file"
 	"strings"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/pageutil"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
@@ -35,11 +34,11 @@ func NewFilePageLogic(ctx context.Context, svcCtx *svc.ServiceContext) *FilePage
 // FilePage 统一管理分页；source=sys|biz，默认 sys。非全局数据范围仅看本人上传。
 func (l *FilePageLogic) FilePage(req *types.FilePageReq) (resp *types.FilePageResp, err error) {
 	// 1. 权限、分页与数据范围
-	uid := authctx.UserId(l.ctx)
+	uid := reqctx.UserId(l.ctx)
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.SystemFilePage); err != nil {
 		return nil, err
 	}
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -51,7 +50,7 @@ func (l *FilePageLogic) FilePage(req *types.FilePageReq) (resp *types.FilePageRe
 	if storeErr != nil {
 		return nil, errorx.New(500, "存储不可用")
 	}
-	offset := pageutil.Offset(page, pageSize)
+	offset := paging.Offset(page, pageSize)
 	name := strings.TrimSpace(req.OriginalName)
 	key := strings.TrimSpace(req.ObjectKey)
 	bizType := strings.TrimSpace(req.BizType)
@@ -77,7 +76,7 @@ func (l *FilePageLogic) FilePage(req *types.FilePageReq) (resp *types.FilePageRe
 			return nil, err
 		}
 		if scope == nil || !scope.All {
-			opID, _ := idconvert.ParseID(uid)
+			opID, _ := convert.ParseID(uid)
 			if opID == 0 {
 				return nil, errorx.New(401, "未登录")
 			}

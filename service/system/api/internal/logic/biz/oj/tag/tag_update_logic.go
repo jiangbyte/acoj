@@ -7,11 +7,11 @@ import (
 	"context"
 	"strings"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/audit"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
@@ -37,10 +37,10 @@ func NewTagUpdateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *TagUpda
  */
 func (l *TagUpdateLogic) TagUpdate(req *types.TagUpdateReq) error {
 	// 1. 权限与定位
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjTagUpdate); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjTagUpdate); err != nil {
 		return err
 	}
-	id, err := idconvert.ParseID(req.Id)
+	id, err := convert.ParseID(req.Id)
 	if err != nil || id == 0 {
 		return errorx.New(400, "标签 ID 无效")
 	}
@@ -68,6 +68,6 @@ func (l *TagUpdateLogic) TagUpdate(req *types.TagUpdateReq) error {
 	if err := l.svcCtx.OjRepo.SaveTag(l.ctx, row); err != nil {
 		return err
 	}
-	operlog.SetSummary(l.ctx, "更新标签「"+row.Name+"」")
+	audit.SetSummary(l.ctx, "更新标签「"+row.Name+"」")
 	return nil
 }

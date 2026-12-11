@@ -3,11 +3,11 @@ package registration
 import (
 	"context"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/audit"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
@@ -29,14 +29,14 @@ func NewContestForceUnregisterLogic(ctx context.Context, svcCtx *svc.ServiceCont
  */
 func (l *ContestForceUnregisterLogic) ContestForceUnregister(req *types.ContestForceUnregisterReq) error {
 	// 1. 权限与参数
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjContestRegistration); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestRegistration); err != nil {
 		return err
 	}
-	cid, err := idconvert.ParseID(req.ContestId)
+	cid, err := convert.ParseID(req.ContestId)
 	if err != nil || cid == 0 {
 		return errorx.New(400, "竞赛 ID 无效")
 	}
-	uid, err := idconvert.ParseID(req.UserId)
+	uid, err := convert.ParseID(req.UserId)
 	if err != nil || uid == 0 {
 		return errorx.New(400, "用户 ID 无效")
 	}
@@ -52,6 +52,6 @@ func (l *ContestForceUnregisterLogic) ContestForceUnregister(req *types.ContestF
 	if err := l.svcCtx.OjRepo.DeleteContestRegistration(l.ctx, cid, uid); err != nil {
 		return err
 	}
-	operlog.SetSummary(l.ctx, "强制退赛 user="+req.UserId+" contest="+req.ContestId)
+	audit.SetSummary(l.ctx, "强制退赛 user="+req.UserId+" contest="+req.ContestId)
 	return nil
 }

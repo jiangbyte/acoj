@@ -296,3 +296,90 @@ func TestS3PublicURLShape(t *testing.T) {
 		t.Fatalf("got %s", u)
 	}
 }
+
+func TestLocalZeroByteUpload(t *testing.T) {
+	ctx := context.Background()
+	store, err := New(testLocalCfg(t, AccessPrivate))
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := "demo/empty.bin"
+	id, err := store.Initiate(ctx, key, InitiateOpts{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	empty := []byte{}
+	if _, err := store.PutPart(ctx, key, id, 1, bytes.NewReader(empty), 0, shaHex(empty)); err != nil {
+		t.Fatalf("put empty part: %v", err)
+	}
+	integ, err := BuildIntegrity(64, []string{shaHex(empty)}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	info, err := store.Complete(ctx, key, id, nil, integ.MerkleSHA256)
+	if err != nil {
+		t.Fatalf("complete empty: %v", err)
+	}
+	if info.Size != 0 {
+		t.Fatalf("size=%d, want 0", info.Size)
+	}
+	rc, _, err := store.Open(ctx, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = rc.Close() }()
+	all, _ := io.ReadAll(rc)
+	if len(all) != 0 {
+		t.Fatalf("content len=%d, want 0", len(all))
+	}
+}
+
+func TestAbortRemovesReservation(t *testing.T) {
+	ctx := context.Background()
+	store, err := New(testLocalCfg(t, AccessPrivate))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ls := store.(*localStore)
+	key := "demo/abort.bin"
+	id, err := store.Initiate(ctx, key, InitiateOpts{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	resPath := filepath.Join(ls.root, ".reservations", ObjectHash(id))
+	if err := os.MkdirAll(filepath.Dir(resPath), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(resPath, []byte("8"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Abort(ctx, key, id); err != nil {
+		t.Fatalf("abort: %v", err)
+	}
+	if _, err := os.Stat(resPath); !os.IsNotExist(err) {
+		t.Fatalf("reservation should be removed after abort, err=%v", err)
+	}
+}
+
+func TestGCExpiredRemovesOrphanReservation(t *testing.T) {
+	ctx := context.Background()
+	store, err := New(testLocalCfg(t, AccessPrivate))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ls := store.(*localStore)
+	resDir := filepath.Join(ls.root, ".reservations")
+	if err := os.MkdirAll(resDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	orphan := filepath.Join(resDir, ObjectHash("deadbeef"))
+	if err := os.WriteFile(orphan, []byte("16"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.GCExpired(ctx, time.Now()); err != nil {
+		t.Fatalf("gc: %v", err)
+	}
+	if _, err := os.Stat(orphan); !os.IsNotExist(err) {
+		t.Fatalf("orphan reservation should be removed, err=%v", err)
+	}
+}

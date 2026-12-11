@@ -5,10 +5,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 
@@ -30,11 +30,11 @@ func NewPortalContestRegisterLogic(ctx context.Context, svcCtx *svc.ServiceConte
  */
 func (l *PortalContestRegisterLogic) PortalContestRegister(req *types.PortalContestRegisterReq) error {
 	// 1. 登录与竞赛存在性
-	uid, err := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, err := convert.ParseID(reqctx.UserId(l.ctx))
 	if err != nil || uid == 0 {
 		return errorx.New(401, "请先登录")
 	}
-	cid, err := idconvert.ParseID(req.ContestId)
+	cid, err := convert.ParseID(req.ContestId)
 	if err != nil || cid == 0 {
 		return errorx.New(400, "竞赛 ID 无效")
 	}

@@ -6,7 +6,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/jiangbyte/acoj/common/batchutil"
+	"github.com/jiangbyte/acoj/common/paging"
 )
 
 // Repo 门户文件元数据（管理端只读/硬删；上传会话由 portal 维护，此处仅元数据）。
@@ -69,11 +69,11 @@ func (r *Repo) Page(ctx context.Context, originalName, objectKey, bizType string
 }
 
 func (r *Repo) Delete(ctx context.Context, ids []uint64) error {
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil
 	}
-	for _, part := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, part := range paging.Chunk(ids, paging.InSize) {
 		if err := r.withCtx(ctx).Where("id IN ?", part).Delete(&BizFile{}).Error; err != nil {
 			return err
 		}
@@ -82,12 +82,12 @@ func (r *Repo) Delete(ctx context.Context, ids []uint64) error {
 }
 
 func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]BizFile, error) {
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil, nil
 	}
 	var list []BizFile
-	for _, part := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, part := range paging.Chunk(ids, paging.InSize) {
 		var chunk []BizFile
 		if err := r.withCtx(ctx).Select(fileSelect()).Where("id IN ?", part).Find(&chunk).Error; err != nil {
 			return nil, err

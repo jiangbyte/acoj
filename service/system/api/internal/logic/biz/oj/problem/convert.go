@@ -6,14 +6,13 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
 
 func toProblemInfo(p *ojmodel.Problem, tags []string, samples []ojmodel.Sample, tcCount int64, categoryName string) types.ProblemInfo {
 	info := types.ProblemInfo{
-		Id:              idconvert.FormatID(p.Id),
+		Id:              convert.FormatID(p.Id),
 		ProblemKey:      p.ProblemKey,
 		Title:           p.Title,
 		StatementFormat: p.StatementFormat,
@@ -26,7 +25,7 @@ func toProblemInfo(p *ojmodel.Problem, tags []string, samples []ojmodel.Sample, 
 		OutputLimitKb:   strconv.FormatInt(p.OutputLimitKb, 10),
 		Difficulty:      strconv.FormatInt(p.Difficulty, 10),
 		Source:          p.Source,
-		CategoryId:      idconvert.FormatID(p.CategoryId),
+		CategoryId:      convert.FormatID(p.CategoryId),
 		CategoryName:    categoryName,
 		Languages:       ojmodel.EffectiveLanguages(p.AllowedLanguages),
 		Status:          strconv.FormatInt(p.Status, 10),
@@ -84,5 +83,5 @@ func parseCategoryId(raw string) (uint64, error) {
 	if raw == "" || raw == "0" {
 		return 0, nil
 	}
-	return idconvert.ParseID(raw)
+	return convert.ParseID(raw)
 }

@@ -5,13 +5,12 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/logic/privceil"
 	resmodel "github.com/jiangbyte/acoj/service/system/api/internal/model/resource"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -28,7 +27,7 @@ func NewResourceCreateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Re
 
 func (l *ResourceCreateLogic) ResourceCreate(req *types.ResourceCreateReq) (resp *types.IdResp, err error) {
 	// 1. 校验操作权限
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemResourceCreate); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemResourceCreate); err != nil {
 		return nil, err
 	}
 	if req.Name == "" || req.Type == "" {
@@ -46,11 +45,11 @@ func (l *ResourceCreateLogic) ResourceCreate(req *types.ResourceCreateReq) (resp
 	} else if req.PermCode != "" && !perm.Valid(req.PermCode) {
 		return nil, errorx.New(400, "权限码无效")
 	}
-	opUID := authctx.UserId(l.ctx)
+	opUID := reqctx.UserId(l.ctx)
 	if err := privceil.AssertCanSetPermCode(l.ctx, l.svcCtx, opUID, req.PermCode); err != nil {
 		return nil, err
 	}
-	parentId, err := idconvert.ParseID(req.ParentId)
+	parentId, err := convert.ParseID(req.ParentId)
 	if err != nil {
 		return nil, errorx.New(400, "上级资源ID无效")
 	}
@@ -79,7 +78,7 @@ func (l *ResourceCreateLogic) ResourceCreate(req *types.ResourceCreateReq) (resp
 	if err != nil {
 		return nil, err
 	}
-	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	op, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	res := &resmodel.SysResource{
 		ParentId: parentId, Name: req.Name, Type: req.Type,
 		PermCode: convert.StringPtr(req.PermCode), Path: req.Path, ComponentPath: req.ComponentPath,
@@ -90,5 +89,5 @@ func (l *ResourceCreateLogic) ResourceCreate(req *types.ResourceCreateReq) (resp
 	if err := l.svcCtx.Repo.Resource.Create(l.ctx, res); err != nil {
 		return nil, err
 	}
-	return &types.IdResp{Id: idconvert.FormatID(res.Id)}, nil
+	return &types.IdResp{Id: convert.FormatID(res.Id)}, nil
 }

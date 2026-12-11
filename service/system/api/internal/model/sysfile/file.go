@@ -25,9 +25,10 @@ func (SysFile) TableName() string { return "sys_file" }
 
 // 上传会话状态。
 const (
-	UploadStatusUploading int64 = 0
-	UploadStatusCompleted int64 = 1
-	UploadStatusAborted   int64 = 2
+	UploadStatusUploading  int64 = 0
+	UploadStatusCompleting int64 = 3 // 已完成存储合并、待落库（短窗口）
+	UploadStatusCompleted  int64 = 1
+	UploadStatusAborted    int64 = 2
 )
 
 // SysFileUpload 系统文件上传会话（绑定所有者）。

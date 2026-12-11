@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -13,6 +14,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
+	"github.com/aws/smithy-go"
 )
 
 type s3Store struct {
@@ -224,6 +226,11 @@ func (s *s3Store) Complete(ctx context.Context, key, uploadID string, parts []Pa
 	}
 	ordered := append([]PartResult(nil), serverParts...)
 	sortPartResults(ordered)
+	// 分片大小以实际上传的首片为准（多片时即原 chunk_size），避免热改配置卡死进行中的上传
+	chunkSize := s.chunkSize
+	if len(ordered) > 1 && ordered[0].Size > 0 {
+		chunkSize = ordered[0].Size
+	}
 	if len(claimed) != len(ordered) {
 		return ObjectInfo{}, fmt.Errorf("%w: client/server part count mismatch", ErrInvalidPart)
 	}
@@ -234,7 +241,7 @@ func (s *s3Store) Complete(ctx context.Context, key, uploadID string, parts []Pa
 		if p.PartNumber != i+1 {
 			return ObjectInfo{}, fmt.Errorf("%w: missing part %d", ErrInvalidPart, i+1)
 		}
-		if i < len(ordered)-1 && p.Size != s.chunkSize {
+		if i < len(ordered)-1 && p.Size != chunkSize {
 			return ObjectInfo{}, fmt.Errorf("%w: non-final part size", ErrInvalidPart)
 		}
 		if p.ETag == "" {
@@ -273,7 +280,7 @@ func (s *s3Store) Complete(ctx context.Context, key, uploadID string, parts []Pa
 		return ObjectInfo{}, ErrTooLarge
 	}
 
-	integ, err := BuildIntegrity(s.chunkSize, digests, "")
+	integ, err := BuildIntegrity(chunkSize, digests, "")
 	if err != nil {
 		return ObjectInfo{}, err
 	}
@@ -309,6 +316,18 @@ func (s *s3Store) Abort(ctx context.Context, key, uploadID string) error {
 	return err
 }
 
+// isS3NotFound 仅把"对象不存在"映射为 404；凭证/网络/5xx 交给上层按内部错误处理。
+func isS3NotFound(err error) bool {
+	var ae smithy.APIError
+	if errors.As(err, &ae) {
+		switch ae.ErrorCode() {
+		case "NoSuchKey", "NotFound", "404":
+			return true
+		}
+	}
+	return false
+}
+
 func (s *s3Store) Head(ctx context.Context, key string) (ObjectInfo, error) {
 	key, err := NormalizeKey(key)
 	if err != nil {
@@ -319,7 +338,10 @@ func (s *s3Store) Head(ctx context.Context, key string) (ObjectInfo, error) {
 		Key:    aws.String(key),
 	})
 	if err != nil {
-		return ObjectInfo{}, ErrObjectNotFound
+		if isS3NotFound(err) {
+			return ObjectInfo{}, ErrObjectNotFound
+		}
+		return ObjectInfo{}, fmt.Errorf("s3 head %s: %w", key, err)
 	}
 	return ObjectInfo{Key: key, Size: aws.ToInt64(out.ContentLength)}, nil
 }
@@ -334,7 +356,10 @@ func (s *s3Store) Open(ctx context.Context, key string) (io.ReadCloser, ObjectIn
 		Key:    aws.String(key),
 	})
 	if err != nil {
-		return nil, ObjectInfo{}, ErrObjectNotFound
+		if isS3NotFound(err) {
+			return nil, ObjectInfo{}, ErrObjectNotFound
+		}
+		return nil, ObjectInfo{}, fmt.Errorf("s3 open %s: %w", key, err)
 	}
 	info := ObjectInfo{Key: key, Size: aws.ToInt64(out.ContentLength)}
 	return out.Body, info, nil

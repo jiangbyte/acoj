@@ -8,9 +8,8 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 )
@@ -30,11 +29,11 @@ func NewPortalWorkbenchResultLogic(ctx context.Context, svcCtx *svc.ServiceConte
  */
 func (l *PortalWorkbenchResultLogic) PortalWorkbenchResult(req *types.PortalWorkbenchResultReq) (*types.PortalWorkbenchResultResp, error) {
 	// 1. 登录与提交 ID
-	uid, err := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, err := convert.ParseID(reqctx.UserId(l.ctx))
 	if err != nil || uid == 0 {
 		return nil, errorx.New(401, "请先登录")
 	}
-	sid, err := idconvert.ParseID(req.Id)
+	sid, err := convert.ParseID(req.Id)
 	if err != nil || sid == 0 {
 		return nil, errorx.New(400, "提交 ID 无效")
 	}
@@ -75,9 +74,9 @@ func (l *PortalWorkbenchResultLogic) PortalWorkbenchResult(req *types.PortalWork
 
 	// 4. 组装结果（本人可见源码；标明练习/竞赛来源；仍不返回逐测点）
 	result := types.PortalWorkbenchResult{
-		Id:           idconvert.FormatID(row.Id),
+		Id:           convert.FormatID(row.Id),
 		Source:       ojmodel.FormatSubmitSource(row.ContestId),
-		ContestId:    idconvert.FormatID(row.ContestId),
+		ContestId:    convert.FormatID(row.ContestId),
 		Language:     row.Language,
 		SubmitKind:   ojmodel.FormatSubmitKind(row.SubmitKind),
 		Status:       ojmodel.FormatSubmissionStatus(row.Status),

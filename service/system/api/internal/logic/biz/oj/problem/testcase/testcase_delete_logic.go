@@ -5,11 +5,11 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/audit"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -25,10 +25,10 @@ func NewTestcaseDeleteLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Te
 }
 
 func (l *TestcaseDeleteLogic) TestcaseDelete(req *types.TestcaseDeleteReq) error {
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjTestcaseDelete); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjTestcaseDelete); err != nil {
 		return err
 	}
-	id, err := idconvert.ParseID(req.Id)
+	id, err := convert.ParseID(req.Id)
 	if err != nil || id == 0 {
 		return errorx.New(400, "测例 ID 无效")
 	}
@@ -40,6 +40,6 @@ func (l *TestcaseDeleteLogic) TestcaseDelete(req *types.TestcaseDeleteReq) error
 		return err
 	}
 	_ = l.svcCtx.OjRepo.BumpSyncVersion(l.ctx, row.ProblemId)
-	operlog.SetSummary(l.ctx, "删除测例 "+row.CaseKey)
+	audit.SetSummary(l.ctx, "删除测例 "+row.CaseKey)
 	return nil
 }

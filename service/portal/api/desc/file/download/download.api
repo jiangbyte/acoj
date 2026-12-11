@@ -25,8 +25,8 @@ service portal {
 }
 
 @server (
-	prefix: /api/v1
-	group:  file/download
+	prefix:     /api/v1
+	group:      file/download
 )
 service portal {
 	@handler FileDownload

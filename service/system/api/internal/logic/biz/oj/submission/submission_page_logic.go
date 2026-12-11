@@ -7,13 +7,12 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/pageutil"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -33,10 +32,10 @@ func NewSubmissionPageLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Su
  */
 func (l *SubmissionPageLogic) SubmissionPage(req *types.SubmissionPageReq) (resp *types.SubmissionPageResp, err error) {
 	// 1. 权限与分页
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjSubmissionPage); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjSubmissionPage); err != nil {
 		return nil, err
 	}
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -49,21 +48,21 @@ func (l *SubmissionPageLogic) SubmissionPage(req *types.SubmissionPageReq) (resp
 		Source:     req.Source,
 	}
 	if s := strings.TrimSpace(req.UserId); s != "" {
-		v, e := idconvert.ParseID(s)
+		v, e := convert.ParseID(s)
 		if e != nil || v == 0 {
 			return nil, errorx.New(400, "用户 ID 无效")
 		}
 		filter.UserId = &v
 	}
 	if s := strings.TrimSpace(req.ProblemId); s != "" {
-		v, e := idconvert.ParseID(s)
+		v, e := convert.ParseID(s)
 		if e != nil || v == 0 {
 			return nil, errorx.New(400, "题目 ID 无效")
 		}
 		filter.ProblemId = &v
 	}
 	if s := strings.TrimSpace(req.ContestId); s != "" {
-		v, e := idconvert.ParseID(s)
+		v, e := convert.ParseID(s)
 		if e != nil || v == 0 {
 			return nil, errorx.New(400, "竞赛 ID 无效")
 		}
@@ -108,10 +107,10 @@ func (l *SubmissionPageLogic) SubmissionPage(req *types.SubmissionPageReq) (resp
 /** toSubmissionInfo 组装提交对外信息；withSource 为 true 时带源码。 */
 func toSubmissionInfo(r ojmodel.Submission, problemMap map[uint64]ojmodel.Problem, contestTitleMap map[uint64]string, withSource bool) types.SubmissionInfo {
 	item := types.SubmissionInfo{
-		Id: idconvert.FormatID(r.Id), UserId: idconvert.FormatID(r.UserId),
-		ProblemId: idconvert.FormatID(r.ProblemId),
+		Id: convert.FormatID(r.Id), UserId: convert.FormatID(r.UserId),
+		ProblemId: convert.FormatID(r.ProblemId),
 		Source:    ojmodel.FormatSubmitSource(r.ContestId),
-		ContestId: idconvert.FormatID(r.ContestId),
+		ContestId: convert.FormatID(r.ContestId),
 		Language:  r.Language, SubmitKind: ojmodel.FormatSubmitKind(r.SubmitKind),
 		Status: strconv.FormatInt(r.Status, 10), Verdict: r.Verdict,
 		TimeMs: strconv.FormatInt(r.TimeMs, 10), MemoryKb: strconv.FormatInt(r.MemoryKb, 10),

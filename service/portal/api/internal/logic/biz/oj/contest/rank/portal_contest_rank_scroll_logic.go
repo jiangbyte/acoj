@@ -8,7 +8,6 @@ import (
 
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	bizuser "github.com/jiangbyte/acoj/service/portal/api/internal/model/biz/user"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
@@ -34,7 +33,7 @@ func NewPortalContestRankScrollLogic(ctx context.Context, svcCtx *svc.ServiceCon
  */
 func (l *PortalContestRankScrollLogic) PortalContestRankScroll(req *types.PortalContestRankScrollReq) (*types.PortalContestRankScrollResp, error) {
 	// 1. 竞赛校验
-	cid, err := idconvert.ParseID(req.ContestId)
+	cid, err := convert.ParseID(req.ContestId)
 	if err != nil || cid == 0 {
 		return nil, errorx.New(400, "竞赛 ID 无效")
 	}
@@ -130,7 +129,7 @@ func mapPortalScrollRankRows(rows []ojmodel.RankRow, umap map[uint64]bizuser.Biz
 	for i, r := range rows {
 		it := types.PortalContestRankRow{
 			Rank:    strconv.Itoa(i + 1),
-			UserId:  idconvert.FormatID(r.UserId),
+			UserId:  convert.FormatID(r.UserId),
 			Solved:  strconv.FormatInt(r.Solved, 10),
 			Penalty: strconv.FormatInt(r.Penalty, 10),
 			Score:   strconv.FormatInt(r.Score, 10),
@@ -164,7 +163,7 @@ func mapPortalScrollEvents(events []ojmodel.ScrollRevealEvent, umap map[uint64]b
 	out := make([]types.PortalContestRankScrollEvent, 0, len(events))
 	for _, e := range events {
 		it := types.PortalContestRankScrollEvent{
-			UserId:     idconvert.FormatID(e.UserId),
+			UserId:     convert.FormatID(e.UserId),
 			Label:      e.Label,
 			AcceptedAt: convert.TimeToString(e.AcceptedAt),
 		}

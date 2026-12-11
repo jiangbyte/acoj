@@ -7,12 +7,11 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/pageutil"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 )
@@ -32,17 +31,17 @@ func NewPortalWorkbenchHistoryLogic(ctx context.Context, svcCtx *svc.ServiceCont
  */
 func (l *PortalWorkbenchHistoryLogic) PortalWorkbenchHistory(req *types.PortalWorkbenchHistoryReq) (*types.PortalWorkbenchHistoryResp, error) {
 	// 1. 登录与分页
-	uid, err := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, err := convert.ParseID(reqctx.UserId(l.ctx))
 	if err != nil || uid == 0 {
 		return nil, errorx.New(401, "请先登录")
 	}
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, err
 	}
 
 	// 2. 题目必填
-	problemId, err := idconvert.ParseID(req.ProblemId)
+	problemId, err := convert.ParseID(req.ProblemId)
 	if err != nil || problemId == 0 {
 		return nil, errorx.New(400, "题目 ID 无效")
 	}
@@ -60,7 +59,7 @@ func (l *PortalWorkbenchHistoryLogic) PortalWorkbenchHistory(req *types.PortalWo
 	}
 	var contestTitle string
 	if s := strings.TrimSpace(req.ContestId); s != "" {
-		cid, e := idconvert.ParseID(s)
+		cid, e := convert.ParseID(s)
 		if e != nil || cid == 0 {
 			return nil, errorx.New(400, "竞赛 ID 无效")
 		}
@@ -106,9 +105,9 @@ func (l *PortalWorkbenchHistoryLogic) PortalWorkbenchHistory(req *types.PortalWo
 	items := make([]types.PortalWorkbenchHistoryItem, 0, len(rows))
 	for _, r := range rows {
 		item := types.PortalWorkbenchHistoryItem{
-			Id:         idconvert.FormatID(r.Id),
+			Id:         convert.FormatID(r.Id),
 			Source:     ojmodel.FormatSubmitSource(r.ContestId),
-			ContestId:  idconvert.FormatID(r.ContestId),
+			ContestId:  convert.FormatID(r.ContestId),
 			Language:   r.Language,
 			SubmitKind: ojmodel.FormatSubmitKind(r.SubmitKind),
 			Status:     ojmodel.FormatSubmissionStatus(r.Status),

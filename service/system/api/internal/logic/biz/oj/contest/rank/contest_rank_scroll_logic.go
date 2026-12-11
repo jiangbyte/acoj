@@ -5,12 +5,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
@@ -34,10 +33,10 @@ func NewContestRankScrollLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
  */
 func (l *ContestRankScrollLogic) ContestRankScroll(req *types.ContestRankScrollReq) (*types.ContestRankScrollResp, error) {
 	// 1. 权限与竞赛校验：仅已结束 ACM
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjContestRank); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestRank); err != nil {
 		return nil, err
 	}
-	cid, err := idconvert.ParseID(req.ContestId)
+	cid, err := convert.ParseID(req.ContestId)
 	if err != nil || cid == 0 {
 		return nil, errorx.New(400, "竞赛 ID 无效")
 	}
@@ -136,7 +135,7 @@ func mapScrollRankRows(rows []ojmodel.RankRow, umap map[uint64]struct{ Username,
 	for i, r := range rows {
 		it := types.ContestRankRow{
 			Rank:    strconv.Itoa(i + 1),
-			UserId:  idconvert.FormatID(r.UserId),
+			UserId:  convert.FormatID(r.UserId),
 			Solved:  strconv.FormatInt(r.Solved, 10),
 			Penalty: strconv.FormatInt(r.Penalty, 10),
 			Score:   strconv.FormatInt(r.Score, 10),
@@ -170,7 +169,7 @@ func mapScrollEvents(events []ojmodel.ScrollRevealEvent, umap map[uint64]struct{
 	out := make([]types.ContestRankScrollEvent, 0, len(events))
 	for _, e := range events {
 		it := types.ContestRankScrollEvent{
-			UserId:     idconvert.FormatID(e.UserId),
+			UserId:     convert.FormatID(e.UserId),
 			Label:      e.Label,
 			AcceptedAt: convert.TimeToString(e.AcceptedAt),
 		}

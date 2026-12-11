@@ -5,7 +5,6 @@ import (
 
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	bizfile "github.com/jiangbyte/acoj/service/system/api/internal/model/biz/file"
 	"github.com/jiangbyte/acoj/service/system/api/internal/model/sysfile"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
@@ -31,7 +30,7 @@ func ParseSource(s string) (string, error) {
 
 func ToSysFileInfo(row *sysfile.SysFile, url string) types.FileInfo {
 	return types.FileInfo{
-		Id:           idconvert.FormatID(row.Id),
+		Id:           convert.FormatID(row.Id),
 		Source:       SourceSys,
 		ObjectKey:    row.ObjectKey,
 		OriginalName: row.OriginalName,
@@ -42,10 +41,10 @@ func ToSysFileInfo(row *sysfile.SysFile, url string) types.FileInfo {
 		Provider:     row.Provider,
 		AccessMode:   row.AccessMode,
 		BizType:      row.BizType,
-		BizId:        idconvert.FormatID(row.BizId),
+		BizId:        convert.FormatID(row.BizId),
 		Url:          url,
-		CreatedBy:    idconvert.FormatID(row.CreatedBy),
-		UpdatedBy:    idconvert.FormatID(row.UpdatedBy),
+		CreatedBy:    convert.FormatID(row.CreatedBy),
+		UpdatedBy:    convert.FormatID(row.UpdatedBy),
 		CreatedAt:    convert.TimeToString(row.CreatedAt),
 		UpdatedAt:    convert.TimeToString(row.UpdatedAt),
 	}
@@ -53,7 +52,7 @@ func ToSysFileInfo(row *sysfile.SysFile, url string) types.FileInfo {
 
 func ToBizFileInfo(row *bizfile.BizFile, url string) types.FileInfo {
 	return types.FileInfo{
-		Id:           idconvert.FormatID(row.Id),
+		Id:           convert.FormatID(row.Id),
 		Source:       SourceBiz,
 		ObjectKey:    row.ObjectKey,
 		OriginalName: row.OriginalName,
@@ -64,10 +63,10 @@ func ToBizFileInfo(row *bizfile.BizFile, url string) types.FileInfo {
 		Provider:     row.Provider,
 		AccessMode:   row.AccessMode,
 		BizType:      row.BizType,
-		BizId:        idconvert.FormatID(row.BizId),
+		BizId:        convert.FormatID(row.BizId),
 		Url:          url,
-		CreatedBy:    idconvert.FormatID(row.CreatedBy),
-		UpdatedBy:    idconvert.FormatID(row.UpdatedBy),
+		CreatedBy:    convert.FormatID(row.CreatedBy),
+		UpdatedBy:    convert.FormatID(row.UpdatedBy),
 		CreatedAt:    convert.TimeToString(row.CreatedAt),
 		UpdatedAt:    convert.TimeToString(row.UpdatedAt),
 	}

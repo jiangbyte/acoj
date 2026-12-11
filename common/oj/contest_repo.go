@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jiangbyte/acoj/common/batchutil"
+	"github.com/jiangbyte/acoj/common/paging"
 	"gorm.io/gorm"
 )
 
@@ -31,12 +31,12 @@ func (r *Repo) FindContestById(ctx context.Context, id uint64) (*Contest, error)
 
 // ListContestsByIds 按 ID 批量加载竞赛（显式列）。
 func (r *Repo) ListContestsByIds(ctx context.Context, ids []uint64) ([]Contest, error) {
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	out := make([]Contest, 0, len(ids))
 	if len(ids) == 0 {
 		return out, nil
 	}
-	for _, batch := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, batch := range paging.Chunk(ids, paging.InSize) {
 		var rows []Contest
 		if err := r.db.WithContext(ctx).
 			Select("id, title, mode, status, start_at, end_at").
@@ -64,13 +64,13 @@ func (r *Repo) MapContestTitlesByIds(ctx context.Context, ids []uint64) (map[uin
 
 // DeleteContests 批量删除竞赛：级联组题/报名，并清空提交上的竞赛挂载（不删提交本身）。
 func (r *Repo) DeleteContests(ctx context.Context, ids []uint64) error {
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil
 	}
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		// 1. 分批删组题、报名、公告/提问，避免单次 IN 过大
-		for _, batch := range batchutil.Chunk(ids, batchutil.InSize) {
+		for _, batch := range paging.Chunk(ids, paging.InSize) {
 			if err := tx.Where("contest_id IN ?", batch).Delete(&ContestProblem{}).Error; err != nil {
 				return err
 			}
@@ -181,7 +181,7 @@ func (r *Repo) FindContestProblem(ctx context.Context, contestId, problemId uint
 // CountContestProblems 统计组题数。
 func (r *Repo) CountContestProblems(ctx context.Context, contestIds []uint64) (map[uint64]int64, error) {
 	out := make(map[uint64]int64, len(contestIds))
-	contestIds = batchutil.UniqueUint64s(contestIds)
+	contestIds = paging.UniqueUint64s(contestIds)
 	if len(contestIds) == 0 {
 		return out, nil
 	}
@@ -189,7 +189,7 @@ func (r *Repo) CountContestProblems(ctx context.Context, contestIds []uint64) (m
 		ContestId uint64
 		Cnt       int64
 	}
-	for _, batch := range batchutil.Chunk(contestIds, batchutil.InSize) {
+	for _, batch := range paging.Chunk(contestIds, paging.InSize) {
 		var rows []row
 		if err := r.db.WithContext(ctx).Model(&ContestProblem{}).
 			Select("contest_id, COUNT(*) AS cnt").
@@ -208,7 +208,7 @@ func (r *Repo) CountContestProblems(ctx context.Context, contestIds []uint64) (m
 // CountContestRegistrations 统计报名数。
 func (r *Repo) CountContestRegistrations(ctx context.Context, contestIds []uint64) (map[uint64]int64, error) {
 	out := make(map[uint64]int64, len(contestIds))
-	contestIds = batchutil.UniqueUint64s(contestIds)
+	contestIds = paging.UniqueUint64s(contestIds)
 	if len(contestIds) == 0 {
 		return out, nil
 	}
@@ -216,7 +216,7 @@ func (r *Repo) CountContestRegistrations(ctx context.Context, contestIds []uint6
 		ContestId uint64
 		Cnt       int64
 	}
-	for _, batch := range batchutil.Chunk(contestIds, batchutil.InSize) {
+	for _, batch := range paging.Chunk(contestIds, paging.InSize) {
 		var rows []row
 		if err := r.db.WithContext(ctx).Model(&ContestRegistration{}).
 			Select("contest_id, COUNT(*) AS cnt").
@@ -238,11 +238,11 @@ func (r *Repo) MapUserRegisteredContestIds(ctx context.Context, userId uint64, c
 	if userId == 0 {
 		return out, nil
 	}
-	contestIds = batchutil.UniqueUint64s(contestIds)
+	contestIds = paging.UniqueUint64s(contestIds)
 	if len(contestIds) == 0 {
 		return out, nil
 	}
-	for _, batch := range batchutil.Chunk(contestIds, batchutil.InSize) {
+	for _, batch := range paging.Chunk(contestIds, paging.InSize) {
 		var ids []uint64
 		if err := r.db.WithContext(ctx).Model(&ContestRegistration{}).
 			Where("user_id = ? AND contest_id IN ?", userId, batch).
@@ -263,13 +263,13 @@ func (r *Repo) CreateContestRegistration(ctx context.Context, row *ContestRegist
 
 // CreateContestRegistrations 批量邀请报名：已存在的跳过，短事务写入。
 func (r *Repo) CreateContestRegistrations(ctx context.Context, contestId uint64, userIds []uint64) (int, error) {
-	userIds = batchutil.UniqueUint64s(userIds)
+	userIds = paging.UniqueUint64s(userIds)
 	if contestId == 0 || len(userIds) == 0 {
 		return 0, nil
 	}
 	created := 0
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		for _, batch := range batchutil.Chunk(userIds, batchutil.InSize) {
+		for _, batch := range paging.Chunk(userIds, paging.InSize) {
 			var exist []uint64
 			if err := tx.Model(&ContestRegistration{}).
 				Where("contest_id = ? AND user_id IN ?", contestId, batch).
@@ -364,7 +364,7 @@ func (r *Repo) PageContestsRegisteredByUser(ctx context.Context, userId uint64, 
 
 	// 3. IN 批量加载竞赛列表字段，禁止循环单查
 	byId := make(map[uint64]Contest, len(ids))
-	for _, batch := range batchutil.Chunk(batchutil.UniqueUint64s(ids), batchutil.InSize) {
+	for _, batch := range paging.Chunk(paging.UniqueUint64s(ids), paging.InSize) {
 		var rows []Contest
 		if err := r.db.WithContext(ctx).
 			Select("id, title, mode, status, start_at, end_at, register_type, visibility").
@@ -423,7 +423,7 @@ func (r *Repo) ListRecentContestsRegisteredByUserVisible(ctx context.Context, pr
 
 	// 2. 批量加载竞赛
 	byId := make(map[uint64]Contest, len(ids))
-	for _, batch := range batchutil.Chunk(batchutil.UniqueUint64s(ids), batchutil.InSize) {
+	for _, batch := range paging.Chunk(paging.UniqueUint64s(ids), paging.InSize) {
 		var rows []Contest
 		if err := r.db.WithContext(ctx).
 			Select("id, title, mode, status, start_at, end_at, register_type, visibility").

@@ -2,7 +2,7 @@ Name: system
 Host: 0.0.0.0
 Port: 8888
 MaxConns: 10000
-# 覆盖分片上传（chunk_size 默认 8MiB + 余量）
+# 请求体上限：须 ≥ storage.chunk_size_bytes（默认 8MiB，S3 下限 5MiB）；调大 chunk_size 时须同步调大本值
 MaxBytes: 16777216
 Timeout: 3000
 CpuThreshold: 900

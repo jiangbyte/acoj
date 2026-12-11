@@ -5,12 +5,11 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/audit"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -27,14 +26,14 @@ func NewDictTypeUpdateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Di
 
 func (l *DictTypeUpdateLogic) DictTypeUpdate(req *types.DictTypeUpdateReq) error {
 	// 1. 校验权限与目标存在，且必须是字典类型
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemDictUpdate); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemDictUpdate); err != nil {
 		return err
 	}
 	if req.Id == "" {
 		return errorx.New(400, "缺少 id")
 	}
-	id, _ := idconvert.ParseID(req.Id)
-	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	id, _ := convert.ParseID(req.Id)
+	op, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	if id == 0 {
 		return errorx.New(400, "缺少 id")
 	}
@@ -70,6 +69,6 @@ func (l *DictTypeUpdateLogic) DictTypeUpdate(req *types.DictTypeUpdateReq) error
 	if err := l.svcCtx.Repo.Dict.Save(l.ctx, row); err != nil {
 		return err
 	}
-	operlog.SetSummary(l.ctx, "更新字典类型「"+row.Label+"」")
+	audit.SetSummary(l.ctx, "更新字典类型「"+row.Label+"」")
 	return nil
 }

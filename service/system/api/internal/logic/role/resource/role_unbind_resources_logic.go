@@ -5,14 +5,13 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
-	"github.com/jiangbyte/acoj/common/batchutil"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/paging"
 	"github.com/jiangbyte/acoj/common/reauth"
-	"github.com/jiangbyte/acoj/common/reqmeta"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/logic/privceil"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -29,22 +28,22 @@ func NewRoleUnbindResourcesLogic(ctx context.Context, svcCtx *svc.ServiceContext
 
 func (l *RoleUnbindResourcesLogic) RoleUnbindResources(req *types.RoleBindResourcesReq) error {
 	// 1. 权限、二次确认与保护角色
-	opUID := authctx.UserId(l.ctx)
+	opUID := reqctx.UserId(l.ctx)
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, opUID, perm.SystemRoleUnbindResources); err != nil {
 		return err
 	}
-	if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqmeta.ReauthTicket(l.ctx)); err != nil {
+	if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqctx.ReauthTicket(l.ctx)); err != nil {
 		return err
 	}
-	resourceIdStrs, err := batchutil.CapRequestIDs(req.ResourceIds)
+	resourceIdStrs, err := paging.CapRequestIDs(req.ResourceIds)
 	if err != nil {
 		return err
 	}
-	resourceIds, err := idconvert.ParseIDs(resourceIdStrs)
+	resourceIds, err := convert.ParseIDs(resourceIdStrs)
 	if err != nil {
 		return errorx.New(400, "资源 id 格式错误")
 	}
-	roleId, _ := idconvert.ParseID(req.RoleId)
+	roleId, _ := convert.ParseID(req.RoleId)
 	if roleId == 0 || len(resourceIds) == 0 {
 		return errorx.New(400, "角色和资源不能为空")
 	}
@@ -64,7 +63,7 @@ func (l *RoleUnbindResourcesLogic) RoleUnbindResources(req *types.RoleBindResour
 	if err != nil {
 		return err
 	}
-	if err := l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(users)); err != nil {
+	if err := l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, convert.FormatIDs(users)); err != nil {
 		return err
 	}
 	return nil

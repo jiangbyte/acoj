@@ -6,7 +6,7 @@ package tag
 import (
 	"context"
 
-	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 
@@ -38,7 +38,7 @@ func (l *PortalTagListLogic) PortalTagList() (resp *types.PortalTagListResp, err
 	items := make([]types.PortalTagItem, 0, len(rows))
 	for _, r := range rows {
 		items = append(items, types.PortalTagItem{
-			Id:   idconvert.FormatID(r.Id),
+			Id:   convert.FormatID(r.Id),
 			Name: r.Name,
 		})
 	}

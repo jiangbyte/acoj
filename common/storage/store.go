@@ -291,7 +291,7 @@ func ValidatePartNumber(partNumber, maxParts int) error {
 
 // ValidatePartSize 校验非最后/最后分片大小约定；isLast 由调用方在 Complete 时判定，Put 时仅校验 1..chunkSize。
 func ValidatePartSize(size, chunkSize, maxObject int64) error {
-	if size <= 0 || size > chunkSize {
+	if size < 0 || size > chunkSize {
 		return ErrInvalidPart
 	}
 	if size > maxObject {

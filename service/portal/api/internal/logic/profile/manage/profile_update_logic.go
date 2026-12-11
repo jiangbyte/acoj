@@ -9,9 +9,9 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 )
@@ -29,7 +29,7 @@ func NewProfileUpdateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Pro
 // ProfileUpdate 仅更新当前登录用户昵称（与头像接口分离）。
 func (l *ProfileUpdateLogic) ProfileUpdate(req *types.ProfileUpdateReq) error {
 	// 1. 解析当前登录用户
-	uid, err := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, err := convert.ParseID(reqctx.UserId(l.ctx))
 	if err != nil || uid == 0 {
 		return errorx.New(401, "未登录")
 	}

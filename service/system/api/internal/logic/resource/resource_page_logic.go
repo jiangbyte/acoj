@@ -5,11 +5,10 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/pageutil"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -26,10 +25,10 @@ func NewResourcePageLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Reso
 
 func (l *ResourcePageLogic) ResourcePage(req *types.ResourcePageReq) (resp *types.ResourcePageResp, err error) {
 	// 1. 校验操作权限
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemResourcePage); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemResourcePage); err != nil {
 		return nil, err
 	}
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -42,10 +41,10 @@ func (l *ResourcePageLogic) ResourcePage(req *types.ResourcePageReq) (resp *type
 		}
 		hasStatus = true
 	}
-	parentId, _ := idconvert.ParseID(req.ParentId)
+	parentId, _ := convert.ParseID(req.ParentId)
 	list, total, err := l.svcCtx.Repo.Resource.Page(
 		l.ctx, req.Name, req.Type, parentId, status, hasStatus,
-		pageutil.Offset(page, pageSize), pageSize,
+		paging.Offset(page, pageSize), pageSize,
 	)
 	if err != nil {
 		return nil, err

@@ -3,10 +3,9 @@ package role
 import (
 	"context"
 
-	"github.com/jiangbyte/acoj/common/batchutil"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/paging"
 	rolemodel "github.com/jiangbyte/acoj/service/system/api/internal/model/role"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
@@ -14,11 +13,11 @@ import (
 
 // AssertGrantOrgsExist 校验指定部门均存在，避免写入幽灵组织。
 func AssertGrantOrgsExist(ctx context.Context, svcCtx *svc.ServiceContext, orgIds []string) error {
-	ids, err := idconvert.ParseIDs(orgIds)
+	ids, err := convert.ParseIDs(orgIds)
 	if err != nil {
 		return errorx.New(400, "组织 id 格式错误")
 	}
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil
 	}
@@ -54,20 +53,20 @@ func ToRoleItem(role *rolemodel.SysRole, orgIds, resourceIds []uint64) *types.Ro
 		orgIds = []uint64{}
 	}
 	return &types.RoleItem{
-		Id: idconvert.FormatID(role.Id), Name: role.Name, Code: role.Code,
-		DataScope: convert.Int64ToString(role.DataScope), OrgIds: idconvert.FormatIDs(orgIds), ResourceIds: idconvert.FormatIDs(resourceIds),
+		Id: convert.FormatID(role.Id), Name: role.Name, Code: role.Code,
+		DataScope: convert.Int64ToString(role.DataScope), OrgIds: convert.FormatIDs(orgIds), ResourceIds: convert.FormatIDs(resourceIds),
 		Remark: role.Remark, Status: convert.Int64ToString(role.Status),
-		CreatedBy: idconvert.FormatID(role.CreatedBy), UpdatedBy: idconvert.FormatID(role.UpdatedBy),
+		CreatedBy: convert.FormatID(role.CreatedBy), UpdatedBy: convert.FormatID(role.UpdatedBy),
 		CreatedAt: convert.TimeToString(role.CreatedAt), UpdatedAt: convert.TimeToString(role.UpdatedAt),
 	}
 }
 
 func BuildRoleOrgRows(roleId, op uint64, orgIds []string) ([]rolemodel.RelRoleOrg, error) {
-	orgIdInts, err := idconvert.ParseIDs(orgIds)
+	orgIdInts, err := convert.ParseIDs(orgIds)
 	if err != nil {
 		return nil, errorx.New(400, "组织 id 格式错误")
 	}
-	orgIdInts = batchutil.UniqueUint64s(orgIdInts)
+	orgIdInts = paging.UniqueUint64s(orgIdInts)
 	rows := make([]rolemodel.RelRoleOrg, 0, len(orgIdInts))
 	for _, oid := range orgIdInts {
 		rows = append(rows, rolemodel.RelRoleOrg{RoleId: roleId, OrgId: oid, CreatedBy: op})

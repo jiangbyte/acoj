@@ -5,13 +5,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/audit"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
@@ -33,10 +32,10 @@ func NewContestQuestionReplyLogic(ctx context.Context, svcCtx *svc.ServiceContex
  */
 func (l *ContestQuestionReplyLogic) ContestQuestionReply(req *types.ContestQuestionReplyReq) error {
 	// 1. 权限与提问
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjContestUpdate); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestUpdate); err != nil {
 		return err
 	}
-	id, err := idconvert.ParseID(req.Id)
+	id, err := convert.ParseID(req.Id)
 	if err != nil || id == 0 {
 		return errorx.New(400, "提问 ID 无效")
 	}
@@ -54,7 +53,7 @@ func (l *ContestQuestionReplyLogic) ContestQuestionReply(req *types.ContestQuest
 	}
 
 	// 2. 落库回复
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	now := time.Now()
 	if err := l.svcCtx.OjRepo.UpdateContestQuestion(l.ctx, id, map[string]any{
 		"reply_content": reply,
@@ -65,6 +64,6 @@ func (l *ContestQuestionReplyLogic) ContestQuestionReply(req *types.ContestQuest
 	}); err != nil {
 		return err
 	}
-	operlog.SetSummary(l.ctx, "回复竞赛提问「"+row.Title+"」")
+	audit.SetSummary(l.ctx, "回复竞赛提问「"+row.Title+"」")
 	return nil
 }

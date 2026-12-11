@@ -6,12 +6,11 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/logic/datascope"
 	orgmodel "github.com/jiangbyte/acoj/service/system/api/internal/model/org"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -28,7 +27,7 @@ func NewOrgTreeLogic(ctx context.Context, svcCtx *svc.ServiceContext) *OrgTreeLo
 
 func (l *OrgTreeLogic) OrgTree(req *types.OrgTreeReq) (resp *types.OrgTreeResp, err error) {
 	// 1. 校验树查询权限
-	uid := authctx.UserId(l.ctx)
+	uid := reqctx.UserId(l.ctx)
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.SystemOrgTree); err != nil {
 		return nil, err
 	}
@@ -47,13 +46,13 @@ func (l *OrgTreeLogic) OrgTree(req *types.OrgTreeReq) (resp *types.OrgTreeResp, 
 	if err != nil {
 		return nil, err
 	}
-	sess, _ := authctx.SessionFrom(l.ctx)
+	sess, _ := reqctx.SessionFrom(l.ctx)
 	scopeOrgIdStrs, selfOrgIdStr, empty := datascope.ForOrgPage(scope, sess.OrgId)
 	if empty {
 		return &types.OrgTreeResp{Items: []types.OrgNode{}}, nil
 	}
-	scopeOrgIds, _ := idconvert.ParseIDs(scopeOrgIdStrs)
-	selfOrgId, _ := idconvert.ParseID(selfOrgIdStr)
+	scopeOrgIds, _ := convert.ParseIDs(scopeOrgIdStrs)
+	selfOrgId, _ := convert.ParseID(selfOrgIdStr)
 	list, err := l.svcCtx.Repo.Org.ListForTree(l.ctx, req.Name, req.Code, status, hasStatus, scopeOrgIds, selfOrgId)
 	if err != nil {
 		return nil, err
@@ -73,7 +72,7 @@ func buildOrgTree(list []orgmodel.SysOrg) []types.OrgNode {
 	for i := range list {
 		o := &list[i]
 		item := toOrgItem(o)
-		nodeId := idconvert.FormatID(o.Id)
+		nodeId := convert.FormatID(o.Id)
 		nodes[nodeId] = &orgTreeNode{item: types.OrgNode{
 			Id: item.Id, ParentId: item.ParentId, Name: item.Name, Code: item.Code,
 			Sort: item.Sort, Status: item.Status, CreatedBy: item.CreatedBy, UpdatedBy: item.UpdatedBy,

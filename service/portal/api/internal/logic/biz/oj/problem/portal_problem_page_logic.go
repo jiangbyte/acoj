@@ -7,9 +7,9 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/convert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/pageutil"
+	"github.com/jiangbyte/acoj/common/paging"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 )
@@ -28,7 +28,7 @@ func NewPortalProblemPageLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
  * 门户题库分页：仅已发布，支持分类/标签/难度筛选。
  */
 func (l *PortalProblemPageLogic) PortalProblemPage(req *types.PortalProblemPageReq) (resp *types.PortalProblemPageResp, err error) {
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -46,7 +46,7 @@ func (l *PortalProblemPageLogic) PortalProblemPage(req *types.PortalProblemPageR
 		}
 	}
 	if s := strings.TrimSpace(req.CategoryId); s != "" {
-		if cid, e := idconvert.ParseID(s); e == nil {
+		if cid, e := convert.ParseID(s); e == nil {
 			filter.CategoryId = &cid
 		}
 	}

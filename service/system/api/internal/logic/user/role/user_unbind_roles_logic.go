@@ -5,16 +5,15 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
-	"github.com/jiangbyte/acoj/common/batchutil"
+	"github.com/jiangbyte/acoj/common/audit"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/paging"
 	"github.com/jiangbyte/acoj/common/reauth"
-	"github.com/jiangbyte/acoj/common/reqmeta"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/logic/datascope"
 	"github.com/jiangbyte/acoj/service/system/api/internal/logic/privceil"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -30,26 +29,26 @@ func NewUserUnbindRolesLogic(ctx context.Context, svcCtx *svc.ServiceContext) *U
 }
 
 func (l *UserUnbindRolesLogic) UserUnbindRoles(req *types.UserBindRolesReq) error {
-	uid := authctx.UserId(l.ctx)
+	uid := reqctx.UserId(l.ctx)
 	// 1. 权限与二次确认（对齐绑角色，防剥离保护账号）
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.SystemUserUnbindRoles); err != nil {
 		return err
 	}
-	if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqmeta.ReauthTicket(l.ctx)); err != nil {
+	if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqctx.ReauthTicket(l.ctx)); err != nil {
 		return err
 	}
-	roleIdStrs, err := batchutil.CapRequestIDs(req.RoleIds)
+	roleIdStrs, err := paging.CapRequestIDs(req.RoleIds)
 	if err != nil {
 		return err
 	}
-	roleIds, err := idconvert.ParseIDs(roleIdStrs)
+	roleIds, err := convert.ParseIDs(roleIdStrs)
 	if err != nil {
 		return errorx.New(400, "角色 id 格式错误")
 	}
 	if req.UserId == "" || len(roleIds) == 0 {
 		return errorx.New(400, "用户和角色不能为空")
 	}
-	userId, _ := idconvert.ParseID(req.UserId)
+	userId, _ := convert.ParseID(req.UserId)
 	if userId == 0 {
 		return errorx.New(400, "用户 id 格式错误")
 	}
@@ -62,7 +61,7 @@ func (l *UserUnbindRolesLogic) UserUnbindRoles(req *types.UserBindRolesReq) erro
 	if err != nil {
 		return err
 	}
-	if err := datascope.AllowUser(scope, uid, idconvert.FormatID(user.Id), idconvert.FormatID(user.OrgId)); err != nil {
+	if err := datascope.AllowUser(scope, uid, convert.FormatID(user.Id), convert.FormatID(user.OrgId)); err != nil {
 		return err
 	}
 	if err := privceil.AssertCanMutateUser(l.ctx, l.svcCtx, uid, user.Id, true); err != nil {
@@ -72,9 +71,9 @@ func (l *UserUnbindRolesLogic) UserUnbindRoles(req *types.UserBindRolesReq) erro
 	if err := l.svcCtx.Repo.User.UnbindRoles(l.ctx, userId, roleIds); err != nil {
 		return err
 	}
-	if err := l.svcCtx.RbacGuard.InvalidateUser(l.ctx, idconvert.FormatID(userId)); err != nil {
+	if err := l.svcCtx.RbacGuard.InvalidateUser(l.ctx, convert.FormatID(userId)); err != nil {
 		return err
 	}
-	operlog.SetSummary(l.ctx, "用户解绑角色")
+	audit.SetSummary(l.ctx, "用户解绑角色")
 	return nil
 }

@@ -4,15 +4,13 @@ import (
 	"context"
 	"time"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/common/storage"
 	bizfile "github.com/jiangbyte/acoj/service/portal/api/internal/model/biz/file"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
-
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 )
@@ -28,7 +26,7 @@ func NewFileUploadPartUrlLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
 }
 
 func (l *FileUploadPartUrlLogic) FileUploadPartUrl(req *types.FileUploadPartUrlReq) (resp *types.FileUploadPartUrlResp, err error) {
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	if req.ObjectKey == "" || req.UploadId == "" || req.PartNumber == "" {
 		return nil, errorx.New(400, "object_key/upload_id/part_number 不能为空")
 	}

@@ -6,10 +6,10 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -25,10 +25,10 @@ func NewDictTypeDetailLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Di
 }
 
 func (l *DictTypeDetailLogic) DictTypeDetail(req *types.DictTypeDetailReq) (resp *types.DictInfo, err error) {
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemDictDetail); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemDictDetail); err != nil {
 		return nil, err
 	}
-	id, _ := idconvert.ParseID(req.Id)
+	id, _ := convert.ParseID(req.Id)
 	if id == 0 {
 		return nil, errorx.New(400, "缺少 id")
 	}

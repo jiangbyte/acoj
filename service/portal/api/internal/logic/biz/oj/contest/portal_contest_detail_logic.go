@@ -1,16 +1,15 @@
 package contest
 
 import (
-	"github.com/jiangbyte/acoj/service/portal/api/internal/logic/biz/oj/contest/shared"
 	"context"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/logic/biz/oj/contest/shared"
 	"strconv"
 	"time"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 
@@ -32,7 +31,7 @@ func NewPortalContestDetailLogic(ctx context.Context, svcCtx *svc.ServiceContext
  */
 func (l *PortalContestDetailLogic) PortalContestDetail(req *types.PortalContestDetailReq) (*types.PortalContestDetail, error) {
 	// 1. 加载已发布竞赛
-	id, err := idconvert.ParseID(req.Id)
+	id, err := convert.ParseID(req.Id)
 	if err != nil || id == 0 {
 		return nil, errorx.New(400, "竞赛 ID 无效")
 	}
@@ -46,7 +45,7 @@ func (l *PortalContestDetailLogic) PortalContestDetail(req *types.PortalContestD
 
 	now := time.Now()
 	phase := ojmodel.ContestPhase(c, now)
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	registered, err := shared.ContestRegistered(l.ctx, l.svcCtx, id, uid)
 	if err != nil {
 		return nil, err
@@ -75,8 +74,8 @@ func (l *PortalContestDetailLogic) PortalContestDetail(req *types.PortalContestD
 	if showProblems {
 		for _, cp := range cps {
 			it := types.PortalContestProblemItem{
-				Id:        idconvert.FormatID(cp.Id),
-				ProblemId: idconvert.FormatID(cp.ProblemId),
+				Id:        convert.FormatID(cp.Id),
+				ProblemId: convert.FormatID(cp.ProblemId),
 				Label:     cp.Label,
 				Score:     strconv.FormatInt(cp.Score, 10),
 			}
@@ -89,7 +88,7 @@ func (l *PortalContestDetailLogic) PortalContestDetail(req *types.PortalContestD
 	} else if phase == "upcoming" || !registered {
 		for _, cp := range cps {
 			problems = append(problems, types.PortalContestProblemItem{
-				Id:    idconvert.FormatID(cp.Id),
+				Id:    convert.FormatID(cp.Id),
 				Label: cp.Label,
 				Score: strconv.FormatInt(cp.Score, 10),
 			})
@@ -105,7 +104,7 @@ func (l *PortalContestDetailLogic) PortalContestDetail(req *types.PortalContestD
 		needPwd = "1"
 	}
 	return &types.PortalContestDetail{
-		Id:                   idconvert.FormatID(c.Id),
+		Id:                   convert.FormatID(c.Id),
 		Title:                c.Title,
 		Mode:                 c.Mode,
 		Description:          c.Description,

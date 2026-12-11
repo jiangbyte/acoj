@@ -8,10 +8,9 @@ import (
 	"github.com/jiangbyte/acoj/common/convert"
 	"strconv"
 
-	"github.com/jiangbyte/acoj/common/authctx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/pageutil"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
@@ -36,10 +35,10 @@ func NewTagPageLogic(ctx context.Context, svcCtx *svc.ServiceContext) *TagPageLo
  * 标签分页（含引用题目数）。
  */
 func (l *TagPageLogic) TagPage(req *types.TagPageReq) (resp *types.TagPageResp, err error) {
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjTagPage); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjTagPage); err != nil {
 		return nil, err
 	}
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -50,7 +49,7 @@ func (l *TagPageLogic) TagPage(req *types.TagPageReq) (resp *types.TagPageResp, 
 	items := make([]types.TagInfo, 0, len(rows))
 	for _, r := range rows {
 		items = append(items, types.TagInfo{
-			Id:        idconvert.FormatID(r.Id),
+			Id:        convert.FormatID(r.Id),
 			Name:      r.Name,
 			RefCount:  strconv.FormatInt(refCounts[r.Id], 10),
 			CreatedAt: convert.TimeToString(r.CreatedAt),

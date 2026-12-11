@@ -1,13 +1,13 @@
 package manage
 
 import (
-	filelogic "github.com/jiangbyte/acoj/service/system/api/internal/logic/file"
 	"context"
+	filelogic "github.com/jiangbyte/acoj/service/system/api/internal/logic/file"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
@@ -33,14 +33,14 @@ func NewFileDetailLogic(ctx context.Context, svcCtx *svc.ServiceContext) *FileDe
 // FileDetail 按 source+id 查元数据，URL 运行时组装。
 func (l *FileDetailLogic) FileDetail(req *types.FileDetailReq) (resp *types.FileInfo, err error) {
 	// 1. 权限与来源
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemFileDetail); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemFileDetail); err != nil {
 		return nil, err
 	}
 	source, err := filelogic.ParseSource(req.Source)
 	if err != nil {
 		return nil, err
 	}
-	id, err := idconvert.ParseID(req.Id)
+	id, err := convert.ParseID(req.Id)
 	if err != nil || id == 0 {
 		return nil, errorx.New(400, "id 无效")
 	}

@@ -8,15 +8,14 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 
-	"github.com/jiangbyte/acoj/common/authctx"
-	"github.com/jiangbyte/acoj/common/batchutil"
+	"github.com/jiangbyte/acoj/common/audit"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/logic/datascope"
 	"github.com/jiangbyte/acoj/service/system/api/internal/model"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -32,15 +31,15 @@ func NewOrgDeleteLogic(ctx context.Context, svcCtx *svc.ServiceContext) *OrgDele
 }
 
 func (l *OrgDeleteLogic) OrgDelete(req *types.IdsReq) error {
-	uid := authctx.UserId(l.ctx)
+	uid := reqctx.UserId(l.ctx)
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.SystemOrgDelete); err != nil {
 		return err
 	}
-	ids, err := batchutil.CapRequestIDs(req.Ids)
+	ids, err := paging.CapRequestIDs(req.Ids)
 	if err != nil {
 		return err
 	}
-	idInts, err := idconvert.ParseIDs(ids)
+	idInts, err := convert.ParseIDs(ids)
 	if err != nil {
 		return errorx.New(400, "id 格式错误")
 	}
@@ -59,9 +58,9 @@ func (l *OrgDeleteLogic) OrgDelete(req *types.IdsReq) error {
 	if err != nil {
 		return err
 	}
-	sess, _ := authctx.SessionFrom(l.ctx)
+	sess, _ := reqctx.SessionFrom(l.ctx)
 	for i := range orgs {
-		if err := datascope.AllowOrg(scope, sess.OrgId, idconvert.FormatID(orgs[i].Id)); err != nil {
+		if err := datascope.AllowOrg(scope, sess.OrgId, convert.FormatID(orgs[i].Id)); err != nil {
 			return err
 		}
 	}
@@ -92,6 +91,6 @@ func (l *OrgDeleteLogic) OrgDelete(req *types.IdsReq) error {
 	}); err != nil {
 		return err
 	}
-	operlog.SetSummary(l.ctx, "删除组织 "+convert.Int64ToString(int64(len(idInts)))+" 个")
+	audit.SetSummary(l.ctx, "删除组织 "+convert.Int64ToString(int64(len(idInts)))+" 个")
 	return nil
 }

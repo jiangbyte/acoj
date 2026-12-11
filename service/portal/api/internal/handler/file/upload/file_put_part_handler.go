@@ -4,6 +4,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/jiangbyte/acoj/common/convert"
@@ -43,9 +44,11 @@ func FilePutPartHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			httpx.ErrorCtx(r.Context(), w, errorx.New(400, "part_number 无效"))
 			return
 		}
-		chunkSHA256 := r.Header.Get("X-Chunk-SHA256")
-		if chunkSHA256 == "" {
-			chunkSHA256 = q.Get("chunk_sha256")
+		// 分片哈希以签名 query 为准；请求头若带且不一致视为篡改，防绕过签名改内容
+		chunkSHA256 := q.Get("chunk_sha256")
+		if h := r.Header.Get("X-Chunk-SHA256"); h != "" && !strings.EqualFold(h, chunkSHA256) {
+			httpx.ErrorCtx(r.Context(), w, errorx.New(403, "分片校验值与签名不一致"))
+			return
 		}
 		size := r.ContentLength
 		if size < 0 {

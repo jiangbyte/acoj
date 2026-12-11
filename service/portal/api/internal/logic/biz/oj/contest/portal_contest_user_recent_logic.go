@@ -6,11 +6,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 
@@ -32,7 +31,7 @@ func NewPortalContestUserRecentLogic(ctx context.Context, svcCtx *svc.ServiceCon
  */
 func (l *PortalContestUserRecentLogic) PortalContestUserRecent(req *types.PortalContestUserRecentReq) (*types.PortalContestUserRecentResp, error) {
 	// 1. 解析主页用户与条数
-	profileId, err := idconvert.ParseID(strings.TrimSpace(req.UserId))
+	profileId, err := convert.ParseID(strings.TrimSpace(req.UserId))
 	if err != nil || profileId == 0 {
 		return nil, errorx.New(400, "用户 ID 无效")
 	}
@@ -45,7 +44,7 @@ func (l *PortalContestUserRecentLogic) PortalContestUserRecent(req *types.Portal
 		limit = v
 	}
 
-	viewerId, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	viewerId, _ := convert.ParseID(reqctx.UserId(l.ctx))
 
 	// 2. 可见列表
 	rows, err := l.svcCtx.OjRepo.ListRecentContestsRegisteredByUserVisible(l.ctx, profileId, viewerId, limit)
@@ -57,7 +56,7 @@ func (l *PortalContestUserRecentLogic) PortalContestUserRecent(req *types.Portal
 	for i := range rows {
 		r := &rows[i]
 		items = append(items, types.PortalContestItem{
-			Id:           idconvert.FormatID(r.Id),
+			Id:           convert.FormatID(r.Id),
 			Title:        r.Title,
 			Mode:         r.Mode,
 			StartAt:      convert.TimeToString(r.StartAt),

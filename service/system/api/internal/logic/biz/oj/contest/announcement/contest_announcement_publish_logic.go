@@ -4,11 +4,11 @@ import (
 	"context"
 	"time"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/audit"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
@@ -30,10 +30,10 @@ func NewContestAnnouncementPublishLogic(ctx context.Context, svcCtx *svc.Service
  */
 func (l *ContestAnnouncementPublishLogic) ContestAnnouncementPublish(req *types.ContestAnnouncementIdReq) error {
 	// 1. 权限与公告
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjContestUpdate); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestUpdate); err != nil {
 		return err
 	}
-	id, err := idconvert.ParseID(req.Id)
+	id, err := convert.ParseID(req.Id)
 	if err != nil || id == 0 {
 		return errorx.New(400, "公告 ID 无效")
 	}
@@ -43,10 +43,10 @@ func (l *ContestAnnouncementPublishLogic) ContestAnnouncementPublish(req *types.
 	}
 
 	// 2. 标记已发布
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	if err := l.svcCtx.OjRepo.PublishContestAnnouncement(l.ctx, id, uid, time.Now()); err != nil {
 		return err
 	}
-	operlog.SetSummary(l.ctx, "发布竞赛公告「"+row.Title+"」")
+	audit.SetSummary(l.ctx, "发布竞赛公告「"+row.Title+"」")
 	return nil
 }

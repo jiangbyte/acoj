@@ -4,16 +4,14 @@ import (
 	"context"
 	"time"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/audit"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/operlog"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/common/storage"
 	bizfile "github.com/jiangbyte/acoj/service/portal/api/internal/model/biz/file"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
-
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 )
@@ -30,7 +28,7 @@ func NewFileUploadCompleteLogic(ctx context.Context, svcCtx *svc.ServiceContext)
 
 // FileUploadComplete 合并分片并写入 biz_file；会话状态 CAS，仅 avatar 可公开。
 func (l *FileUploadCompleteLogic) FileUploadComplete(req *types.FileUploadCompleteReq) (resp *types.FileUploadCompleteResp, err error) {
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	if req.ObjectKey == "" || req.UploadId == "" {
 		return nil, errorx.New(400, "object_key 与 upload_id 不能为空")
 	}
@@ -49,6 +47,15 @@ func (l *FileUploadCompleteLogic) FileUploadComplete(req *types.FileUploadComple
 	}
 	if time.Now().After(sess.ExpireAt) {
 		return nil, errorx.New(410, "上传会话已过期")
+	}
+
+	// 抢占 completing 状态：串行化 complete/abort，避免存储合并中被并发 abort 删除
+	claimed, cerr := l.svcCtx.BizFile.CasUploadStatus(l.ctx, req.UploadId, bizfile.UploadStatusUploading, bizfile.UploadStatusCompleting)
+	if cerr != nil {
+		return nil, cerr
+	}
+	if !claimed {
+		return nil, errorx.New(409, "上传会话状态不允许此操作")
 	}
 
 	parts := make([]storage.PartResult, 0, len(req.Parts))
@@ -73,6 +80,8 @@ func (l *FileUploadCompleteLogic) FileUploadComplete(req *types.FileUploadComple
 	}
 	info, err := store.Complete(l.ctx, req.ObjectKey, req.UploadId, parts, req.MerkleSha256)
 	if err != nil {
+		// 合并失败：回滚 completing→uploading，允许重试
+		_, _ = l.svcCtx.BizFile.CasUploadStatus(l.ctx, req.UploadId, bizfile.UploadStatusCompleting, bizfile.UploadStatusUploading)
 		return nil, storage.MapError(err)
 	}
 
@@ -93,20 +102,20 @@ func (l *FileUploadCompleteLogic) FileUploadComplete(req *types.FileUploadComple
 		if err := repo.Create(l.ctx, row); err != nil {
 			return err
 		}
-		ok, e := repo.CasUploadStatus(l.ctx, req.UploadId, bizfile.UploadStatusUploading, bizfile.UploadStatusCompleted)
+		ok, e := repo.CasUploadStatus(l.ctx, req.UploadId, bizfile.UploadStatusCompleting, bizfile.UploadStatusCompleted)
 		if e != nil {
 			return e
 		}
 		if !ok {
 			return errorx.New(409, "上传会话状态不允许此操作")
 		}
-		return nil
+		return repo.DeleteUpload(l.ctx, req.UploadId)
 	}); err != nil {
 		return nil, err
 	}
-	operlog.SetSummary(l.ctx, "完成文件上传 "+sess.OriginalName)
+	audit.SetSummary(l.ctx, "完成文件上传 "+sess.OriginalName)
 	return &types.FileUploadCompleteResp{
-		Id: idconvert.FormatID(row.Id), ObjectKey: info.Key, Size: convert.Int64ToString(info.Size),
+		Id: convert.FormatID(row.Id), ObjectKey: info.Key, Size: convert.Int64ToString(info.Size),
 		MerkleSha256: info.Integrity.MerkleSHA256, ChunkCount: convert.IntToString(info.Integrity.ChunkCount),
 		Url: storage.AssemblePublicURL(store, info.Key),
 	}, nil

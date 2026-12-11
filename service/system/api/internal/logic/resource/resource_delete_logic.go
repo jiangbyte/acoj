@@ -5,13 +5,13 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
-	"github.com/jiangbyte/acoj/common/batchutil"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/logic/privceil"
 	"github.com/jiangbyte/acoj/service/system/api/internal/model"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -28,21 +28,21 @@ func NewResourceDeleteLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Re
 
 func (l *ResourceDeleteLogic) ResourceDelete(req *types.IdsReq) error {
 	// 1. 校验操作权限
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemResourceDelete); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemResourceDelete); err != nil {
 		return err
 	}
-	ids, err := batchutil.CapRequestIDs(req.Ids)
+	ids, err := paging.CapRequestIDs(req.Ids)
 	if err != nil {
 		return err
 	}
-	idInts, err := idconvert.ParseIDs(ids)
+	idInts, err := convert.ParseIDs(ids)
 	if err != nil {
 		return errorx.New(400, "id 格式错误")
 	}
 	if len(idInts) == 0 {
 		return errorx.New(400, "缺少 ids")
 	}
-	if err := privceil.AssertCanMutateResources(l.ctx, l.svcCtx, authctx.UserId(l.ctx), idInts); err != nil {
+	if err := privceil.AssertCanMutateResources(l.ctx, l.svcCtx, reqctx.UserId(l.ctx), idInts); err != nil {
 		return err
 	}
 	// 2. 有子节点则拒绝删除
@@ -68,7 +68,7 @@ func (l *ResourceDeleteLogic) ResourceDelete(req *types.IdsReq) error {
 		return err
 	}
 	// 5. 事务外刷缓存
-	if err := l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(users)); err != nil {
+	if err := l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, convert.FormatIDs(users)); err != nil {
 		return err
 	}
 	return nil

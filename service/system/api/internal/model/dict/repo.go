@@ -5,7 +5,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/jiangbyte/acoj/common/batchutil"
+	"github.com/jiangbyte/acoj/common/paging"
 )
 
 // Repo 字典数据访问。
@@ -28,12 +28,12 @@ func (r *Repo) FindById(ctx context.Context, id uint64) (*SysDict, error) {
 
 // ListByIds 按 ID 批量加载字典行。
 func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]SysDict, error) {
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil, nil
 	}
 	var list []SysDict
-	for _, part := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, part := range paging.Chunk(ids, paging.InSize) {
 		var chunk []SysDict
 		if err := r.withCtx(ctx).Where("id IN ?", part).Find(&chunk).Error; err != nil {
 			return nil, err
@@ -54,12 +54,12 @@ func (r *Repo) FindTypeByCode(ctx context.Context, dictCode string) (*SysDict, e
 }
 
 func (r *Repo) CountChildren(ctx context.Context, parentIds []uint64) (int64, error) {
-	parentIds = batchutil.UniqueUint64s(parentIds)
+	parentIds = paging.UniqueUint64s(parentIds)
 	if len(parentIds) == 0 {
 		return 0, nil
 	}
 	var total int64
-	for _, part := range batchutil.Chunk(parentIds, batchutil.InSize) {
+	for _, part := range paging.Chunk(parentIds, paging.InSize) {
 		var n int64
 		if err := r.withCtx(ctx).Model(&SysDict{}).Where("parent_id IN ?", part).Count(&n).Error; err != nil {
 			return 0, err
@@ -136,11 +136,11 @@ func (r *Repo) Save(ctx context.Context, row *SysDict) error {
 }
 
 func (r *Repo) Delete(ctx context.Context, ids []uint64) error {
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil
 	}
-	for _, part := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, part := range paging.Chunk(ids, paging.InSize) {
 		if err := r.withCtx(ctx).Where("id IN ?", part).Delete(&SysDict{}).Error; err != nil {
 			return err
 		}

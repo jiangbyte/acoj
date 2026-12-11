@@ -5,12 +5,11 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/logic/privceil"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -28,14 +27,14 @@ func NewResourceUpdateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Re
 /** 更新资源元数据；落库后刷受影响用户的菜单/权限缓存，避免再登录仍读旧树。 */
 func (l *ResourceUpdateLogic) ResourceUpdate(req *types.ResourceUpdateReq) error {
 	// 1. 校验操作权限与目标资源
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemResourceUpdate); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemResourceUpdate); err != nil {
 		return err
 	}
 	if req.Id == "" {
 		return errorx.New(400, "缺少 id")
 	}
-	id, _ := idconvert.ParseID(req.Id)
-	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	id, _ := convert.ParseID(req.Id)
+	op, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	if id == 0 {
 		return errorx.New(400, "缺少 id")
 	}
@@ -43,7 +42,7 @@ func (l *ResourceUpdateLogic) ResourceUpdate(req *types.ResourceUpdateReq) error
 	if err != nil {
 		return errorx.New(404, "资源不存在")
 	}
-	opUID := authctx.UserId(l.ctx)
+	opUID := reqctx.UserId(l.ctx)
 	if err := privceil.AssertCanMutateResources(l.ctx, l.svcCtx, opUID, []uint64{id}); err != nil {
 		return err
 	}
@@ -61,7 +60,7 @@ func (l *ResourceUpdateLogic) ResourceUpdate(req *types.ResourceUpdateReq) error
 		if req.ParentId == req.Id {
 			return errorx.New(400, "上级不能是自身")
 		}
-		parentId, err := idconvert.ParseID(req.ParentId)
+		parentId, err := convert.ParseID(req.ParentId)
 		if err != nil {
 			return errorx.New(400, "上级资源ID无效")
 		}
@@ -160,7 +159,7 @@ func (l *ResourceUpdateLogic) ResourceUpdate(req *types.ResourceUpdateReq) error
 	}
 
 	// 5. 清理受影响用户的 perms/resources 缓存，下次拉菜单或鉴权走库
-	if err := l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(users)); err != nil {
+	if err := l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, convert.FormatIDs(users)); err != nil {
 		return err
 	}
 	return nil

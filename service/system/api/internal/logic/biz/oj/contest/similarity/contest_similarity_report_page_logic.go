@@ -11,12 +11,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/pageutil"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
@@ -43,10 +43,10 @@ func NewContestSimilarityReportPageLogic(ctx context.Context, svcCtx *svc.Servic
  */
 func (l *ContestSimilarityReportPageLogic) ContestSimilarityReportPage(req *types.ContestSimilarityReportPageReq) (*types.ContestSimilarityReportPageResp, error) {
 	// 1. 权限与竞赛
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjContestUpdate); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestUpdate); err != nil {
 		return nil, err
 	}
-	cid, err := idconvert.ParseID(req.ContestId)
+	cid, err := convert.ParseID(req.ContestId)
 	if err != nil || cid == 0 {
 		return nil, errorx.New(400, "竞赛 ID 无效")
 	}
@@ -66,7 +66,7 @@ func (l *ContestSimilarityReportPageLogic) ContestSimilarityReportPage(req *type
 	// 2. pair/cluster/cluster_pairs 必须分页；stats 禁止用大 page 当 list，忽略分页参数
 	page, pageSize := 1, 0
 	if groupBy != "stats" {
-		page, pageSize, err = pageutil.Parse(
+		page, pageSize, err = paging.Parse(
 			fallbackPage(req.Page, "1"),
 			fallbackPage(req.PageSize, "20"),
 		)
@@ -94,7 +94,7 @@ func (l *ContestSimilarityReportPageLogic) ContestSimilarityReportPage(req *type
 
 	var problemFilter uint64
 	if req.ProblemId != "" {
-		problemFilter, err = idconvert.ParseID(req.ProblemId)
+		problemFilter, err = convert.ParseID(req.ProblemId)
 		if err != nil {
 			return nil, errorx.New(400, "题目 ID 无效")
 		}
@@ -166,7 +166,7 @@ func matchUserKeyword(keyword string, userID uint64, umap map[uint64]struct{ Use
 	if kw == "" {
 		return true
 	}
-	if idconvert.FormatID(userID) == kw {
+	if convert.FormatID(userID) == kw {
 		return true
 	}
 	u, ok := umap[userID]
@@ -259,7 +259,6 @@ func sortReportPairs(pairs []reportPairRow, simOrder string) {
 }
 
 // 对视图分页：扫边 → 补用户 → 按检索过滤 → 排序分页（page_size≤100）。
-// 
 func (l *ContestSimilarityReportPageLogic) pageSimilarityPairs(
 	batch *ojmodel.ContestSimilarityBatch,
 	problemFilter uint64,
@@ -303,7 +302,6 @@ func (l *ContestSimilarityReportPageLogic) pageSimilarityPairs(
 }
 
 // 团列表分页：只返回团摘要与成员，不带对明细（明细走 cluster_pairs）。
-// 
 func (l *ContestSimilarityReportPageLogic) pageSimilarityClusters(
 	batch *ojmodel.ContestSimilarityBatch,
 	problemFilter uint64,
@@ -351,7 +349,6 @@ func (l *ContestSimilarityReportPageLogic) pageSimilarityClusters(
 }
 
 // 团内对分页：按 cluster_key 定位团，支持用户检索后再分页。
-// 
 func (l *ContestSimilarityReportPageLogic) pageSimilarityClusterPairs(
 	batch *ojmodel.ContestSimilarityBatch,
 	problemFilter uint64,
@@ -417,7 +414,6 @@ func (l *ContestSimilarityReportPageLogic) pageSimilarityClusterPairs(
 }
 
 // 流式扫边 → 补 userId → 并查集建团（团内边按相似度降序）。
-// 
 func (l *ContestSimilarityReportPageLogic) loadRawClusters(
 	batch *ojmodel.ContestSimilarityBatch,
 	problemFilter uint64,
@@ -438,7 +434,6 @@ func (l *ContestSimilarityReportPageLogic) loadRawClusters(
 }
 
 // 分析汇总：流式扫轻量边后一次聚合；不返回明细 list，不用分页参数冒充全量。
-// 
 func (l *ContestSimilarityReportPageLogic) scanSimilarityStats(
 	batch *ojmodel.ContestSimilarityBatch,
 	problemFilter uint64,
@@ -563,7 +558,7 @@ func (l *ContestSimilarityReportPageLogic) scanSimilarityStats(
 	probStats := make([]types.ContestSimilarityProblemStat, 0, len(byProb))
 	for _, a := range byProb {
 		probStats = append(probStats, types.ContestSimilarityProblemStat{
-			ProblemId:     idconvert.FormatID(a.pid),
+			ProblemId:     convert.FormatID(a.pid),
 			Label:         a.label,
 			PairCount:     strconv.Itoa(a.pairs),
 			UserCount:     strconv.Itoa(len(a.users)),
@@ -642,14 +637,14 @@ func loadUserBriefMap(ctx context.Context, svcCtx *svc.ServiceContext, pairs []r
 
 func toReportItem(p reportPairRow, umap map[uint64]struct{ Username, Nickname string }) types.ContestSimilarityReportItem {
 	it := types.ContestSimilarityReportItem{
-		ProblemId:     idconvert.FormatID(p.ProblemId),
+		ProblemId:     convert.FormatID(p.ProblemId),
 		Label:         p.Label,
 		Language:      p.Language,
 		Similarity:    formatSimilarity(p.Similarity),
-		UserAId:       idconvert.FormatID(p.UserAId),
-		UserBId:       idconvert.FormatID(p.UserBId),
-		SubmissionAId: idconvert.FormatID(p.SubmissionAId),
-		SubmissionBId: idconvert.FormatID(p.SubmissionBId),
+		UserAId:       convert.FormatID(p.UserAId),
+		UserBId:       convert.FormatID(p.UserBId),
+		SubmissionAId: convert.FormatID(p.SubmissionAId),
+		SubmissionBId: convert.FormatID(p.SubmissionBId),
 	}
 	if u, ok := umap[p.UserAId]; ok {
 		it.UserAUsername = u.Username
@@ -785,7 +780,7 @@ func clusterMinMember(cl *rawCluster) uint64 {
 }
 
 func formatClusterKey(problemID uint64, language string, minMember uint64) string {
-	return fmt.Sprintf("%s:%s:%s", idconvert.FormatID(problemID), language, idconvert.FormatID(minMember))
+	return fmt.Sprintf("%s:%s:%s", convert.FormatID(problemID), language, convert.FormatID(minMember))
 }
 
 func parseClusterKey(raw string) (problemID uint64, language string, minMember uint64, err error) {
@@ -793,11 +788,11 @@ func parseClusterKey(raw string) (problemID uint64, language string, minMember u
 	if len(parts) != 3 || parts[0] == "" || parts[1] == "" || parts[2] == "" {
 		return 0, "", 0, errorx.New(400, "cluster_key 无效")
 	}
-	problemID, err = idconvert.ParseID(parts[0])
+	problemID, err = convert.ParseID(parts[0])
 	if err != nil || problemID == 0 {
 		return 0, "", 0, errorx.New(400, "cluster_key 无效")
 	}
-	minMember, err = idconvert.ParseID(parts[2])
+	minMember, err = convert.ParseID(parts[2])
 	if err != nil || minMember == 0 {
 		return 0, "", 0, errorx.New(400, "cluster_key 无效")
 	}
@@ -813,7 +808,7 @@ func toClusterItemSummary(cl *rawCluster, umap map[uint64]struct{ Username, Nick
 	sort.Slice(memberIDs, func(i, j int) bool { return memberIDs[i] < memberIDs[j] })
 	members := make([]types.ContestSimilarityClusterMember, 0, len(memberIDs))
 	for _, id := range memberIDs {
-		m := types.ContestSimilarityClusterMember{UserId: idconvert.FormatID(id)}
+		m := types.ContestSimilarityClusterMember{UserId: convert.FormatID(id)}
 		if u, ok := umap[id]; ok {
 			m.Username = u.Username
 			m.Nickname = u.Nickname
@@ -821,7 +816,7 @@ func toClusterItemSummary(cl *rawCluster, umap map[uint64]struct{ Username, Nick
 		members = append(members, m)
 	}
 	return types.ContestSimilarityClusterItem{
-		ProblemId:     idconvert.FormatID(cl.key.ProblemId),
+		ProblemId:     convert.FormatID(cl.key.ProblemId),
 		Label:         cl.label,
 		Language:      cl.key.Language,
 		ClusterKey:    formatClusterKey(cl.key.ProblemId, cl.key.Language, clusterMinMember(cl)),
@@ -835,7 +830,7 @@ func toClusterItemSummary(cl *rawCluster, umap map[uint64]struct{ Username, Nick
 
 func resolveSimilarityBatch(ctx context.Context, svcCtx *svc.ServiceContext, contestID uint64, batchIDStr string) (*ojmodel.ContestSimilarityBatch, error) {
 	if batchIDStr != "" {
-		bid, err := idconvert.ParseID(batchIDStr)
+		bid, err := convert.ParseID(batchIDStr)
 		if err != nil || bid == 0 {
 			return nil, errorx.New(400, "批次 ID 无效")
 		}

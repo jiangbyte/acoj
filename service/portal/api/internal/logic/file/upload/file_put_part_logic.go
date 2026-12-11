@@ -27,7 +27,7 @@ func NewFilePutPartLogic(ctx context.Context, svcCtx *svc.ServiceContext) *FileP
 }
 
 func (l *FilePutPartLogic) FilePutPart(key, uploadID string, partNumber int, size int64, chunkSHA256 string, body io.Reader) (*types.FilePutPartResp, error) {
-	if key == "" || uploadID == "" || partNumber < 1 || size <= 0 || chunkSHA256 == "" {
+	if key == "" || uploadID == "" || partNumber < 1 || size < 0 || chunkSHA256 == "" {
 		return nil, errorx.New(400, "分片参数不完整")
 	}
 	sess, err := l.svcCtx.BizFile.FindUploadByUploadId(l.ctx, uploadID)

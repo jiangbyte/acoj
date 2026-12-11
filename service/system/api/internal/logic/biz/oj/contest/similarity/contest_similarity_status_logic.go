@@ -6,10 +6,10 @@ package similarity
 import (
 	"context"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
@@ -35,10 +35,10 @@ func NewContestSimilarityStatusLogic(ctx context.Context, svcCtx *svc.ServiceCon
  */
 func (l *ContestSimilarityStatusLogic) ContestSimilarityStatus(req *types.ContestSimilarityStatusReq) (*types.ContestSimilarityStatusResp, error) {
 	// 1. 权限与竞赛
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjContestUpdate); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestUpdate); err != nil {
 		return nil, err
 	}
-	cid, err := idconvert.ParseID(req.ContestId)
+	cid, err := convert.ParseID(req.ContestId)
 	if err != nil || cid == 0 {
 		return nil, errorx.New(400, "竞赛 ID 无效")
 	}
@@ -60,7 +60,7 @@ func (l *ContestSimilarityStatusLogic) ContestSimilarityStatus(req *types.Contes
 	// 3. 定位目标批次（指定或最新）
 	var batchID uint64
 	if req.BatchId != "" {
-		batchID, err = idconvert.ParseID(req.BatchId)
+		batchID, err = convert.ParseID(req.BatchId)
 		if err != nil || batchID == 0 {
 			return nil, errorx.New(400, "批次 ID 无效")
 		}

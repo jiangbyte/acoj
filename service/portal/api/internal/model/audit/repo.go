@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/jiangbyte/acoj/common/auditchain"
+	"github.com/jiangbyte/acoj/common/audit"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -33,8 +33,8 @@ func (r *Repo) CreateLoginLog(ctx context.Context, row *LoginLog) error {
 			return err
 		}
 		row.PrevHash = prev
-		row.HashVersion = auditchain.HashVersionLengthPrefixed
-		row.RowHash = auditchain.LoginRowHashV2(row.UserId, row.Username, row.Ip, row.UserAgent, row.Result, row.Message, row.PrevHash)
+		row.HashVersion = audit.HashVersionLengthPrefixed
+		row.RowHash = audit.LoginRowHashV2(row.UserId, row.Username, row.Ip, row.UserAgent, row.Result, row.Message, row.PrevHash)
 		return tx.Create(row).Error
 	})
 }
@@ -48,8 +48,8 @@ func (r *Repo) CreateOperLog(ctx context.Context, row *OperLog) error {
 			return err
 		}
 		row.PrevHash = prev
-		row.HashVersion = auditchain.HashVersionLengthPrefixed
-		row.RowHash = auditchain.OperRowHashV2(
+		row.HashVersion = audit.HashVersionLengthPrefixed
+		row.RowHash = audit.OperRowHashV2(
 			row.UserId, row.Username, row.Module, row.Action, row.Method, row.Path, row.ReqBody,
 			row.Ip, row.LatencyMs, row.Result, row.Message, row.PrevHash,
 		)

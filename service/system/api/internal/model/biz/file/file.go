@@ -24,9 +24,10 @@ type BizFile struct {
 func (BizFile) TableName() string { return "biz_file" }
 
 const (
-	UploadStatusUploading int64 = 0
-	UploadStatusCompleted int64 = 1
-	UploadStatusAborted   int64 = 2
+	UploadStatusUploading  int64 = 0
+	UploadStatusCompleting int64 = 3 // 已完成存储合并、待落库（短窗口）
+	UploadStatusCompleted  int64 = 1
+	UploadStatusAborted    int64 = 2
 )
 
 // BizFileUpload 门户文件上传会话。

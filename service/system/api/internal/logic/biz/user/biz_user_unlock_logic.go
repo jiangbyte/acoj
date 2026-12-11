@@ -5,11 +5,11 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/audit"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -27,15 +27,15 @@ func NewBizUserUnlockLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Biz
 // BizUserUnlock 清除登录失败锁定（失败次数与锁定截止时间）。
 func (l *BizUserUnlockLogic) BizUserUnlock(req *types.BizUserUnlockReq) error {
 	// 1. 权限与入参（解锁复用 update 权限）
-	uid := authctx.UserId(l.ctx)
+	uid := reqctx.UserId(l.ctx)
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.BizUserUpdate); err != nil {
 		return err
 	}
 	if req.Id == "" {
 		return errorx.New(400, "缺少 id")
 	}
-	id, _ := idconvert.ParseID(req.Id)
-	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	id, _ := convert.ParseID(req.Id)
+	op, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	if id == 0 {
 		return errorx.New(400, "缺少 id")
 	}
@@ -47,6 +47,6 @@ func (l *BizUserUnlockLogic) BizUserUnlock(req *types.BizUserUnlockReq) error {
 	if err := l.svcCtx.Repo.BizUser.UpdateUnlock(l.ctx, user.Id, op); err != nil {
 		return err
 	}
-	operlog.SetSummary(l.ctx, "解锁门户用户「"+user.Username+"」")
+	audit.SetSummary(l.ctx, "解锁门户用户「"+user.Username+"」")
 	return nil
 }

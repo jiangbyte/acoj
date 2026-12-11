@@ -4,9 +4,9 @@ package tag
 import (
 	"context"
 
-	"github.com/jiangbyte/acoj/common/authctx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/convert"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
@@ -27,7 +27,7 @@ func NewTagOptionsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *TagOpt
  * 题目编辑取用标签下拉：仅需 oj:problem:page。
  */
 func (l *TagOptionsLogic) TagOptions() (resp *types.TagOptionsResp, err error) {
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjProblemPage); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjProblemPage); err != nil {
 		return nil, err
 	}
 	rows, err := l.svcCtx.OjRepo.ListTags(l.ctx)
@@ -36,7 +36,7 @@ func (l *TagOptionsLogic) TagOptions() (resp *types.TagOptionsResp, err error) {
 	}
 	items := make([]types.TagOption, 0, len(rows))
 	for _, r := range rows {
-		items = append(items, types.TagOption{Id: idconvert.FormatID(r.Id), Name: r.Name})
+		items = append(items, types.TagOption{Id: convert.FormatID(r.Id), Name: r.Name})
 	}
 	return &types.TagOptionsResp{Items: items}, nil
 }

@@ -8,11 +8,11 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 
 	"github.com/jiangbyte/acoj/common/appcfg"
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/audit"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/passwd"
+	"github.com/jiangbyte/acoj/common/password"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/model"
 	usermodel "github.com/jiangbyte/acoj/service/system/api/internal/model/user"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
@@ -32,11 +32,11 @@ func NewChangePasswordLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Ch
 // ChangePassword 自助改密：登录即可，校验旧密、策略与历史，成功后吊销全部会话。
 func (l *ChangePasswordLogic) ChangePassword(req *types.ChangePasswordReq) error {
 	// 1. 仅要求登录态（账号共有能力，不走角色授权）
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	if uid == 0 {
 		return errorx.New(401, "未登录或登录已失效")
 	}
-	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	op, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	if req.OldPassword == "" || req.NewPassword == "" {
 		return errorx.New(400, "旧密码和新密码不能为空")
 	}
@@ -57,7 +57,7 @@ func (l *ChangePasswordLogic) ChangePassword(req *types.ChangePasswordReq) error
 	// 3. 最小长度 + 可选复杂度
 	minLen := l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyPasswordMinLen, appcfg.DefaultPasswordMinLen)
 	complexityOn := l.svcCtx.AppConfig.GetBool(l.ctx, appcfg.KeyPasswordComplexityEnabled, appcfg.DefaultPasswordComplexityEnabled)
-	if err := passwd.ValidateComplexity(newPlain, minLen, complexityOn); err != nil {
+	if err := password.ValidateComplexity(newPlain, minLen, complexityOn); err != nil {
 		return err
 	}
 
@@ -65,7 +65,7 @@ func (l *ChangePasswordLogic) ChangePassword(req *types.ChangePasswordReq) error
 	if err != nil {
 		return errorx.New(404, "用户不存在")
 	}
-	if !passwd.Match(user.PasswordHash, oldPlain) {
+	if !password.Match(user.PasswordHash, oldPlain) {
 		return errorx.New(400, "旧密码不正确")
 	}
 
@@ -79,11 +79,11 @@ func (l *ChangePasswordLogic) ChangePassword(req *types.ChangePasswordReq) error
 		return err
 	}
 	check := append([]string{user.PasswordHash}, hashes...)
-	if passwd.InHistory(newPlain, check) {
+	if password.InHistory(newPlain, check) {
 		return errorx.New(400, "不能使用最近用过的密码")
 	}
 
-	newHash, err := passwd.Hash(newPlain)
+	newHash, err := password.Hash(newPlain)
 	if err != nil {
 		return err
 	}
@@ -109,7 +109,7 @@ func (l *ChangePasswordLogic) ChangePassword(req *types.ChangePasswordReq) error
 	}
 
 	// 6. 事务外吊销全部会话
-	_ = l.svcCtx.SessionStore.DeleteAllByUser(l.ctx, idconvert.FormatID(uid))
-	operlog.SetSummary(l.ctx, "修改登录密码")
+	_ = l.svcCtx.SessionStore.DeleteAllByUser(l.ctx, convert.FormatID(uid))
+	audit.SetSummary(l.ctx, "修改登录密码")
 	return nil
 }

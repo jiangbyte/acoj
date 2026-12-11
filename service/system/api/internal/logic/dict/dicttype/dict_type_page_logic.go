@@ -6,10 +6,10 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
-	"github.com/jiangbyte/acoj/common/pageutil"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -26,10 +26,10 @@ func NewDictTypePageLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Dict
 
 func (l *DictTypePageLogic) DictTypePage(req *types.DictTypePageReq) (resp *types.DictTypePageResp, err error) {
 	// 1. 校验权限与分页参数
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemDictPage); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemDictPage); err != nil {
 		return nil, err
 	}
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -43,7 +43,7 @@ func (l *DictTypePageLogic) DictTypePage(req *types.DictTypePageReq) (resp *type
 		hasStatus = true
 	}
 	// 2. 仅查类型行（repo 固定 parent_id=''）
-	list, total, err := l.svcCtx.Repo.Dict.PageTypes(l.ctx, req.DictCode, req.Label, status, hasStatus, pageutil.Offset(page, pageSize), pageSize)
+	list, total, err := l.svcCtx.Repo.Dict.PageTypes(l.ctx, req.DictCode, req.Label, status, hasStatus, paging.Offset(page, pageSize), pageSize)
 	if err != nil {
 		return nil, err
 	}

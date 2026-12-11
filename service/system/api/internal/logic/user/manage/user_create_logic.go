@@ -9,16 +9,15 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/jiangbyte/acoj/common/appcfg"
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/audit"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/passwd"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/password"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/logic/datascope"
 	"github.com/jiangbyte/acoj/service/system/api/internal/model"
 	usermodel "github.com/jiangbyte/acoj/service/system/api/internal/model/user"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -35,21 +34,21 @@ func NewUserCreateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *UserCr
 
 func (l *UserCreateLogic) UserCreate(req *types.UserCreateReq) (resp *types.IdResp, err error) {
 	// 1. 校验操作权限与数据范围
-	uid := authctx.UserId(l.ctx)
+	uid := reqctx.UserId(l.ctx)
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.SystemUserCreate); err != nil {
 		return nil, err
 	}
 	if req.Username == "" || req.Password == "" || req.OrgId == "" {
 		return nil, errorx.New(400, "组织、用户名和密码不能为空")
 	}
-	if err := passwd.ValidateUsername(req.Username); err != nil {
+	if err := password.ValidateUsername(req.Username); err != nil {
 		return nil, err
 	}
 	scope, err := l.svcCtx.RbacGuard.ResolveDataScope(l.ctx, uid)
 	if err != nil {
 		return nil, err
 	}
-	sess, _ := authctx.SessionFrom(l.ctx)
+	sess, _ := reqctx.SessionFrom(l.ctx)
 	if err := datascope.AllowOrg(scope, sess.OrgId, req.OrgId); err != nil {
 		return nil, err
 	}
@@ -59,10 +58,10 @@ func (l *UserCreateLogic) UserCreate(req *types.UserCreateReq) (resp *types.IdRe
 	}
 	minLen := l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyPasswordMinLen, appcfg.DefaultPasswordMinLen)
 	complexityOn := l.svcCtx.AppConfig.GetBool(l.ctx, appcfg.KeyPasswordComplexityEnabled, appcfg.DefaultPasswordComplexityEnabled)
-	if err := passwd.ValidateComplexity(plainPwd, minLen, complexityOn); err != nil {
+	if err := password.ValidateComplexity(plainPwd, minLen, complexityOn); err != nil {
 		return nil, err
 	}
-	orgId, _ := idconvert.ParseID(req.OrgId)
+	orgId, _ := convert.ParseID(req.OrgId)
 	if orgId == 0 {
 		return nil, errorx.New(400, "组织不存在")
 	}
@@ -70,11 +69,11 @@ func (l *UserCreateLogic) UserCreate(req *types.UserCreateReq) (resp *types.IdRe
 	if err != nil {
 		return nil, err
 	}
-	hash, err := passwd.Hash(plainPwd)
+	hash, err := password.Hash(plainPwd)
 	if err != nil {
 		return nil, err
 	}
-	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	op, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	now := time.Now()
 	u := &usermodel.SysUser{
 		OrgId: orgId, Username: req.Username, PasswordHash: hash,
@@ -92,6 +91,6 @@ func (l *UserCreateLogic) UserCreate(req *types.UserCreateReq) (resp *types.IdRe
 	}); err != nil {
 		return nil, err
 	}
-	operlog.SetSummary(l.ctx, "创建用户「"+req.Username+"」")
-	return &types.IdResp{Id: idconvert.FormatID(u.Id)}, nil
+	audit.SetSummary(l.ctx, "创建用户「"+req.Username+"」")
+	return &types.IdResp{Id: convert.FormatID(u.Id)}, nil
 }

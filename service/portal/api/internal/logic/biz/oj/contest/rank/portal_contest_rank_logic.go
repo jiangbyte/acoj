@@ -1,17 +1,16 @@
 package rank
 
 import (
-	"github.com/jiangbyte/acoj/service/portal/api/internal/logic/biz/oj/contest/shared"
 	"context"
 	"github.com/jiangbyte/acoj/common/convert"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/logic/biz/oj/contest/shared"
 	"strconv"
 	"time"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/pageutil"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 
@@ -33,11 +32,11 @@ func NewPortalContestRankLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
  */
 func (l *PortalContestRankLogic) PortalContestRank(req *types.PortalContestRankReq) (*types.PortalContestRankResp, error) {
 	// 1. 竞赛与分页
-	cid, err := idconvert.ParseID(req.ContestId)
+	cid, err := convert.ParseID(req.ContestId)
 	if err != nil || cid == 0 {
 		return nil, errorx.New(400, "竞赛 ID 无效")
 	}
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, errorx.New(400, err.Error())
 	}
@@ -71,7 +70,7 @@ func (l *PortalContestRankLogic) PortalContestRank(req *types.PortalContestRankR
 	if phase == "ended" {
 		freezeAt = time.Time{}
 	}
-	viewer, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	viewer, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	rows := ojmodel.BuildContestRank(subs, ojmodel.RankOptions{
 		Mode:           c.Mode,
 		PenaltyMinutes: c.PenaltyMinutes,
@@ -110,7 +109,7 @@ func (l *PortalContestRankLogic) PortalContestRank(req *types.PortalContestRankR
 	for i, r := range slice {
 		it := types.PortalContestRankRow{
 			Rank:    strconv.Itoa(start + i + 1),
-			UserId:  idconvert.FormatID(r.UserId),
+			UserId:  convert.FormatID(r.UserId),
 			Solved:  strconv.FormatInt(r.Solved, 10),
 			Penalty: strconv.FormatInt(r.Penalty, 10),
 			Score:   strconv.FormatInt(r.Score, 10),

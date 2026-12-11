@@ -7,11 +7,10 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/audit"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -27,10 +26,10 @@ func NewTestcaseUploadLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Te
 }
 
 func (l *TestcaseUploadLogic) TestcaseUpload(req *types.TestcaseUploadReq) (resp *types.IdResp, err error) {
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjTestcaseUpload); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjTestcaseUpload); err != nil {
 		return nil, err
 	}
-	pid, err := idconvert.ParseID(req.ProblemId)
+	pid, err := convert.ParseID(req.ProblemId)
 	if err != nil || pid == 0 {
 		return nil, errorx.New(400, "题目 ID 无效")
 	}
@@ -44,6 +43,6 @@ func (l *TestcaseUploadLogic) TestcaseUpload(req *types.TestcaseUploadReq) (resp
 	if err != nil {
 		return nil, err
 	}
-	operlog.SetSummary(l.ctx, "上传测例 "+row.CaseKey)
-	return &types.IdResp{Id: idconvert.FormatID(row.Id)}, nil
+	audit.SetSummary(l.ctx, "上传测例 "+row.CaseKey)
+	return &types.IdResp{Id: convert.FormatID(row.Id)}, nil
 }

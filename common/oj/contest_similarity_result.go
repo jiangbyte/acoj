@@ -13,10 +13,10 @@ import (
 
 // SimilarityPair 本地 pairs.jsonl 一行。
 type SimilarityPair struct {
-	A          string             `json:"a"`
-	B          string             `json:"b"`
-	Similarity float64            `json:"similarity"`
-	Matches    []SimilarityMatch  `json:"matches"`
+	A          string            `json:"a"`
+	B          string            `json:"b"`
+	Similarity float64           `json:"similarity"`
+	Matches    []SimilarityMatch `json:"matches"`
 }
 
 // SimilarityMatch 匹配片段（行号用于高亮）。
@@ -37,8 +37,8 @@ type SimilarityManifest struct {
 
 // SimilarityManifestSubmit manifest 中的提交。
 type SimilarityManifestSubmit struct {
-	Id    string                     `json:"id"`
-	Files []SimilarityManifestFile   `json:"files"`
+	Id    string                   `json:"id"`
+	Files []SimilarityManifestFile `json:"files"`
 }
 
 // SimilarityManifestFile 含源码 content。

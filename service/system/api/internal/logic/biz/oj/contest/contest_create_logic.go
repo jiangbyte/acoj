@@ -5,12 +5,11 @@ import (
 	"github.com/jiangbyte/acoj/common/convert"
 	"strings"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/audit"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
@@ -32,7 +31,7 @@ func NewContestCreateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Con
  */
 func (l *ContestCreateLogic) ContestCreate(req *types.ContestCreateReq) (resp *types.IdResp, err error) {
 	// 1. 权限与基础字段
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjContestCreate); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestCreate); err != nil {
 		return nil, err
 	}
 	title := strings.TrimSpace(req.Title)
@@ -47,7 +46,7 @@ func (l *ContestCreateLogic) ContestCreate(req *types.ContestCreateReq) (resp *t
 	if err != nil || !endAt.After(startAt) {
 		return nil, errorx.New(400, "结束时间必须晚于开始时间")
 	}
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	regType, _ := convert.Int64FromStringDef(req.RegisterType, 0)
 	visibility, _ := convert.Int64FromStringDef(req.Visibility, 0)
 	if visibility != ojmodel.ContestVisibilityPrivate {
@@ -83,6 +82,6 @@ func (l *ContestCreateLogic) ContestCreate(req *types.ContestCreateReq) (resp *t
 	if err := l.svcCtx.OjRepo.CreateContest(l.ctx, row); err != nil {
 		return nil, err
 	}
-	operlog.SetSummary(l.ctx, "创建竞赛「"+title+"」")
-	return &types.IdResp{Id: idconvert.FormatID(row.Id)}, nil
+	audit.SetSummary(l.ctx, "创建竞赛「"+title+"」")
+	return &types.IdResp{Id: convert.FormatID(row.Id)}, nil
 }

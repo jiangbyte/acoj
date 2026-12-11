@@ -10,9 +10,7 @@ import (
 )
 
 const (
-	AdminKeyPrefix  = "admin:reauth:"
-	PortalKeyPrefix = "portal:reauth:"
-	DefaultTTLSec   = 300
+	DefaultTTLSec = 300
 )
 
 // Store 敏感操作二次确认票据（短期 Redis）。
@@ -22,10 +20,8 @@ type Store struct {
 	ttlSec    int
 }
 
+// NewStore 创建二次确认票据存储；keyPrefix 由调用方按端指定（如 admin:reauth: / portal:reauth:）。
 func NewStore(rdb *redis.Redis, keyPrefix string, ttlSec int) *Store {
-	if keyPrefix == "" {
-		keyPrefix = AdminKeyPrefix
-	}
 	if ttlSec <= 0 {
 		ttlSec = DefaultTTLSec
 	}

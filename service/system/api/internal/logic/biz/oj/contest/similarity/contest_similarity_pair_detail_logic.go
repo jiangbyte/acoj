@@ -7,11 +7,11 @@ import (
 	"context"
 	"strconv"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
@@ -37,18 +37,18 @@ func NewContestSimilarityPairDetailLogic(ctx context.Context, svcCtx *svc.Servic
  */
 func (l *ContestSimilarityPairDetailLogic) ContestSimilarityPairDetail(req *types.ContestSimilarityPairDetailReq) (*types.ContestSimilarityPairDetailResp, error) {
 	// 1. 权限与参数
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjContestUpdate); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestUpdate); err != nil {
 		return nil, err
 	}
-	cid, err := idconvert.ParseID(req.ContestId)
+	cid, err := convert.ParseID(req.ContestId)
 	if err != nil || cid == 0 {
 		return nil, errorx.New(400, "竞赛 ID 无效")
 	}
-	bid, err := idconvert.ParseID(req.BatchId)
+	bid, err := convert.ParseID(req.BatchId)
 	if err != nil || bid == 0 {
 		return nil, errorx.New(400, "批次 ID 无效")
 	}
-	pid, err := idconvert.ParseID(req.ProblemId)
+	pid, err := convert.ParseID(req.ProblemId)
 	if err != nil || pid == 0 {
 		return nil, errorx.New(400, "题目 ID 无效")
 	}
@@ -56,11 +56,11 @@ func (l *ContestSimilarityPairDetailLogic) ContestSimilarityPairDetail(req *type
 	if lang == "" {
 		lang = req.Language
 	}
-	subA, err := idconvert.ParseID(req.SubmissionAId)
+	subA, err := convert.ParseID(req.SubmissionAId)
 	if err != nil || subA == 0 {
 		return nil, errorx.New(400, "提交 A 无效")
 	}
-	subB, err := idconvert.ParseID(req.SubmissionBId)
+	subB, err := convert.ParseID(req.SubmissionBId)
 	if err != nil || subB == 0 {
 		return nil, errorx.New(400, "提交 B 无效")
 	}
@@ -85,8 +85,8 @@ func (l *ContestSimilarityPairDetailLogic) ContestSimilarityPairDetail(req *type
 	if err != nil {
 		return nil, err
 	}
-	aStr := idconvert.FormatID(subA)
-	bStr := idconvert.FormatID(subB)
+	aStr := convert.FormatID(subA)
+	bStr := convert.FormatID(subB)
 	var hit *ojmodel.SimilarityPair
 	for i := range pairs {
 		p := &pairs[i]
@@ -143,12 +143,12 @@ func (l *ContestSimilarityPairDetailLogic) ContestSimilarityPairDetail(req *type
 	}
 
 	resp := &types.ContestSimilarityPairDetailResp{
-		ProblemId:  idconvert.FormatID(pid),
+		ProblemId:  convert.FormatID(pid),
 		Label:      label,
 		Language:   run.Language,
 		Similarity: formatSimilarity(hit.Similarity),
-		UserAId:    idconvert.FormatID(ua),
-		UserBId:    idconvert.FormatID(ub),
+		UserAId:    convert.FormatID(ua),
+		UserBId:    convert.FormatID(ub),
 		SourceA:    sourceA,
 		SourceB:    sourceB,
 		Matches:    matches,

@@ -8,10 +8,9 @@ import (
 	"github.com/jiangbyte/acoj/common/convert"
 	"strconv"
 
-	"github.com/jiangbyte/acoj/common/authctx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/pageutil"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
@@ -36,10 +35,10 @@ func NewCategoryPageLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Cate
  * 分类分页（含引用题目数）。
  */
 func (l *CategoryPageLogic) CategoryPage(req *types.CategoryPageReq) (resp *types.CategoryPageResp, err error) {
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjCategoryPage); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjCategoryPage); err != nil {
 		return nil, err
 	}
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -50,7 +49,7 @@ func (l *CategoryPageLogic) CategoryPage(req *types.CategoryPageReq) (resp *type
 	items := make([]types.CategoryInfo, 0, len(rows))
 	for _, r := range rows {
 		items = append(items, types.CategoryInfo{
-			Id:        idconvert.FormatID(r.Id),
+			Id:        convert.FormatID(r.Id),
 			Name:      r.Name,
 			Sort:      strconv.FormatInt(r.Sort, 10),
 			RefCount:  strconv.FormatInt(refCounts[r.Id], 10),

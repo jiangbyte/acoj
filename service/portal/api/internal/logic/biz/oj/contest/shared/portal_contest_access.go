@@ -3,10 +3,10 @@ package shared
 import (
 	"context"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 )
 
@@ -34,7 +34,7 @@ func RequireContestVisible(ctx context.Context, svcCtx *svc.ServiceContext, c *o
 	if c.Visibility != ojmodel.ContestVisibilityPrivate {
 		return nil
 	}
-	uid, _ := idconvert.ParseID(authctx.UserId(ctx))
+	uid, _ := convert.ParseID(reqctx.UserId(ctx))
 	ok, err := ContestRegistered(ctx, svcCtx, c.Id, uid)
 	if err != nil {
 		return err

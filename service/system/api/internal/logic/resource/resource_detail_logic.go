@@ -5,12 +5,11 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	resmodel "github.com/jiangbyte/acoj/service/system/api/internal/model/resource"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -27,10 +26,10 @@ func NewResourceDetailLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Re
 
 func (l *ResourceDetailLogic) ResourceDetail(req *types.ResourceDetailReq) (resp *types.ResourceItem, err error) {
 	// 1. 校验操作权限
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemResourceDetail); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemResourceDetail); err != nil {
 		return nil, err
 	}
-	id, _ := idconvert.ParseID(req.Id)
+	id, _ := convert.ParseID(req.Id)
 	if id == 0 {
 		return nil, errorx.New(400, "缺少 id")
 	}
@@ -43,12 +42,12 @@ func (l *ResourceDetailLogic) ResourceDetail(req *types.ResourceDetailReq) (resp
 
 func toResourceItem(res *resmodel.SysResource) *types.ResourceItem {
 	return &types.ResourceItem{
-		Id: idconvert.FormatID(res.Id), ParentId: idconvert.FormatID(res.ParentId), Name: res.Name, Type: res.Type,
+		Id: convert.FormatID(res.Id), ParentId: convert.FormatID(res.ParentId), Name: res.Name, Type: res.Type,
 		PermCode: convert.DerefString(res.PermCode), Path: res.Path, ComponentPath: res.ComponentPath,
 		Redirect: res.Redirect, RouteName: res.RouteName, Icon: res.Icon,
 		Hidden: convert.Int64ToString(res.Hidden), KeepAlive: convert.Int64ToString(res.KeepAlive), Affix: convert.Int64ToString(res.Affix),
 		Sort: convert.Int64ToString(res.Sort), Status: convert.Int64ToString(res.Status),
-		CreatedBy: idconvert.FormatID(res.CreatedBy), UpdatedBy: idconvert.FormatID(res.UpdatedBy),
+		CreatedBy: convert.FormatID(res.CreatedBy), UpdatedBy: convert.FormatID(res.UpdatedBy),
 		CreatedAt: convert.TimeToString(res.CreatedAt), UpdatedAt: convert.TimeToString(res.UpdatedAt),
 	}
 }

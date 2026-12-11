@@ -67,23 +67,23 @@ type JobSubmitResp struct {
 
 // JobStatus 任务状态。
 type JobStatus struct {
-	Id               string  `json:"id"`
-	Status           string  `json:"status"`
-	Phase            string  `json:"phase"`
-	SubmissionTotal  int     `json:"submission_total"`
-	SubmissionDone   int     `json:"submission_done"`
-	PairTotal        int     `json:"pair_total"`
-	PairDone         int     `json:"pair_done"`
-	PairCount        int     `json:"pair_count"`
-	ParseErrorCount  int     `json:"parse_error_count"`
-	MaxSimilarity    float64 `json:"max_similarity"`
-	OutputDir        string  `json:"output_dir"`
-	PairsFile        string  `json:"pairs_file"`
-	ManifestFile     string  `json:"manifest_file"`
-	ParseErrorsFile  string  `json:"parse_errors_file"`
-	Error            string  `json:"error"`
-	CreatedAt        int64   `json:"created_at"`
-	UpdatedAt        int64   `json:"updated_at"`
+	Id              string  `json:"id"`
+	Status          string  `json:"status"`
+	Phase           string  `json:"phase"`
+	SubmissionTotal int     `json:"submission_total"`
+	SubmissionDone  int     `json:"submission_done"`
+	PairTotal       int     `json:"pair_total"`
+	PairDone        int     `json:"pair_done"`
+	PairCount       int     `json:"pair_count"`
+	ParseErrorCount int     `json:"parse_error_count"`
+	MaxSimilarity   float64 `json:"max_similarity"`
+	OutputDir       string  `json:"output_dir"`
+	PairsFile       string  `json:"pairs_file"`
+	ManifestFile    string  `json:"manifest_file"`
+	ParseErrorsFile string  `json:"parse_errors_file"`
+	Error           string  `json:"error"`
+	CreatedAt       int64   `json:"created_at"`
+	UpdatedAt       int64   `json:"updated_at"`
 }
 
 type envelope struct {

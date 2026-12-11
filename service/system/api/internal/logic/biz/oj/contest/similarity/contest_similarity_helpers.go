@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/convert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/similarity"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
@@ -78,8 +78,8 @@ func mapBatchBrief(b *ojmodel.ContestSimilarityBatch) types.ContestSimilarityBat
 		return types.ContestSimilarityBatchBrief{}
 	}
 	return types.ContestSimilarityBatchBrief{
-		Id:            idconvert.FormatID(b.Id),
-		ProblemId:     idconvert.FormatID(b.ProblemId),
+		Id:            convert.FormatID(b.Id),
+		ProblemId:     convert.FormatID(b.ProblemId),
 		Status:        b.Status,
 		Threshold:     formatSimilarity(b.Threshold),
 		RunTotal:      strconv.FormatInt(b.RunTotal, 10),
@@ -312,8 +312,8 @@ func forEachBatchReportPair(
 			if p.Similarity < minSim {
 				return nil
 			}
-			aID, errA := idconvert.ParseID(p.A)
-			bID, errB := idconvert.ParseID(p.B)
+			aID, errA := convert.ParseID(p.A)
+			bID, errB := convert.ParseID(p.B)
 			if errA != nil || errB != nil || aID == 0 || bID == 0 {
 				return nil
 			}

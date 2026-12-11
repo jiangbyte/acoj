@@ -5,11 +5,10 @@ import (
 	"github.com/jiangbyte/acoj/common/convert"
 	"strconv"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/pageutil"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
@@ -31,14 +30,14 @@ func NewContestRegistrationPageLogic(ctx context.Context, svcCtx *svc.ServiceCon
  */
 func (l *ContestRegistrationPageLogic) ContestRegistrationPage(req *types.ContestRegistrationPageReq) (*types.ContestRegistrationPageResp, error) {
 	// 1. 权限与分页
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjContestRegistration); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestRegistration); err != nil {
 		return nil, err
 	}
-	cid, err := idconvert.ParseID(req.ContestId)
+	cid, err := convert.ParseID(req.ContestId)
 	if err != nil || cid == 0 {
 		return nil, errorx.New(400, "竞赛 ID 无效")
 	}
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, errorx.New(400, err.Error())
 	}
@@ -65,8 +64,8 @@ func (l *ContestRegistrationPageLogic) ContestRegistrationPage(req *types.Contes
 	items := make([]types.ContestRegistrationItem, 0, len(rows))
 	for _, r := range rows {
 		it := types.ContestRegistrationItem{
-			Id:        idconvert.FormatID(r.Id),
-			UserId:    idconvert.FormatID(r.UserId),
+			Id:        convert.FormatID(r.Id),
+			UserId:    convert.FormatID(r.UserId),
 			CreatedAt: convert.TimeToString(r.CreatedAt),
 		}
 		if u, ok := umap[r.UserId]; ok {

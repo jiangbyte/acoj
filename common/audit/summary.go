@@ -1,4 +1,4 @@
-package operlog
+package audit
 
 import "context"
 

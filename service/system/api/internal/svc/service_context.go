@@ -7,15 +7,14 @@ import (
 	"time"
 
 	"github.com/jiangbyte/acoj/common/appcfg"
-	"github.com/jiangbyte/acoj/common/auditoutbox"
+	auditkit "github.com/jiangbyte/acoj/common/audit"
 	"github.com/jiangbyte/acoj/common/captcha"
-	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/notify"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/oj/casesync"
 	"github.com/jiangbyte/acoj/common/otp"
-	"github.com/jiangbyte/acoj/common/pwdcipher"
-	"github.com/jiangbyte/acoj/common/rbac"
+	"github.com/jiangbyte/acoj/common/password"
 	"github.com/jiangbyte/acoj/common/reauth"
 	"github.com/jiangbyte/acoj/common/session"
 	"github.com/jiangbyte/acoj/common/similarity"
@@ -24,6 +23,7 @@ import (
 	"github.com/jiangbyte/acoj/service/system/api/internal/middleware"
 	"github.com/jiangbyte/acoj/service/system/api/internal/model"
 	"github.com/jiangbyte/acoj/service/system/api/internal/model/audit"
+	"github.com/jiangbyte/acoj/service/system/api/internal/rbac"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"github.com/zeromicro/go-zero/rest"
@@ -44,7 +44,7 @@ type ServiceContext struct {
 	ReauthStore          *reauth.Store
 	Notifier             *notify.Multi
 	AppConfig            *appcfg.Service
-	PwdCipher            *pwdcipher.Cipher
+	PwdCipher            *password.Cipher
 	RbacGuard            *rbac.Guard
 	Repo                 *model.Repo
 	OjRepo               *ojmodel.Repo
@@ -58,7 +58,7 @@ type ServiceContext struct {
 
 func NewServiceContext(c config.Config) *ServiceContext {
 	// 1. 密码传输密钥
-	pwdc, err := pwdcipher.NewFromPrivateKeyHex(c.PwdCipher.PrivateKey)
+	pwdc, err := password.NewFromPrivateKeyHex(c.PwdCipher.PrivateKey)
 	if err != nil {
 		panic(err)
 	}
@@ -72,8 +72,8 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	}
 	rdb := redis.MustNewRedis(c.Redis)
 	repo := model.NewRepo(db)
-	auditQueue := auditoutbox.New(db)
-	stopAuditWorker := auditQueue.Start(func(ctx context.Context, event *auditoutbox.Event) error {
+	auditQueue := auditkit.New(db)
+	stopAuditWorker := auditQueue.Start(func(ctx context.Context, event *auditkit.Event) error {
 		return repo.Audit.CreateOperLog(ctx, &audit.OperLog{
 			UserId: event.UserId, Username: event.Username, Module: event.Module,
 			Action: event.Action, Method: event.Method, Path: event.Path, ReqBody: event.ReqBody,
@@ -110,9 +110,9 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		func(ctx context.Context) int {
 			return appCfg.GetInt(ctx, appcfg.KeyCaptchaLength, appcfg.DefaultCaptchaLength)
 		},
-		captcha.AdminKeyPrefix,
+		captchaKeyPrefix,
 	)
-	otpStore := otp.NewStore(rdb, otp.AdminKeyPrefix,
+	otpStore := otp.NewStore(rdb, otpKeyPrefix,
 		func(ctx context.Context) int {
 			return appCfg.GetInt(ctx, appcfg.KeyOtpEmailTTLSeconds, appcfg.DefaultOtpEmailTTLSeconds)
 		},
@@ -123,7 +123,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 			return appCfg.GetInt(ctx, appcfg.KeyOtpSendIntervalSeconds, appcfg.DefaultOtpSendIntervalSeconds)
 		},
 	)
-	reauthStore := reauth.NewStore(rdb, reauth.AdminKeyPrefix, reauth.DefaultTTLSec)
+	reauthStore := reauth.NewStore(rdb, reauthKeyPrefix, reauth.DefaultTTLSec)
 	var mailSender notify.Sender = notify.NewLogSender()
 	if c.Mail.Host != "" && c.Mail.From != "" {
 		mailSender = notify.NewSMTPSender(notify.SMTPConfig{
@@ -133,13 +133,13 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	}
 	notifier := notify.NewMulti(mailSender, notify.NewSMSStub())
 	guard := rbac.NewGuard(rdb, func(ctx context.Context, userId string) ([]string, error) {
-		uid, _ := idconvert.ParseID(userId)
+		uid, _ := convert.ParseID(userId)
 		return repo.Resource.ListPermCodesByUser(ctx, uid)
 	})
 	guard.SetScopeLoader(newScopeLoader(repo))
 
 	authMw := middleware.NewAuthMiddleware(store, func(ctx context.Context, userId string) (middleware.UserAccess, error) {
-		uid, _ := idconvert.ParseID(userId)
+		uid, _ := convert.ParseID(userId)
 		status, lockedUntil, authVersion, err := repo.User.FindAccessById(ctx, uid)
 		if err != nil {
 			return middleware.UserAccess{}, err
@@ -160,7 +160,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		if err := repo.Audit.CreateOperLog(ctx, row); err != nil {
 			logx.WithContext(ctx).Errorf("write oper log: %v", err)
 		}
-	}, auditQueue)
+	}, auditQueue, appCfg)
 
 	rateMw := middleware.NewRateLimitMiddleware(rdb, appCfg, "b", "admin:rl:")
 

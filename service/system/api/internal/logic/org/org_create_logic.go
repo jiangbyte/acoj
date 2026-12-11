@@ -7,15 +7,14 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/audit"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/logic/datascope"
 	"github.com/jiangbyte/acoj/service/system/api/internal/model"
 	orgmodel "github.com/jiangbyte/acoj/service/system/api/internal/model/org"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -31,19 +30,19 @@ func NewOrgCreateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *OrgCrea
 }
 
 func (l *OrgCreateLogic) OrgCreate(req *types.OrgCreateReq) (resp *types.IdResp, err error) {
-	uid := authctx.UserId(l.ctx)
+	uid := reqctx.UserId(l.ctx)
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.SystemOrgCreate); err != nil {
 		return nil, err
 	}
 	if req.Name == "" || req.Code == "" {
 		return nil, errorx.New(400, "名称和编码不能为空")
 	}
-	parentId, _ := idconvert.ParseID(req.ParentId)
+	parentId, _ := convert.ParseID(req.ParentId)
 	scope, err := l.svcCtx.RbacGuard.ResolveDataScope(l.ctx, uid)
 	if err != nil {
 		return nil, err
 	}
-	sess, _ := authctx.SessionFrom(l.ctx)
+	sess, _ := reqctx.SessionFrom(l.ctx)
 	if parentId != 0 {
 		if err := datascope.AllowOrg(scope, sess.OrgId, req.ParentId); err != nil {
 			return nil, err
@@ -60,7 +59,7 @@ func (l *OrgCreateLogic) OrgCreate(req *types.OrgCreateReq) (resp *types.IdResp,
 	if err != nil {
 		return nil, err
 	}
-	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	op, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	o := &orgmodel.SysOrg{
 		ParentId: parentId, Name: req.Name, Code: req.Code, Sort: sort, Status: status,
 		CreatedBy: op, UpdatedBy: op,
@@ -78,6 +77,6 @@ func (l *OrgCreateLogic) OrgCreate(req *types.OrgCreateReq) (resp *types.IdResp,
 	}); err != nil {
 		return nil, err
 	}
-	operlog.SetSummary(l.ctx, "创建组织「"+req.Name+"」")
-	return &types.IdResp{Id: idconvert.FormatID(o.Id)}, nil
+	audit.SetSummary(l.ctx, "创建组织「"+req.Name+"」")
+	return &types.IdResp{Id: convert.FormatID(o.Id)}, nil
 }

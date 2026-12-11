@@ -1,4 +1,4 @@
-package operlog
+package audit
 
 import (
 	"bytes"
@@ -20,10 +20,18 @@ func ReadBodyPreview(r *http.Request) string {
 	if r.Body == nil {
 		return ""
 	}
-	// 1. 读完整请求体（有上限），再原样回填，避免大 body 被截断后 Parse 失败
+	// 1. 读完整请求体，再原样回填，避免大 body 被截断后 Parse 失败
 	raw, err := io.ReadAll(io.LimitReader(r.Body, maxBodyCapture))
 	if err != nil {
 		return ""
+	}
+	// body 可能超过 maxBodyCapture：继续读完剩余部分，保证回填的是完整 body（总大小由 MaxBytes 中间件限制）
+	if int64(len(raw)) == maxBodyCapture {
+		rest, rErr := io.ReadAll(r.Body)
+		if rErr != nil {
+			return ""
+		}
+		raw = append(raw, rest...)
 	}
 	_ = r.Body.Close()
 	r.Body = io.NopCloser(bytes.NewReader(raw))

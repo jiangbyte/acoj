@@ -1,16 +1,15 @@
 package question
 
 import (
-	"github.com/jiangbyte/acoj/service/portal/api/internal/logic/biz/oj/contest/shared"
 	"context"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/logic/biz/oj/contest/shared"
 	"strconv"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/pageutil"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 
@@ -32,11 +31,11 @@ func NewPortalContestQuestionPageLogic(ctx context.Context, svcCtx *svc.ServiceC
  */
 func (l *PortalContestQuestionPageLogic) PortalContestQuestionPage(req *types.PortalContestQuestionPageReq) (*types.PortalContestQuestionPageResp, error) {
 	// 1. 竞赛可见性与分页参数
-	cid, err := idconvert.ParseID(req.ContestId)
+	cid, err := convert.ParseID(req.ContestId)
 	if err != nil || cid == 0 {
 		return nil, errorx.New(400, "竞赛 ID 无效")
 	}
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, errorx.New(400, err.Error())
 	}
@@ -47,7 +46,7 @@ func (l *PortalContestQuestionPageLogic) PortalContestQuestionPage(req *types.Po
 	if err := shared.RequireContestVisible(l.ctx, l.svcCtx, c); err != nil {
 		return nil, err
 	}
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	mineOnly := req.MineOnly == "1"
 	if mineOnly && uid == 0 {
 		return nil, errorx.New(401, "请先登录")
@@ -74,8 +73,8 @@ func (l *PortalContestQuestionPageLogic) PortalContestQuestionPage(req *types.Po
 			mine = "1"
 		}
 		it := types.PortalContestQuestionItem{
-			Id:           idconvert.FormatID(r.Id),
-			UserId:       idconvert.FormatID(r.UserId),
+			Id:           convert.FormatID(r.Id),
+			UserId:       convert.FormatID(r.UserId),
 			Title:        r.Title,
 			Content:      r.Content,
 			ReplyContent: r.ReplyContent,

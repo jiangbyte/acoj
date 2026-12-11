@@ -5,10 +5,9 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 )
@@ -26,7 +25,7 @@ func NewMeLogic(ctx context.Context, svcCtx *svc.ServiceContext) *MeLogic {
 // Me 返回当前登录门户用户基本信息。
 func (l *MeLogic) Me() (resp *types.MeResp, err error) {
 	// 1. 从上下文取当前用户 ID 并解析
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	if uid == 0 {
 		return nil, errorx.New(401, "未登录或登录已失效")
 	}
@@ -36,7 +35,7 @@ func (l *MeLogic) Me() (resp *types.MeResp, err error) {
 		return nil, errorx.New(404, "用户不存在")
 	}
 	return &types.MeResp{
-		Id:        idconvert.FormatID(user.Id),
+		Id:        convert.FormatID(user.Id),
 		Username:  user.Username,
 		Nickname:  user.Nickname,
 		Avatar:    user.Avatar,

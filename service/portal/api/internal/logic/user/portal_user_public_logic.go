@@ -10,7 +10,6 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 )
@@ -28,7 +27,7 @@ func NewPortalUserPublicLogic(ctx context.Context, svcCtx *svc.ServiceContext) *
 // PortalUserPublic 公开用户主页：按用户 ID 查询；只返回昵称/头像/统计与通过题预览，不返回登录名等敏感字段。
 func (l *PortalUserPublicLogic) PortalUserPublic(req *types.PortalUserPublicReq) (resp *types.PortalUserPublicResp, err error) {
 	// 1. 校验用户 ID
-	uid, err := idconvert.ParseID(req.Id)
+	uid, err := convert.ParseID(req.Id)
 	if err != nil || uid == 0 {
 		return nil, errorx.New(400, "用户 ID 无效")
 	}
@@ -67,7 +66,7 @@ func (l *PortalUserPublicLogic) PortalUserPublic(req *types.PortalUserPublicReq)
 	acceptedItems := make([]types.PortalUserAcceptedItem, 0, len(accepted))
 	for _, a := range accepted {
 		item := types.PortalUserAcceptedItem{
-			ProblemId: idconvert.FormatID(a.ProblemId),
+			ProblemId: convert.FormatID(a.ProblemId),
 			Language:  a.Language,
 		}
 		if p, ok := problemMap[a.ProblemId]; ok {
@@ -83,7 +82,7 @@ func (l *PortalUserPublicLogic) PortalUserPublic(req *types.PortalUserPublicReq)
 		nick = "用户"
 	}
 	return &types.PortalUserPublicResp{
-		Id:            idconvert.FormatID(u.Id),
+		Id:            convert.FormatID(u.Id),
 		Nickname:      nick,
 		Avatar:        u.Avatar,
 		CreatedAt:     created,

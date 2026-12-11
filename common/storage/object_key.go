@@ -27,11 +27,18 @@ func SanitizeOriginalName(name string) (string, error) {
 		return "", errorx.New(400, "原始文件名过长")
 	}
 	safe := unsafeNameChars.ReplaceAllString(name, "_")
-	safe = strings.Trim(safe, "._-")
-	if safe == "" {
-		safe = "file"
+	// 保留扩展名：只清洗主干，避免 "头像.png" 被 Trim 成 "png" 导致后续按扩展名校验/选型失败。
+	ext := ""
+	stem := safe
+	if i := strings.LastIndexByte(safe, '.'); i >= 0 {
+		ext = safe[i:]
+		stem = safe[:i]
 	}
-	return safe, nil
+	stem = strings.Trim(stem, "._-")
+	if stem == "" {
+		stem = "file"
+	}
+	return stem + ext, nil
 }
 
 // BuildObjectKey 生成服务端 object_key：{prefix}/{userId}/{yyyy}/{rand}_{safeName}。

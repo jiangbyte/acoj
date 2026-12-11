@@ -7,10 +7,10 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/common/sandbox"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
@@ -31,11 +31,11 @@ func NewPortalSubmitLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Port
  */
 func (l *PortalSubmitLogic) PortalSubmit(req *types.PortalSubmitReq) (resp *types.IdResp, err error) {
 	// 1. 登录与题目校验
-	uid, err := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, err := convert.ParseID(reqctx.UserId(l.ctx))
 	if err != nil || uid == 0 {
 		return nil, errorx.New(401, "请先登录")
 	}
-	pid, err := idconvert.ParseID(req.ProblemId)
+	pid, err := convert.ParseID(req.ProblemId)
 	if err != nil || pid == 0 {
 		return nil, errorx.New(400, "题目 ID 无效")
 	}
@@ -43,7 +43,7 @@ func (l *PortalSubmitLogic) PortalSubmit(req *types.PortalSubmitReq) (resp *type
 	var contestId, contestProblemId uint64
 	var contest *ojmodel.Contest
 	if strings.TrimSpace(req.ContestId) != "" {
-		contestId, err = idconvert.ParseID(req.ContestId)
+		contestId, err = convert.ParseID(req.ContestId)
 		if err != nil || contestId == 0 {
 			return nil, errorx.New(400, "竞赛 ID 无效")
 		}
@@ -124,5 +124,5 @@ func (l *PortalSubmitLogic) PortalSubmit(req *types.PortalSubmitReq) (resp *type
 	if kind == ojmodel.SubmitKindFormal && contestId == 0 {
 		_ = l.svcCtx.OjRepo.IncrProblemStats(l.ctx, pid, false)
 	}
-	return &types.IdResp{Id: idconvert.FormatID(row.Id)}, nil
+	return &types.IdResp{Id: convert.FormatID(row.Id)}, nil
 }

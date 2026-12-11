@@ -5,11 +5,10 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	auditkit "github.com/jiangbyte/acoj/common/audit"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/reqmeta"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/model/audit"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 )
@@ -27,7 +26,7 @@ func NewLogoutLogic(ctx context.Context, svcCtx *svc.ServiceContext) *LogoutLogi
 // Logout 注销当前 portal token，并写入登录审计（对齐 system）。
 func (l *LogoutLogic) Logout() error {
 	// 1. 校验会话并删除 token
-	s, ok := authctx.SessionFrom(l.ctx)
+	s, ok := reqctx.SessionFrom(l.ctx)
 	if !ok {
 		return errorx.New(401, "未登录或登录已失效")
 	}
@@ -36,15 +35,15 @@ func (l *LogoutLogic) Logout() error {
 	}
 	// 2. 写入登录/登出审计
 	l.writeLogoutLog(s.UserId, s.Username)
-	operlog.SetSummary(l.ctx, "注销登录")
+	auditkit.SetSummary(l.ctx, "注销登录")
 	return nil
 }
 
 func (l *LogoutLogic) writeLogoutLog(userId, username string) {
-	uid, _ := idconvert.ParseID(userId)
+	uid, _ := convert.ParseID(userId)
 	row := &audit.LoginLog{
 		UserId: uid, Username: username,
-		Ip: reqmeta.ClientIP(l.ctx), UserAgent: reqmeta.UserAgent(l.ctx),
+		Ip: reqctx.ClientIP(l.ctx), UserAgent: reqctx.UserAgent(l.ctx),
 		Result: "logout", Message: "退出登录",
 	}
 	if err := l.svcCtx.Audit.CreateLoginLog(l.ctx, row); err != nil {

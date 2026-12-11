@@ -3,12 +3,12 @@ package contest
 import (
 	"context"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/audit"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
@@ -30,10 +30,10 @@ func NewContestPublishLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Co
  */
 func (l *ContestPublishLogic) ContestPublish(req *types.ContestIdReq) error {
 	// 1. 权限与加载
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjContestPublish); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestPublish); err != nil {
 		return err
 	}
-	id, err := idconvert.ParseID(req.Id)
+	id, err := convert.ParseID(req.Id)
 	if err != nil || id == 0 {
 		return errorx.New(400, "竞赛 ID 无效")
 	}
@@ -55,12 +55,12 @@ func (l *ContestPublishLogic) ContestPublish(req *types.ContestIdReq) error {
 	}
 
 	// 3. 标记已发布
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	row.Status = ojmodel.ContestStatusPublished
 	row.UpdatedBy = uid
 	if err := l.svcCtx.OjRepo.SaveContest(l.ctx, row); err != nil {
 		return err
 	}
-	operlog.SetSummary(l.ctx, "发布竞赛「"+row.Title+"」")
+	audit.SetSummary(l.ctx, "发布竞赛「"+row.Title+"」")
 	return nil
 }

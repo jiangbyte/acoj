@@ -7,17 +7,17 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/jiangbyte/acoj/common/authctx"
-	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/convert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/common/oj/ojimport"
 	"github.com/jiangbyte/acoj/common/oj/storageutil"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 )
 
 // ImportParsed 将解析结果写入库与存储。
 func ImportParsed(ctx context.Context, svcCtx *svc.ServiceContext, format string, problems []ojimport.ParsedProblem) (jobID uint64, okCount, failCount int, message string, err error) {
-	op, _ := idconvert.ParseID(authctx.UserId(ctx))
+	op, _ := convert.ParseID(reqctx.UserId(ctx))
 	job := &ojmodel.ImportJob{Format: format, Status: 0, CreatedBy: op, DetailJSON: "[]"}
 	if err := svcCtx.OjRepo.CreateImportJob(ctx, job); err != nil {
 		return 0, 0, 0, "", err

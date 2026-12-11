@@ -12,12 +12,6 @@ import (
 	"github.com/zeromicro/go-zero/core/stores/redis"
 )
 
-// Redis key 按端前缀对称：admin:captcha: / portal:captcha:
-const (
-	AdminKeyPrefix  = "admin:captcha:"
-	PortalKeyPrefix = "portal:captcha:"
-)
-
 // 字符源：去掉易混的 0/O、1/I/L，接近常见后台验证码观感。
 const charSource = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 
@@ -35,19 +29,15 @@ type Store struct {
 	keyPrefix string
 }
 
-// NewStore 创建验证码存储；keyPrefix 空则用 admin:captcha:。
-func NewStore(rdb *redis.Redis, ttlFn TTLProvider, lengthFn LengthProvider, keyPrefix ...string) *Store {
+// NewStore 创建验证码存储；keyPrefix 由调用方按端指定（如 admin:captcha: / portal:captcha:）。
+func NewStore(rdb *redis.Redis, ttlFn TTLProvider, lengthFn LengthProvider, keyPrefix string) *Store {
 	if ttlFn == nil {
 		ttlFn = func(context.Context) time.Duration { return 120 * time.Second }
 	}
 	if lengthFn == nil {
 		lengthFn = func(context.Context) int { return 4 }
 	}
-	prefix := AdminKeyPrefix
-	if len(keyPrefix) > 0 && keyPrefix[0] != "" {
-		prefix = keyPrefix[0]
-	}
-	return &Store{rdb: rdb, ttlFn: ttlFn, lengthFn: lengthFn, keyPrefix: prefix}
+	return &Store{rdb: rdb, ttlFn: ttlFn, lengthFn: lengthFn, keyPrefix: keyPrefix}
 }
 
 // Issue 生成验证码，返回 id 与 PNG base64（不含 data URI 前缀）。

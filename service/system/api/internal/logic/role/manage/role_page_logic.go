@@ -1,15 +1,15 @@
 package manage
 
 import (
-	rolelogic "github.com/jiangbyte/acoj/service/system/api/internal/logic/role"
 	"context"
+	rolelogic "github.com/jiangbyte/acoj/service/system/api/internal/logic/role"
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
-	"github.com/jiangbyte/acoj/common/pageutil"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -25,10 +25,10 @@ func NewRolePageLogic(ctx context.Context, svcCtx *svc.ServiceContext) *RolePage
 }
 
 func (l *RolePageLogic) RolePage(req *types.RolePageReq) (resp *types.RolePageResp, err error) {
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemRolePage); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemRolePage); err != nil {
 		return nil, err
 	}
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -41,7 +41,7 @@ func (l *RolePageLogic) RolePage(req *types.RolePageReq) (resp *types.RolePageRe
 		}
 		hasStatus = true
 	}
-	list, total, err := l.svcCtx.Repo.Role.Page(l.ctx, req.Name, req.Code, status, hasStatus, pageutil.Offset(page, pageSize), pageSize)
+	list, total, err := l.svcCtx.Repo.Role.Page(l.ctx, req.Name, req.Code, status, hasStatus, paging.Offset(page, pageSize), pageSize)
 	if err != nil {
 		return nil, err
 	}

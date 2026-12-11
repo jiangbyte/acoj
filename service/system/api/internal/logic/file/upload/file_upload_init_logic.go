@@ -5,17 +5,15 @@ import (
 	"strings"
 
 	"github.com/jiangbyte/acoj/common/appcfg"
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/audit"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/common/storage"
 	"github.com/jiangbyte/acoj/service/system/api/internal/model/sysfile"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
-
-	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -36,10 +34,10 @@ func NewFileUploadInitLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Fi
 // FileUploadInit 创建分片上传会话并落库会话元数据；object_key 由服务端生成。
 func (l *FileUploadInitLogic) FileUploadInit(req *types.FileUploadInitReq) (resp *types.FileUploadInitResp, err error) {
 	// 1. 权限与操作人
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemFileUpload); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemFileUpload); err != nil {
 		return nil, err
 	}
-	uid, err := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, err := convert.ParseID(reqctx.UserId(l.ctx))
 	if err != nil || uid == 0 {
 		return nil, errorx.New(401, "未登录")
 	}
@@ -61,12 +59,12 @@ func (l *FileUploadInitLogic) FileUploadInit(req *types.FileUploadInitReq) (resp
 	// 3. 清洗文件名并生成 object_key
 	objectKey, err := storage.BuildObjectKey("sys", uid, original)
 	if err != nil {
-		return nil, err
+		return nil, storage.MapError(err)
 	}
 	safeName, _ := storage.SanitizeOriginalName(original)
 	var bizID uint64
 	if req.BizId != "" {
-		bizID, err = idconvert.ParseID(req.BizId)
+		bizID, err = convert.ParseID(req.BizId)
 		if err != nil {
 			return nil, errorx.New(400, "biz_id 无效")
 		}
@@ -100,7 +98,7 @@ func (l *FileUploadInitLogic) FileUploadInit(req *types.FileUploadInitReq) (resp
 	}
 
 	// 6. 组装响应
-	operlog.SetSummary(l.ctx, "初始化文件上传 "+safeName)
+	audit.SetSummary(l.ctx, "初始化文件上传 "+safeName)
 	resp = &types.FileUploadInitResp{
 		UploadId:   uploadID,
 		ObjectKey:  objectKey,

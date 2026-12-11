@@ -5,12 +5,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/pageutil"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 
@@ -32,11 +31,11 @@ func NewPortalContestMinePageLogic(ctx context.Context, svcCtx *svc.ServiceConte
  */
 func (l *PortalContestMinePageLogic) PortalContestMinePage(req *types.PortalContestMinePageReq) (*types.PortalContestMinePageResp, error) {
 	// 1. 登录校验 + 分页
-	uid, err := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, err := convert.ParseID(reqctx.UserId(l.ctx))
 	if err != nil || uid == 0 {
 		return nil, errorx.New(401, "请先登录")
 	}
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, errorx.New(400, err.Error())
 	}
@@ -64,7 +63,7 @@ func (l *PortalContestMinePageLogic) PortalContestMinePage(req *types.PortalCont
 	for i := range rows {
 		r := &rows[i]
 		items = append(items, types.PortalContestItem{
-			Id:            idconvert.FormatID(r.Id),
+			Id:            convert.FormatID(r.Id),
 			Title:         r.Title,
 			Mode:          r.Mode,
 			StartAt:       convert.TimeToString(r.StartAt),

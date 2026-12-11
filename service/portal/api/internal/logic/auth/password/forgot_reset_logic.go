@@ -9,11 +9,11 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/jiangbyte/acoj/common/appcfg"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	"github.com/jiangbyte/acoj/common/otp"
-	"github.com/jiangbyte/acoj/common/passwd"
-	"github.com/jiangbyte/acoj/common/reqmeta"
+	"github.com/jiangbyte/acoj/common/password"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/model/audit"
 	bizuser "github.com/jiangbyte/acoj/service/portal/api/internal/model/biz/user"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
@@ -32,8 +32,8 @@ func NewForgotResetLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Forgo
 
 // ForgotReset 凭邮件一次性 token 重置密码并吊销全部会话。
 func (l *ForgotResetLogic) ForgotReset(req *types.ForgotResetReq) error {
-	ip := reqmeta.ClientIP(l.ctx)
-	ua := reqmeta.UserAgent(l.ctx)
+	ip := reqctx.ClientIP(l.ctx)
+	ua := reqctx.UserAgent(l.ctx)
 	if req.Token == "" || req.NewPassword == "" {
 		return errorx.New(400, "重置令牌和新密码不能为空")
 	}
@@ -45,7 +45,7 @@ func (l *ForgotResetLogic) ForgotReset(req *types.ForgotResetReq) error {
 	}
 	minLen := l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyPasswordMinLen, appcfg.DefaultPasswordMinLen)
 	complexityOn := l.svcCtx.AppConfig.GetBool(l.ctx, appcfg.KeyPasswordComplexityEnabled, appcfg.DefaultPasswordComplexityEnabled)
-	if err := passwd.ValidateComplexity(plain, minLen, complexityOn); err != nil {
+	if err := password.ValidateComplexity(plain, minLen, complexityOn); err != nil {
 		return err
 	}
 
@@ -77,10 +77,10 @@ func (l *ForgotResetLogic) ForgotReset(req *types.ForgotResetReq) error {
 		return err
 	}
 	check := append([]string{user.PasswordHash}, hashes...)
-	if passwd.InHistory(plain, check) {
+	if password.InHistory(plain, check) {
 		return errorx.New(400, "不能使用最近用过的密码")
 	}
-	newHash, err := passwd.Hash(plain)
+	newHash, err := password.Hash(plain)
 	if err != nil {
 		return err
 	}
@@ -107,7 +107,7 @@ func (l *ForgotResetLogic) ForgotReset(req *types.ForgotResetReq) error {
 	}
 
 	// 6. 强退全部会话 + 审计
-	_ = l.svcCtx.SessionStore.DeleteAllByUser(l.ctx, idconvert.FormatID(user.Id))
+	_ = l.svcCtx.SessionStore.DeleteAllByUser(l.ctx, convert.FormatID(user.Id))
 	_ = l.svcCtx.Audit.CreateLoginLog(l.ctx, &audit.LoginLog{
 		UserId: user.Id, Username: user.Username, Ip: ip, UserAgent: ua,
 		Result: "success", Message: "找回密码重置成功",

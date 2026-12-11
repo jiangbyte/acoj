@@ -1,15 +1,17 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.9.2
-
 package avatar
 
 import (
 	"context"
-
-	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
-	"github.com/jiangbyte/acoj/service/system/api/internal/types"
-
+	"errors"
 	"github.com/zeromicro/go-zero/core/logx"
+	"gorm.io/gorm"
+	"io"
+	"strings"
+
+	"github.com/jiangbyte/acoj/common/convert"
+	"github.com/jiangbyte/acoj/common/errorx"
+	"github.com/jiangbyte/acoj/common/storage"
+	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 )
 
 type UserAvatarGetLogic struct {
@@ -19,15 +21,47 @@ type UserAvatarGetLogic struct {
 }
 
 func NewUserAvatarGetLogic(ctx context.Context, svcCtx *svc.ServiceContext) *UserAvatarGetLogic {
-	return &UserAvatarGetLogic{
-		Logger: logx.WithContext(ctx),
-		ctx:    ctx,
-		svcCtx: svcCtx,
-	}
+	return &UserAvatarGetLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *UserAvatarGetLogic) UserAvatarGet(req *types.UserAvatarGetReq) error {
-	// todo: add your logic here and delete this line
+// UserAvatarGet 按用户 ID 取管理端头像对象；仅 biz_type=avatar 的安全图片，返回对象流、元信息与内容类型。
+func (l *UserAvatarGetLogic) UserAvatarGet(rawId string) (io.ReadCloser, storage.ObjectInfo, string, error) {
+	uid, err := convert.ParseID(strings.TrimSpace(rawId))
+	if err != nil || uid == 0 {
+		return nil, storage.ObjectInfo{}, "", errorx.New(400, "id 无效")
+	}
+	user, err := l.svcCtx.Repo.User.FindById(l.ctx, uid)
+	if err != nil || strings.TrimSpace(user.Avatar) == "" {
+		return nil, storage.ObjectInfo{}, "", errorx.New(404, "头像不存在")
+	}
+	objectKey, nErr := storage.NormalizeKey(strings.TrimSpace(user.Avatar))
+	if nErr != nil || !strings.HasPrefix(objectKey, "sys/") {
+		return nil, storage.ObjectInfo{}, "", errorx.New(404, "头像不存在")
+	}
 
-	return nil
+	// 元数据必须存在且为 avatar 图片，阻断把任意文件挂到 avatar 字段后公开读出
+	meta, mErr := l.svcCtx.Repo.SysFile.FindByObjectKey(l.ctx, objectKey)
+	if mErr != nil {
+		if errors.Is(mErr, gorm.ErrRecordNotFound) {
+			return nil, storage.ObjectInfo{}, "", errorx.New(404, "头像不存在")
+		}
+		return nil, storage.ObjectInfo{}, "", mErr
+	}
+	if meta.BizType != "avatar" {
+		return nil, storage.ObjectInfo{}, "", errorx.New(404, "头像不存在")
+	}
+	contentType, cErr := storage.ResolveAvatarContentType(meta.ContentType, meta.OriginalName)
+	if cErr != nil {
+		return nil, storage.ObjectInfo{}, "", cErr
+	}
+
+	store, err := l.svcCtx.FileStore.Get(l.ctx)
+	if err != nil {
+		return nil, storage.ObjectInfo{}, "", errorx.New(500, "存储不可用")
+	}
+	rc, info, oErr := store.Open(l.ctx, objectKey)
+	if oErr != nil {
+		return nil, storage.ObjectInfo{}, "", storage.MapError(oErr)
+	}
+	return rc, info, contentType, nil
 }

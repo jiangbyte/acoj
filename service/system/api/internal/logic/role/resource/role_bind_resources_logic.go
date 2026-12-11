@@ -5,17 +5,15 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
-	"github.com/jiangbyte/acoj/common/batchutil"
+	"github.com/jiangbyte/acoj/common/audit"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/paging"
 	"github.com/jiangbyte/acoj/common/reauth"
-	"github.com/jiangbyte/acoj/common/reqmeta"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/logic/privceil"
 	rolemodel "github.com/jiangbyte/acoj/service/system/api/internal/model/role"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -32,25 +30,25 @@ func NewRoleBindResourcesLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
 
 func (l *RoleBindResourcesLogic) RoleBindResources(req *types.RoleBindResourcesReq) error {
 	// 1. 校验操作权限与二次确认
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemRoleBindResources); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemRoleBindResources); err != nil {
 		return err
 	}
-	if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqmeta.ReauthTicket(l.ctx)); err != nil {
+	if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqctx.ReauthTicket(l.ctx)); err != nil {
 		return err
 	}
 	// 2. 校验角色与资源（资源一次 IN 查出，禁止循环单查）
-	resourceIdStrs, err := batchutil.CapRequestIDs(req.ResourceIds)
+	resourceIdStrs, err := paging.CapRequestIDs(req.ResourceIds)
 	if err != nil {
 		return err
 	}
-	resourceIds, err := idconvert.ParseIDs(resourceIdStrs)
+	resourceIds, err := convert.ParseIDs(resourceIdStrs)
 	if err != nil {
 		return errorx.New(400, "资源 id 格式错误")
 	}
 	if req.RoleId == "" || len(resourceIds) == 0 {
 		return errorx.New(400, "角色和资源不能为空")
 	}
-	roleId, _ := idconvert.ParseID(req.RoleId)
+	roleId, _ := convert.ParseID(req.RoleId)
 	if roleId == 0 {
 		return errorx.New(400, "角色 id 格式错误")
 	}
@@ -58,7 +56,7 @@ func (l *RoleBindResourcesLogic) RoleBindResources(req *types.RoleBindResourcesR
 	if err != nil {
 		return errorx.New(404, "角色不存在")
 	}
-	opUID := authctx.UserId(l.ctx)
+	opUID := reqctx.UserId(l.ctx)
 	if err := privceil.AssertCanMutateRole(l.ctx, l.svcCtx, opUID, role, ""); err != nil {
 		return err
 	}
@@ -77,7 +75,7 @@ func (l *RoleBindResourcesLogic) RoleBindResources(req *types.RoleBindResourcesR
 	for i := range resList {
 		typeById[resList[i].Id] = resList[i].Type
 	}
-	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	op, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	rows := make([]rolemodel.RelRoleResource, 0, len(resourceIds))
 	for _, rid := range resourceIds {
 		rows = append(rows, rolemodel.RelRoleResource{
@@ -92,9 +90,9 @@ func (l *RoleBindResourcesLogic) RoleBindResources(req *types.RoleBindResourcesR
 	if err != nil {
 		return err
 	}
-	if err := l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(users)); err != nil {
+	if err := l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, convert.FormatIDs(users)); err != nil {
 		return err
 	}
-	operlog.SetSummary(l.ctx, "角色绑定资源 "+convert.Int64ToString(int64(len(resourceIds)))+" 个")
+	audit.SetSummary(l.ctx, "角色绑定资源 "+convert.Int64ToString(int64(len(resourceIds)))+" 个")
 	return nil
 }

@@ -5,11 +5,11 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/audit"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/passwd"
+	"github.com/jiangbyte/acoj/common/password"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 )
@@ -25,7 +25,7 @@ func NewReauthLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ReauthLogi
 }
 
 func (l *ReauthLogic) Reauth(req *types.ReauthReq) (resp *types.ReauthResp, err error) {
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	if uid == 0 {
 		return nil, errorx.New(401, "未登录或登录已失效")
 	}
@@ -40,13 +40,13 @@ func (l *ReauthLogic) Reauth(req *types.ReauthReq) (resp *types.ReauthResp, err 
 	if err != nil {
 		return nil, errorx.New(404, "用户不存在")
 	}
-	if !passwd.Match(user.PasswordHash, plain) {
+	if !password.Match(user.PasswordHash, plain) {
 		return nil, errorx.New(400, "密码不正确")
 	}
-	ticket, err := l.svcCtx.ReauthStore.Issue(l.ctx, idconvert.FormatID(uid))
+	ticket, err := l.svcCtx.ReauthStore.Issue(l.ctx, convert.FormatID(uid))
 	if err != nil {
 		return nil, err
 	}
-	operlog.SetSummary(l.ctx, "敏感操作二次确认")
+	audit.SetSummary(l.ctx, "敏感操作二次确认")
 	return &types.ReauthResp{ReauthTicket: ticket}, nil
 }

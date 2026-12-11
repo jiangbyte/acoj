@@ -2,16 +2,16 @@ package download
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/jiangbyte/acoj/common/appcfg"
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/common/storage"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
-
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 )
@@ -28,8 +28,8 @@ func NewFileDownloadUrlLogic(ctx context.Context, svcCtx *svc.ServiceContext) *F
 
 // FileDownloadUrl 仅允许下载本人上传的文件：public 直链 / private 预签名。
 func (l *FileDownloadUrlLogic) FileDownloadUrl(req *types.FileDownloadUrlReq) (resp *types.FileDownloadUrlResp, err error) {
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
-	id, err := idconvert.ParseID(req.Id)
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
+	id, err := convert.ParseID(req.Id)
 	if err != nil || id == 0 {
 		return nil, errorx.New(400, "id 无效")
 	}
@@ -48,12 +48,12 @@ func (l *FileDownloadUrlLogic) FileDownloadUrl(req *types.FileDownloadUrlReq) (r
 	if err != nil {
 		return nil, errorx.New(500, "存储不可用")
 	}
-	if store.AccessMode() == storage.AccessPublic {
-		u := storage.AssemblePublicURL(store, row.ObjectKey)
-		if u == "" {
-			return nil, errorx.New(500, "无法组装公开地址")
+	// 以行级 access_mode 为准：仅 public 行在公开存储下给直链；其余走预签名（私有存储）。
+	// 切换存储族到 public 前上传的 private 行不会再返回失效的 /file/public 直链。
+	if strings.EqualFold(row.AccessMode, string(storage.AccessPublic)) {
+		if u := storage.AssemblePublicURL(store, row.ObjectKey); u != "" {
+			return &types.FileDownloadUrlResp{DownloadUrl: u}, nil
 		}
-		return &types.FileDownloadUrlResp{DownloadUrl: u}, nil
 	}
 	sec := l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyStorageS3PresignExpireSeconds, appcfg.DefaultStorageS3PresignExpireSec)
 	expire := time.Duration(sec) * time.Second

@@ -5,7 +5,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/jiangbyte/acoj/common/batchutil"
+	"github.com/jiangbyte/acoj/common/paging"
 )
 
 // Repo 资源数据访问。
@@ -27,12 +27,12 @@ func (r *Repo) FindById(ctx context.Context, id uint64) (*SysResource, error) {
 }
 
 func (r *Repo) CountChildren(ctx context.Context, parentIds []uint64) (int64, error) {
-	parentIds = batchutil.UniqueUint64s(parentIds)
+	parentIds = paging.UniqueUint64s(parentIds)
 	if len(parentIds) == 0 {
 		return 0, nil
 	}
 	var total int64
-	for _, part := range batchutil.Chunk(parentIds, batchutil.InSize) {
+	for _, part := range paging.Chunk(parentIds, paging.InSize) {
 		var n int64
 		if err := r.withCtx(ctx).Model(&SysResource{}).Where("parent_id IN ?", part).Count(&n).Error; err != nil {
 			return 0, err
@@ -106,12 +106,12 @@ func (r *Repo) ListForTree(ctx context.Context, name, typ string, status int64, 
 }
 
 func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]SysResource, error) {
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil, nil
 	}
 	var list []SysResource
-	for _, part := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, part := range paging.Chunk(ids, paging.InSize) {
 		var chunk []SysResource
 		if err := r.withCtx(ctx).Where("id IN ?", part).Find(&chunk).Error; err != nil {
 			return nil, err
@@ -141,7 +141,7 @@ where ur.user_id = ?
 // ListPermCodesByRoleIds 按角色批量取按钮权限码（roleId -> codes）。
 func (r *Repo) ListPermCodesByRoleIds(ctx context.Context, roleIds []uint64) (map[uint64][]string, error) {
 	out := make(map[uint64][]string)
-	roleIds = batchutil.UniqueUint64s(roleIds)
+	roleIds = paging.UniqueUint64s(roleIds)
 	if len(roleIds) == 0 {
 		return out, nil
 	}
@@ -149,7 +149,7 @@ func (r *Repo) ListPermCodesByRoleIds(ctx context.Context, roleIds []uint64) (ma
 		RoleId   uint64 `gorm:"column:role_id"`
 		PermCode string `gorm:"column:perm_code"`
 	}
-	for _, part := range batchutil.Chunk(roleIds, batchutil.InSize) {
+	for _, part := range paging.Chunk(roleIds, paging.InSize) {
 		var rows []row
 		err := r.withCtx(ctx).Raw(`
 select rr.role_id, r.perm_code
@@ -172,7 +172,7 @@ where rr.role_id in ?
 
 // ListDescendantIds 按层 BFS 取子孙资源 ID（不含根自身），IN 分批。
 func (r *Repo) ListDescendantIds(ctx context.Context, rootIds []uint64) ([]uint64, error) {
-	frontier := batchutil.UniqueUint64s(rootIds)
+	frontier := paging.UniqueUint64s(rootIds)
 	if len(frontier) == 0 {
 		return nil, nil
 	}
@@ -180,7 +180,7 @@ func (r *Repo) ListDescendantIds(ctx context.Context, rootIds []uint64) ([]uint6
 	var out []uint64
 	for len(frontier) > 0 {
 		var next []uint64
-		for _, part := range batchutil.Chunk(frontier, batchutil.InSize) {
+		for _, part := range paging.Chunk(frontier, paging.InSize) {
 			var children []uint64
 			if err := r.withCtx(ctx).Model(&SysResource{}).Where("parent_id IN ?", part).Pluck("id", &children).Error; err != nil {
 				return nil, err
@@ -292,11 +292,11 @@ func (r *Repo) Save(ctx context.Context, res *SysResource) error {
 }
 
 func (r *Repo) Delete(ctx context.Context, ids []uint64) error {
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil
 	}
-	for _, part := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, part := range paging.Chunk(ids, paging.InSize) {
 		if err := r.withCtx(ctx).Where("id IN ?", part).Delete(&SysResource{}).Error; err != nil {
 			return err
 		}

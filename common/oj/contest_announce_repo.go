@@ -4,8 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/jiangbyte/acoj/common/batchutil"
-	"github.com/jiangbyte/acoj/common/pageutil"
+	"github.com/jiangbyte/acoj/common/paging"
 
 	"gorm.io/gorm"
 )
@@ -30,11 +29,11 @@ func (r *Repo) UpdateContestAnnouncement(ctx context.Context, id uint64, updates
 
 // DeleteContestAnnouncements 按 ID 批量删除公告。
 func (r *Repo) DeleteContestAnnouncements(ctx context.Context, ids []uint64) error {
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil
 	}
-	for _, batch := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, batch := range paging.Chunk(ids, paging.InSize) {
 		if err := r.db.WithContext(ctx).Where("id IN ?", batch).Delete(&ContestAnnouncement{}).Error; err != nil {
 			return err
 		}
@@ -71,7 +70,7 @@ func (r *Repo) PageContestAnnouncements(ctx context.Context, contestId uint64, p
 	var rows []ContestAnnouncement
 	err := q.Select(announcementSelectCols).
 		Order("id DESC").
-		Offset(pageutil.Offset(page, pageSize)).
+		Offset(paging.Offset(page, pageSize)).
 		Limit(pageSize).
 		Find(&rows).Error
 	return rows, total, err
@@ -130,7 +129,7 @@ func (r *Repo) PageContestQuestions(ctx context.Context, contestId uint64, page,
 	var rows []ContestQuestion
 	err := q.Select(questionSelectCols).
 		Order("id DESC").
-		Offset(pageutil.Offset(page, pageSize)).
+		Offset(paging.Offset(page, pageSize)).
 		Limit(pageSize).
 		Find(&rows).Error
 	return rows, total, err
@@ -156,7 +155,7 @@ func (r *Repo) PagePortalContestQuestions(ctx context.Context, contestId, userId
 	var rows []ContestQuestion
 	err := q.Select(questionSelectCols).
 		Order("created_at DESC, id DESC").
-		Offset(pageutil.Offset(page, pageSize)).
+		Offset(paging.Offset(page, pageSize)).
 		Limit(pageSize).
 		Find(&rows).Error
 	return rows, total, err
@@ -164,7 +163,7 @@ func (r *Repo) PagePortalContestQuestions(ctx context.Context, contestId, userId
 
 // DeleteContestAnnounceAndQuestions 按竞赛批量清理公告与提问（删赛事务内调用）。
 func (r *Repo) deleteContestAnnounceAndQuestions(tx *gorm.DB, contestIds []uint64) error {
-	for _, batch := range batchutil.Chunk(contestIds, batchutil.InSize) {
+	for _, batch := range paging.Chunk(contestIds, paging.InSize) {
 		if err := tx.Where("contest_id IN ?", batch).Delete(&ContestAnnouncement{}).Error; err != nil {
 			return err
 		}

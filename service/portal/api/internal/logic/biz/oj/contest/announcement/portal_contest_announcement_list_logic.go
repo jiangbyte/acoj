@@ -1,12 +1,11 @@
 package announcement
 
 import (
-	"github.com/jiangbyte/acoj/service/portal/api/internal/logic/biz/oj/contest/shared"
 	"context"
+	"github.com/jiangbyte/acoj/service/portal/api/internal/logic/biz/oj/contest/shared"
 
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
@@ -29,7 +28,7 @@ func NewPortalContestAnnouncementListLogic(ctx context.Context, svcCtx *svc.Serv
  */
 func (l *PortalContestAnnouncementListLogic) PortalContestAnnouncementList(req *types.PortalContestAnnouncementListReq) (*types.PortalContestAnnouncementListResp, error) {
 	// 1. 竞赛可见性
-	cid, err := idconvert.ParseID(req.ContestId)
+	cid, err := convert.ParseID(req.ContestId)
 	if err != nil || cid == 0 {
 		return nil, errorx.New(400, "竞赛 ID 无效")
 	}
@@ -49,7 +48,7 @@ func (l *PortalContestAnnouncementListLogic) PortalContestAnnouncementList(req *
 	items := make([]types.PortalContestAnnouncementItem, 0, len(rows))
 	for _, r := range rows {
 		it := types.PortalContestAnnouncementItem{
-			Id:      idconvert.FormatID(r.Id),
+			Id:      convert.FormatID(r.Id),
 			Title:   r.Title,
 			Content: r.Content,
 		}

@@ -8,13 +8,13 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/audit"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/common/similarity"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
@@ -40,13 +40,13 @@ func NewContestSimilarityRunLogic(ctx context.Context, svcCtx *svc.ServiceContex
  */
 func (l *ContestSimilarityRunLogic) ContestSimilarityRun(req *types.ContestSimilarityRunReq) (*types.ContestSimilarityRunResp, error) {
 	// 1. 权限与竞赛校验
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjContestUpdate); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestUpdate); err != nil {
 		return nil, err
 	}
 	if l.svcCtx.SimilarityClient == nil {
 		return nil, errorx.New(500, "相似检测服务未配置")
 	}
-	cid, err := idconvert.ParseID(req.ContestId)
+	cid, err := convert.ParseID(req.ContestId)
 	if err != nil || cid == 0 {
 		return nil, errorx.New(400, "竞赛 ID 无效")
 	}
@@ -70,7 +70,7 @@ func (l *ContestSimilarityRunLogic) ContestSimilarityRun(req *types.ContestSimil
 	var filterProblemID uint64
 	var problemIDs []uint64
 	if strings.TrimSpace(req.ProblemId) != "" {
-		pid, err := idconvert.ParseID(req.ProblemId)
+		pid, err := convert.ParseID(req.ProblemId)
 		if err != nil || pid == 0 {
 			return nil, errorx.New(400, "题目 ID 无效")
 		}
@@ -116,7 +116,7 @@ func (l *ContestSimilarityRunLogic) ContestSimilarityRun(req *types.ContestSimil
 		return nil, errorx.New(400, "可比对 AC 不足（需同题同语言至少 2 份正式 AC）")
 	}
 
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	batch := &ojmodel.ContestSimilarityBatch{
 		ContestId: cid,
 		ProblemId: filterProblemID,
@@ -149,7 +149,7 @@ func (l *ContestSimilarityRunLogic) ContestSimilarityRun(req *types.ContestSimil
 				continue
 			}
 			subs = append(subs, similarity.Submission{
-				Id: idconvert.FormatID(s.Id),
+				Id: convert.FormatID(s.Id),
 				Files: []similarity.FileContent{
 					{Path: filename, Content: src},
 				},
@@ -198,9 +198,9 @@ func (l *ContestSimilarityRunLogic) ContestSimilarityRun(req *types.ContestSimil
 
 	// 5. 返回 batch_id，后台轮询落盘
 	startSimilarityBatchWorker(l.svcCtx, batch.Id)
-	operlog.SetSummary(l.ctx, fmt.Sprintf("竞赛查重 batch=%d runs=%d", batch.Id, submitted))
+	audit.SetSummary(l.ctx, fmt.Sprintf("竞赛查重 batch=%d runs=%d", batch.Id, submitted))
 	return &types.ContestSimilarityRunResp{
-		BatchId: idconvert.FormatID(batch.Id),
+		BatchId: convert.FormatID(batch.Id),
 		Status:  ojmodel.SimilarityStatusPending,
 	}, nil
 }

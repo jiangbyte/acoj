@@ -6,10 +6,10 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 )
@@ -29,7 +29,7 @@ func NewPortalProblemDetailLogic(ctx context.Context, svcCtx *svc.ServiceContext
  */
 func (l *PortalProblemDetailLogic) PortalProblemDetail(req *types.PortalProblemDetailReq) (resp *types.PortalProblemInfo, err error) {
 	// 1. 加载题目
-	id, err := idconvert.ParseID(req.Id)
+	id, err := convert.ParseID(req.Id)
 	if err != nil || id == 0 {
 		return nil, errorx.New(400, "题目 ID 无效")
 	}
@@ -64,7 +64,7 @@ func (l *PortalProblemDetailLogic) PortalProblemDetail(req *types.PortalProblemD
  * 竞赛读题：竞赛可见、已报名、题目已组入本赛。
  */
 func (l *PortalProblemDetailLogic) requireContestProblemAccess(contestIdRaw string, problemId uint64) error {
-	cid, err := idconvert.ParseID(contestIdRaw)
+	cid, err := convert.ParseID(contestIdRaw)
 	if err != nil || cid == 0 {
 		return errorx.New(400, "竞赛 ID 无效")
 	}
@@ -72,7 +72,7 @@ func (l *PortalProblemDetailLogic) requireContestProblemAccess(contestIdRaw stri
 	if err != nil || c == nil || c.Status == ojmodel.ContestStatusDraft {
 		return errorx.New(404, "竞赛不存在")
 	}
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	reg, e := l.svcCtx.OjRepo.FindContestRegistration(l.ctx, cid, uid)
 	if e != nil {
 		return e

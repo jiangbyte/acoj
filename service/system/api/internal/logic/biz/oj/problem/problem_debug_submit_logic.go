@@ -5,12 +5,12 @@ import (
 	"context"
 	"strings"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/audit"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
@@ -32,10 +32,10 @@ func NewProblemDebugSubmitLogic(ctx context.Context, svcCtx *svc.ServiceContext)
  */
 func (l *ProblemDebugSubmitLogic) ProblemDebugSubmit(req *types.ProblemDebugSubmitReq) (resp *types.IdResp, err error) {
 	// 1. 权限与题目
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjProblemUpdate); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjProblemUpdate); err != nil {
 		return nil, err
 	}
-	pid, err := idconvert.ParseID(req.ProblemId)
+	pid, err := convert.ParseID(req.ProblemId)
 	if err != nil || pid == 0 {
 		return nil, errorx.New(400, "题目 ID 无效")
 	}
@@ -43,7 +43,7 @@ func (l *ProblemDebugSubmitLogic) ProblemDebugSubmit(req *types.ProblemDebugSubm
 	if err != nil || p == nil {
 		return nil, errorx.New(404, "题目不存在")
 	}
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
 
 	// 2. 语言与源码
 	lang := strings.ToLower(strings.TrimSpace(req.Language))
@@ -94,6 +94,6 @@ func (l *ProblemDebugSubmitLogic) ProblemDebugSubmit(req *types.ProblemDebugSubm
 	if err := l.svcCtx.OjRepo.CreateSubmission(l.ctx, row); err != nil {
 		return nil, err
 	}
-	operlog.SetSummary(l.ctx, "调试提交题目「"+p.Title+"」")
-	return &types.IdResp{Id: idconvert.FormatID(row.Id)}, nil
+	audit.SetSummary(l.ctx, "调试提交题目「"+p.Title+"」")
+	return &types.IdResp{Id: convert.FormatID(row.Id)}, nil
 }

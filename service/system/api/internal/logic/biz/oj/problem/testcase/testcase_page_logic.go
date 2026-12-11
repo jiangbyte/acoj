@@ -7,11 +7,10 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/pageutil"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -27,14 +26,14 @@ func NewTestcasePageLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Test
 }
 
 func (l *TestcasePageLogic) TestcasePage(req *types.TestcasePageReq) (resp *types.TestcasePageResp, err error) {
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjTestcasePage); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjTestcasePage); err != nil {
 		return nil, err
 	}
-	pid, err := idconvert.ParseID(req.ProblemId)
+	pid, err := convert.ParseID(req.ProblemId)
 	if err != nil || pid == 0 {
 		return nil, errorx.New(400, "题目 ID 无效")
 	}
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -55,7 +54,7 @@ func (l *TestcasePageLogic) TestcasePage(req *types.TestcasePageReq) (resp *type
 	items := make([]types.TestcaseInfo, 0, len(slice))
 	for _, r := range slice {
 		items = append(items, types.TestcaseInfo{
-			Id: idconvert.FormatID(r.Id), ProblemId: idconvert.FormatID(r.ProblemId),
+			Id: convert.FormatID(r.Id), ProblemId: convert.FormatID(r.ProblemId),
 			CaseKey: r.CaseKey, Sort: strconv.FormatInt(r.Sort, 10), Score: strconv.FormatInt(r.Score, 10),
 			Enabled:   strconv.FormatInt(r.Enabled, 10),
 			InputSize: strconv.FormatUint(r.InputSize, 10), OutputSize: strconv.FormatUint(r.OutputSize, 10),

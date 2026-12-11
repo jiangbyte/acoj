@@ -1,15 +1,18 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.9.2
-
 package download
 
 import (
 	"context"
-
-	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
-	"github.com/jiangbyte/acoj/service/system/api/internal/types"
-
+	"errors"
 	"github.com/zeromicro/go-zero/core/logx"
+	"gorm.io/gorm"
+	"io"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/jiangbyte/acoj/common/errorx"
+	"github.com/jiangbyte/acoj/common/storage"
+	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 )
 
 type FileDownloadLogic struct {
@@ -19,15 +22,52 @@ type FileDownloadLogic struct {
 }
 
 func NewFileDownloadLogic(ctx context.Context, svcCtx *svc.ServiceContext) *FileDownloadLogic {
-	return &FileDownloadLogic{
-		Logger: logx.WithContext(ctx),
-		ctx:    ctx,
-		svcCtx: svcCtx,
-	}
+	return &FileDownloadLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *FileDownloadLogic) FileDownload(req *types.FileKeyReq) error {
-	// todo: add your logic here and delete this line
+type localURLVerifier interface {
+	VerifySignedRequest(method, path string, query url.Values, now time.Time) error
+}
 
-	return nil
+// FileDownload 校验签名直链后返回对象流与元信息，由 handler 负责写出。
+func (l *FileDownloadLogic) FileDownload(method, path string, query url.Values) (io.ReadCloser, storage.ObjectInfo, error) {
+	store, err := l.svcCtx.FileStore.Get(l.ctx)
+	if err != nil {
+		return nil, storage.ObjectInfo{}, errorx.New(500, "存储不可用")
+	}
+	v, ok := store.(localURLVerifier)
+	if !ok {
+		return nil, storage.ObjectInfo{}, errorx.New(400, "当前存储不支持签名下载")
+	}
+	if err := v.VerifySignedRequest(method, path, query, time.Now()); err != nil {
+		return nil, storage.ObjectInfo{}, errorx.New(403, "签名无效或已过期")
+	}
+
+	raw := strings.TrimSpace(query.Get("key"))
+	if raw == "" {
+		return nil, storage.ObjectInfo{}, errorx.New(400, "key 不能为空")
+	}
+	key, err := storage.NormalizeKey(raw)
+	if err != nil {
+		return nil, storage.ObjectInfo{}, errorx.New(400, "key 无效")
+	}
+
+	// 元数据须已登记（sys 或 biz）
+	if _, sErr := l.svcCtx.Repo.SysFile.FindByObjectKey(l.ctx, key); sErr != nil {
+		if !errors.Is(sErr, gorm.ErrRecordNotFound) {
+			return nil, storage.ObjectInfo{}, sErr
+		}
+		if _, bErr := l.svcCtx.Repo.BizFile.FindByObjectKey(l.ctx, key); bErr != nil {
+			if errors.Is(bErr, gorm.ErrRecordNotFound) {
+				return nil, storage.ObjectInfo{}, errorx.New(404, "文件不存在")
+			}
+			return nil, storage.ObjectInfo{}, bErr
+		}
+	}
+
+	rc, info, err := store.Open(l.ctx, key)
+	if err != nil {
+		return nil, storage.ObjectInfo{}, storage.MapError(err)
+	}
+	return rc, info, nil
 }

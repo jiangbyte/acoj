@@ -3,8 +3,8 @@ package privceil
 import (
 	"testing"
 
-	"github.com/jiangbyte/acoj/common/rbac"
 	rolemodel "github.com/jiangbyte/acoj/service/system/api/internal/model/role"
+	"github.com/jiangbyte/acoj/service/system/api/internal/rbac"
 )
 
 func TestAssertCanGrantDataScope(t *testing.T) {

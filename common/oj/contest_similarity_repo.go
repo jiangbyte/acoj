@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jiangbyte/acoj/common/batchutil"
+	"github.com/jiangbyte/acoj/common/paging"
 	"gorm.io/gorm"
 )
 
@@ -31,7 +31,7 @@ func (r *Repo) ListFormalACSourcesForSimilarity(ctx context.Context, contestId u
 			Where("contest_id = ? AND submit_kind = ? AND status = ? AND verdict = ?",
 				contestId, SubmitKindFormal, SubmissionDone, VerdictAC)
 	}
-	problemIds = batchutil.UniqueUint64s(problemIds)
+	problemIds = paging.UniqueUint64s(problemIds)
 	if len(problemIds) == 0 {
 		var rows []FormalACSubmission
 		if err := base().Order("created_at DESC").Find(&rows).Error; err != nil {
@@ -40,7 +40,7 @@ func (r *Repo) ListFormalACSourcesForSimilarity(ctx context.Context, contestId u
 		return rows, nil
 	}
 	var rows []FormalACSubmission
-	for _, batch := range batchutil.Chunk(problemIds, batchutil.InSize) {
+	for _, batch := range paging.Chunk(problemIds, paging.InSize) {
 		var part []FormalACSubmission
 		if err := base().Where("problem_id IN ?", batch).
 			Order("created_at DESC").
@@ -62,7 +62,7 @@ func (r *Repo) CreateSimilarityRuns(ctx context.Context, rows []ContestSimilarit
 	if len(rows) == 0 {
 		return nil
 	}
-	for _, batch := range batchutil.Chunk(rows, 1000) {
+	for _, batch := range paging.Chunk(rows, 1000) {
 		if err := r.db.WithContext(ctx).Create(&batch).Error; err != nil {
 			return err
 		}
@@ -145,7 +145,7 @@ func (r *Repo) FindSimilarityRun(ctx context.Context, batchId, problemId uint64,
 // MapSubmissionUserIds 按提交 ID 批量取 user_id（查重报告组装用）。
 func (r *Repo) MapSubmissionUserIds(ctx context.Context, ids []uint64) (map[uint64]uint64, error) {
 	out := make(map[uint64]uint64, len(ids))
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return out, nil
 	}
@@ -153,7 +153,7 @@ func (r *Repo) MapSubmissionUserIds(ctx context.Context, ids []uint64) (map[uint
 		Id     uint64
 		UserId uint64
 	}
-	for _, batch := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, batch := range paging.Chunk(ids, paging.InSize) {
 		var rows []row
 		if err := r.db.WithContext(ctx).Table("oj_submission").
 			Select("id, user_id").

@@ -7,12 +7,11 @@ import (
 	"github.com/jiangbyte/acoj/common/convert"
 	"strings"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/audit"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	"github.com/jiangbyte/acoj/common/oj/storageutil"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
@@ -33,10 +32,10 @@ func NewTestcaseUpdateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Te
  * 更新测例元数据；若带 input/output 则覆盖对象存储。
  */
 func (l *TestcaseUpdateLogic) TestcaseUpdate(req *types.TestcaseUpdateReq) error {
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjTestcaseUpload); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjTestcaseUpload); err != nil {
 		return err
 	}
-	id, err := idconvert.ParseID(req.Id)
+	id, err := convert.ParseID(req.Id)
 	if err != nil || id == 0 {
 		return errorx.New(400, "测例 ID 无效")
 	}
@@ -97,6 +96,6 @@ func (l *TestcaseUpdateLogic) TestcaseUpdate(req *types.TestcaseUpdateReq) error
 		return err
 	}
 	_ = l.svcCtx.OjRepo.BumpSyncVersion(l.ctx, row.ProblemId)
-	operlog.SetSummary(l.ctx, "更新测例 "+row.CaseKey)
+	audit.SetSummary(l.ctx, "更新测例 "+row.CaseKey)
 	return nil
 }

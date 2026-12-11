@@ -1,13 +1,13 @@
 package published
 
 import (
-	noticelogic "github.com/jiangbyte/acoj/service/system/api/internal/logic/notice"
 	"context"
+	noticelogic "github.com/jiangbyte/acoj/service/system/api/internal/logic/notice"
 
 	"github.com/zeromicro/go-zero/core/logx"
 
 	"github.com/jiangbyte/acoj/common/convert"
-	"github.com/jiangbyte/acoj/common/pageutil"
+	"github.com/jiangbyte/acoj/common/paging"
 	noticemodel "github.com/jiangbyte/acoj/service/system/api/internal/model/notice"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
@@ -25,7 +25,7 @@ func NewNoticePublishedPageLogic(ctx context.Context, svcCtx *svc.ServiceContext
 
 func (l *NoticePublishedPageLogic) NoticePublishedPage(req *types.NoticePublishedPageReq) (resp *types.NoticePageResp, err error) {
 	// 1. 仅需登录；按端侧过滤已发布，缺省管理端
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -43,7 +43,7 @@ func (l *NoticePublishedPageLogic) NoticePublishedPage(req *types.NoticePublishe
 		hasType = true
 	}
 	list, total, err := l.svcCtx.Repo.Notice.PagePublished(
-		l.ctx, side, req.Title, typ, hasType, pageutil.Offset(page, pageSize), pageSize,
+		l.ctx, side, req.Title, typ, hasType, paging.Offset(page, pageSize), pageSize,
 	)
 	if err != nil {
 		return nil, err

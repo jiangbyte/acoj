@@ -1,4 +1,4 @@
-package gmhash
+package audit
 
 import (
 	"encoding/hex"

@@ -8,11 +8,11 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	ojlogic "github.com/jiangbyte/acoj/service/system/api/internal/logic/biz/oj/problem"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 	"github.com/zeromicro/go-zero/rest/httpx"
@@ -22,7 +22,7 @@ import (
 func ProblemImportHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
-		if err := svcCtx.RbacGuard.Require(ctx, authctx.UserId(ctx), perm.OjProblemImport); err != nil {
+		if err := svcCtx.RbacGuard.Require(ctx, reqctx.UserId(ctx), perm.OjProblemImport); err != nil {
 			httpx.ErrorCtx(ctx, w, err)
 			return
 		}
@@ -53,7 +53,7 @@ func ProblemImportHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			return
 		}
 		httpx.OkJsonCtx(ctx, w, types.ProblemImportResp{
-			JobId:        idconvert.FormatID(jobID),
+			JobId:        convert.FormatID(jobID),
 			SuccessCount: strconv.Itoa(okN), FailCount: strconv.Itoa(failN), Message: msg,
 		})
 	}

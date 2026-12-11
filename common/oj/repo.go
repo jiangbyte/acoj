@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jiangbyte/acoj/common/batchutil"
 	"github.com/jiangbyte/acoj/common/errorx"
+	"github.com/jiangbyte/acoj/common/paging"
 	"gorm.io/gorm"
 )
 
@@ -54,12 +54,12 @@ func (r *Repo) FindProblemByKey(ctx context.Context, key string) (*Problem, erro
 // MapProblemsBriefByIds 按 ID 批量取题号/标题/难度，供提交与「我的题目」列表组装（禁止循环单查）。
 func (r *Repo) MapProblemsBriefByIds(ctx context.Context, ids []uint64) (map[uint64]Problem, error) {
 	out := make(map[uint64]Problem, len(ids))
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return out, nil
 	}
 	// 1. 按 500 一批 IN 查询，只取列表需要的字段
-	for _, batch := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, batch := range paging.Chunk(ids, paging.InSize) {
 		var rows []Problem
 		if err := r.db.WithContext(ctx).
 			Select("id, problem_key, title, difficulty").
@@ -160,7 +160,7 @@ func (r *Repo) ReplaceSamples(ctx context.Context, problemId uint64, samples []S
 		for i := range samples {
 			samples[i].ProblemId = problemId
 		}
-		for _, batch := range batchutil.Chunk(samples, 100) {
+		for _, batch := range paging.Chunk(samples, 100) {
 			if err := tx.Create(&batch).Error; err != nil {
 				return err
 			}
@@ -197,7 +197,7 @@ func (r *Repo) CountTestcases(ctx context.Context, problemIds []uint64) (map[uin
 		ProblemId uint64
 		Cnt       int64
 	}
-	for _, batch := range batchutil.Chunk(problemIds, batchutil.InSize) {
+	for _, batch := range paging.Chunk(problemIds, paging.InSize) {
 		var rows []row
 		if err := r.db.WithContext(ctx).Model(&Testcase{}).
 			Select("problem_id, COUNT(*) AS cnt").
@@ -325,7 +325,7 @@ func (r *Repo) CountProblemsByCategory(ctx context.Context, categoryId uint64) (
 // CountProblemsByCategoryIds 批量统计各分类被题目引用次数。
 func (r *Repo) CountProblemsByCategoryIds(ctx context.Context, ids []uint64) (map[uint64]int64, error) {
 	out := make(map[uint64]int64, len(ids))
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return out, nil
 	}
@@ -333,7 +333,7 @@ func (r *Repo) CountProblemsByCategoryIds(ctx context.Context, ids []uint64) (ma
 		CategoryId uint64 `gorm:"column:category_id"`
 		Cnt        int64  `gorm:"column:cnt"`
 	}
-	for _, batch := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, batch := range paging.Chunk(ids, paging.InSize) {
 		var aggs []agg
 		if err := r.db.WithContext(ctx).Model(&Problem{}).
 			Select("category_id, COUNT(*) AS cnt").
@@ -356,11 +356,11 @@ func (r *Repo) DeleteCategory(ctx context.Context, id uint64) error {
 
 // DeleteCategories 批量删除分类（调用方需先确认无题目引用）。
 func (r *Repo) DeleteCategories(ctx context.Context, ids []uint64) error {
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil
 	}
-	for _, batch := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, batch := range paging.Chunk(ids, paging.InSize) {
 		if err := r.db.WithContext(ctx).Where("id IN ?", batch).Delete(&Category{}).Error; err != nil {
 			return err
 		}
@@ -371,11 +371,11 @@ func (r *Repo) DeleteCategories(ctx context.Context, ids []uint64) error {
 // MapCategoryNamesByIds 按 ID 批量取分类名。
 func (r *Repo) MapCategoryNamesByIds(ctx context.Context, ids []uint64) (map[uint64]string, error) {
 	out := make(map[uint64]string, len(ids))
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return out, nil
 	}
-	for _, batch := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, batch := range paging.Chunk(ids, paging.InSize) {
 		var rows []Category
 		if err := r.db.WithContext(ctx).Select("id, name").Where("id IN ?", batch).Find(&rows).Error; err != nil {
 			return nil, err
@@ -475,7 +475,7 @@ func (r *Repo) CountProblemTagsByTag(ctx context.Context, tagId uint64) (int64, 
 // CountProblemTagsByTagIds 批量统计各标签被题目引用次数。
 func (r *Repo) CountProblemTagsByTagIds(ctx context.Context, ids []uint64) (map[uint64]int64, error) {
 	out := make(map[uint64]int64, len(ids))
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return out, nil
 	}
@@ -483,7 +483,7 @@ func (r *Repo) CountProblemTagsByTagIds(ctx context.Context, ids []uint64) (map[
 		TagId uint64 `gorm:"column:tag_id"`
 		Cnt   int64  `gorm:"column:cnt"`
 	}
-	for _, batch := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, batch := range paging.Chunk(ids, paging.InSize) {
 		var aggs []agg
 		if err := r.db.WithContext(ctx).Model(&ProblemTag{}).
 			Select("tag_id, COUNT(*) AS cnt").
@@ -502,11 +502,11 @@ func (r *Repo) CountProblemTagsByTagIds(ctx context.Context, ids []uint64) (map[
 // MapTagNamesByIds 按 ID 批量取标签名。
 func (r *Repo) MapTagNamesByIds(ctx context.Context, ids []uint64) (map[uint64]string, error) {
 	out := make(map[uint64]string, len(ids))
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return out, nil
 	}
-	for _, batch := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, batch := range paging.Chunk(ids, paging.InSize) {
 		var rows []Tag
 		if err := r.db.WithContext(ctx).Select("id, name").Where("id IN ?", batch).Find(&rows).Error; err != nil {
 			return nil, err
@@ -525,11 +525,11 @@ func (r *Repo) DeleteTag(ctx context.Context, id uint64) error {
 
 // DeleteTags 批量删除无引用标签。
 func (r *Repo) DeleteTags(ctx context.Context, ids []uint64) error {
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil
 	}
-	for _, batch := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, batch := range paging.Chunk(ids, paging.InSize) {
 		if err := r.db.WithContext(ctx).Where("id IN ?", batch).Delete(&Tag{}).Error; err != nil {
 			return err
 		}
@@ -615,7 +615,7 @@ func (r *Repo) ReplaceProblemTags(ctx context.Context, problemId uint64, tagIds 
 		for _, tid := range tagIds {
 			rows = append(rows, ProblemTag{ProblemId: problemId, TagId: tid})
 		}
-		for _, batch := range batchutil.Chunk(rows, 100) {
+		for _, batch := range paging.Chunk(rows, 100) {
 			if err := tx.Create(&batch).Error; err != nil {
 				return err
 			}
@@ -933,7 +933,7 @@ func (r *Repo) ReplaceSubmissionCases(ctx context.Context, submissionId uint64, 
 		for i := range cases {
 			cases[i].SubmissionId = submissionId
 		}
-		for _, batch := range batchutil.Chunk(cases, 100) {
+		for _, batch := range paging.Chunk(cases, 100) {
 			if err := tx.Create(&batch).Error; err != nil {
 				return err
 			}

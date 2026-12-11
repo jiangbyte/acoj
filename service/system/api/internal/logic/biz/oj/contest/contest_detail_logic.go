@@ -4,10 +4,10 @@ import (
 	"context"
 	"strconv"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
@@ -29,10 +29,10 @@ func NewContestDetailLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Con
  */
 func (l *ContestDetailLogic) ContestDetail(req *types.ContestDetailReq) (resp *types.ContestInfo, err error) {
 	// 1. 权限与加载
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjContestDetail); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestDetail); err != nil {
 		return nil, err
 	}
-	id, err := idconvert.ParseID(req.Id)
+	id, err := convert.ParseID(req.Id)
 	if err != nil || id == 0 {
 		return nil, errorx.New(400, "竞赛 ID 无效")
 	}
@@ -57,8 +57,8 @@ func (l *ContestDetailLogic) ContestDetail(req *types.ContestDetailReq) (resp *t
 	items := make([]types.ContestProblemItem, 0, len(cps))
 	for _, cp := range cps {
 		it := types.ContestProblemItem{
-			Id:        idconvert.FormatID(cp.Id),
-			ProblemId: idconvert.FormatID(cp.ProblemId),
+			Id:        convert.FormatID(cp.Id),
+			ProblemId: convert.FormatID(cp.ProblemId),
 			Label:     cp.Label,
 			Score:     strconv.FormatInt(cp.Score, 10),
 			Sort:      strconv.FormatInt(cp.Sort, 10),

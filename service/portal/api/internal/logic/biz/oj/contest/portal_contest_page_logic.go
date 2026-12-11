@@ -5,12 +5,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/jiangbyte/acoj/common/authctx"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/pageutil"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 
@@ -32,12 +31,12 @@ func NewPortalContestPageLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
  */
 func (l *PortalContestPageLogic) PortalContestPage(req *types.PortalContestPageReq) (*types.PortalContestPageResp, error) {
 	// 1. 分页
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, errorx.New(400, err.Error())
 	}
 	now := time.Now()
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	rows, total, err := l.svcCtx.OjRepo.PagePublishedContests(l.ctx, page, pageSize, req.Phase, now, uid)
 	if err != nil {
 		return nil, err
@@ -69,7 +68,7 @@ func (l *PortalContestPageLogic) PortalContestPage(req *types.PortalContestPageR
 			regFlag = "1"
 		}
 		items = append(items, types.PortalContestItem{
-			Id:            idconvert.FormatID(r.Id),
+			Id:            convert.FormatID(r.Id),
 			Title:         r.Title,
 			Mode:          r.Mode,
 			StartAt:       convert.TimeToString(r.StartAt),

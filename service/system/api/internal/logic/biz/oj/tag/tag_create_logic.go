@@ -7,12 +7,12 @@ import (
 	"context"
 	"strings"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/audit"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
@@ -38,7 +38,7 @@ func NewTagCreateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *TagCrea
  */
 func (l *TagCreateLogic) TagCreate(req *types.TagCreateReq) (resp *types.IdResp, err error) {
 	// 1. 权限与名称校验
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjTagCreate); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjTagCreate); err != nil {
 		return nil, err
 	}
 	name := strings.TrimSpace(req.Name)
@@ -56,6 +56,6 @@ func (l *TagCreateLogic) TagCreate(req *types.TagCreateReq) (resp *types.IdResp,
 	if err := l.svcCtx.OjRepo.CreateTag(l.ctx, row); err != nil {
 		return nil, err
 	}
-	operlog.SetSummary(l.ctx, "创建标签「"+name+"」")
-	return &types.IdResp{Id: idconvert.FormatID(row.Id)}, nil
+	audit.SetSummary(l.ctx, "创建标签「"+name+"」")
+	return &types.IdResp{Id: convert.FormatID(row.Id)}, nil
 }

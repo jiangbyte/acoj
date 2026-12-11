@@ -7,7 +7,7 @@ import (
 	"context"
 	"strconv"
 
-	"github.com/jiangbyte/acoj/common/idconvert"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 
@@ -39,7 +39,7 @@ func (l *PortalCategoryListLogic) PortalCategoryList() (resp *types.PortalCatego
 	items := make([]types.PortalCategoryItem, 0, len(rows))
 	for _, r := range rows {
 		items = append(items, types.PortalCategoryItem{
-			Id:   idconvert.FormatID(r.Id),
+			Id:   convert.FormatID(r.Id),
 			Name: r.Name,
 			Sort: strconv.FormatInt(r.Sort, 10),
 		})

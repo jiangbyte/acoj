@@ -6,12 +6,12 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/jiangbyte/acoj/common/authctx"
-	"github.com/jiangbyte/acoj/common/batchutil"
+	"github.com/jiangbyte/acoj/common/audit"
+	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
@@ -37,10 +37,10 @@ func NewTagDeleteLogic(ctx context.Context, svcCtx *svc.ServiceContext) *TagDele
  */
 func (l *TagDeleteLogic) TagDelete(req *types.IdsReq) error {
 	// 1. 权限与入参
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjTagDelete); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjTagDelete); err != nil {
 		return err
 	}
-	rawIDs, err := batchutil.CapRequestIDs(req.Ids)
+	rawIDs, err := paging.CapRequestIDs(req.Ids)
 	if err != nil {
 		return err
 	}
@@ -49,13 +49,13 @@ func (l *TagDeleteLogic) TagDelete(req *types.IdsReq) error {
 	}
 	ids := make([]uint64, 0, len(rawIDs))
 	for _, sid := range rawIDs {
-		id, e := idconvert.ParseID(sid)
+		id, e := convert.ParseID(sid)
 		if e != nil || id == 0 {
 			continue
 		}
 		ids = append(ids, id)
 	}
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return errorx.New(400, "标签 ID 无效")
 	}
@@ -75,7 +75,7 @@ func (l *TagDeleteLogic) TagDelete(req *types.IdsReq) error {
 		if refs[id] > 0 {
 			name := names[id]
 			if name == "" {
-				name = idconvert.FormatID(id)
+				name = convert.FormatID(id)
 			}
 			blocked = append(blocked, fmt.Sprintf("%s(%d题)", name, refs[id]))
 			continue
@@ -100,6 +100,6 @@ func (l *TagDeleteLogic) TagDelete(req *types.IdsReq) error {
 	if len(blocked) > 0 {
 		summary += "；跳过有引用：" + strings.Join(blocked, "、")
 	}
-	operlog.SetSummary(l.ctx, summary)
+	audit.SetSummary(l.ctx, summary)
 	return nil
 }

@@ -5,14 +5,13 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
-	"github.com/jiangbyte/acoj/common/batchutil"
+	"github.com/jiangbyte/acoj/common/audit"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/model"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -29,15 +28,15 @@ func NewBizUserDeleteLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Biz
 
 func (l *BizUserDeleteLogic) BizUserDelete(req *types.IdsReq) error {
 	// 1. 权限与批量校验存在
-	uid := authctx.UserId(l.ctx)
+	uid := reqctx.UserId(l.ctx)
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.BizUserDelete); err != nil {
 		return err
 	}
-	ids, err := batchutil.CapRequestIDs(req.Ids)
+	ids, err := paging.CapRequestIDs(req.Ids)
 	if err != nil {
 		return err
 	}
-	idInts, err := idconvert.ParseIDs(ids)
+	idInts, err := convert.ParseIDs(ids)
 	if err != nil {
 		return errorx.New(400, "id 格式错误")
 	}
@@ -60,6 +59,6 @@ func (l *BizUserDeleteLogic) BizUserDelete(req *types.IdsReq) error {
 	}); err != nil {
 		return err
 	}
-	operlog.SetSummary(l.ctx, "删除门户用户 "+convert.Int64ToString(int64(len(idInts)))+" 个")
+	audit.SetSummary(l.ctx, "删除门户用户 "+convert.Int64ToString(int64(len(idInts)))+" 个")
 	return nil
 }

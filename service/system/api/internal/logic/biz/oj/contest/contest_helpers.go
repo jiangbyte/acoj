@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/jiangbyte/acoj/common/convert"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -59,7 +58,7 @@ func normalizePortalShowFlag(raw string, def int64) int64 {
 
 func toContestInfo(c *ojmodel.Contest, problemCount, registerCount int64, problems []types.ContestProblemItem) types.ContestInfo {
 	info := types.ContestInfo{
-		Id:                   idconvert.FormatID(c.Id),
+		Id:                   convert.FormatID(c.Id),
 		Title:                c.Title,
 		Mode:                 c.Mode,
 		Description:          c.Description,

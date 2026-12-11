@@ -7,17 +7,15 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
-	"github.com/jiangbyte/acoj/common/batchutil"
+	"github.com/jiangbyte/acoj/common/audit"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/paging"
 	"github.com/jiangbyte/acoj/common/reauth"
-	"github.com/jiangbyte/acoj/common/reqmeta"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/model"
 	configmodel "github.com/jiangbyte/acoj/service/system/api/internal/model/config"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -35,16 +33,16 @@ func NewSecurityConfigUpdateLogic(ctx context.Context, svcCtx *svc.ServiceContex
 // SecurityConfigUpdate 仅允许更新 auth/captcha 分组配置。
 func (l *SecurityConfigUpdateLogic) SecurityConfigUpdate(req *types.ConfigUpdateReq) error {
 	// 1. 校验权限、二次确认与 items
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemSecurityConfigUpdate); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemSecurityConfigUpdate); err != nil {
 		return err
 	}
-	if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqmeta.ReauthTicket(l.ctx)); err != nil {
+	if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqctx.ReauthTicket(l.ctx)); err != nil {
 		return err
 	}
 	if len(req.Items) == 0 {
 		return errorx.New(400, "缺少 items")
 	}
-	if len(req.Items) > batchutil.MaxRequestIDs {
+	if len(req.Items) > paging.MaxRequestIDs {
 		return errorx.New(400, "单次最多处理 100 条")
 	}
 	seen := make(map[string]struct{}, len(req.Items))
@@ -83,7 +81,7 @@ func (l *SecurityConfigUpdateLogic) SecurityConfigUpdate(req *types.ConfigUpdate
 	}
 
 	// 3. 校验值并组装待写行；空闲超时不得超过绝对会话有效期
-	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	op, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	toSave := make([]*configmodel.SysConfig, 0, len(keys))
 	for _, key := range keys {
 		row := rowByKey[key]
@@ -119,6 +117,6 @@ func (l *SecurityConfigUpdateLogic) SecurityConfigUpdate(req *types.ConfigUpdate
 	if err := l.svcCtx.AppConfig.Invalidate(l.ctx); err != nil {
 		return errorx.New(500, "配置已保存但缓存失效失败，请重试保存")
 	}
-	operlog.SetSummary(l.ctx, "更新安全配置 "+convert.Int64ToString(int64(len(toSave)))+" 项")
+	audit.SetSummary(l.ctx, "更新安全配置 "+convert.Int64ToString(int64(len(toSave)))+" 项")
 	return nil
 }

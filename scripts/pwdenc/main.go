@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/jiangbyte/acoj/common/pwdcipher"
+	"github.com/jiangbyte/acoj/common/password"
 )
 
 func main() {
@@ -13,7 +13,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "usage: pwdenc <private_key_hex> <plain>")
 		os.Exit(2)
 	}
-	c, err := pwdcipher.NewFromPrivateKeyHex(os.Args[1])
+	c, err := password.NewFromPrivateKeyHex(os.Args[1])
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)

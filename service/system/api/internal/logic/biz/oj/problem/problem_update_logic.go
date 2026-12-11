@@ -7,12 +7,11 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/audit"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -29,10 +28,10 @@ func NewProblemUpdateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Pro
 
 func (l *ProblemUpdateLogic) ProblemUpdate(req *types.ProblemUpdateReq) error {
 	// 1. 权限与定位题目
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjProblemUpdate); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjProblemUpdate); err != nil {
 		return err
 	}
-	id, err := idconvert.ParseID(req.Id)
+	id, err := convert.ParseID(req.Id)
 	if err != nil || id == 0 {
 		return errorx.New(400, "题目 ID 无效")
 	}
@@ -43,7 +42,7 @@ func (l *ProblemUpdateLogic) ProblemUpdate(req *types.ProblemUpdateReq) error {
 	if row == nil {
 		return errorx.New(404, "题目不存在")
 	}
-	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	op, _ := convert.ParseID(reqctx.UserId(l.ctx))
 
 	// 2. 按可选字段更新
 	if v := strings.TrimSpace(req.ProblemKey); v != "" {
@@ -116,6 +115,6 @@ func (l *ProblemUpdateLogic) ProblemUpdate(req *types.ProblemUpdateReq) error {
 			_ = l.svcCtx.OjRepo.ReplaceProblemTags(l.ctx, row.Id, tagIds)
 		}
 	}
-	operlog.SetSummary(l.ctx, "更新题目「"+row.Title+"」")
+	audit.SetSummary(l.ctx, "更新题目「"+row.Title+"」")
 	return nil
 }

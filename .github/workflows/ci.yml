@@ -23,6 +23,11 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      - name: gofmt
+        run: |
+          out="$(gofmt -l .)"
+          if [ -n "$out" ]; then echo "not gofmt-clean:"; echo "$out"; exit 1; fi
+
       - name: Vet
         run: go vet ./...
 
@@ -30,7 +35,7 @@ jobs:
         run: go test ./...
 
       - name: Race
-        run: go test -race ./common/session ./common/otp ./common/rbac ./common/storage ./common/auditoutbox ./service/system/api/internal/middleware
+        run: go test -race ./common/session ./common/otp ./common/storage ./common/audit ./service/system/api/internal/rbac ./service/system/api/internal/middleware
 
       - name: Build
         run: go build ./common/... ./service/system/... ./service/portal/...
@@ -50,9 +55,13 @@ jobs:
 
   web:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [admin, portal]
     defaults:
       run:
-        working-directory: web
+        working-directory: web/${{ matrix.app }}
     steps:
       - uses: actions/checkout@v5
 
@@ -64,20 +73,19 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
+          cache-dependency-path: web/${{ matrix.app }}/pnpm-lock.yaml
 
       - name: Install
         run: pnpm install --frozen-lockfile
 
       - name: Lint
-        run: |
-          pnpm --filter admin lint
-          pnpm --filter portal lint
+        run: pnpm lint
+
+      - name: Format check
+        run: pnpm format:check
 
       - name: Build
-        run: |
-          pnpm --filter admin build
-          pnpm --filter portal build
+        run: pnpm build
 
   smoke:
     needs: [go, web]
@@ -143,7 +151,7 @@ jobs:
       - name: Integration tests
         env:
           TEST_MYSQL_DSN: root:infra123!@tcp(127.0.0.1:3306)/acoj_gozero?charset=utf8mb4&parseTime=true&loc=Local
-        run: go test -tags=integration ./common/auditoutbox ./service/system/api/internal/model/user
+        run: go test -tags=integration ./common/audit ./service/system/api/internal/model/user
 
       - name: Build system API
         run: go build -o /tmp/light-system ./service/system/api

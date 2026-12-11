@@ -6,12 +6,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jiangbyte/acoj/common/authctx"
+	"github.com/jiangbyte/acoj/common/audit"
 	"github.com/jiangbyte/acoj/common/errorx"
-	"github.com/jiangbyte/acoj/common/idconvert"
 	ojmodel "github.com/jiangbyte/acoj/common/oj"
-	"github.com/jiangbyte/acoj/common/operlog"
-	"github.com/jiangbyte/acoj/common/perm"
+	"github.com/jiangbyte/acoj/common/reqctx"
+	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 
@@ -33,10 +32,10 @@ func NewContestProblemBindLogic(ctx context.Context, svcCtx *svc.ServiceContext)
  */
 func (l *ContestProblemBindLogic) ContestProblemBind(req *types.ContestProblemBindReq) error {
 	// 1. 权限与竞赛
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.OjContestProblemBind); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestProblemBind); err != nil {
 		return err
 	}
-	cid, err := idconvert.ParseID(req.ContestId)
+	cid, err := convert.ParseID(req.ContestId)
 	if err != nil || cid == 0 {
 		return errorx.New(400, "竞赛 ID 无效")
 	}
@@ -54,7 +53,7 @@ func (l *ContestProblemBindLogic) ContestProblemBind(req *types.ContestProblemBi
 	pids := make([]uint64, 0, len(req.Problems))
 	rows := make([]ojmodel.ContestProblem, 0, len(req.Problems))
 	for i, it := range req.Problems {
-		pid, e := idconvert.ParseID(it.ProblemId)
+		pid, e := convert.ParseID(it.ProblemId)
 		if e != nil || pid == 0 {
 			return errorx.New(400, "题目 ID 无效")
 		}
@@ -88,7 +87,7 @@ func (l *ContestProblemBindLogic) ContestProblemBind(req *types.ContestProblemBi
 		}
 		for _, pid := range pids {
 			if _, ok := brief[pid]; !ok {
-				return errorx.New(400, "题目不存在："+idconvert.FormatID(pid))
+				return errorx.New(400, "题目不存在："+convert.FormatID(pid))
 			}
 		}
 	}
@@ -97,6 +96,6 @@ func (l *ContestProblemBindLogic) ContestProblemBind(req *types.ContestProblemBi
 	if err := l.svcCtx.OjRepo.ReplaceContestProblems(l.ctx, cid, rows); err != nil {
 		return err
 	}
-	operlog.SetSummary(l.ctx, "竞赛组题「"+c.Title+"」共 "+strconv.Itoa(len(rows))+" 题")
+	audit.SetSummary(l.ctx, "竞赛组题「"+c.Title+"」共 "+strconv.Itoa(len(rows))+" 题")
 	return nil
 }
