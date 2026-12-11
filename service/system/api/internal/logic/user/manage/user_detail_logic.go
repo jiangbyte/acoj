@@ -5,13 +5,12 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/datascope"
 	usermodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/user"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -27,11 +26,11 @@ func NewUserDetailLogic(ctx context.Context, svcCtx *svc.ServiceContext) *UserDe
 }
 
 func (l *UserDetailLogic) UserDetail(req *types.UserDetailReq) (resp *types.UserItem, err error) {
-	uid := authctx.UserId(l.ctx)
+	uid := reqctx.UserId(l.ctx)
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.SystemUserDetail); err != nil {
 		return nil, err
 	}
-	id, _ := idconvert.ParseID(req.Id)
+	id, _ := convert.ParseID(req.Id)
 	if id == 0 {
 		return nil, errorx.New(400, "缺少 id")
 	}
@@ -43,7 +42,7 @@ func (l *UserDetailLogic) UserDetail(req *types.UserDetailReq) (resp *types.User
 	if err != nil {
 		return nil, err
 	}
-	if err := datascope.AllowUser(scope, uid, idconvert.FormatID(user.Id), idconvert.FormatID(user.OrgId)); err != nil {
+	if err := datascope.AllowUser(scope, uid, convert.FormatID(user.Id), convert.FormatID(user.OrgId)); err != nil {
 		return nil, err
 	}
 	roleIds, err := l.svcCtx.Repo.User.ListRoleIdsByUserId(l.ctx, user.Id)
@@ -59,10 +58,10 @@ func toUserItem(u *usermodel.SysUser, roleIds []uint64) *types.UserItem {
 		lockedUntil = convert.TimeToString(*u.LockedUntil)
 	}
 	return &types.UserItem{
-		Id: idconvert.FormatID(u.Id), OrgId: idconvert.FormatID(u.OrgId), Username: u.Username, Nickname: u.Nickname,
+		Id: convert.FormatID(u.Id), OrgId: convert.FormatID(u.OrgId), Username: u.Username, Nickname: u.Nickname,
 		Avatar: u.Avatar, Status: convert.Int64ToString(u.Status), FailCount: convert.Int64ToString(u.FailCount),
-		LockedUntil: lockedUntil, RoleIds: idconvert.FormatIDs(roleIds),
-		CreatedBy: idconvert.FormatID(u.CreatedBy), UpdatedBy: idconvert.FormatID(u.UpdatedBy),
+		LockedUntil: lockedUntil, RoleIds: convert.FormatIDs(roleIds),
+		CreatedBy: convert.FormatID(u.CreatedBy), UpdatedBy: convert.FormatID(u.UpdatedBy),
 		CreatedAt: convert.TimeToString(u.CreatedAt), UpdatedAt: convert.TimeToString(u.UpdatedAt),
 	}
 }

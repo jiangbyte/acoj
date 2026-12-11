@@ -6,10 +6,10 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
-	"github.com/jiangbyte/light-gozero/common/pageutil"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/paging"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -27,11 +27,11 @@ func NewSecurityConfigPageLogic(ctx context.Context, svcCtx *svc.ServiceContext)
 // SecurityConfigPage 分页查询网络安全相关配置（auth/captcha）。
 func (l *SecurityConfigPageLogic) SecurityConfigPage(req *types.SecurityConfigPageReq) (*types.ConfigPageResp, error) {
 	// 1. 校验安全配置查看权限
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemSecurityConfigPage); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemSecurityConfigPage); err != nil {
 		return nil, err
 	}
 	// 2. 解析分页与可选状态
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -47,7 +47,7 @@ func (l *SecurityConfigPageLogic) SecurityConfigPage(req *types.SecurityConfigPa
 	// 3. 仅查安全分组
 	list, total, err := l.svcCtx.Repo.Config.PageByGroups(
 		l.ctx, configlogic.SecurityConfigGroups, req.ConfigKey, status, hasStatus,
-		pageutil.Offset(page, pageSize), pageSize,
+		paging.Offset(page, pageSize), pageSize,
 	)
 	if err != nil {
 		return nil, err

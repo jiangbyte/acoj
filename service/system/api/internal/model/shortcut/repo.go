@@ -5,7 +5,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/jiangbyte/light-gozero/common/batchutil"
+	"github.com/jiangbyte/light-gozero/common/paging"
 )
 
 // Repo 用户快捷入口数据访问。
@@ -63,11 +63,11 @@ func (r *Repo) Update(ctx context.Context, row *SysUserShortcut) error {
 
 // DeleteByUserAndIds 仅删除属于该用户的行，防越权。
 func (r *Repo) DeleteByUserAndIds(ctx context.Context, userId uint64, ids []uint64) error {
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil
 	}
-	for _, part := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, part := range paging.Chunk(ids, paging.InSize) {
 		if err := r.withCtx(ctx).Where("user_id = ? AND id IN ?", userId, part).Delete(&SysUserShortcut{}).Error; err != nil {
 			return err
 		}

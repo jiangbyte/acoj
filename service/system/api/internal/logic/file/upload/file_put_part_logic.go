@@ -32,7 +32,7 @@ func NewFilePutPartLogic(ctx context.Context, svcCtx *svc.ServiceContext) *FileP
 
 // FilePutPart 接收签名 URL 分片流（无登录态）；会话归属在 part/url 签发时已校验。
 func (l *FilePutPartLogic) FilePutPart(key, uploadID string, partNumber int, size int64, chunkSHA256 string, body io.Reader) (*types.FilePutPartResp, error) {
-	if key == "" || uploadID == "" || partNumber < 1 || size <= 0 || chunkSHA256 == "" {
+	if key == "" || uploadID == "" || partNumber < 1 || size < 0 || chunkSHA256 == "" {
 		return nil, errorx.New(400, "分片参数不完整")
 	}
 	sess, err := l.svcCtx.Repo.SysFile.FindUploadByUploadId(l.ctx, uploadID)

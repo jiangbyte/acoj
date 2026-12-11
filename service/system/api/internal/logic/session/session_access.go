@@ -4,12 +4,12 @@ import (
 	"context"
 	"strings"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
+	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	sess "github.com/jiangbyte/light-gozero/common/session"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/datascope"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 )
 
@@ -17,7 +17,7 @@ import (
 // admin：走 B 端用户 data_scope；biz：须具备门户用户分页权限（全局运维）。
 func assertSessionTargetAccess(ctx context.Context, svcCtx *svc.ServiceContext, realm, targetUserId string) error {
 	realm = strings.TrimSpace(realm)
-	opUID := authctx.UserId(ctx)
+	opUID := reqctx.UserId(ctx)
 	switch realm {
 	case sess.RealmBiz:
 		if err := svcCtx.RbacGuard.Require(ctx, opUID, perm.BizUserPage); err != nil {
@@ -29,7 +29,7 @@ func assertSessionTargetAccess(ctx context.Context, svcCtx *svc.ServiceContext, 
 		if err != nil {
 			return err
 		}
-		uid, err := idconvert.ParseID(targetUserId)
+		uid, err := convert.ParseID(targetUserId)
 		if err != nil || uid == 0 {
 			return errorx.New(400, "user_id 格式错误")
 		}
@@ -37,7 +37,7 @@ func assertSessionTargetAccess(ctx context.Context, svcCtx *svc.ServiceContext, 
 		if err != nil {
 			return errorx.New(404, "用户不存在")
 		}
-		return datascope.AllowUser(scope, opUID, idconvert.FormatID(user.Id), idconvert.FormatID(user.OrgId))
+		return datascope.AllowUser(scope, opUID, convert.FormatID(user.Id), convert.FormatID(user.OrgId))
 	default:
 		return errorx.New(400, "realm 无效")
 	}

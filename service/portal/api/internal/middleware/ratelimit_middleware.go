@@ -7,7 +7,7 @@ import (
 
 	"github.com/jiangbyte/light-gozero/common/appcfg"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/reqmeta"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	"github.com/zeromicro/go-zero/core/limit"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"github.com/zeromicro/go-zero/rest/httpx"
@@ -39,7 +39,7 @@ func (m *RateLimitMiddleware) Handle(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		kind, ok := m.pick(r.URL.Path)
 		if ok {
-			ip := reqmeta.ClientIP(r.Context())
+			ip := reqctx.ClientIP(r.Context())
 			if ip == "" {
 				ip = "unknown"
 			}
@@ -60,7 +60,9 @@ func (m *RateLimitMiddleware) pick(path string) (string, bool) {
 		strings.HasSuffix(path, "/auth/register"),
 		strings.HasSuffix(path, "/auth/email/send/code"),
 		strings.HasSuffix(path, "/auth/password/forgot/send/code"),
-		strings.HasSuffix(path, "/auth/password/forgot/reset"):
+		strings.HasSuffix(path, "/auth/password/forgot/reset"),
+		strings.HasSuffix(path, "/auth/reauth"),
+		strings.HasSuffix(path, "/auth/password/change"):
 		return "login", true
 	case strings.HasSuffix(path, "/auth/captcha"):
 		return "captcha", true

@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/jiangbyte/light-gozero/common/convert"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
 	resmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/resource"
 	shortcutmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/shortcut"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
@@ -13,8 +12,8 @@ import (
 
 func toShortcutItem(row *shortcutmodel.SysUserShortcut, res *resmodel.SysResource, fullPath string) types.ShortcutItem {
 	item := types.ShortcutItem{
-		Id:         idconvert.FormatID(row.Id),
-		ResourceId: idconvert.FormatID(row.ResourceId),
+		Id:         convert.FormatID(row.Id),
+		ResourceId: convert.FormatID(row.ResourceId),
 		Sort:       convert.Int64ToString(row.Sort),
 		CreatedAt:  convert.TimeToString(row.CreatedAt),
 		UpdatedAt:  convert.TimeToString(row.UpdatedAt),
@@ -51,7 +50,7 @@ func resolveFullPath(resMap map[string]*resmodel.SysResource, id string) string 
 	segments := make([]string, 0, 8)
 	seen := map[string]struct{}{}
 	for cur != nil {
-		curId := idconvert.FormatID(cur.Id)
+		curId := convert.FormatID(cur.Id)
 		if _, hit := seen[curId]; hit {
 			break
 		}
@@ -65,7 +64,7 @@ func resolveFullPath(resMap map[string]*resmodel.SysResource, id string) string 
 		if cur.ParentId == 0 {
 			break
 		}
-		cur = resMap[idconvert.FormatID(cur.ParentId)]
+		cur = resMap[convert.FormatID(cur.ParentId)]
 	}
 	full := ""
 	for i := len(segments) - 1; i >= 0; i-- {

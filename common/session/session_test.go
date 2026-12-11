@@ -278,3 +278,18 @@ func TestPageOnlineUsersUsesIndex(t *testing.T) {
 		t.Fatalf("filter u2 got total=%d items=%+v", ftotal, filtered)
 	}
 }
+
+func TestTouchIntervalFor(t *testing.T) {
+	cases := []struct{ idle, want int64 }{
+		{0, touchMinInterval},
+		{120, touchMinInterval},
+		{60, 30},
+		{30, 15},
+		{1, 1},
+	}
+	for _, c := range cases {
+		if got := touchIntervalFor(c.idle); got != c.want {
+			t.Fatalf("idle=%d => %d, want %d", c.idle, got, c.want)
+		}
+	}
+}

@@ -7,10 +7,9 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -28,7 +27,7 @@ func NewProfileMeLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Profile
 // ProfileMe 返回当前登录用户个人资料；仅 Auth，不做 RBAC/datascope。
 func (l *ProfileMeLogic) ProfileMe() (*types.ProfileMeResp, error) {
 	// 1. 取登录 uid
-	uid, err := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, err := convert.ParseID(reqctx.UserId(l.ctx))
 	if err != nil || uid == 0 {
 		return nil, errorx.New(401, "未登录")
 	}
@@ -56,8 +55,8 @@ func (l *ProfileMeLogic) ProfileMe() (*types.ProfileMeResp, error) {
 	}
 
 	return &types.ProfileMeResp{
-		Id:        idconvert.FormatID(user.Id),
-		OrgId:     idconvert.FormatID(user.OrgId),
+		Id:        convert.FormatID(user.Id),
+		OrgId:     convert.FormatID(user.OrgId),
 		OrgName:   orgName,
 		Username:  user.Username,
 		Nickname:  user.Nickname,

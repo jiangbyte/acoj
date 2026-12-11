@@ -3,10 +3,10 @@ package upload
 import (
 	"context"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
+	"github.com/jiangbyte/light-gozero/common/audit"
+	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/operlog"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	"github.com/jiangbyte/light-gozero/common/storage"
 	bizfile "github.com/jiangbyte/light-gozero/service/portal/api/internal/model/biz/file"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/svc"
@@ -27,7 +27,7 @@ func NewFileUploadAbortLogic(ctx context.Context, svcCtx *svc.ServiceContext) *F
 }
 
 func (l *FileUploadAbortLogic) FileUploadAbort(req *types.FileUploadAbortReq) error {
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	if req.ObjectKey == "" || req.UploadId == "" {
 		return errorx.New(400, "object_key 与 upload_id 不能为空")
 	}
@@ -57,6 +57,7 @@ func (l *FileUploadAbortLogic) FileUploadAbort(req *types.FileUploadAbortReq) er
 	if err := store.Abort(l.ctx, req.ObjectKey, req.UploadId); err != nil {
 		return storage.MapError(err)
 	}
-	operlog.SetSummary(l.ctx, "中止文件上传 "+sess.OriginalName)
+	_ = l.svcCtx.BizFile.DeleteUpload(l.ctx, req.UploadId)
+	audit.SetSummary(l.ctx, "中止文件上传 "+sess.OriginalName)
 	return nil
 }

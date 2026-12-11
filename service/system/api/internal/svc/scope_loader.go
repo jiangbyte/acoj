@@ -3,17 +3,17 @@ package svc
 import (
 	"context"
 
-	"github.com/jiangbyte/light-gozero/common/batchutil"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/rbac"
+	"github.com/jiangbyte/light-gozero/common/convert"
+	"github.com/jiangbyte/light-gozero/common/paging"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model"
 	rolemodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/role"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/rbac"
 )
 
 // newScopeLoader 多角色数据范围并集解析。
 func newScopeLoader(repo *model.Repo) rbac.ScopeLoader {
 	return func(ctx context.Context, userId string) (*rbac.DataScopeResult, error) {
-		uid, _ := idconvert.ParseID(userId)
+		uid, _ := convert.ParseID(userId)
 
 		// 1. 一次查出启用角色
 		roles, err := repo.Role.ListEnabledByUserId(ctx, uid)
@@ -58,7 +58,7 @@ func newScopeLoader(repo *model.Repo) rbac.ScopeLoader {
 			}
 		}
 		for _, ids := range customMap {
-			add(idconvert.FormatIDs(ids)...)
+			add(convert.FormatIDs(ids)...)
 		}
 
 		var userOrgId uint64
@@ -70,22 +70,22 @@ func newScopeLoader(repo *model.Repo) rbac.ScopeLoader {
 			userOrgId = u.OrgId
 		}
 		if needDept {
-			add(idconvert.FormatID(userOrgId))
+			add(convert.FormatID(userOrgId))
 		}
 		if needBelow {
-			add(idconvert.FormatID(userOrgId))
+			add(convert.FormatID(userOrgId))
 			desc, err := repo.Org.ListDescendantIds(ctx, []uint64{userOrgId})
 			if err != nil {
 				return nil, err
 			}
-			add(idconvert.FormatIDs(desc)...)
+			add(convert.FormatIDs(desc)...)
 		}
 
 		orgIds := make([]string, 0, len(orgSet))
 		for id := range orgSet {
 			orgIds = append(orgIds, id)
 		}
-		orgIds = batchutil.UniqueStrings(orgIds)
+		orgIds = paging.UniqueStrings(orgIds)
 
 		// 3. 仅本人且无组织集合
 		if len(orgIds) == 0 && needSelf {

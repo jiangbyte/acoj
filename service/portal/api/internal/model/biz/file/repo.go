@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/jiangbyte/light-gozero/common/batchutil"
+	"github.com/jiangbyte/light-gozero/common/paging"
 	"gorm.io/gorm"
 )
 
@@ -44,11 +44,11 @@ func (r *Repo) FindByObjectKey(ctx context.Context, objectKey string) (*BizFile,
 }
 
 func (r *Repo) DeleteByIds(ctx context.Context, ids []uint64) error {
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil
 	}
-	for _, part := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, part := range paging.Chunk(ids, paging.InSize) {
 		if err := r.withCtx(ctx).Where("id IN ?", part).Delete(&BizFile{}).Error; err != nil {
 			return err
 		}
@@ -76,6 +76,11 @@ func (r *Repo) FindUploadByUploadId(ctx context.Context, uploadID string) (*BizF
 }
 
 // CasUploadStatus 仅当当前 status=from 时更新为 to；返回是否抢到状态。
+// DeleteUpload 删除上传会话行（complete/abort 后清理，防表无限增长）。
+func (r *Repo) DeleteUpload(ctx context.Context, uploadID string) error {
+	return r.withCtx(ctx).Where("upload_id = ?", uploadID).Delete(&BizFileUpload{}).Error
+}
+
 func (r *Repo) CasUploadStatus(ctx context.Context, uploadID string, from, to int64) (bool, error) {
 	res := r.withCtx(ctx).Model(&BizFileUpload{}).
 		Where("upload_id = ? AND status = ?", uploadID, from).

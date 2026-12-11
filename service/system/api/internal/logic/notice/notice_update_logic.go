@@ -6,12 +6,11 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
+	"github.com/jiangbyte/light-gozero/common/audit"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/operlog"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -28,14 +27,14 @@ func NewNoticeUpdateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Noti
 
 func (l *NoticeUpdateLogic) NoticeUpdate(req *types.NoticeUpdateReq) error {
 	// 1. 权限与目标存在
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemNoticeUpdate); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemNoticeUpdate); err != nil {
 		return err
 	}
 	if req.Id == "" {
 		return errorx.New(400, "缺少 id")
 	}
-	id, _ := idconvert.ParseID(req.Id)
-	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	id, _ := convert.ParseID(req.Id)
+	op, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	if id == 0 {
 		return errorx.New(400, "缺少 id")
 	}
@@ -104,6 +103,6 @@ func (l *NoticeUpdateLogic) NoticeUpdate(req *types.NoticeUpdateReq) error {
 	if err := l.svcCtx.Repo.Notice.Save(l.ctx, row); err != nil {
 		return err
 	}
-	operlog.SetSummary(l.ctx, "更新通知公告「"+SummaryTitle(row.Title)+"」")
+	audit.SetSummary(l.ctx, "更新通知公告「"+SummaryTitle(row.Title)+"」")
 	return nil
 }

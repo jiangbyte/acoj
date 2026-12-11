@@ -178,7 +178,8 @@ fi
 # ---------------------------------------------------------------------------
 if should_run home; then
 echo "======== 首页 ========"
-check_authz home_resources GET "/user/resources"
+# 自助菜单：登录即可，返回本人资源树；受限用户也应 200（不再要求 system:user:resources）
+check_authz home_resources GET "/user/resources" "" 1
 RES="$(http_auth GET "/user/resources")"
 assert_ok home_resources "$RES"
 assert_has home_resources "$RES" "data.resources"

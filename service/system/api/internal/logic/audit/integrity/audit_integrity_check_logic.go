@@ -5,10 +5,10 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
+	"github.com/jiangbyte/light-gozero/common/audit"
 	"github.com/jiangbyte/light-gozero/common/convert"
-	"github.com/jiangbyte/light-gozero/common/operlog"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -26,7 +26,7 @@ func NewAuditIntegrityCheckLogic(ctx context.Context, svcCtx *svc.ServiceContext
 // AuditIntegrityCheck 抽检近期审计哈希链完整性。
 func (l *AuditIntegrityCheckLogic) AuditIntegrityCheck(req *types.AuditIntegrityCheckReq) (*types.AuditIntegrityCheckResp, error) {
 	// 1. 权限：仅审计完整性
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemAuditIntegrity); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemAuditIntegrity); err != nil {
 		return nil, err
 	}
 	// 2. 解析抽检条数
@@ -41,7 +41,7 @@ func (l *AuditIntegrityCheckLogic) AuditIntegrityCheck(req *types.AuditIntegrity
 	if err != nil {
 		return nil, err
 	}
-	operlog.SetSummary(l.ctx, "审计完整性巡检")
+	audit.SetSummary(l.ctx, "审计完整性巡检")
 	return &types.AuditIntegrityCheckResp{
 		LoginOk: convert.Flag01(res.LoginOK), OperOk: convert.Flag01(res.OperOK),
 		LoginChecked: convert.IntToString(res.LoginChecked),

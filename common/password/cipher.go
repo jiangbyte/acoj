@@ -1,4 +1,4 @@
-package pwdcipher
+package password
 
 import (
 	"crypto/rand"

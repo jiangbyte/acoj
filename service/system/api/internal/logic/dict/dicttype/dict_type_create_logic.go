@@ -6,13 +6,12 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
+	"github.com/jiangbyte/light-gozero/common/audit"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/operlog"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	dictmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/dict"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -29,7 +28,7 @@ func NewDictTypeCreateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Di
 
 func (l *DictTypeCreateLogic) DictTypeCreate(req *types.DictTypeCreateReq) (resp *types.IdResp, err error) {
 	// 1. 校验权限与必填：类型必须有编码与名称
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemDictCreate); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemDictCreate); err != nil {
 		return nil, err
 	}
 	if req.DictCode == "" || req.Label == "" {
@@ -49,7 +48,7 @@ func (l *DictTypeCreateLogic) DictTypeCreate(req *types.DictTypeCreateReq) (resp
 	if err != nil {
 		return nil, err
 	}
-	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	op, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	// 3. 写入类型行：parent_id/value 强制为空；主键由数据库自增填充
 	row := &dictmodel.SysDict{
 		ParentId: 0, DictCode: req.DictCode, Label: req.Label, Value: "",
@@ -58,6 +57,6 @@ func (l *DictTypeCreateLogic) DictTypeCreate(req *types.DictTypeCreateReq) (resp
 	if err := l.svcCtx.Repo.Dict.Create(l.ctx, row); err != nil {
 		return nil, err
 	}
-	operlog.SetSummary(l.ctx, "创建字典类型「"+req.Label+"」")
-	return &types.IdResp{Id: idconvert.FormatID(row.Id)}, nil
+	audit.SetSummary(l.ctx, "创建字典类型「"+req.Label+"」")
+	return &types.IdResp{Id: convert.FormatID(row.Id)}, nil
 }

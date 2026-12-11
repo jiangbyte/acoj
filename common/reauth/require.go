@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 )
 
 const HeaderTicket = "X-Reauth-Ticket"
@@ -21,7 +21,7 @@ func TicketFromRequest(r *http.Request) string {
 
 // Require 消费当前用户的二次确认票据；失败返回业务错误。
 func Require(ctx context.Context, store *Store, ticket string) error {
-	uid := authctx.UserId(ctx)
+	uid := reqctx.UserId(ctx)
 	if uid == "" {
 		return errorx.New(401, "未登录或登录已失效")
 	}

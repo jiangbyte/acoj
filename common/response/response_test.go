@@ -1,11 +1,15 @@
 package response
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/jiangbyte/light-gozero/common/errorx"
+	"github.com/zeromicro/go-zero/rest/httpx"
 )
 
 func TestIsRequestParseError(t *testing.T) {
@@ -76,6 +80,34 @@ func assertEnvelopeKeys(t *testing.T, raw []byte) {
 	for _, k := range []string{"code", "message", "data"} {
 		if _, ok := m[k]; !ok {
 			t.Fatalf("missing key %q in %s", k, raw)
+		}
+	}
+}
+
+func TestResultHolderReflectsOkAndError(t *testing.T) {
+	Setup()
+	// 成功：code=200
+	ctx, res := WithHolder(context.Background())
+	httpx.OkJsonCtx(ctx, httptest.NewRecorder(), map[string]any{})
+	if res.Code != http.StatusOK || res.Message != msgOK {
+		t.Fatalf("ok holder = %+v", res)
+	}
+	// 业务错误：回填真实 code/message（HTTP 仍为 200）
+	ctx2, res2 := WithHolder(context.Background())
+	httpx.ErrorCtx(ctx2, httptest.NewRecorder(), errorx.New(403, "无权限"))
+	if res2.Code != 403 || res2.Message != "无权限" {
+		t.Fatalf("err holder = %+v", res2)
+	}
+}
+
+func TestIsRequestParseErrorJSONSyntax(t *testing.T) {
+	for _, msg := range []string{
+		`invalid character 'x' looking for beginning of value`,
+		`unexpected end of JSON input`,
+		`json: cannot unmarshal string into Go struct field`,
+	} {
+		if !isRequestParseError(errors.New(msg)) {
+			t.Fatalf("want parse error for %q", msg)
 		}
 	}
 }

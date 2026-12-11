@@ -2,19 +2,19 @@ package session
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
+	"github.com/jiangbyte/light-gozero/common/audit"
+	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/operlog"
-	"github.com/jiangbyte/light-gozero/common/perm"
 	"github.com/jiangbyte/light-gozero/common/reauth"
-	"github.com/jiangbyte/light-gozero/common/reqmeta"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	sess "github.com/jiangbyte/light-gozero/common/session"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/privceil"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -32,10 +32,10 @@ func NewSessionKickLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Sessi
 // SessionKick 强退单 token（按 id）或该用户全部会话。
 func (l *SessionKickLogic) SessionKick(req *types.SessionKickReq) error {
 	// 1. 权限与二次确认
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemSessionKick); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemSessionKick); err != nil {
 		return err
 	}
-	if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqmeta.ReauthTicket(l.ctx)); err != nil {
+	if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqctx.ReauthTicket(l.ctx)); err != nil {
 		return err
 	}
 	if req.UserId == "" {
@@ -47,8 +47,8 @@ func (l *SessionKickLogic) SessionKick(req *types.SessionKickReq) error {
 	}
 	realmTrim := strings.TrimSpace(req.Realm)
 	if realmTrim == sess.RealmAdmin || realmTrim == "" {
-		tid, _ := idconvert.ParseID(req.UserId)
-		if err := privceil.AssertCanMutateUser(l.ctx, l.svcCtx, authctx.UserId(l.ctx), tid, true); err != nil {
+		tid, _ := convert.ParseID(req.UserId)
+		if err := privceil.AssertCanMutateUser(l.ctx, l.svcCtx, reqctx.UserId(l.ctx), tid, true); err != nil {
 			return err
 		}
 	}
@@ -61,12 +61,15 @@ func (l *SessionKickLogic) SessionKick(req *types.SessionKickReq) error {
 	tokenID := strings.TrimSpace(req.TokenId)
 	if tokenID != "" {
 		if err := store.DeleteByUserAndID(l.ctx, req.UserId, tokenID); err != nil {
-			return errorx.New(404, "令牌不存在或已失效")
+			if errors.Is(err, sess.ErrTokenNotFound) {
+				return errorx.New(404, "令牌不存在或已失效")
+			}
+			return err
 		}
-		operlog.SetSummary(l.ctx, "强退会话令牌 "+realm+"/"+req.UserId)
+		audit.SetSummary(l.ctx, "强退会话令牌 "+realm+"/"+req.UserId)
 		return nil
 	}
-	uid, _ := idconvert.ParseID(req.UserId)
+	uid, _ := convert.ParseID(req.UserId)
 	if realm == sess.RealmBiz {
 		if err := l.svcCtx.Repo.BizUser.BumpAuthVersion(l.ctx, uid); err != nil {
 			return err
@@ -77,6 +80,6 @@ func (l *SessionKickLogic) SessionKick(req *types.SessionKickReq) error {
 	if err := store.DeleteAllByUser(l.ctx, req.UserId); err != nil {
 		return err
 	}
-	operlog.SetSummary(l.ctx, "强退用户全部会话 "+realm+"/"+req.UserId)
+	audit.SetSummary(l.ctx, "强退用户全部会话 "+realm+"/"+req.UserId)
 	return nil
 }

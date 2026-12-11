@@ -6,7 +6,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/jiangbyte/light-gozero/common/batchutil"
+	"github.com/jiangbyte/light-gozero/common/paging"
 )
 
 // Repo 角色数据访问。
@@ -28,12 +28,12 @@ func (r *Repo) FindById(ctx context.Context, id uint64) (*SysRole, error) {
 }
 
 func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]SysRole, error) {
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil, nil
 	}
 	var list []SysRole
-	for _, part := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, part := range paging.Chunk(ids, paging.InSize) {
 		var chunk []SysRole
 		if err := r.withCtx(ctx).Where("id IN ?", part).Find(&chunk).Error; err != nil {
 			return nil, err
@@ -72,11 +72,11 @@ func (r *Repo) Save(ctx context.Context, role *SysRole) error {
 }
 
 func (r *Repo) Delete(ctx context.Context, ids []uint64) error {
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil
 	}
-	for _, part := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, part := range paging.Chunk(ids, paging.InSize) {
 		if err := r.withCtx(ctx).Where("id IN ?", part).Delete(&SysRole{}).Error; err != nil {
 			return err
 		}
@@ -88,15 +88,15 @@ func (r *Repo) BindResources(ctx context.Context, rows []RelRoleResource) error 
 	if len(rows) == 0 {
 		return nil
 	}
-	return r.withCtx(ctx).Clauses(clause.OnConflict{DoNothing: true}).CreateInBatches(rows, batchutil.WriteSize).Error
+	return r.withCtx(ctx).Clauses(clause.OnConflict{DoNothing: true}).CreateInBatches(rows, paging.WriteSize).Error
 }
 
 func (r *Repo) UnbindResources(ctx context.Context, roleId uint64, resourceIds []uint64) error {
-	resourceIds = batchutil.UniqueUint64s(resourceIds)
+	resourceIds = paging.UniqueUint64s(resourceIds)
 	if roleId == 0 || len(resourceIds) == 0 {
 		return nil
 	}
-	for _, part := range batchutil.Chunk(resourceIds, batchutil.InSize) {
+	for _, part := range paging.Chunk(resourceIds, paging.InSize) {
 		if err := r.withCtx(ctx).Where("role_id = ? AND resource_id IN ?", roleId, part).Delete(&RelRoleResource{}).Error; err != nil {
 			return err
 		}
@@ -106,11 +106,11 @@ func (r *Repo) UnbindResources(ctx context.Context, roleId uint64, resourceIds [
 
 // DeleteRelationsByRoleIds 删除角色的资源关联。
 func (r *Repo) DeleteRelationsByRoleIds(ctx context.Context, roleIds []uint64) error {
-	roleIds = batchutil.UniqueUint64s(roleIds)
+	roleIds = paging.UniqueUint64s(roleIds)
 	if len(roleIds) == 0 {
 		return nil
 	}
-	for _, part := range batchutil.Chunk(roleIds, batchutil.InSize) {
+	for _, part := range paging.Chunk(roleIds, paging.InSize) {
 		if err := r.withCtx(ctx).Where("role_id IN ?", part).Delete(&RelRoleResource{}).Error; err != nil {
 			return err
 		}
@@ -120,11 +120,11 @@ func (r *Repo) DeleteRelationsByRoleIds(ctx context.Context, roleIds []uint64) e
 
 // DeleteRelationsByResourceIds 删除资源侧的角色关联。
 func (r *Repo) DeleteRelationsByResourceIds(ctx context.Context, resourceIds []uint64) error {
-	resourceIds = batchutil.UniqueUint64s(resourceIds)
+	resourceIds = paging.UniqueUint64s(resourceIds)
 	if len(resourceIds) == 0 {
 		return nil
 	}
-	for _, part := range batchutil.Chunk(resourceIds, batchutil.InSize) {
+	for _, part := range paging.Chunk(resourceIds, paging.InSize) {
 		if err := r.withCtx(ctx).Where("resource_id IN ?", part).Delete(&RelRoleResource{}).Error; err != nil {
 			return err
 		}
@@ -143,16 +143,16 @@ func (r *Repo) ReplaceOrgs(ctx context.Context, roleId uint64, rows []RelRoleOrg
 	if len(rows) == 0 {
 		return nil
 	}
-	return r.withCtx(ctx).CreateInBatches(rows, batchutil.WriteSize).Error
+	return r.withCtx(ctx).CreateInBatches(rows, paging.WriteSize).Error
 }
 
 // DeleteOrgsByRoleIds 删除角色的指定部门关联。
 func (r *Repo) DeleteOrgsByRoleIds(ctx context.Context, roleIds []uint64) error {
-	roleIds = batchutil.UniqueUint64s(roleIds)
+	roleIds = paging.UniqueUint64s(roleIds)
 	if len(roleIds) == 0 {
 		return nil
 	}
-	for _, part := range batchutil.Chunk(roleIds, batchutil.InSize) {
+	for _, part := range paging.Chunk(roleIds, paging.InSize) {
 		if err := r.withCtx(ctx).Where("role_id IN ?", part).Delete(&RelRoleOrg{}).Error; err != nil {
 			return err
 		}
@@ -182,12 +182,12 @@ func (r *Repo) ListResourceIdsByRoleId(ctx context.Context, roleId uint64) ([]ui
 
 // ListOrgIdsByRoleIds 批量列出角色指定部门，返回 roleId -> orgIds。
 func (r *Repo) ListOrgIdsByRoleIds(ctx context.Context, roleIds []uint64) (map[uint64][]uint64, error) {
-	roleIds = batchutil.UniqueUint64s(roleIds)
+	roleIds = paging.UniqueUint64s(roleIds)
 	out := make(map[uint64][]uint64)
 	if len(roleIds) == 0 {
 		return out, nil
 	}
-	for _, part := range batchutil.Chunk(roleIds, batchutil.InSize) {
+	for _, part := range paging.Chunk(roleIds, paging.InSize) {
 		var rows []RelRoleOrg
 		if err := r.withCtx(ctx).Select("role_id", "org_id").Where("role_id IN ?", part).Find(&rows).Error; err != nil {
 			return nil, err
@@ -219,13 +219,13 @@ type userRoleRow struct {
 
 // ListEnabledByUserIds 按用户 ID 批量查出已启用角色；IN 超限分批，禁止循环单查。
 func (r *Repo) ListEnabledByUserIds(ctx context.Context, userIds []uint64) (map[uint64][]SysRole, error) {
-	userIds = batchutil.UniqueUint64s(userIds)
+	userIds = paging.UniqueUint64s(userIds)
 	out := make(map[uint64][]SysRole, len(userIds))
 	if len(userIds) == 0 {
 		return out, nil
 	}
 	// 1. 分批 IN + JOIN，一次取出多用户角色
-	for _, part := range batchutil.Chunk(userIds, batchutil.InSize) {
+	for _, part := range paging.Chunk(userIds, paging.InSize) {
 		var rows []userRoleRow
 		// 手写 JOIN：避免先查关联再按行查角色
 		if err := r.withCtx(ctx).Raw(`

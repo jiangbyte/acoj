@@ -5,18 +5,16 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
-	"github.com/jiangbyte/light-gozero/common/batchutil"
+	"github.com/jiangbyte/light-gozero/common/audit"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/operlog"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/paging"
 	"github.com/jiangbyte/light-gozero/common/reauth"
-	"github.com/jiangbyte/light-gozero/common/reqmeta"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/datascope"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/privceil"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -32,18 +30,18 @@ func NewUserDeleteLogic(ctx context.Context, svcCtx *svc.ServiceContext) *UserDe
 }
 
 func (l *UserDeleteLogic) UserDelete(req *types.IdsReq) error {
-	uid := authctx.UserId(l.ctx)
+	uid := reqctx.UserId(l.ctx)
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.SystemUserDelete); err != nil {
 		return err
 	}
-	if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqmeta.ReauthTicket(l.ctx)); err != nil {
+	if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqctx.ReauthTicket(l.ctx)); err != nil {
 		return err
 	}
-	ids, err := batchutil.CapRequestIDs(req.Ids)
+	ids, err := paging.CapRequestIDs(req.Ids)
 	if err != nil {
 		return err
 	}
-	idInts, err := idconvert.ParseIDs(ids)
+	idInts, err := convert.ParseIDs(ids)
 	if err != nil {
 		return errorx.New(400, "id 格式错误")
 	}
@@ -65,7 +63,7 @@ func (l *UserDeleteLogic) UserDelete(req *types.IdsReq) error {
 	// 1.1 数据范围逐条校验（纯内存）；权限天花板批量 IN，禁止循环查库
 	targetIDs := make([]uint64, 0, len(users))
 	for i := range users {
-		if err := datascope.AllowUser(scope, uid, idconvert.FormatID(users[i].Id), idconvert.FormatID(users[i].OrgId)); err != nil {
+		if err := datascope.AllowUser(scope, uid, convert.FormatID(users[i].Id), convert.FormatID(users[i].OrgId)); err != nil {
 			return err
 		}
 		targetIDs = append(targetIDs, users[i].Id)
@@ -85,12 +83,12 @@ func (l *UserDeleteLogic) UserDelete(req *types.IdsReq) error {
 	}); err != nil {
 		return err
 	}
-	if err := l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(idInts)); err != nil {
+	if err := l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, convert.FormatIDs(idInts)); err != nil {
 		return err
 	}
 	for _, id := range idInts {
-		_ = l.svcCtx.SessionStore.DeleteAllByUser(l.ctx, idconvert.FormatID(id))
+		_ = l.svcCtx.SessionStore.DeleteAllByUser(l.ctx, convert.FormatID(id))
 	}
-	operlog.SetSummary(l.ctx, "删除用户 "+convert.Int64ToString(int64(len(idInts)))+" 个")
+	audit.SetSummary(l.ctx, "删除用户 "+convert.Int64ToString(int64(len(idInts)))+" 个")
 	return nil
 }

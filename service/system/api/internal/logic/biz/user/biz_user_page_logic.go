@@ -5,10 +5,10 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
-	"github.com/jiangbyte/light-gozero/common/pageutil"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/paging"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -24,11 +24,11 @@ func NewBizUserPageLogic(ctx context.Context, svcCtx *svc.ServiceContext) *BizUs
 }
 
 func (l *BizUserPageLogic) BizUserPage(req *types.BizUserPageReq) (resp *types.BizUserPageResp, err error) {
-	uid := authctx.UserId(l.ctx)
+	uid := reqctx.UserId(l.ctx)
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.BizUserPage); err != nil {
 		return nil, err
 	}
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -42,7 +42,7 @@ func (l *BizUserPageLogic) BizUserPage(req *types.BizUserPageReq) (resp *types.B
 		hasStatus = true
 	}
 	list, total, err := l.svcCtx.Repo.BizUser.Page(
-		l.ctx, req.Username, status, hasStatus, pageutil.Offset(page, pageSize), pageSize,
+		l.ctx, req.Username, status, hasStatus, paging.Offset(page, pageSize), pageSize,
 	)
 	if err != nil {
 		return nil, err

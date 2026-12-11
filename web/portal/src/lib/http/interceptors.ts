@@ -22,10 +22,7 @@ function defaultIsPublicPath(pathname: string) {
 /**
  * 挂载统一请求/响应拦截：注入 token、解包 code/data、处理 401。
  */
-export function setupInterceptors(
-  client: AxiosInstance,
-  options: HttpInterceptorOptions = {},
-) {
+export function setupInterceptors(client: AxiosInstance, options: HttpInterceptorOptions = {}) {
   const isPublicPath = options.isPublicPath ?? defaultIsPublicPath
 
   client.interceptors.request.use((config: InternalAxiosRequestConfig) => {

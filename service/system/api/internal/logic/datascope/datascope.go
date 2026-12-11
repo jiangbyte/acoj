@@ -2,7 +2,7 @@ package datascope
 
 import (
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/rbac"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/rbac"
 )
 
 // ForUserPage 将 Resolve 结果转为用户分页约束。

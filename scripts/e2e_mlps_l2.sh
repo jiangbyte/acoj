@@ -165,7 +165,7 @@ assert_ok reauth_idle "$IRT"
 ITKT="$(printf '%s' "$IRT" | json_get "['data']['reauth_ticket']")"
 assert_ok set_idle "$(curl -sS -X POST -H "Authorization: $IATOK" -H "X-Reauth-Ticket: $ITKT" -H 'Content-Type: application/json' \
   "$SYS/config/security/update" -d \
-  '{"items":[{"config_key":"auth.idle_timeout_seconds","config_value":"2"}]}')"
+  '{"items":[{"config_key":"auth.idle_timeout_seconds","config_value":"10"}]}')"
 IDLE_LOGIN="$(login_sys "$USER" "$PASS")"
 assert_ok idle_login "$IDLE_LOGIN"
 ITOK="$(printf '%s' "$IDLE_LOGIN" | json_get "['data']['token']")"
@@ -175,7 +175,7 @@ python3 - <<PY
 import json,time
 raw='''$RAW'''
 info=json.loads(raw)
-info['last_active_at']=int(time.time())-10
+info['last_active_at']=int(time.time())-60
 open('/tmp/mlps_sess.json','w').write(json.dumps(info))
 PY
 redis_cli SETEX "$KEY" 60 "$(cat /tmp/mlps_sess.json)" >/dev/null

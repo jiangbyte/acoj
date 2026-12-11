@@ -1,4 +1,4 @@
-package reqmeta
+package reqctx
 
 import (
 	"context"
@@ -8,10 +8,10 @@ import (
 	"strings"
 )
 
-type ctxKey int
+type reqKey int
 
 const (
-	keyIP ctxKey = iota
+	keyIP reqKey = iota
 	keyUA
 	keyReauthTicket
 )

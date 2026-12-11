@@ -9,8 +9,8 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 
+	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/storage"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/svc"
 )
@@ -27,7 +27,7 @@ func NewProfileAvatarGetLogic(ctx context.Context, svcCtx *svc.ServiceContext) *
 
 // ProfileAvatarGet 按用户 ID 取门户头像对象；仅 biz_type=avatar 的安全图片，返回对象流、元信息与内容类型。
 func (l *ProfileAvatarGetLogic) ProfileAvatarGet(rawId string) (io.ReadCloser, storage.ObjectInfo, string, error) {
-	uid, err := idconvert.ParseID(strings.TrimSpace(rawId))
+	uid, err := convert.ParseID(strings.TrimSpace(rawId))
 	if err != nil || uid == 0 {
 		return nil, storage.ObjectInfo{}, "", errorx.New(400, "id 无效")
 	}

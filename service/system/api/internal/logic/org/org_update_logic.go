@@ -5,14 +5,13 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
-	"github.com/jiangbyte/light-gozero/common/batchutil"
+	"github.com/jiangbyte/light-gozero/common/audit"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/operlog"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/paging"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/datascope"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -29,15 +28,15 @@ func NewOrgUpdateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *OrgUpda
 
 func (l *OrgUpdateLogic) OrgUpdate(req *types.OrgUpdateReq) error {
 	// 1. 权限、目标组织与数据范围
-	uid := authctx.UserId(l.ctx)
+	uid := reqctx.UserId(l.ctx)
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.SystemOrgUpdate); err != nil {
 		return err
 	}
 	if req.Id == "" {
 		return errorx.New(400, "缺少 id")
 	}
-	id, _ := idconvert.ParseID(req.Id)
-	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	id, _ := convert.ParseID(req.Id)
+	op, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	if id == 0 {
 		return errorx.New(400, "缺少 id")
 	}
@@ -49,8 +48,8 @@ func (l *OrgUpdateLogic) OrgUpdate(req *types.OrgUpdateReq) error {
 	if err != nil {
 		return err
 	}
-	sess, _ := authctx.SessionFrom(l.ctx)
-	if err := datascope.AllowOrg(scope, sess.OrgId, idconvert.FormatID(org.Id)); err != nil {
+	sess, _ := reqctx.SessionFrom(l.ctx)
+	if err := datascope.AllowOrg(scope, sess.OrgId, convert.FormatID(org.Id)); err != nil {
 		return err
 	}
 
@@ -61,7 +60,7 @@ func (l *OrgUpdateLogic) OrgUpdate(req *types.OrgUpdateReq) error {
 		if req.ParentId == req.Id {
 			return errorx.New(400, "上级不能是自身")
 		}
-		parentId, err := idconvert.ParseID(req.ParentId)
+		parentId, err := convert.ParseID(req.ParentId)
 		if err != nil {
 			return errorx.New(400, "上级组织ID无效")
 		}
@@ -122,7 +121,7 @@ func (l *OrgUpdateLogic) OrgUpdate(req *types.OrgUpdateReq) error {
 			return err
 		}
 	}
-	operlog.SetSummary(l.ctx, "更新组织「"+org.Name+"」")
+	audit.SetSummary(l.ctx, "更新组织「"+org.Name+"」")
 	return nil
 }
 
@@ -151,14 +150,14 @@ func (l *OrgUpdateLogic) invalidateScopeAroundReparent(orgId, oldParentId, newPa
 		orgIds = append(orgIds, newParentId)
 		orgIds = append(orgIds, anc...)
 	}
-	orgIds = batchutil.UniqueUint64s(orgIds)
+	orgIds = paging.UniqueUint64s(orgIds)
 
 	// 2. 反查用户并刷缓存
 	userIds, err := l.svcCtx.Repo.User.ListUserIdsByOrgIds(l.ctx, orgIds)
 	if err != nil {
 		return err
 	}
-	if err := l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(userIds)); err != nil {
+	if err := l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, convert.FormatIDs(userIds)); err != nil {
 		return err
 	}
 	return nil

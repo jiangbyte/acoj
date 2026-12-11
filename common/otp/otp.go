@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"math/big"
+	"strconv"
 	"strings"
 
 	"github.com/zeromicro/go-zero/core/stores/redis"
@@ -18,11 +19,8 @@ const (
 	SceneBindEmail     = "bind_email"
 )
 
-// Redis key 按端前缀：admin:otp: / portal:otp:
-const (
-	AdminKeyPrefix  = "admin:otp:"
-	PortalKeyPrefix = "portal:otp:"
-)
+// MaxBindVerifyAttempts 绑定邮箱 OTP 单目标最大尝试次数（防暴力猜码）。
+const MaxBindVerifyAttempts = 5
 
 // IntProvider 动态取整型配置。
 type IntProvider func(ctx context.Context) int
@@ -36,11 +34,8 @@ type Store struct {
 	intervalFn IntProvider
 }
 
-// NewStore 创建 OTP 存储。
+// NewStore 创建 OTP 存储；keyPrefix 由调用方按端指定（如 admin:otp: / portal:otp:）。
 func NewStore(rdb *redis.Redis, keyPrefix string, ttlFn, lengthFn, intervalFn IntProvider) *Store {
-	if keyPrefix == "" {
-		keyPrefix = AdminKeyPrefix
-	}
 	if ttlFn == nil {
 		ttlFn = func(context.Context) int { return 300 }
 	}
@@ -143,6 +138,39 @@ func (s *Store) Verify(ctx context.Context, scene, channel, target, code string)
 	}
 	n, ok := res.(int64)
 	return ok && n == 1
+}
+
+func (s *Store) attemptKey(scene, channel, target string) string {
+	return s.keyPrefix + scene + ":" + channel + ":attempts:" + strings.ToLower(strings.TrimSpace(target))
+}
+
+// VerifyCapped 与 Verify 相同，但失败累计次数，达到 maxAttempts 后拒绝（防暴力猜码）；成功清零。
+func (s *Store) VerifyCapped(ctx context.Context, scene, channel, target, code string, maxAttempts int) bool {
+	target = strings.TrimSpace(target)
+	code = strings.TrimSpace(code)
+	if scene == "" || channel == "" || target == "" || code == "" {
+		return false
+	}
+	ak := s.attemptKey(scene, channel, target)
+	if maxAttempts > 0 {
+		if n, err := s.rdb.GetCtx(ctx, ak); err == nil && n != "" {
+			if cnt, _ := strconv.Atoi(n); cnt >= maxAttempts {
+				return false
+			}
+		}
+	}
+	if s.Verify(ctx, scene, channel, target, code) {
+		_, _ = s.rdb.DelCtx(ctx, ak)
+		return true
+	}
+	ttl := s.ttlFn(ctx)
+	if ttl <= 0 {
+		ttl = 300
+	}
+	_, _ = s.rdb.EvalCtx(ctx, `local n = redis.call('INCR', KEYS[1])
+if n == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
+return n`, []string{ak}, ttl)
+	return false
 }
 
 func (s *Store) tokenKey(scene, channel, token string) string {

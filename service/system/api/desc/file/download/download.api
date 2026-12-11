@@ -28,8 +28,6 @@ service system {
 @server (
 	prefix:     /api/v1
 	group:      file/download
-	middleware: Auth
-	authType:   Bearer
 )
 service system {
 	@handler FileDownload

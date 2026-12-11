@@ -5,12 +5,11 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/pageutil"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/paging"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/datascope"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -26,11 +25,11 @@ func NewOrgPageLogic(ctx context.Context, svcCtx *svc.ServiceContext) *OrgPageLo
 }
 
 func (l *OrgPageLogic) OrgPage(req *types.OrgPageReq) (resp *types.OrgPageResp, err error) {
-	uid := authctx.UserId(l.ctx)
+	uid := reqctx.UserId(l.ctx)
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.SystemOrgPage); err != nil {
 		return nil, err
 	}
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -48,7 +47,7 @@ func (l *OrgPageLogic) OrgPage(req *types.OrgPageReq) (resp *types.OrgPageResp, 
 	if err != nil {
 		return nil, err
 	}
-	sess, _ := authctx.SessionFrom(l.ctx)
+	sess, _ := reqctx.SessionFrom(l.ctx)
 	scopeOrgIdStrs, selfOrgIdStr, empty := datascope.ForOrgPage(scope, sess.OrgId)
 	if empty {
 		return &types.OrgPageResp{
@@ -56,10 +55,10 @@ func (l *OrgPageLogic) OrgPage(req *types.OrgPageReq) (resp *types.OrgPageResp, 
 			PageSize: convert.Int64ToString(int64(pageSize)), Total: "0",
 		}, nil
 	}
-	scopeOrgIds, _ := idconvert.ParseIDs(scopeOrgIdStrs)
-	selfOrgId, _ := idconvert.ParseID(selfOrgIdStr)
+	scopeOrgIds, _ := convert.ParseIDs(scopeOrgIdStrs)
+	selfOrgId, _ := convert.ParseID(selfOrgIdStr)
 
-	list, total, err := l.svcCtx.Repo.Org.Page(l.ctx, req.Name, req.Code, status, hasStatus, scopeOrgIds, selfOrgId, pageutil.Offset(page, pageSize), pageSize)
+	list, total, err := l.svcCtx.Repo.Org.Page(l.ctx, req.Name, req.Code, status, hasStatus, scopeOrgIds, selfOrgId, paging.Offset(page, pageSize), pageSize)
 	if err != nil {
 		return nil, err
 	}

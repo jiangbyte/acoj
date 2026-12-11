@@ -7,9 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/reqmeta"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	"github.com/jiangbyte/light-gozero/common/session"
 	"github.com/zeromicro/go-zero/rest/httpx"
 	"gorm.io/gorm"
@@ -95,7 +94,7 @@ func (m *AuthMiddleware) Handle(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 		// 6. 写入 authctx 后放行
-		ctx := authctx.WithSession(r.Context(), authctx.Session{
+		ctx := reqctx.WithSession(r.Context(), reqctx.Session{
 			UserId:             info.UserId,
 			Username:           info.Username,
 			OrgId:              info.OrgId,
@@ -109,12 +108,12 @@ func (m *AuthMiddleware) Handle(next http.HandlerFunc) http.HandlerFunc {
 // checkBinding 按动态开关比对请求 IP/UA 与会话登录态；任一开关关闭则跳过对应项。
 func (m *AuthMiddleware) checkBinding(r *http.Request, info *session.Info) bool {
 	if m.bindIPFn != nil && m.bindIPFn(r.Context()) {
-		if reqIP := reqmeta.ClientIP(r.Context()); reqIP != "" && info.Ip != "" && reqIP != info.Ip {
+		if reqIP := reqctx.ClientIP(r.Context()); reqIP != "" && info.Ip != "" && reqIP != info.Ip {
 			return false
 		}
 	}
 	if m.bindUAFn != nil && m.bindUAFn(r.Context()) {
-		if reqUA := reqmeta.UserAgent(r.Context()); reqUA != "" && info.UserAgent != "" && reqUA != info.UserAgent {
+		if reqUA := reqctx.UserAgent(r.Context()); reqUA != "" && info.UserAgent != "" && reqUA != info.UserAgent {
 			return false
 		}
 	}

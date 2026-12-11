@@ -8,7 +8,6 @@ import (
 	"github.com/jiangbyte/light-gozero/common/appcfg"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/storage"
 	cfgmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/config"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
@@ -21,9 +20,9 @@ func ToConfigItem(row *cfgmodel.SysConfig) *types.ConfigItem {
 		val = convert.MaskTail(val, 4)
 	}
 	return &types.ConfigItem{
-		Id: idconvert.FormatID(row.Id), ConfigKey: row.ConfigKey, ConfigValue: val, ValueType: row.ValueType,
+		Id: convert.FormatID(row.Id), ConfigKey: row.ConfigKey, ConfigValue: val, ValueType: row.ValueType,
 		GroupName: row.GroupName, Remark: row.Remark, Status: convert.Int64ToString(row.Status),
-		CreatedBy: idconvert.FormatID(row.CreatedBy), UpdatedBy: idconvert.FormatID(row.UpdatedBy),
+		CreatedBy: convert.FormatID(row.CreatedBy), UpdatedBy: convert.FormatID(row.UpdatedBy),
 		CreatedAt: convert.TimeToString(row.CreatedAt), UpdatedAt: convert.TimeToString(row.UpdatedAt),
 	}
 }

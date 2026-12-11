@@ -10,11 +10,10 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
+	"github.com/jiangbyte/light-gozero/common/audit"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/operlog"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	shortcutmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/shortcut"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
@@ -37,11 +36,11 @@ func NewShortcutCreateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Sh
 // ShortcutCreate 为当前用户绑定菜单资源为快捷入口。
 func (l *ShortcutCreateLogic) ShortcutCreate(req *types.ShortcutCreateReq) (resp *types.IdResp, err error) {
 	// 1. 登录与入参
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	if uid == 0 {
 		return nil, errorx.New(401, "未登录或登录已失效")
 	}
-	resourceId, _ := idconvert.ParseID(strings.TrimSpace(req.ResourceId))
+	resourceId, _ := convert.ParseID(strings.TrimSpace(req.ResourceId))
 	if resourceId == 0 {
 		return nil, errorx.New(400, "请选择菜单资源")
 	}
@@ -98,6 +97,6 @@ func (l *ShortcutCreateLogic) ShortcutCreate(req *types.ShortcutCreateReq) (resp
 	if err := l.svcCtx.Repo.Shortcut.Create(l.ctx, row); err != nil {
 		return nil, err
 	}
-	operlog.SetSummary(l.ctx, "添加快捷入口「"+res.Name+"」")
-	return &types.IdResp{Id: idconvert.FormatID(row.Id)}, nil
+	audit.SetSummary(l.ctx, "添加快捷入口「"+res.Name+"」")
+	return &types.IdResp{Id: convert.FormatID(row.Id)}, nil
 }

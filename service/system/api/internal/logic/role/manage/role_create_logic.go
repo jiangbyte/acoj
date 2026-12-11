@@ -1,24 +1,23 @@
 package manage
 
 import (
-	rolelogic "github.com/jiangbyte/light-gozero/service/system/api/internal/logic/role"
 	"context"
 	"errors"
+	rolelogic "github.com/jiangbyte/light-gozero/service/system/api/internal/logic/role"
 	"strings"
 
 	"github.com/go-sql-driver/mysql"
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
-	"github.com/jiangbyte/light-gozero/common/batchutil"
+	"github.com/jiangbyte/light-gozero/common/audit"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/operlog"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/paging"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/privceil"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model"
 	rolemodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/role"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -35,7 +34,7 @@ func NewRoleCreateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *RoleCr
 
 func (l *RoleCreateLogic) RoleCreate(req *types.RoleCreateReq) (resp *types.IdResp, err error) {
 	// 1. 校验权限与入参
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemRoleCreate); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemRoleCreate); err != nil {
 		return nil, err
 	}
 	if req.Name == "" || req.Code == "" {
@@ -49,8 +48,8 @@ func (l *RoleCreateLogic) RoleCreate(req *types.RoleCreateReq) (resp *types.IdRe
 	if err != nil {
 		return nil, err
 	}
-	opUID := authctx.UserId(l.ctx)
-	opID, _ := idconvert.ParseID(opUID)
+	opUID := reqctx.UserId(l.ctx)
+	opID, _ := convert.ParseID(opUID)
 	// 2. 数据范围天花板：档位 ≤ 操作者，Custom 组织 ⊆ 可见范围
 	opRoles, err := l.svcCtx.Repo.Role.ListEnabledByUserId(l.ctx, opID)
 	if err != nil {
@@ -73,7 +72,7 @@ func (l *RoleCreateLogic) RoleCreate(req *types.RoleCreateReq) (resp *types.IdRe
 			return nil, errorx.New(403, "无权创建保护角色")
 		}
 	}
-	orgIds, err := batchutil.CapRequestIDs(req.OrgIds)
+	orgIds, err := paging.CapRequestIDs(req.OrgIds)
 	if err != nil {
 		return nil, err
 	}
@@ -81,7 +80,7 @@ func (l *RoleCreateLogic) RoleCreate(req *types.RoleCreateReq) (resp *types.IdRe
 		return nil, errorx.New(400, "指定部门范围须选择组织")
 	}
 	opOrgId := ""
-	if sess, ok := authctx.SessionFrom(l.ctx); ok {
+	if sess, ok := reqctx.SessionFrom(l.ctx); ok {
 		opOrgId = sess.OrgId
 	}
 	if dataScope == rolemodel.DataScopeCustom {
@@ -124,6 +123,6 @@ func (l *RoleCreateLogic) RoleCreate(req *types.RoleCreateReq) (resp *types.IdRe
 		}
 		return nil, err
 	}
-	operlog.SetSummary(l.ctx, "创建角色「"+req.Name+"」")
-	return &types.IdResp{Id: idconvert.FormatID(role.Id)}, nil
+	audit.SetSummary(l.ctx, "创建角色「"+req.Name+"」")
+	return &types.IdResp{Id: convert.FormatID(role.Id)}, nil
 }

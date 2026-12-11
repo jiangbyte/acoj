@@ -5,13 +5,12 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
+	"github.com/jiangbyte/light-gozero/common/audit"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/operlog"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	dictmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/dict"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -28,7 +27,7 @@ func NewDictItemCreateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Di
 
 func (l *DictItemCreateLogic) DictItemCreate(req *types.DictItemCreateReq) (resp *types.IdResp, err error) {
 	// 1. 校验权限与必填
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemDictCreate); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemDictCreate); err != nil {
 		return nil, err
 	}
 	if req.ParentId == "" {
@@ -41,7 +40,7 @@ func (l *DictItemCreateLogic) DictItemCreate(req *types.DictItemCreateReq) (resp
 		return nil, errorx.New(400, "字典项取值不能为空")
 	}
 	// 2. 父级必须是字典类型；编码从父类继承，忽略客户端传入
-	parentId, _ := idconvert.ParseID(req.ParentId)
+	parentId, _ := convert.ParseID(req.ParentId)
 	if parentId == 0 {
 		return nil, errorx.New(400, "上级字典不存在")
 	}
@@ -60,7 +59,7 @@ func (l *DictItemCreateLogic) DictItemCreate(req *types.DictItemCreateReq) (resp
 	if err != nil {
 		return nil, err
 	}
-	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	op, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	// 3. 写入项行；主键由数据库自增填充
 	row := &dictmodel.SysDict{
 		ParentId: parentId, DictCode: parent.DictCode, Label: req.Label, Value: req.Value,
@@ -69,6 +68,6 @@ func (l *DictItemCreateLogic) DictItemCreate(req *types.DictItemCreateReq) (resp
 	if err := l.svcCtx.Repo.Dict.Create(l.ctx, row); err != nil {
 		return nil, err
 	}
-	operlog.SetSummary(l.ctx, "创建字典项「"+req.Label+"」")
-	return &types.IdResp{Id: idconvert.FormatID(row.Id)}, nil
+	audit.SetSummary(l.ctx, "创建字典项「"+req.Label+"」")
+	return &types.IdResp{Id: convert.FormatID(row.Id)}, nil
 }

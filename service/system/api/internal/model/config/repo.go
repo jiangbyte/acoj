@@ -6,7 +6,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/jiangbyte/light-gozero/common/appcfg"
-	"github.com/jiangbyte/light-gozero/common/batchutil"
+	"github.com/jiangbyte/light-gozero/common/paging"
 )
 
 // Repo 系统配置数据访问。
@@ -62,12 +62,12 @@ func (r *Repo) FindByKey(ctx context.Context, key string) (*SysConfig, error) {
 // ListByKeys 按配置键批量加载。
 func (r *Repo) ListByKeys(ctx context.Context, keys []string) ([]SysConfig, error) {
 	// keys 为业务编码，保持字符串去重
-	keys = batchutil.UniqueStrings(keys)
+	keys = paging.UniqueStrings(keys)
 	if len(keys) == 0 {
 		return nil, nil
 	}
 	var list []SysConfig
-	for _, part := range batchutil.Chunk(keys, batchutil.InSize) {
+	for _, part := range paging.Chunk(keys, paging.InSize) {
 		var chunk []SysConfig
 		if err := r.withCtx(ctx).Where("config_key IN ?", part).Find(&chunk).Error; err != nil {
 			return nil, err

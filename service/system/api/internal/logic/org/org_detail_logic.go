@@ -5,13 +5,12 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/datascope"
 	orgmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/org"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -27,11 +26,11 @@ func NewOrgDetailLogic(ctx context.Context, svcCtx *svc.ServiceContext) *OrgDeta
 }
 
 func (l *OrgDetailLogic) OrgDetail(req *types.OrgDetailReq) (resp *types.OrgItem, err error) {
-	uid := authctx.UserId(l.ctx)
+	uid := reqctx.UserId(l.ctx)
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.SystemOrgDetail); err != nil {
 		return nil, err
 	}
-	id, _ := idconvert.ParseID(req.Id)
+	id, _ := convert.ParseID(req.Id)
 	if id == 0 {
 		return nil, errorx.New(400, "缺少 id")
 	}
@@ -43,8 +42,8 @@ func (l *OrgDetailLogic) OrgDetail(req *types.OrgDetailReq) (resp *types.OrgItem
 	if err != nil {
 		return nil, err
 	}
-	sess, _ := authctx.SessionFrom(l.ctx)
-	if err := datascope.AllowOrg(scope, sess.OrgId, idconvert.FormatID(org.Id)); err != nil {
+	sess, _ := reqctx.SessionFrom(l.ctx)
+	if err := datascope.AllowOrg(scope, sess.OrgId, convert.FormatID(org.Id)); err != nil {
 		return nil, err
 	}
 	return toOrgItem(org), nil
@@ -52,9 +51,9 @@ func (l *OrgDetailLogic) OrgDetail(req *types.OrgDetailReq) (resp *types.OrgItem
 
 func toOrgItem(org *orgmodel.SysOrg) *types.OrgItem {
 	return &types.OrgItem{
-		Id: idconvert.FormatID(org.Id), ParentId: idconvert.FormatID(org.ParentId), Name: org.Name, Code: org.Code,
+		Id: convert.FormatID(org.Id), ParentId: convert.FormatID(org.ParentId), Name: org.Name, Code: org.Code,
 		Sort: convert.Int64ToString(org.Sort), Status: convert.Int64ToString(org.Status),
-		CreatedBy: idconvert.FormatID(org.CreatedBy), UpdatedBy: idconvert.FormatID(org.UpdatedBy),
+		CreatedBy: convert.FormatID(org.CreatedBy), UpdatedBy: convert.FormatID(org.UpdatedBy),
 		CreatedAt: convert.TimeToString(org.CreatedAt), UpdatedAt: convert.TimeToString(org.UpdatedAt),
 	}
 }

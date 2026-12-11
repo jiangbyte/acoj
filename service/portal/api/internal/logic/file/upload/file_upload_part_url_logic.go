@@ -4,10 +4,9 @@ import (
 	"context"
 	"time"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	"github.com/jiangbyte/light-gozero/common/storage"
 	bizfile "github.com/jiangbyte/light-gozero/service/portal/api/internal/model/biz/file"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/svc"
@@ -28,7 +27,7 @@ func NewFileUploadPartUrlLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
 }
 
 func (l *FileUploadPartUrlLogic) FileUploadPartUrl(req *types.FileUploadPartUrlReq) (resp *types.FileUploadPartUrlResp, err error) {
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	if req.ObjectKey == "" || req.UploadId == "" || req.PartNumber == "" {
 		return nil, errorx.New(400, "object_key/upload_id/part_number 不能为空")
 	}

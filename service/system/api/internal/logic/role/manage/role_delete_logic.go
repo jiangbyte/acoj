@@ -5,17 +5,15 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
-	"github.com/jiangbyte/light-gozero/common/batchutil"
+	"github.com/jiangbyte/light-gozero/common/audit"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/operlog"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/paging"
 	"github.com/jiangbyte/light-gozero/common/reauth"
-	"github.com/jiangbyte/light-gozero/common/reqmeta"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/privceil"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -32,18 +30,18 @@ func NewRoleDeleteLogic(ctx context.Context, svcCtx *svc.ServiceContext) *RoleDe
 
 func (l *RoleDeleteLogic) RoleDelete(req *types.IdsReq) error {
 	// 1. 校验操作权限与二次确认
-	opUID := authctx.UserId(l.ctx)
+	opUID := reqctx.UserId(l.ctx)
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, opUID, perm.SystemRoleDelete); err != nil {
 		return err
 	}
-	if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqmeta.ReauthTicket(l.ctx)); err != nil {
+	if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqctx.ReauthTicket(l.ctx)); err != nil {
 		return err
 	}
-	ids, err := batchutil.CapRequestIDs(req.Ids)
+	ids, err := paging.CapRequestIDs(req.Ids)
 	if err != nil {
 		return err
 	}
-	idInts, err := idconvert.ParseIDs(ids)
+	idInts, err := convert.ParseIDs(ids)
 	if err != nil {
 		return errorx.New(400, "id 格式错误")
 	}
@@ -82,9 +80,9 @@ func (l *RoleDeleteLogic) RoleDelete(req *types.IdsReq) error {
 		return err
 	}
 	// 4. 事务外刷缓存
-	if err := l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(users)); err != nil {
+	if err := l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, convert.FormatIDs(users)); err != nil {
 		return err
 	}
-	operlog.SetSummary(l.ctx, "删除角色 "+convert.Int64ToString(int64(len(idInts)))+" 个")
+	audit.SetSummary(l.ctx, "删除角色 "+convert.Int64ToString(int64(len(idInts)))+" 个")
 	return nil
 }

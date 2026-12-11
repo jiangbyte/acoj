@@ -6,7 +6,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/jiangbyte/light-gozero/common/batchutil"
+	"github.com/jiangbyte/light-gozero/common/paging"
 )
 
 // Repo 组织数据访问。
@@ -46,12 +46,12 @@ func (r *Repo) FindByIdForShare(ctx context.Context, id uint64) (*SysOrg, error)
 }
 
 func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]SysOrg, error) {
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil, nil
 	}
 	var out []SysOrg
-	for _, part := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, part := range paging.Chunk(ids, paging.InSize) {
 		var rows []SysOrg
 		if err := r.withCtx(ctx).Where("id IN ?", part).Find(&rows).Error; err != nil {
 			return nil, err
@@ -62,12 +62,12 @@ func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]SysOrg, error) {
 }
 
 func (r *Repo) CountChildren(ctx context.Context, parentIds []uint64) (int64, error) {
-	parentIds = batchutil.UniqueUint64s(parentIds)
+	parentIds = paging.UniqueUint64s(parentIds)
 	if len(parentIds) == 0 {
 		return 0, nil
 	}
 	var total int64
-	for _, part := range batchutil.Chunk(parentIds, batchutil.InSize) {
+	for _, part := range paging.Chunk(parentIds, paging.InSize) {
 		var n int64
 		if err := r.withCtx(ctx).Model(&SysOrg{}).Where("parent_id IN ?", part).Count(&n).Error; err != nil {
 			return 0, err
@@ -105,7 +105,7 @@ func (r *Repo) ListAncestorIds(ctx context.Context, orgId uint64) ([]uint64, err
 
 // ListDescendantIds 按层 BFS 取子孙组织 ID（不含根自身），IN 分批。
 func (r *Repo) ListDescendantIds(ctx context.Context, rootIds []uint64) ([]uint64, error) {
-	frontier := batchutil.UniqueUint64s(rootIds)
+	frontier := paging.UniqueUint64s(rootIds)
 	if len(frontier) == 0 {
 		return nil, nil
 	}
@@ -113,7 +113,7 @@ func (r *Repo) ListDescendantIds(ctx context.Context, rootIds []uint64) ([]uint6
 	var out []uint64
 	for len(frontier) > 0 {
 		var next []uint64
-		for _, part := range batchutil.Chunk(frontier, batchutil.InSize) {
+		for _, part := range paging.Chunk(frontier, paging.InSize) {
 			var children []uint64
 			if err := r.withCtx(ctx).Model(&SysOrg{}).Where("parent_id IN ?", part).Pluck("id", &children).Error; err != nil {
 				return nil, err
@@ -137,11 +137,11 @@ func (r *Repo) ListDescendantIds(ctx context.Context, rootIds []uint64) ([]uint6
 
 // applyIDInFilter 对列施加多分批 IN（OR 连接），避免单 IN 超 500。
 func applyIDInFilter(q *gorm.DB, column string, ids []uint64) *gorm.DB {
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return q.Where("1 = 0")
 	}
-	parts := batchutil.Chunk(ids, batchutil.InSize)
+	parts := paging.Chunk(ids, paging.InSize)
 	if len(parts) == 1 {
 		return q.Where(column+" IN ?", parts[0])
 	}
@@ -215,11 +215,11 @@ func (r *Repo) Save(ctx context.Context, o *SysOrg) error {
 }
 
 func (r *Repo) Delete(ctx context.Context, ids []uint64) error {
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil
 	}
-	for _, part := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, part := range paging.Chunk(ids, paging.InSize) {
 		if err := r.withCtx(ctx).Where("id IN ?", part).Delete(&SysOrg{}).Error; err != nil {
 			return err
 		}

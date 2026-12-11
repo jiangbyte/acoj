@@ -1,18 +1,17 @@
 package manage
 
 import (
-	filelogic "github.com/jiangbyte/light-gozero/service/system/api/internal/logic/file"
 	"context"
 	"errors"
+	filelogic "github.com/jiangbyte/light-gozero/service/system/api/internal/logic/file"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
-	"github.com/jiangbyte/light-gozero/common/batchutil"
+	"github.com/jiangbyte/light-gozero/common/audit"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/operlog"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/paging"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	"github.com/jiangbyte/light-gozero/common/storage"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 
@@ -36,18 +35,18 @@ func NewFileDeleteLogic(ctx context.Context, svcCtx *svc.ServiceContext) *FileDe
 // FileDelete 硬删：先删对象再删元数据行；对象不存在仍删库。
 func (l *FileDeleteLogic) FileDelete(req *types.FileDeleteReq) error {
 	// 1. 权限与入参
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemFileDelete); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemFileDelete); err != nil {
 		return err
 	}
 	source, err := filelogic.ParseSource(req.Source)
 	if err != nil {
 		return err
 	}
-	idStrs, err := batchutil.CapRequestIDs(req.Ids)
+	idStrs, err := paging.CapRequestIDs(req.Ids)
 	if err != nil {
 		return err
 	}
-	ids, err := idconvert.ParseIDs(idStrs)
+	ids, err := convert.ParseIDs(idStrs)
 	if err != nil || len(ids) == 0 {
 		return errorx.New(400, "ids 无效")
 	}
@@ -90,6 +89,6 @@ func (l *FileDeleteLogic) FileDelete(req *types.FileDeleteReq) error {
 			return err
 		}
 	}
-	operlog.SetSummary(l.ctx, "硬删文件 "+source+" "+convert.Int64ToString(int64(len(ids)))+" 个")
+	audit.SetSummary(l.ctx, "硬删文件 "+source+" "+convert.Int64ToString(int64(len(ids)))+" 个")
 	return nil
 }

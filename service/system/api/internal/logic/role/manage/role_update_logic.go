@@ -6,16 +6,15 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
-	"github.com/jiangbyte/light-gozero/common/batchutil"
+	"github.com/jiangbyte/light-gozero/common/audit"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/operlog"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/paging"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/privceil"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model"
 	rolemodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/role"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -32,13 +31,13 @@ func NewRoleUpdateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *RoleUp
 
 func (l *RoleUpdateLogic) RoleUpdate(req *types.RoleUpdateReq) error {
 	// 1. 校验权限与角色
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemRoleUpdate); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemRoleUpdate); err != nil {
 		return err
 	}
 	if req.Id == "" {
 		return errorx.New(400, "缺少 id")
 	}
-	id, _ := idconvert.ParseID(req.Id)
+	id, _ := convert.ParseID(req.Id)
 	if id == 0 {
 		return errorx.New(400, "缺少 id")
 	}
@@ -46,11 +45,11 @@ func (l *RoleUpdateLogic) RoleUpdate(req *types.RoleUpdateReq) error {
 	if err != nil {
 		return errorx.New(404, "角色不存在")
 	}
-	opUID := authctx.UserId(l.ctx)
+	opUID := reqctx.UserId(l.ctx)
 	if err := privceil.AssertCanMutateRole(l.ctx, l.svcCtx, opUID, role, req.Code); err != nil {
 		return err
 	}
-	op, _ := idconvert.ParseID(opUID)
+	op, _ := convert.ParseID(opUID)
 	statusChanged := false
 	if req.Name != "" {
 		role.Name = req.Name
@@ -82,7 +81,7 @@ func (l *RoleUpdateLogic) RoleUpdate(req *types.RoleUpdateReq) error {
 		return err
 	}
 	opOrgId := ""
-	if sess, ok := authctx.SessionFrom(l.ctx); ok {
+	if sess, ok := reqctx.SessionFrom(l.ctx); ok {
 		opOrgId = sess.OrgId
 	}
 	scopeChanged := false
@@ -105,7 +104,7 @@ func (l *RoleUpdateLogic) RoleUpdate(req *types.RoleUpdateReq) error {
 	replaceOrgs := req.OrgIds != nil || scopeChanged
 	var cappedOrgIds []string
 	if req.OrgIds != nil {
-		cappedOrgIds, err = batchutil.CapRequestIDs(req.OrgIds)
+		cappedOrgIds, err = paging.CapRequestIDs(req.OrgIds)
 		if err != nil {
 			return err
 		}
@@ -124,7 +123,7 @@ func (l *RoleUpdateLogic) RoleUpdate(req *types.RoleUpdateReq) error {
 				if e != nil {
 					return e
 				}
-				ids = idconvert.FormatIDs(exist)
+				ids = convert.FormatIDs(exist)
 			}
 			if len(ids) == 0 {
 				return errorx.New(400, "指定部门范围须选择组织")
@@ -145,7 +144,7 @@ func (l *RoleUpdateLogic) RoleUpdate(req *types.RoleUpdateReq) error {
 		if e != nil {
 			return e
 		}
-		if err := privceil.AssertCanGrantScopeOrgs(opScope, opOrgId, idconvert.FormatIDs(exist)); err != nil {
+		if err := privceil.AssertCanGrantScopeOrgs(opScope, opOrgId, convert.FormatIDs(exist)); err != nil {
 			return err
 		}
 	}
@@ -154,6 +153,12 @@ func (l *RoleUpdateLogic) RoleUpdate(req *types.RoleUpdateReq) error {
 	needHolderCheck := scopeChanged || replaceOrgs || (statusChanged && role.Status == 1)
 	if needHolderCheck {
 		if err := privceil.AssertRoleHoldersInOperatorScope(l.ctx, l.svcCtx, opUID, role.Id); err != nil {
+			return err
+		}
+	}
+	// 启用已禁用角色等同重新授予：权限须 ⊆ 操作者，防绕过分配时的权限天花板
+	if statusChanged && role.Status == 1 {
+		if err := privceil.AssertCanAssignRoles(l.ctx, l.svcCtx, opUID, []rolemodel.SysRole{*role}); err != nil {
 			return err
 		}
 	}
@@ -175,10 +180,10 @@ func (l *RoleUpdateLogic) RoleUpdate(req *types.RoleUpdateReq) error {
 		return err
 	}
 	if scopeChanged || replaceOrgs || statusChanged {
-		if err := l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, idconvert.FormatIDs(users)); err != nil {
+		if err := l.svcCtx.RbacGuard.InvalidateUsers(l.ctx, convert.FormatIDs(users)); err != nil {
 			return err
 		}
 	}
-	operlog.SetSummary(l.ctx, "更新角色「"+role.Name+"」")
+	audit.SetSummary(l.ctx, "更新角色「"+role.Name+"」")
 	return nil
 }

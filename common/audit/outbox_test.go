@@ -1,4 +1,4 @@
-package auditoutbox
+package audit
 
 import "testing"
 

@@ -1,4 +1,4 @@
-package auditchain
+package audit
 
 import "testing"
 

@@ -1,4 +1,4 @@
-package idconvert
+package convert
 
 import (
 	"strconv"

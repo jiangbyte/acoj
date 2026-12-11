@@ -6,18 +6,16 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
-	"github.com/jiangbyte/light-gozero/common/batchutil"
+	"github.com/jiangbyte/light-gozero/common/audit"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/operlog"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/paging"
 	"github.com/jiangbyte/light-gozero/common/reauth"
-	"github.com/jiangbyte/light-gozero/common/reqmeta"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
+	configlogic "github.com/jiangbyte/light-gozero/service/system/api/internal/logic/config"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model"
 	configmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/config"
-	configlogic "github.com/jiangbyte/light-gozero/service/system/api/internal/logic/config"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -35,13 +33,13 @@ func NewConfigUpdateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Conf
 // ConfigUpdate 按 config_key 批量更新 config_value，禁止改 key/value_type。
 func (l *ConfigUpdateLogic) ConfigUpdate(req *types.ConfigUpdateReq) error {
 	// 1. 校验权限与 items：非空、条数上限、key 去重
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemConfigUpdate); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemConfigUpdate); err != nil {
 		return err
 	}
 	if len(req.Items) == 0 {
 		return errorx.New(400, "缺少 items")
 	}
-	if len(req.Items) > batchutil.MaxRequestIDs {
+	if len(req.Items) > paging.MaxRequestIDs {
 		return errorx.New(400, "单次最多处理 100 条")
 	}
 	seen := make(map[string]struct{}, len(req.Items))
@@ -82,13 +80,13 @@ func (l *ConfigUpdateLogic) ConfigUpdate(req *types.ConfigUpdateReq) error {
 
 	// 2.1 存储安全字段变更须二次确认
 	if configlogic.NeedsStorageSecurityReauth(keys) {
-		if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqmeta.ReauthTicket(l.ctx)); err != nil {
+		if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqctx.ReauthTicket(l.ctx)); err != nil {
 			return err
 		}
 	}
 
 	// 3. 按 value_type 与业务边界校验，组装待写行；密钥空串表示保持原值
-	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	op, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	toSave := make([]*configmodel.SysConfig, 0, len(keys))
 	for _, key := range keys {
 		row := rowByKey[key]
@@ -138,7 +136,6 @@ func (l *ConfigUpdateLogic) ConfigUpdate(req *types.ConfigUpdateReq) error {
 	if err := l.svcCtx.AppConfig.Invalidate(l.ctx); err != nil {
 		return errorx.New(500, "配置已保存但缓存失效失败，请重试保存")
 	}
-	operlog.SetSummary(l.ctx, "批量更新配置 "+convert.Int64ToString(int64(len(toSave)))+" 项")
+	audit.SetSummary(l.ctx, "批量更新配置 "+convert.Int64ToString(int64(len(toSave)))+" 项")
 	return nil
 }
-

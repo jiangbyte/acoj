@@ -64,6 +64,16 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Path:    "/audit/login/export",
 					Handler: auditlogin.AuditLoginExportHandler(serverCtx),
 				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+		rest.WithTimeout(0), // 流式 CSV 导出：绕过 3s 超时与响应缓冲
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
+			[]rest.Route{
 				{
 					Method:  http.MethodGet,
 					Path:    "/audit/login/page",
@@ -102,6 +112,16 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Path:    "/audit/oper/export",
 					Handler: auditoper.AuditOperExportHandler(serverCtx),
 				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+		rest.WithTimeout(0), // 流式 CSV 导出：绕过 3s 超时与响应缓冲
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
+			[]rest.Route{
 				{
 					Method:  http.MethodGet,
 					Path:    "/audit/oper/page",
@@ -410,6 +430,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			},
 		},
 		rest.WithPrefix("/api/v1"),
+		rest.WithTimeout(0), // 流式：绕过 3s 超时与响应缓冲
 	)
 
 	server.AddRoutes(
@@ -421,6 +442,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			},
 		},
 		rest.WithPrefix("/api/v1"),
+		rest.WithTimeout(0), // 流式：绕过 3s 超时与响应缓冲
 	)
 
 	server.AddRoutes(
@@ -490,6 +512,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			},
 		},
 		rest.WithPrefix("/api/v1"),
+		rest.WithTimeout(0), // 流式：绕过 3s 超时与响应缓冲
 	)
 
 	server.AddRoutes(
@@ -782,6 +805,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			},
 		},
 		rest.WithPrefix("/api/v1"),
+		rest.WithTimeout(0), // 流式：绕过 3s 超时与响应缓冲
 	)
 
 	server.AddRoutes(

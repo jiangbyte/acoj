@@ -8,15 +8,14 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 
 	"github.com/jiangbyte/light-gozero/common/appcfg"
-	"github.com/jiangbyte/light-gozero/common/authctx"
+	"github.com/jiangbyte/light-gozero/common/audit"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/operlog"
-	"github.com/jiangbyte/light-gozero/common/passwd"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/password"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model"
 	bizuser "github.com/jiangbyte/light-gozero/service/system/api/internal/model/biz/user"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -33,14 +32,14 @@ func NewBizUserUpdateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Biz
 
 func (l *BizUserUpdateLogic) BizUserUpdate(req *types.BizUserUpdateReq) error {
 	// 1. 权限与加载用户
-	uid := authctx.UserId(l.ctx)
+	uid := reqctx.UserId(l.ctx)
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.BizUserUpdate); err != nil {
 		return err
 	}
 	if req.Id == "" {
 		return errorx.New(400, "缺少 id")
 	}
-	id, _ := idconvert.ParseID(req.Id)
+	id, _ := convert.ParseID(req.Id)
 	if id == 0 {
 		return errorx.New(400, "缺少 id")
 	}
@@ -48,7 +47,7 @@ func (l *BizUserUpdateLogic) BizUserUpdate(req *types.BizUserUpdateReq) error {
 	if err != nil {
 		return errorx.New(404, "门户用户不存在")
 	}
-	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	op, _ := convert.ParseID(reqctx.UserId(l.ctx))
 
 	passwordChanged := false
 	disableUser := false
@@ -66,7 +65,7 @@ func (l *BizUserUpdateLogic) BizUserUpdate(req *types.BizUserUpdateReq) error {
 		}
 		minLen := l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyPasswordMinLen, appcfg.DefaultPasswordMinLen)
 		complexityOn := l.svcCtx.AppConfig.GetBool(l.ctx, appcfg.KeyPasswordComplexityEnabled, appcfg.DefaultPasswordComplexityEnabled)
-		if err := passwd.ValidateComplexity(plainPwd, minLen, complexityOn); err != nil {
+		if err := password.ValidateComplexity(plainPwd, minLen, complexityOn); err != nil {
 			return err
 		}
 		histN := l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyPasswordHistoryCount, appcfg.DefaultPasswordHistoryCount)
@@ -77,10 +76,10 @@ func (l *BizUserUpdateLogic) BizUserUpdate(req *types.BizUserUpdateReq) error {
 		if err != nil {
 			return err
 		}
-		if passwd.InHistory(plainPwd, append([]string{user.PasswordHash}, hashes...)) {
+		if password.InHistory(plainPwd, append([]string{user.PasswordHash}, hashes...)) {
 			return errorx.New(400, "不能使用最近用过的密码")
 		}
-		newHash, err = passwd.Hash(plainPwd)
+		newHash, err = password.Hash(plainPwd)
 		if err != nil {
 			return err
 		}
@@ -146,8 +145,8 @@ func (l *BizUserUpdateLogic) BizUserUpdate(req *types.BizUserUpdateReq) error {
 		_ = l.svcCtx.Repo.BizUser.BumpAuthVersion(l.ctx, user.Id)
 	}
 	if passwordChanged || disableUser {
-		_ = l.svcCtx.PortalStore.DeleteAllByUser(l.ctx, idconvert.FormatID(user.Id))
+		_ = l.svcCtx.PortalStore.DeleteAllByUser(l.ctx, convert.FormatID(user.Id))
 	}
-	operlog.SetSummary(l.ctx, "更新门户用户「"+user.Username+"」")
+	audit.SetSummary(l.ctx, "更新门户用户「"+user.Username+"」")
 	return nil
 }

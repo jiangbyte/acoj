@@ -6,13 +6,12 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
+	"github.com/jiangbyte/light-gozero/common/audit"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/operlog"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	noticemodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/notice"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -29,7 +28,7 @@ func NewNoticeCreateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Noti
 
 func (l *NoticeCreateLogic) NoticeCreate(req *types.NoticeCreateReq) (resp *types.IdResp, err error) {
 	// 1. 权限与文本校验
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemNoticeCreate); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemNoticeCreate); err != nil {
 		return nil, err
 	}
 	title, content, remark, err := NormalizeNoticeText(req.Title, req.Content, req.Remark, true)
@@ -52,7 +51,7 @@ func (l *NoticeCreateLogic) NoticeCreate(req *types.NoticeCreateReq) (resp *type
 	if err != nil {
 		return nil, err
 	}
-	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	op, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	row := &noticemodel.SysNotice{
 		Title: title, Content: content, Type: typ, Status: noticemodel.StatusDraft,
 		Side: side, Sort: sort, Remark: remark, CreatedBy: op, UpdatedBy: op,
@@ -61,6 +60,6 @@ func (l *NoticeCreateLogic) NoticeCreate(req *types.NoticeCreateReq) (resp *type
 	if err := l.svcCtx.Repo.Notice.Create(l.ctx, row); err != nil {
 		return nil, err
 	}
-	operlog.SetSummary(l.ctx, "创建通知公告「"+SummaryTitle(title)+"」")
-	return &types.IdResp{Id: idconvert.FormatID(row.Id)}, nil
+	audit.SetSummary(l.ctx, "创建通知公告「"+SummaryTitle(title)+"」")
+	return &types.IdResp{Id: convert.FormatID(row.Id)}, nil
 }

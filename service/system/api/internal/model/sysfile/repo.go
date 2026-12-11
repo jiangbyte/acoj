@@ -6,7 +6,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/jiangbyte/light-gozero/common/batchutil"
+	"github.com/jiangbyte/light-gozero/common/paging"
 )
 
 // Repo 系统文件元数据与上传会话。
@@ -73,11 +73,11 @@ func (r *Repo) Create(ctx context.Context, row *SysFile) error {
 }
 
 func (r *Repo) Delete(ctx context.Context, ids []uint64) error {
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil
 	}
-	for _, part := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, part := range paging.Chunk(ids, paging.InSize) {
 		if err := r.withCtx(ctx).Where("id IN ?", part).Delete(&SysFile{}).Error; err != nil {
 			return err
 		}
@@ -86,12 +86,12 @@ func (r *Repo) Delete(ctx context.Context, ids []uint64) error {
 }
 
 func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]SysFile, error) {
-	ids = batchutil.UniqueUint64s(ids)
+	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil, nil
 	}
 	var list []SysFile
-	for _, part := range batchutil.Chunk(ids, batchutil.InSize) {
+	for _, part := range paging.Chunk(ids, paging.InSize) {
 		var chunk []SysFile
 		if err := r.withCtx(ctx).Select(fileSelect()).Where("id IN ?", part).Find(&chunk).Error; err != nil {
 			return nil, err
@@ -118,6 +118,11 @@ func (r *Repo) FindUploadByUploadId(ctx context.Context, uploadID string) (*SysF
 }
 
 // CasUploadStatus 仅当当前 status=from 时更新为 to；返回是否抢到状态。
+// DeleteUpload 删除上传会话行（complete/abort 后清理，防表无限增长）。
+func (r *Repo) DeleteUpload(ctx context.Context, uploadID string) error {
+	return r.withCtx(ctx).Where("upload_id = ?", uploadID).Delete(&SysFileUpload{}).Error
+}
+
 func (r *Repo) CasUploadStatus(ctx context.Context, uploadID string, from, to int64) (bool, error) {
 	res := r.withCtx(ctx).Model(&SysFileUpload{}).
 		Where("upload_id = ? AND status = ?", uploadID, from).

@@ -6,9 +6,9 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -25,7 +25,7 @@ func NewSessionStatsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Sess
 
 // SessionStats 汇总 B/C 端在线会话与签发统计。
 func (l *SessionStatsLogic) SessionStats() (resp *types.SessionStatsResp, err error) {
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemSessionStats); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemSessionStats); err != nil {
 		return nil, err
 	}
 

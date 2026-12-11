@@ -6,11 +6,10 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	resmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/resource"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -27,7 +26,7 @@ func NewResourceTreeLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Reso
 
 func (l *ResourceTreeLogic) ResourceTree(req *types.ResourceTreeReq) (resp *types.ResourceTreeResp, err error) {
 	// 1. 校验树查询权限
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemResourceTree); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemResourceTree); err != nil {
 		return nil, err
 	}
 	// 2. 解析状态过滤
@@ -60,7 +59,7 @@ func buildAdminResourceTree(list []resmodel.SysResource) []types.ResourceTreeNod
 	for i := range list {
 		r := &list[i]
 		item := toResourceItem(r)
-		nodeId := idconvert.FormatID(r.Id)
+		nodeId := convert.FormatID(r.Id)
 		nodes[nodeId] = &adminResNode{item: types.ResourceTreeNode{
 			Id: item.Id, ParentId: item.ParentId, Name: item.Name, Type: item.Type,
 			PermCode: item.PermCode, Path: item.Path, ComponentPath: item.ComponentPath,

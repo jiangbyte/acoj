@@ -6,11 +6,11 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
+	"github.com/jiangbyte/light-gozero/common/audit"
+	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/operlog"
 	"github.com/jiangbyte/light-gozero/common/otp"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/types"
 )
@@ -26,8 +26,8 @@ func NewBindEmailConfirmLogic(ctx context.Context, svcCtx *svc.ServiceContext) *
 }
 
 func (l *BindEmailConfirmLogic) BindEmailConfirm(req *types.BindEmailConfirmReq) error {
-	uid, _ := idconvert.ParseID(authctx.UserId(l.ctx))
-	op, _ := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
+	op, _ := convert.ParseID(reqctx.UserId(l.ctx))
 	if uid == 0 {
 		return errorx.New(401, "未登录或登录已失效")
 	}
@@ -36,7 +36,7 @@ func (l *BindEmailConfirmLogic) BindEmailConfirm(req *types.BindEmailConfirmReq)
 	if !otp.ValidEmail(email) {
 		return errorx.New(400, "邮箱格式不正确")
 	}
-	if !l.svcCtx.OtpStore.Verify(l.ctx, otp.SceneBindEmail, channel, email, req.OtpCode) {
+	if !l.svcCtx.OtpStore.VerifyCapped(l.ctx, otp.SceneBindEmail, channel, email, req.OtpCode, otp.MaxBindVerifyAttempts) {
 		return errorx.New(400, "验证码无效或已过期")
 	}
 	other, err := l.svcCtx.BizUser.FindByEmail(l.ctx, email)
@@ -52,6 +52,6 @@ func (l *BindEmailConfirmLogic) BindEmailConfirm(req *types.BindEmailConfirmReq)
 	if err := l.svcCtx.BizUser.UpdateEmail(l.ctx, uid, op, &email); err != nil {
 		return err
 	}
-	operlog.SetSummary(l.ctx, "绑定邮箱")
+	audit.SetSummary(l.ctx, "绑定邮箱")
 	return nil
 }

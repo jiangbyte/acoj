@@ -24,7 +24,8 @@ func NewFilePublicLogic(ctx context.Context, svcCtx *svc.ServiceContext) *FilePu
 	return &FilePublicLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-// FilePublic 仅允许公开访问模式下、且行级 access_mode=public 的对象直链，返回对象流与元信息。
+// FilePublic 仅允许公开访问模式下、且元数据为 avatar 的安全图片直链，返回对象流与元信息。
+// 要求 biz_type=avatar 是为了避免全局 public 模式被放大成"任意已上传文件"的公开直链。
 func (l *FilePublicLogic) FilePublic(rawKey string) (io.ReadCloser, storage.ObjectInfo, error) {
 	store, err := l.svcCtx.FileStore.Get(l.ctx)
 	if err != nil {
@@ -42,7 +43,8 @@ func (l *FilePublicLogic) FilePublic(rawKey string) (io.ReadCloser, storage.Obje
 		return nil, storage.ObjectInfo{}, errorx.New(400, "key 无效")
 	}
 
-	// 必须存在文件元数据且行级 access_mode=public，避免全局翻转为 private 对象也公开
+	// sys 文件：行级 access_mode=public 即可公开直链（管理端发布公开文件）；
+	// biz（门户）文件：仅 avatar 且 public 才放行，避免公开模式放大到任意门户文件。
 	accessOK := false
 	if meta, sErr := l.svcCtx.Repo.SysFile.FindByObjectKey(l.ctx, key); sErr == nil {
 		accessOK = strings.EqualFold(meta.AccessMode, string(storage.AccessPublic))
@@ -56,7 +58,7 @@ func (l *FilePublicLogic) FilePublic(rawKey string) (io.ReadCloser, storage.Obje
 			}
 			return nil, storage.ObjectInfo{}, bErr
 		}
-		accessOK = strings.EqualFold(meta.AccessMode, string(storage.AccessPublic))
+		accessOK = strings.EqualFold(meta.BizType, "avatar") && strings.EqualFold(meta.AccessMode, string(storage.AccessPublic))
 	}
 	if !accessOK {
 		return nil, storage.ObjectInfo{}, errorx.New(403, "文件未公开")

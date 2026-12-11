@@ -5,12 +5,12 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/pageutil"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/paging"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	configlogic "github.com/jiangbyte/light-gozero/service/system/api/internal/logic/config"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -27,10 +27,10 @@ func NewConfigPageLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Config
 
 func (l *ConfigPageLogic) ConfigPage(req *types.ConfigPageReq) (resp *types.ConfigPageResp, err error) {
 	// 1. 校验操作权限
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemConfigPage); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemConfigPage); err != nil {
 		return nil, err
 	}
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -54,7 +54,7 @@ func (l *ConfigPageLogic) ConfigPage(req *types.ConfigPageReq) (resp *types.Conf
 	}
 	list, total, err := l.svcCtx.Repo.Config.Page(
 		l.ctx, req.GroupName, req.ConfigKey, status, hasStatus,
-		pageutil.Offset(page, pageSize), pageSize,
+		paging.Offset(page, pageSize), pageSize,
 		exclude...,
 	)
 	if err != nil {
@@ -68,4 +68,3 @@ func (l *ConfigPageLogic) ConfigPage(req *types.ConfigPageReq) (resp *types.Conf
 		Items: items, Page: convert.Int64ToString(int64(page)), PageSize: convert.Int64ToString(int64(pageSize)), Total: convert.Int64ToString(total),
 	}, nil
 }
-

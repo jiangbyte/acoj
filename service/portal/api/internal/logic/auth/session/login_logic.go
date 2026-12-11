@@ -11,10 +11,9 @@ import (
 	"github.com/jiangbyte/light-gozero/common/appcfg"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/otp"
-	"github.com/jiangbyte/light-gozero/common/passwd"
-	"github.com/jiangbyte/light-gozero/common/reqmeta"
+	"github.com/jiangbyte/light-gozero/common/password"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	"github.com/jiangbyte/light-gozero/common/session"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/model/audit"
 	bizuser "github.com/jiangbyte/light-gozero/service/portal/api/internal/model/biz/user"
@@ -34,8 +33,8 @@ func NewLoginLogic(ctx context.Context, svcCtx *svc.ServiceContext) *LoginLogic 
 
 // Login 一步登录：账密或邮箱验证码。
 func (l *LoginLogic) Login(req *types.LoginReq) (resp *types.LoginResp, err error) {
-	ip := reqmeta.ClientIP(l.ctx)
-	ua := reqmeta.UserAgent(l.ctx)
+	ip := reqctx.ClientIP(l.ctx)
+	ua := reqctx.UserAgent(l.ctx)
 	loginType := strings.TrimSpace(req.LoginType)
 	if loginType == "" {
 		loginType = "password"
@@ -77,7 +76,7 @@ func (l *LoginLogic) loginByPassword(req *types.LoginReq, ip, ua string) (*types
 		l.writeLoginLog(user.Id, user.Username, "locked", "账号已锁定", ip, ua)
 		return nil, errorx.New(401, "用户名或密码错误")
 	}
-	if !passwd.Match(user.PasswordHash, plainPwd) {
+	if !password.Match(user.PasswordHash, plainPwd) {
 		locked, err := l.onAuthFail(user, now)
 		if err != nil {
 			return nil, err
@@ -139,7 +138,7 @@ func (l *LoginLogic) loginByEmailOTP(req *types.LoginReq, ip, ua string) (*types
 }
 
 func (l *LoginLogic) issueSession(user *bizuser.BizUser, now time.Time, ip, ua, msg string) (*types.LoginResp, error) {
-	mustChange := user.MustChangePassword == 1 || passwd.Expired(user.PasswordChangedAt, l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyPasswordExpireDays, appcfg.DefaultPasswordExpireDays), now)
+	mustChange := user.MustChangePassword == 1 || password.Expired(user.PasswordChangedAt, l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyPasswordExpireDays, appcfg.DefaultPasswordExpireDays), now)
 	mustFlag := int64(0)
 	if mustChange {
 		mustFlag = 1
@@ -147,7 +146,7 @@ func (l *LoginLogic) issueSession(user *bizuser.BizUser, now time.Time, ip, ua, 
 	_ = l.svcCtx.BizUser.ClearFailLock(l.ctx, user.Id, user.Id, mustFlag)
 
 	token, err := l.svcCtx.SessionStore.Create(l.ctx, session.Info{
-		UserId: idconvert.FormatID(user.Id), Username: user.Username, Nickname: user.Nickname,
+		UserId: convert.FormatID(user.Id), Username: user.Username, Nickname: user.Nickname,
 		Realm: session.RealmBiz, Ip: ip, UserAgent: ua,
 		MustChangePassword: mustChange, AuthVersion: user.AuthVersion,
 	})
@@ -158,7 +157,7 @@ func (l *LoginLogic) issueSession(user *bizuser.BizUser, now time.Time, ip, ua, 
 	return &types.LoginResp{
 		Token: token, MustChangePassword: convert.Flag01(mustChange),
 		User: types.LoginUser{
-			Id: idconvert.FormatID(user.Id), Username: user.Username, Nickname: user.Nickname,
+			Id: convert.FormatID(user.Id), Username: user.Username, Nickname: user.Nickname,
 			Avatar: user.Avatar, Email: convert.DerefString(user.Email),
 		},
 	}, nil
@@ -179,7 +178,7 @@ func (l *LoginLogic) onAuthFail(user *bizuser.BizUser, now time.Time) (locked bo
 		return false, err
 	}
 	if locked {
-		_ = l.svcCtx.SessionStore.DeleteAllByUser(l.ctx, idconvert.FormatID(user.Id))
+		_ = l.svcCtx.SessionStore.DeleteAllByUser(l.ctx, convert.FormatID(user.Id))
 	}
 	return locked, nil
 }

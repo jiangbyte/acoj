@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -13,6 +14,9 @@ import (
 
 	"github.com/zeromicro/go-zero/core/stores/redis"
 )
+
+// ErrTokenNotFound 指定的 token 不存在。
+var ErrTokenNotFound = errors.New("token not found")
 
 const (
 	RealmAdmin = "admin"
@@ -25,6 +29,18 @@ const (
 	// touchMinInterval 滑动续期最小写间隔，降低 Redis 写放大
 	touchMinInterval = int64(60)
 )
+
+// touchIntervalFor 计算滑动续期最小写间隔：idle 小于默认节流间隔时按 idle/2 续期，
+// 避免 Redis TTL 先于续期到期而误杀活跃会话。
+func touchIntervalFor(idleSec int64) int64 {
+	if idleSec > 0 && idleSec <= touchMinInterval {
+		if v := idleSec / 2; v >= 1 {
+			return v
+		}
+		return 1
+	}
+	return touchMinInterval
+}
 
 // Info 存入 Redis 的会话内容。
 type Info struct {
@@ -78,16 +94,10 @@ type Store struct {
 	realm         string
 }
 
-// NewStore 创建会话存储；keyPrefix 空则用 admin:auth:；realm 写入新建会话。
+// NewStore 创建会话存储；keyPrefix、realm 由调用方指定（如 admin:auth: / portal:auth:、RealmAdmin / RealmBiz）。
 func NewStore(rdb *redis.Redis, ttlFn TTLProvider, keyPrefix, realm string) *Store {
 	if ttlFn == nil {
 		ttlFn = func(context.Context) time.Duration { return 24 * time.Hour }
-	}
-	if keyPrefix == "" {
-		keyPrefix = AdminKeyPrefix
-	}
-	if realm == "" {
-		realm = RealmAdmin
 	}
 	return &Store{rdb: rdb, ttlFn: ttlFn, keyPrefix: keyPrefix, realm: realm}
 }
@@ -285,8 +295,9 @@ func (s *Store) load(ctx context.Context, token string, touch bool) (*Info, erro
 	if !touch {
 		return &info, nil
 	}
-	// 3. 滑动续期（节流写）
-	if now-last >= touchMinInterval || info.LastActiveAt == 0 {
+	// 3. 滑动续期（节流写）：idle 小于节流间隔时按 idle/2 续期，避免 TTL 先于续期到期而误杀活跃会话
+	touchInterval := touchIntervalFor(int64(idle))
+	if now-last >= touchInterval || info.LastActiveAt == 0 {
 		info.LastActiveAt = now
 		payload, err := json.Marshal(info)
 		if err != nil {
@@ -563,7 +574,7 @@ func (s *Store) DeleteByUserAndID(ctx context.Context, userId, id string) error 
 			return s.Delete(ctx, it.Token, userId)
 		}
 	}
-	return fmt.Errorf("token not found")
+	return ErrTokenNotFound
 }
 
 // ensureOnlineIndex 索引为空时带锁重建；真实为空写短 TTL 负缓存，避免每次请求 SCAN。

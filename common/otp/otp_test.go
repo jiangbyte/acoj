@@ -111,3 +111,39 @@ func TestConcurrentTokenIssueLeavesOneValidLink(t *testing.T) {
 		t.Fatalf("consume=%q ok=%v", target, ok)
 	}
 }
+
+func TestVerifyCappedLocksAfterMaxAttempts(t *testing.T) {
+	rdb := testRedis(t)
+	s := NewStore(rdb, "t:otp:", nil, nil, nil)
+	ctx := context.Background()
+	code, _, ok, err := s.Issue(ctx, SceneBindEmail, "email", "c@d.com")
+	if err != nil || !ok {
+		t.Fatalf("issue: ok=%v err=%v", ok, err)
+	}
+	for i := 0; i < MaxBindVerifyAttempts; i++ {
+		if s.VerifyCapped(ctx, SceneBindEmail, "email", "c@d.com", "000000", MaxBindVerifyAttempts) {
+			t.Fatalf("wrong code attempt %d should fail", i+1)
+		}
+	}
+	if s.VerifyCapped(ctx, SceneBindEmail, "email", "c@d.com", code, MaxBindVerifyAttempts) {
+		t.Fatal("should be locked after max attempts even with correct code")
+	}
+}
+
+func TestVerifyCappedSuccessWithinLimitClearsCounter(t *testing.T) {
+	rdb := testRedis(t)
+	s := NewStore(rdb, "t:otp:", nil, nil, nil)
+	ctx := context.Background()
+	code, _, ok, _ := s.Issue(ctx, SceneBindEmail, "email", "e@f.com")
+	if !ok {
+		t.Fatal("issue failed")
+	}
+	for i := 0; i < 2; i++ {
+		if s.VerifyCapped(ctx, SceneBindEmail, "email", "e@f.com", "999999", MaxBindVerifyAttempts) {
+			t.Fatal("wrong code should fail")
+		}
+	}
+	if !s.VerifyCapped(ctx, SceneBindEmail, "email", "e@f.com", code, MaxBindVerifyAttempts) {
+		t.Fatal("correct code should pass within limit")
+	}
+}

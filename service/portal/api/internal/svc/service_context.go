@@ -6,12 +6,12 @@ import (
 	"time"
 
 	"github.com/jiangbyte/light-gozero/common/appcfg"
-	"github.com/jiangbyte/light-gozero/common/auditoutbox"
+	auditkit "github.com/jiangbyte/light-gozero/common/audit"
 	"github.com/jiangbyte/light-gozero/common/captcha"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
+	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/notify"
 	"github.com/jiangbyte/light-gozero/common/otp"
-	"github.com/jiangbyte/light-gozero/common/pwdcipher"
+	"github.com/jiangbyte/light-gozero/common/password"
 	"github.com/jiangbyte/light-gozero/common/reauth"
 	"github.com/jiangbyte/light-gozero/common/session"
 	"github.com/jiangbyte/light-gozero/common/storage"
@@ -41,7 +41,7 @@ type ServiceContext struct {
 	ReauthStore     *reauth.Store
 	Notifier        *notify.Multi
 	AppConfig       *appcfg.Service
-	PwdCipher       *pwdcipher.Cipher
+	PwdCipher       *password.Cipher
 	DB              *gorm.DB
 	BizUser         *bizuser.Repo
 	BizFile         *bizfile.Repo
@@ -54,7 +54,7 @@ type ServiceContext struct {
 
 func NewServiceContext(c config.Config) *ServiceContext {
 	// 1. 密码传输密钥（与 system 同算法；可用 PORTAL_PWD_PRIVATE_KEY 覆盖）
-	pwdc, err := pwdcipher.NewFromPrivateKeyHex(c.PwdCipher.PrivateKey)
+	pwdc, err := password.NewFromPrivateKeyHex(c.PwdCipher.PrivateKey)
 	if err != nil {
 		panic(err)
 	}
@@ -71,8 +71,8 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	cfgRepo := sysconfig.NewRepo(db)
 	dictRepo := dict.NewRepo(db)
 	auditRepo := audit.NewRepo(db)
-	auditQueue := auditoutbox.New(db)
-	stopAuditWorker := auditQueue.Start(func(ctx context.Context, event *auditoutbox.Event) error {
+	auditQueue := auditkit.New(db)
+	stopAuditWorker := auditQueue.Start(func(ctx context.Context, event *auditkit.Event) error {
 		return auditRepo.CreateOperLog(ctx, &audit.OperLog{
 			UserId: event.UserId, Username: event.Username, Module: event.Module,
 			Action: event.Action, Method: event.Method, Path: event.Path, ReqBody: event.ReqBody,
@@ -102,9 +102,9 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		func(ctx context.Context) int {
 			return appCfg.GetInt(ctx, appcfg.KeyCaptchaLength, appcfg.DefaultCaptchaLength)
 		},
-		captcha.PortalKeyPrefix,
+		captchaKeyPrefix,
 	)
-	otpStore := otp.NewStore(rdb, otp.PortalKeyPrefix,
+	otpStore := otp.NewStore(rdb, otpKeyPrefix,
 		func(ctx context.Context) int {
 			return appCfg.GetInt(ctx, appcfg.KeyOtpEmailTTLSeconds, appcfg.DefaultOtpEmailTTLSeconds)
 		},
@@ -115,7 +115,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 			return appCfg.GetInt(ctx, appcfg.KeyOtpSendIntervalSeconds, appcfg.DefaultOtpSendIntervalSeconds)
 		},
 	)
-	reauthStore := reauth.NewStore(rdb, reauth.PortalKeyPrefix, reauth.DefaultTTLSec)
+	reauthStore := reauth.NewStore(rdb, reauthKeyPrefix, reauth.DefaultTTLSec)
 	var mailSender notify.Sender = notify.NewLogSender()
 	if c.Mail.Host != "" && c.Mail.From != "" {
 		mailSender = notify.NewSMTPSender(notify.SMTPConfig{
@@ -126,7 +126,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	notifier := notify.NewMulti(mailSender, notify.NewSMSStub())
 
 	authMw := middleware.NewAuthMiddleware(store, func(ctx context.Context, userId string) (middleware.UserAccess, error) {
-		uid, _ := idconvert.ParseID(userId)
+		uid, _ := convert.ParseID(userId)
 		status, lockedUntil, authVersion, err := bizRepo.FindAccessById(ctx, uid)
 		if err != nil {
 			return middleware.UserAccess{}, err
@@ -147,7 +147,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		if err := auditRepo.CreateOperLog(ctx, row); err != nil {
 			logx.WithContext(ctx).Errorf("write oper log: %v", err)
 		}
-	}, auditQueue)
+	}, auditQueue, appCfg)
 
 	rateMw := middleware.NewRateLimitMiddleware(rdb, appCfg)
 

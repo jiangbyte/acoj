@@ -9,11 +9,11 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/jiangbyte/light-gozero/common/appcfg"
+	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
 	"github.com/jiangbyte/light-gozero/common/otp"
-	"github.com/jiangbyte/light-gozero/common/passwd"
-	"github.com/jiangbyte/light-gozero/common/reqmeta"
+	"github.com/jiangbyte/light-gozero/common/password"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/model/audit"
 	usermodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/user"
@@ -33,8 +33,8 @@ func NewForgotResetLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Forgo
 
 // ForgotReset 凭邮件一次性 token 重置密码并吊销全部会话。
 func (l *ForgotResetLogic) ForgotReset(req *types.ForgotResetReq) error {
-	ip := reqmeta.ClientIP(l.ctx)
-	ua := reqmeta.UserAgent(l.ctx)
+	ip := reqctx.ClientIP(l.ctx)
+	ua := reqctx.UserAgent(l.ctx)
 	if req.Token == "" || req.NewPassword == "" {
 		return errorx.New(400, "重置令牌和新密码不能为空")
 	}
@@ -46,7 +46,7 @@ func (l *ForgotResetLogic) ForgotReset(req *types.ForgotResetReq) error {
 	}
 	minLen := l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyPasswordMinLen, appcfg.DefaultPasswordMinLen)
 	complexityOn := l.svcCtx.AppConfig.GetBool(l.ctx, appcfg.KeyPasswordComplexityEnabled, appcfg.DefaultPasswordComplexityEnabled)
-	if err := passwd.ValidateComplexity(plain, minLen, complexityOn); err != nil {
+	if err := password.ValidateComplexity(plain, minLen, complexityOn); err != nil {
 		return err
 	}
 
@@ -78,11 +78,11 @@ func (l *ForgotResetLogic) ForgotReset(req *types.ForgotResetReq) error {
 		return err
 	}
 	check := append([]string{user.PasswordHash}, hashes...)
-	if passwd.InHistory(plain, check) {
+	if password.InHistory(plain, check) {
 		return errorx.New(400, "不能使用最近用过的密码")
 	}
 
-	newHash, err := passwd.Hash(plain)
+	newHash, err := password.Hash(plain)
 	if err != nil {
 		return err
 	}
@@ -108,7 +108,7 @@ func (l *ForgotResetLogic) ForgotReset(req *types.ForgotResetReq) error {
 	}
 
 	// 6. 强退全部会话 + 审计
-	_ = l.svcCtx.SessionStore.DeleteAllByUser(l.ctx, idconvert.FormatID(user.Id))
+	_ = l.svcCtx.SessionStore.DeleteAllByUser(l.ctx, convert.FormatID(user.Id))
 	l.writeLoginLog(user.Id, user.Username, "success", "找回密码重置成功", ip, ua)
 	_ = l.svcCtx.Repo.Audit.CreateOperLog(l.ctx, &audit.OperLog{
 		UserId: user.Id, Username: user.Username, Module: "auth", Action: "forgot_reset",

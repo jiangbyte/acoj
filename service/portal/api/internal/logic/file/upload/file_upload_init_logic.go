@@ -5,10 +5,9 @@ import (
 	"strings"
 
 	"github.com/jiangbyte/light-gozero/common/appcfg"
-	"github.com/jiangbyte/light-gozero/common/authctx"
+	"github.com/jiangbyte/light-gozero/common/audit"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/operlog"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	"github.com/jiangbyte/light-gozero/common/storage"
 	bizfile "github.com/jiangbyte/light-gozero/service/portal/api/internal/model/biz/file"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/svc"
@@ -31,7 +30,7 @@ func NewFileUploadInitLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Fi
 // FileUploadInit 门户用户创建分片上传会话，落 biz_file_upload。
 func (l *FileUploadInitLogic) FileUploadInit(req *types.FileUploadInitReq) (resp *types.FileUploadInitResp, err error) {
 	// 1. 登录用户
-	uid, err := idconvert.ParseID(authctx.UserId(l.ctx))
+	uid, err := convert.ParseID(reqctx.UserId(l.ctx))
 	if err != nil || uid == 0 {
 		return nil, errorx.New(401, "未登录")
 	}
@@ -53,12 +52,12 @@ func (l *FileUploadInitLogic) FileUploadInit(req *types.FileUploadInitReq) (resp
 	// 3. 生成 object_key
 	objectKey, err := storage.BuildObjectKey("biz", uid, original)
 	if err != nil {
-		return nil, err
+		return nil, storage.MapError(err)
 	}
 	safeName, _ := storage.SanitizeOriginalName(original)
 	var bizID uint64
 	if req.BizId != "" {
-		bizID, err = idconvert.ParseID(req.BizId)
+		bizID, err = convert.ParseID(req.BizId)
 		if err != nil {
 			return nil, errorx.New(400, "biz_id 无效")
 		}
@@ -89,7 +88,7 @@ func (l *FileUploadInitLogic) FileUploadInit(req *types.FileUploadInitReq) (resp
 		return nil, err
 	}
 
-	operlog.SetSummary(l.ctx, "初始化文件上传 "+safeName)
+	audit.SetSummary(l.ctx, "初始化文件上传 "+safeName)
 	return &types.FileUploadInitResp{
 		UploadId:   uploadID,
 		ObjectKey:  objectKey,

@@ -296,9 +296,6 @@ func (s *localStore) PutPart(ctx context.Context, key, uploadID string, partNumb
 	if err := ValidatePartNumber(partNumber, s.maxParts); err != nil {
 		return PartResult{}, err
 	}
-	if err := ValidatePartSize(size, s.chunkSize, s.maxObject); err != nil {
-		return PartResult{}, err
-	}
 	if _, err := DecodeSHA256Hex(chunkSHA256); err != nil {
 		return PartResult{}, ErrChecksumMismatch
 	}
@@ -318,6 +315,14 @@ func (s *localStore) PutPart(ctx context.Context, key, uploadID string, partNumb
 	}
 	if time.Now().UTC().After(meta.ExpireAt) {
 		return PartResult{}, ErrUploadExpired
+	}
+	// 用会话建立时的分片大小校验，管理员热改 chunk_size 不影响进行中的上传
+	chunkSize := meta.ChunkSize
+	if chunkSize <= 0 {
+		chunkSize = s.chunkSize
+	}
+	if err := ValidatePartSize(size, chunkSize, s.maxObject); err != nil {
+		return PartResult{}, err
 	}
 
 	// 1. 幂等：同分片同哈希同大小直接成功
@@ -415,6 +420,11 @@ func (s *localStore) Complete(ctx context.Context, key, uploadID string, parts [
 	if time.Now().UTC().After(meta.ExpireAt) {
 		return ObjectInfo{}, ErrUploadExpired
 	}
+	// 分片大小以会话建立时为准，避免热改 chunk_size 卡死已在上传的对象
+	chunkSize := meta.ChunkSize
+	if chunkSize <= 0 {
+		chunkSize = s.chunkSize
+	}
 
 	// 1. 以服务端已存分片为准组装有序摘要（忽略客户端伪造哈希）
 	if len(meta.Parts) == 0 {
@@ -430,7 +440,7 @@ func (s *localStore) Complete(ctx context.Context, key, uploadID string, parts [
 		if p.PartNumber != wantNo {
 			return ObjectInfo{}, fmt.Errorf("%w: missing part %d", ErrInvalidPart, wantNo)
 		}
-		if i < len(ordered)-1 && p.Size != s.chunkSize {
+		if i < len(ordered)-1 && p.Size != chunkSize {
 			return ObjectInfo{}, fmt.Errorf("%w: non-final part size", ErrInvalidPart)
 		}
 	}
@@ -443,7 +453,7 @@ func (s *localStore) Complete(ctx context.Context, key, uploadID string, parts [
 	if total > s.maxObject {
 		return ObjectInfo{}, ErrTooLarge
 	}
-	integ, err := BuildIntegrity(s.chunkSize, digests, "")
+	integ, err := BuildIntegrity(chunkSize, digests, "")
 	if err != nil {
 		return ObjectInfo{}, err
 	}
@@ -566,6 +576,9 @@ func (s *localStore) Abort(ctx context.Context, key, uploadID string) error {
 	if err != nil {
 		return err
 	}
+	if err := validateUploadID(uploadID); err != nil {
+		return err
+	}
 	unlock, err := s.lockUpload(uploadID)
 	if err != nil {
 		return err
@@ -583,6 +596,7 @@ func (s *localStore) Abort(ctx context.Context, key, uploadID string) error {
 		return ErrUploadNotFound
 	}
 	_ = os.RemoveAll(dir)
+	_ = os.Remove(filepath.Join(s.root, ".reservations", ObjectHash(uploadID)))
 	return nil
 }
 
@@ -770,17 +784,16 @@ func (s *localStore) cleanupObjectVersions(key, current string) {
 func (s *localStore) GCExpired(ctx context.Context, now time.Time) (int, error) {
 	uploads := s.uploadsDir()
 	entries, err := os.ReadDir(uploads)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return 0, nil
-		}
+	if err != nil && !os.IsNotExist(err) {
 		return 0, err
 	}
 	removed := 0
+	liveHashes := make(map[string]struct{}, len(entries))
 	for _, e := range entries {
 		if !e.IsDir() {
 			continue
 		}
+		liveHashes[ObjectHash(e.Name())] = struct{}{}
 		if err := ctx.Err(); err != nil {
 			return removed, err
 		}
@@ -802,6 +815,17 @@ func (s *localStore) GCExpired(ctx context.Context, now time.Time) (int, error) 
 				}
 			}
 		}()
+	}
+	// 清理无对应上传目录的遗留磁盘预留（崩溃残留），避免 reserveDisk 长期少算可用空间
+	if rEntries, rErr := os.ReadDir(filepath.Join(s.root, ".reservations")); rErr == nil {
+		for _, re := range rEntries {
+			if re.IsDir() {
+				continue
+			}
+			if _, ok := liveHashes[re.Name()]; !ok {
+				_ = os.Remove(filepath.Join(s.root, ".reservations", re.Name()))
+			}
+		}
 	}
 	s.cleanupOldObjectVersions(ctx, now)
 	return removed, nil

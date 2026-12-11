@@ -5,12 +5,11 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	bizuser "github.com/jiangbyte/light-gozero/service/system/api/internal/model/biz/user"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -27,11 +26,11 @@ func NewBizUserDetailLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Biz
 
 func (l *BizUserDetailLogic) BizUserDetail(req *types.BizUserDetailReq) (resp *types.BizUserItem, err error) {
 	// 门户用户无租户字段：按权限码全局运维（非组织 data_scope）。
-	uid := authctx.UserId(l.ctx)
+	uid := reqctx.UserId(l.ctx)
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.BizUserDetail); err != nil {
 		return nil, err
 	}
-	id, _ := idconvert.ParseID(req.Id)
+	id, _ := convert.ParseID(req.Id)
 	if id == 0 {
 		return nil, errorx.New(400, "缺少 id")
 	}
@@ -48,10 +47,10 @@ func toBizUserItem(u *bizuser.BizUser) *types.BizUserItem {
 		lockedUntil = convert.TimeToString(*u.LockedUntil)
 	}
 	return &types.BizUserItem{
-		Id: idconvert.FormatID(u.Id), Username: u.Username, Nickname: u.Nickname,
+		Id: convert.FormatID(u.Id), Username: u.Username, Nickname: u.Nickname,
 		Status: convert.Int64ToString(u.Status), FailCount: convert.Int64ToString(u.FailCount),
 		LockedUntil: lockedUntil,
-		CreatedBy:   idconvert.FormatID(u.CreatedBy), UpdatedBy: idconvert.FormatID(u.UpdatedBy),
+		CreatedBy:   convert.FormatID(u.CreatedBy), UpdatedBy: convert.FormatID(u.UpdatedBy),
 		CreatedAt: convert.TimeToString(u.CreatedAt), UpdatedAt: convert.TimeToString(u.UpdatedAt),
 	}
 }

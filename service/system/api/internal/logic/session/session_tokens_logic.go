@@ -7,13 +7,12 @@ import (
 
 	"strings"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	sess "github.com/jiangbyte/light-gozero/common/session"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/privceil"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -30,7 +29,7 @@ func NewSessionTokensLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Ses
 
 // SessionTokens 列出某用户当前有效令牌（仅 id/masked，不含明文）。
 func (l *SessionTokensLogic) SessionTokens(req *types.SessionTokensReq) (resp *types.SessionTokensResp, err error) {
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemSessionTokens); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemSessionTokens); err != nil {
 		return nil, err
 	}
 	if req.UserId == "" {
@@ -41,8 +40,8 @@ func (l *SessionTokensLogic) SessionTokens(req *types.SessionTokensReq) (resp *t
 	}
 	realmTrim := strings.TrimSpace(req.Realm)
 	if realmTrim == sess.RealmAdmin || realmTrim == "" {
-		tid, _ := idconvert.ParseID(req.UserId)
-		if err := privceil.AssertCanMutateUser(l.ctx, l.svcCtx, authctx.UserId(l.ctx), tid, true); err != nil {
+		tid, _ := convert.ParseID(req.UserId)
+		if err := privceil.AssertCanMutateUser(l.ctx, l.svcCtx, reqctx.UserId(l.ctx), tid, true); err != nil {
 			return nil, err
 		}
 	}

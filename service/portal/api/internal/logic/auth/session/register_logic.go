@@ -12,7 +12,7 @@ import (
 
 	"github.com/jiangbyte/light-gozero/common/appcfg"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/passwd"
+	"github.com/jiangbyte/light-gozero/common/password"
 	bizuser "github.com/jiangbyte/light-gozero/service/portal/api/internal/model/biz/user"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/portal/api/internal/types"
@@ -48,7 +48,7 @@ func (l *RegisterLogic) Register(req *types.RegisterReq) error {
 	if username == "" || req.Password == "" {
 		return errorx.New(400, "用户名和密码不能为空")
 	}
-	if err := passwd.ValidateUsername(username); err != nil {
+	if err := password.ValidateUsername(username); err != nil {
 		return err
 	}
 
@@ -59,7 +59,7 @@ func (l *RegisterLogic) Register(req *types.RegisterReq) error {
 	}
 	minLen := l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyPasswordMinLen, appcfg.DefaultPasswordMinLen)
 	complexityOn := l.svcCtx.AppConfig.GetBool(l.ctx, appcfg.KeyPasswordComplexityEnabled, appcfg.DefaultPasswordComplexityEnabled)
-	if err := passwd.ValidateComplexity(plainPwd, minLen, complexityOn); err != nil {
+	if err := password.ValidateComplexity(plainPwd, minLen, complexityOn); err != nil {
 		return err
 	}
 
@@ -73,7 +73,7 @@ func (l *RegisterLogic) Register(req *types.RegisterReq) error {
 	}
 
 	// 5. 落库：随机默认昵称、启用、无需强制改密；主键由数据库自增填充
-	hash, err := passwd.Hash(plainPwd)
+	hash, err := password.Hash(plainPwd)
 	if err != nil {
 		return err
 	}

@@ -5,13 +5,12 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
-	"github.com/jiangbyte/light-gozero/common/batchutil"
+	"github.com/jiangbyte/light-gozero/common/audit"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/operlog"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/paging"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -28,14 +27,14 @@ func NewDictTypeDeleteLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Di
 
 func (l *DictTypeDeleteLogic) DictTypeDelete(req *types.IdsReq) error {
 	// 1. 校验权限与入参
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemDictDelete); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemDictDelete); err != nil {
 		return err
 	}
-	ids, err := batchutil.CapRequestIDs(req.Ids)
+	ids, err := paging.CapRequestIDs(req.Ids)
 	if err != nil {
 		return err
 	}
-	idInts, err := idconvert.ParseIDs(ids)
+	idInts, err := convert.ParseIDs(ids)
 	if err != nil {
 		return errorx.New(400, "id 格式错误")
 	}
@@ -66,6 +65,6 @@ func (l *DictTypeDeleteLogic) DictTypeDelete(req *types.IdsReq) error {
 	if err := l.svcCtx.Repo.Dict.Delete(l.ctx, idInts); err != nil {
 		return err
 	}
-	operlog.SetSummary(l.ctx, "删除字典类型 "+convert.Int64ToString(int64(len(idInts)))+" 个")
+	audit.SetSummary(l.ctx, "删除字典类型 "+convert.Int64ToString(int64(len(idInts)))+" 个")
 	return nil
 }

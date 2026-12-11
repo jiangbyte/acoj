@@ -3,11 +3,11 @@ package privceil
 import (
 	"context"
 
+	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/rbac"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/logic/datascope"
 	rolemodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/role"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/rbac"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 )
 
@@ -23,7 +23,7 @@ func IsProtectedRoleCode(code string) bool {
 
 // OperatorHasSuperAdmin 操作者是否持有超管角色。
 func OperatorHasSuperAdmin(ctx context.Context, svcCtx *svc.ServiceContext, operatorUserId string) (bool, error) {
-	uid, err := idconvert.ParseID(operatorUserId)
+	uid, err := convert.ParseID(operatorUserId)
 	if err != nil || uid == 0 {
 		return false, errorx.New(401, "未登录")
 	}
@@ -88,7 +88,7 @@ func AssertCanAssignRoles(ctx context.Context, svcCtx *svc.ServiceContext, opera
 			return err
 		}
 		for _, rid := range customRoleIDs {
-			if err := AssertCanGrantScopeOrgs(opScope, opOrgId, idconvert.FormatIDs(orgMap[rid])); err != nil {
+			if err := AssertCanGrantScopeOrgs(opScope, opOrgId, convert.FormatIDs(orgMap[rid])); err != nil {
 				return err
 			}
 		}
@@ -121,12 +121,12 @@ func AssertCanAssignRoles(ctx context.Context, svcCtx *svc.ServiceContext, opera
 }
 
 func mustParseUID(operatorUserId string) uint64 {
-	uid, _ := idconvert.ParseID(operatorUserId)
+	uid, _ := convert.ParseID(operatorUserId)
 	return uid
 }
 
 func loadOperatorOrgId(ctx context.Context, svcCtx *svc.ServiceContext, operatorUserId string) (string, error) {
-	uid, err := idconvert.ParseID(operatorUserId)
+	uid, err := convert.ParseID(operatorUserId)
 	if err != nil || uid == 0 {
 		return "", errorx.New(401, "未登录")
 	}
@@ -134,7 +134,7 @@ func loadOperatorOrgId(ctx context.Context, svcCtx *svc.ServiceContext, operator
 	if err != nil {
 		return "", err
 	}
-	return idconvert.FormatID(u.OrgId), nil
+	return convert.FormatID(u.OrgId), nil
 }
 
 // AssertCanBindResources 校验可绑资源 ⊆ 操作者资源（超管豁免）。
@@ -146,7 +146,7 @@ func AssertCanBindResources(ctx context.Context, svcCtx *svc.ServiceContext, ope
 	if isSuper {
 		return nil
 	}
-	uid, err := idconvert.ParseID(operatorUserId)
+	uid, err := convert.ParseID(operatorUserId)
 	if err != nil || uid == 0 {
 		return errorx.New(401, "未登录")
 	}
@@ -324,7 +324,7 @@ func AssertRoleHoldersInOperatorScope(ctx context.Context, svcCtx *svc.ServiceCo
 	}
 	// 3. 任一人超范围则拒绝，避免抬档放大到操作者看不见的部门
 	for i := range users {
-		if err := datascope.AllowUser(opScope, operatorUserId, idconvert.FormatID(users[i].Id), idconvert.FormatID(users[i].OrgId)); err != nil {
+		if err := datascope.AllowUser(opScope, operatorUserId, convert.FormatID(users[i].Id), convert.FormatID(users[i].OrgId)); err != nil {
 			return errorx.New(403, "角色持有人超出自身数据范围，无法变更数据范围")
 		}
 	}
@@ -375,7 +375,7 @@ func AssertCanMutateUser(ctx context.Context, svcCtx *svc.ServiceContext, operat
 // AssertCanMutateUsers 批量校验可删改用户：角色一次 IN 查出，操作者超管只解析一次。
 func AssertCanMutateUsers(ctx context.Context, svcCtx *svc.ServiceContext, operatorUserId string, targetUserIds []uint64, allowSelf bool) error {
 	// 1. 解析操作者并拦截自删
-	opID, err := idconvert.ParseID(operatorUserId)
+	opID, err := convert.ParseID(operatorUserId)
 	if err != nil || opID == 0 {
 		return errorx.New(401, "未登录")
 	}

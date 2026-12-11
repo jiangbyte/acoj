@@ -5,11 +5,11 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
-	"github.com/jiangbyte/light-gozero/common/pageutil"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/paging"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	noticemodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/notice"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -26,10 +26,10 @@ func NewNoticePageLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Notice
 
 func (l *NoticePageLogic) NoticePage(req *types.NoticePageReq) (resp *types.NoticePageResp, err error) {
 	// 1. 权限与分页
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemNoticePage); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemNoticePage); err != nil {
 		return nil, err
 	}
-	page, pageSize, err := pageutil.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -55,7 +55,7 @@ func (l *NoticePageLogic) NoticePage(req *types.NoticePageReq) (resp *types.Noti
 		hasStatus = true
 	}
 	list, total, err := l.svcCtx.Repo.Notice.Page(
-		l.ctx, side, req.Title, typ, status, hasType, hasStatus, pageutil.Offset(page, pageSize), pageSize,
+		l.ctx, side, req.Title, typ, status, hasType, hasStatus, paging.Offset(page, pageSize), pageSize,
 	)
 	if err != nil {
 		return nil, err

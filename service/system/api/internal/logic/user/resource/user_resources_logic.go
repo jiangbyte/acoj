@@ -6,11 +6,9 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
 	resmodel "github.com/jiangbyte/light-gozero/service/system/api/internal/model/resource"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
@@ -27,12 +25,9 @@ func NewUserResourcesLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Use
 }
 
 func (l *UserResourcesLogic) UserResources(req *types.UserResourcesReq) (resp *types.UserResourcesResp, err error) {
-	// 1. 校验操作权限
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemUserResources); err != nil {
-		return nil, err
-	}
-	// 2. 仅允许查自己的资源树
-	cur := authctx.UserId(l.ctx)
+	// 自助菜单/权限接口：登录即可，仅返回本人资源树（下方 self 校验），不做按钮权限门禁，
+	// 否则 sec_admin/audit_admin 等无 system:user:resources 的内置角色登录时会被 403 清会话。
+	cur := reqctx.UserId(l.ctx)
 	userId := req.UserId
 	if userId == "" {
 		userId = cur
@@ -40,7 +35,7 @@ func (l *UserResourcesLogic) UserResources(req *types.UserResourcesReq) (resp *t
 	if userId != cur {
 		return nil, errorx.New(403, "只能查询本人资源")
 	}
-	uid, _ := idconvert.ParseID(userId)
+	uid, _ := convert.ParseID(userId)
 
 	generation := l.svcCtx.RbacGuard.Generation(l.ctx, userId)
 	var cached types.UserResourcesResp
@@ -77,9 +72,9 @@ func buildResourceTree(list []*resmodel.SysResource) []types.ResourceNode {
 	nodes := make(map[string]*resNode, len(list))
 	order := make([]string, 0, len(list))
 	for _, r := range list {
-		nodeId := idconvert.FormatID(r.Id)
+		nodeId := convert.FormatID(r.Id)
 		nodes[nodeId] = &resNode{item: types.ResourceNode{
-			Id: nodeId, ParentId: idconvert.FormatID(r.ParentId), Name: r.Name, Type: r.Type,
+			Id: nodeId, ParentId: convert.FormatID(r.ParentId), Name: r.Name, Type: r.Type,
 			PermCode: convert.DerefString(r.PermCode), Path: r.Path, ComponentPath: r.ComponentPath,
 			Redirect: r.Redirect, RouteName: r.RouteName, Icon: r.Icon,
 			Hidden: convert.Int64ToString(r.Hidden), KeepAlive: convert.Int64ToString(r.KeepAlive), Affix: convert.Int64ToString(r.Affix),

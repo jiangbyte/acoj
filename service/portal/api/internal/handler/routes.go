@@ -171,6 +171,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			},
 		},
 		rest.WithPrefix("/api/v1"),
+		rest.WithTimeout(0), // 流式：绕过 3s 超时与响应缓冲
 	)
 
 	server.AddRoutes(
@@ -182,6 +183,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			},
 		},
 		rest.WithPrefix("/api/v1"),
+		rest.WithTimeout(0), // 流式：绕过 3s 超时与响应缓冲
 	)
 
 	server.AddRoutes(
@@ -227,6 +229,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			},
 		},
 		rest.WithPrefix("/api/v1"),
+		rest.WithTimeout(0), // 流式：绕过 3s 超时与响应缓冲
 	)
 
 	server.AddRoutes(
@@ -252,6 +255,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			},
 		},
 		rest.WithPrefix("/api/v1"),
+		rest.WithTimeout(0), // 流式：绕过 3s 超时与响应缓冲
 	)
 
 	server.AddRoutes(

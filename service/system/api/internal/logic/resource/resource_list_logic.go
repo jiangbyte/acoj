@@ -5,11 +5,10 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/light-gozero/common/authctx"
 	"github.com/jiangbyte/light-gozero/common/convert"
 	"github.com/jiangbyte/light-gozero/common/errorx"
-	"github.com/jiangbyte/light-gozero/common/idconvert"
-	"github.com/jiangbyte/light-gozero/common/perm"
+	"github.com/jiangbyte/light-gozero/common/reqctx"
+	"github.com/jiangbyte/light-gozero/service/system/api/internal/perm"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/svc"
 	"github.com/jiangbyte/light-gozero/service/system/api/internal/types"
 )
@@ -27,10 +26,10 @@ func NewResourceListLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Reso
 // ResourceList 按 parent_id 一次性返回子资源列表（按钮权限等场景，禁止当全表列表用）。
 func (l *ResourceListLogic) ResourceList(req *types.ResourceListReq) (*types.ResourceListResp, error) {
 	// 1. 权限与必填父节点
-	if err := l.svcCtx.RbacGuard.Require(l.ctx, authctx.UserId(l.ctx), perm.SystemResourceList); err != nil {
+	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemResourceList); err != nil {
 		return nil, err
 	}
-	parentId, _ := idconvert.ParseID(req.ParentId)
+	parentId, _ := convert.ParseID(req.ParentId)
 	if parentId == 0 {
 		return nil, errorx.New(400, "缺少 parent_id")
 	}
