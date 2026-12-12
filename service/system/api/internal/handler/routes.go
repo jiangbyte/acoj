@@ -35,6 +35,9 @@ import (
 	fileupload "github.com/jiangbyte/acoj/service/system/api/internal/handler/file/upload"
 	notice "github.com/jiangbyte/acoj/service/system/api/internal/handler/notice"
 	noticepublished "github.com/jiangbyte/acoj/service/system/api/internal/handler/notice/published"
+	opssandbox "github.com/jiangbyte/acoj/service/system/api/internal/handler/ops/sandbox"
+	opssimilarity "github.com/jiangbyte/acoj/service/system/api/internal/handler/ops/similarity"
+	opssystem "github.com/jiangbyte/acoj/service/system/api/internal/handler/ops/system"
 	org "github.com/jiangbyte/acoj/service/system/api/internal/handler/org"
 	profile "github.com/jiangbyte/acoj/service/system/api/internal/handler/profile"
 	resource "github.com/jiangbyte/acoj/service/system/api/internal/handler/resource"
@@ -1244,6 +1247,78 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodPost,
 					Path:    "/user/role/unbind",
 					Handler: userrole.UserUnbindRolesHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/ops/sandbox/nodes",
+					Handler: opssandbox.OpsSandboxNodesHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/ops/sandbox/overview",
+					Handler: opssandbox.OpsSandboxOverviewHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/ops/sandbox/queue",
+					Handler: opssandbox.OpsSandboxQueueHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/ops/similarity/metric",
+					Handler: opssimilarity.OpsSimilarityMetricHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/ops/similarity/nodes",
+					Handler: opssimilarity.OpsSimilarityNodesHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/ops/similarity/queue",
+					Handler: opssimilarity.OpsSimilarityQueueHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth, serverCtx.OperLog},
+			[]rest.Route{
+				{
+					Method:  http.MethodPost,
+					Path:    "/ops/system/alert/ack",
+					Handler: opssystem.OpsSystemAlertAckHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/ops/system/alert/page",
+					Handler: opssystem.OpsSystemAlertPageHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/ops/system/overview",
+					Handler: opssystem.OpsSystemOverviewHandler(serverCtx),
 				},
 			}...,
 		),

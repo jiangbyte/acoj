@@ -1831,3 +1831,96 @@ type UserUpdateReq struct {
 	Password string `json:"password,optional"`
 	Status   string `json:"status,optional"`
 }
+
+type OpsAlertItem struct {
+	Id      string `json:"id"`
+	Time    string `json:"time"`
+	Level   string `json:"level"`
+	Service string `json:"service"`
+	Rule    string `json:"rule"`
+	Message string `json:"message"`
+	Acked   string `json:"acked"`
+}
+
+type OpsHealthItem struct {
+	Name      string `json:"name"`
+	Kind      string `json:"kind"`
+	Status    string `json:"status"`
+	LatencyMs string `json:"latency_ms"`
+	ErrorRate string `json:"error_rate"`
+	Capacity  string `json:"capacity"`
+}
+
+type OpsNode struct {
+	NodeId        string   `json:"node_id"`
+	HttpAddr      string   `json:"http_addr"`
+	GrpcAddr      string   `json:"grpc_addr"`
+	Capabilities  []string `json:"capabilities"`
+	InFlight      string   `json:"in_flight"`
+	MaxConcurrent string   `json:"max_concurrent"`
+	Healthy       string   `json:"healthy"`
+	StartedAt     string   `json:"started_at"`
+	LastSeenAt    string   `json:"last_seen_at"`
+}
+
+type OpsQueueItem struct {
+	Name    string `json:"name"`
+	Pending string `json:"pending"`
+}
+
+type OpsSandboxNodesResp struct {
+	Items  []OpsNode `json:"items"`
+	Online string    `json:"online"`
+	Total  string    `json:"total"`
+}
+
+type OpsSandboxOverviewResp struct {
+	Online        string `json:"online"`
+	Total         string `json:"total"`
+	InFlight      string `json:"in_flight"`
+	MaxConcurrent string `json:"max_concurrent"`
+	QueuePending  string `json:"queue_pending"`
+}
+
+type OpsSandboxQueueResp struct {
+	Items     []OpsQueueItem `json:"items"`
+	SampledAt string         `json:"sampled_at"`
+}
+
+type OpsSimilarityMetricResp struct {
+	Done          string `json:"done"`
+	Failed        string `json:"failed"`
+	FailureRate   string `json:"failure_rate"`
+	WindowStartAt string `json:"window_start_at"`
+}
+
+type OpsSimilarityNodesResp struct {
+	Items  []OpsNode `json:"items"`
+	Online string    `json:"online"`
+	Total  string    `json:"total"`
+}
+
+type OpsSimilarityQueueResp struct {
+	Items     []OpsQueueItem `json:"items"`
+	SampledAt string         `json:"sampled_at"`
+}
+
+type OpsSystemAlertAckReq struct {
+	Id string `json:"id"`
+}
+
+type OpsSystemAlertPageReq struct {
+	Page     string `form:"page,optional"`
+	PageSize string `form:"page_size,optional"`
+}
+
+type OpsSystemAlertPageResp struct {
+	Items    []OpsAlertItem `json:"items"`
+	Page     string         `json:"page"`
+	PageSize string         `json:"page_size"`
+	Total    string         `json:"total"`
+}
+
+type OpsSystemOverviewResp struct {
+	Items []OpsHealthItem `json:"items"`
+}

@@ -1,0 +1,41 @@
+syntax = "v1"
+
+// OpsNode 单个节点运行态（采集器从 etcd 采样后写入 Redis）。
+type OpsNode {
+	NodeId        string   `json:"node_id"`
+	HttpAddr      string   `json:"http_addr"`
+	GrpcAddr      string   `json:"grpc_addr"`
+	Capabilities  []string `json:"capabilities"`
+	InFlight      string   `json:"in_flight"`
+	MaxConcurrent string   `json:"max_concurrent"`
+	Healthy       string   `json:"healthy"` // 0否 1是
+	StartedAt     string   `json:"started_at"`
+	LastSeenAt    string   `json:"last_seen_at"`
+}
+
+// OpsQueueItem 队列维度快照。
+type OpsQueueItem {
+	Name    string `json:"name"`
+	Pending string `json:"pending"`
+}
+
+// OpsHealthItem 跨服务/依赖健康与性能。
+type OpsHealthItem {
+	Name      string `json:"name"`
+	Kind      string `json:"kind"`       // app|infra
+	Status    string `json:"status"`     // ok|down
+	LatencyMs string `json:"latency_ms"`
+	ErrorRate string `json:"error_rate"` // 0~1
+	Capacity  string `json:"capacity"`   // 展示用字符串
+}
+
+// OpsAlertItem 告警事件（仅 Redis 落库展示）。
+type OpsAlertItem {
+	Id      string `json:"id"`
+	Time    string `json:"time"`
+	Level   string `json:"level"` // info|warn|critical
+	Service string `json:"service"`
+	Rule    string `json:"rule"`
+	Message string `json:"message"`
+	Acked   string `json:"acked"` // 0否 1是
+}

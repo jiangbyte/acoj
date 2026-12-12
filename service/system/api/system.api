@@ -50,5 +50,9 @@ import (
 	"desc/biz/oj/tag/tag.api"
 	"desc/biz/oj/contest/contest.api"
 	"desc/biz/oj/submission/submission.api"
+	"desc/ops/common.api"
+	"desc/ops/sandbox/sandbox.api"
+	"desc/ops/similarity/similarity.api"
+	"desc/ops/system/system.api"
 )
 

@@ -1,0 +1,35 @@
+syntax = "v1"
+
+type OpsSimilarityNodesResp {
+	Items  []OpsNode `json:"items"`
+	Online string    `json:"online"`
+	Total  string    `json:"total"`
+}
+
+type OpsSimilarityQueueResp {
+	Items     []OpsQueueItem `json:"items"`
+	SampledAt string         `json:"sampled_at"`
+}
+
+type OpsSimilarityMetricResp {
+	Done          string `json:"done"`
+	Failed        string `json:"failed"`
+	FailureRate   string `json:"failure_rate"`
+	WindowStartAt string `json:"window_start_at"`
+}
+
+@server (
+	prefix:     /api/v1
+	group:      ops/similarity
+	middleware: Auth,OperLog
+)
+service system {
+	@handler OpsSimilarityNodes
+	get /ops/similarity/nodes returns (OpsSimilarityNodesResp)
+
+	@handler OpsSimilarityQueue
+	get /ops/similarity/queue returns (OpsSimilarityQueueResp)
+
+	@handler OpsSimilarityMetric
+	get /ops/similarity/metric returns (OpsSimilarityMetricResp)
+}

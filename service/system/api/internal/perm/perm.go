@@ -116,6 +116,17 @@ const (
 	SystemSessionStats  = "system:session:stats"
 	SystemSessionTokens = "system:session:tokens"
 	SystemSessionKick   = "system:session:kick"
+
+	// 运营面板权限码。
+	OpsSandboxNodes     = "ops:sandbox:nodes"
+	OpsSandboxQueue     = "ops:sandbox:queue"
+	OpsSandboxOverview  = "ops:sandbox:overview"
+	OpsSimilarityNodes  = "ops:similarity:nodes"
+	OpsSimilarityQueue  = "ops:similarity:queue"
+	OpsSimilarityMetric = "ops:similarity:metric"
+	OpsSystemOverview   = "ops:system:overview"
+	OpsSystemAlertPage  = "ops:system:alert_page"
+	OpsSystemAlertAck   = "ops:system:alert_ack"
 )
 
 // Valid 校验权限码格式。

@@ -66,6 +66,18 @@ Etcd:
   RegisterPrefix: /acoj/system/nodes
   LeaseTTLSeconds: 15
 
+Ops:
+  Enable: true
+  IntervalMs: 5000
+  SandboxNodesPrefix: /light-sandbox/nodes
+  SandboxSubmitStream: SANDBOX_TASKS_SUBMIT
+  SandboxDurable: light-sandbox-workers
+  SandboxResultSubject: sandbox.tasks.result
+  SimilarityNodesPrefix: /light-similarity/nodes
+  SimilaritySubmitStream: SIMILARITY_TASKS_SUBMIT
+  SimilarityDurable: light-similarity-workers
+  SimilarityResultSubject: similarity.tasks.result
+
 Oj:
   # 运营管理端同步测例；与 portal / light-sandbox 共享目录
   TestCaseRoot: ./data/acoj/cases

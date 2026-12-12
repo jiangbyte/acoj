@@ -1,0 +1,36 @@
+syntax = "v1"
+
+type OpsSandboxNodesResp {
+	Items  []OpsNode `json:"items"`
+	Online string    `json:"online"`
+	Total  string    `json:"total"`
+}
+
+type OpsSandboxQueueResp {
+	Items     []OpsQueueItem `json:"items"`
+	SampledAt string         `json:"sampled_at"`
+}
+
+type OpsSandboxOverviewResp {
+	Online        string `json:"online"`
+	Total         string `json:"total"`
+	InFlight      string `json:"in_flight"`
+	MaxConcurrent string `json:"max_concurrent"`
+	QueuePending  string `json:"queue_pending"`
+}
+
+@server (
+	prefix:     /api/v1
+	group:      ops/sandbox
+	middleware: Auth,OperLog
+)
+service system {
+	@handler OpsSandboxNodes
+	get /ops/sandbox/nodes returns (OpsSandboxNodesResp)
+
+	@handler OpsSandboxQueue
+	get /ops/sandbox/queue returns (OpsSandboxQueueResp)
+
+	@handler OpsSandboxOverview
+	get /ops/sandbox/overview returns (OpsSandboxOverviewResp)
+}

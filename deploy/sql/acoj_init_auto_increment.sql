@@ -996,6 +996,19 @@ SET @btn_oj_tc_sync = 319;
 SET @btn_oj_sub_page = 320;
 SET @btn_oj_sub_detail = 321;
 SET @btn_oj_sub_rejudge = 322;
+SET @dir_ops = 400;
+SET @menu_ops_sandbox = 401;
+SET @menu_ops_similarity = 402;
+SET @menu_ops_system = 403;
+SET @btn_ops_sandbox_nodes = 410;
+SET @btn_ops_sandbox_queue = 411;
+SET @btn_ops_sandbox_overview = 412;
+SET @btn_ops_similarity_nodes = 413;
+SET @btn_ops_similarity_queue = 414;
+SET @btn_ops_similarity_metric = 415;
+SET @btn_ops_system_overview = 416;
+SET @btn_ops_system_alert_page = 417;
+SET @btn_ops_system_alert_ack = 418;
 
 INSERT INTO sys_resources
 (id, parent_id, name, type, perm_code, path, component_path, redirect, route_name, icon, hidden, keep_alive, affix, sort, status, created_by, updated_by)
@@ -1037,6 +1050,23 @@ VALUES
 (348, 340, '竞赛榜单', 'button', 'oj:contest:rank', '', '', '', '', '', 1, 0, 0, 8, 1, @sys, @sys),
 (349, 340, '竞赛结束', 'button', 'oj:contest:end', '', '', '', '', '', 1, 0, 0, 9, 1, @sys, @sys),
 (350, 340, '竞赛删除', 'button', 'oj:contest:delete', '', '', '', '', '', 1, 0, 0, 10, 1, @sys, @sys);
+
+INSERT INTO sys_resources
+(id, parent_id, name, type, perm_code, path, component_path, redirect, route_name, icon, hidden, keep_alive, affix, sort, status, created_by, updated_by)
+VALUES
+(@dir_ops, 0, '运营', 'directory', NULL, '/ops', '', '/ops/system', 'Ops', 'dashboard', 0, 0, 0, 4, 1, @sys, @sys),
+(@menu_ops_sandbox, @dir_ops, '沙箱节点', 'menu', NULL, 'sandbox', 'ops/sandbox/index', '', 'OpsSandbox', 'cpu', 0, 1, 0, 1, 1, @sys, @sys),
+(@menu_ops_similarity, @dir_ops, '相似节点', 'menu', NULL, 'similarity', 'ops/similarity/index', '', 'OpsSimilarity', 'copy', 0, 1, 0, 2, 1, @sys, @sys),
+(@menu_ops_system, @dir_ops, '系统运营', 'menu', NULL, 'system', 'ops/system/index', '', 'OpsSystem', 'monitor', 0, 1, 0, 3, 1, @sys, @sys),
+(@btn_ops_sandbox_nodes, @menu_ops_sandbox, '沙箱节点查看', 'button', 'ops:sandbox:nodes', '', '', '', '', '', 1, 0, 0, 1, 1, @sys, @sys),
+(@btn_ops_sandbox_queue, @menu_ops_sandbox, '沙箱队列查看', 'button', 'ops:sandbox:queue', '', '', '', '', '', 1, 0, 0, 2, 1, @sys, @sys),
+(@btn_ops_sandbox_overview, @menu_ops_sandbox, '沙箱概览查看', 'button', 'ops:sandbox:overview', '', '', '', '', '', 1, 0, 0, 3, 1, @sys, @sys),
+(@btn_ops_similarity_nodes, @menu_ops_similarity, '相似节点查看', 'button', 'ops:similarity:nodes', '', '', '', '', '', 1, 0, 0, 1, 1, @sys, @sys),
+(@btn_ops_similarity_queue, @menu_ops_similarity, '查重队列查看', 'button', 'ops:similarity:queue', '', '', '', '', '', 1, 0, 0, 2, 1, @sys, @sys),
+(@btn_ops_similarity_metric, @menu_ops_similarity, '查重失败率查看', 'button', 'ops:similarity:metric', '', '', '', '', '', 1, 0, 0, 3, 1, @sys, @sys),
+(@btn_ops_system_overview, @menu_ops_system, '跨服务健康查看', 'button', 'ops:system:overview', '', '', '', '', '', 1, 0, 0, 1, 1, @sys, @sys),
+(@btn_ops_system_alert_page, @menu_ops_system, '告警分页查看', 'button', 'ops:system:alert_page', '', '', '', '', '', 1, 0, 0, 2, 1, @sys, @sys),
+(@btn_ops_system_alert_ack, @menu_ops_system, '告警确认', 'button', 'ops:system:alert_ack', '', '', '', '', '', 1, 0, 0, 3, 1, @sys, @sys);
 
 INSERT INTO rel_user_role (id, user_id, role_id, created_by) VALUES (@rel_ur, @user_id, @role_id, @sys);
 

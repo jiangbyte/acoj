@@ -44,7 +44,8 @@ type ServiceContext struct {
 	RbacGuard       *rbac.Guard
 	Repo            *model.Repo
 	FileStore       *storage.Manager
-	*bizOJ          // OJ 业务依赖（见 biz_oj.go）
+	*bizOJ                      // OJ 业务依赖（见 biz_oj.go）
+	Ops             *opsMonitor // 运营监控采集（见 ops.go）
 	stopStorageGC   func()
 	stopAuditWorker func()
 }
@@ -168,6 +169,10 @@ func NewServiceContext(c config.Config) *ServiceContext {
 
 	st, _ := fileStore.Get(context.Background())
 	oj := newBizOJ(c, db, st)
+	ops := newOpsMonitor(c, rdb)
+	if c.Ops.Enable && len(c.Etcd.Endpoints) > 0 {
+		ops.Run()
+	}
 
 	return &ServiceContext{
 		Config:          c,
@@ -186,6 +191,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		Repo:            repo,
 		FileStore:       fileStore,
 		bizOJ:           oj,
+		Ops:             ops,
 		stopStorageGC:   stopGC,
 		stopAuditWorker: stopAuditWorker,
 	}
@@ -201,5 +207,8 @@ func (s *ServiceContext) Close() {
 	}
 	if s != nil && s.bizOJ != nil {
 		s.bizOJ.close()
+	}
+	if s != nil && s.Ops != nil {
+		s.Ops.close()
 	}
 }

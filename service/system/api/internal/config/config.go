@@ -59,6 +59,22 @@ type Config struct {
 			TimeoutMs       int    `json:",default=60000,env=SYSTEM_OJ_SIMILARITY_TIMEOUT_MS"`
 		} `json:",optional"`
 	} `json:",optional"`
+	// Ops 运营监控采集：周期采样 etcd 节点 + NATS 队列 + 依赖健康，结果写 Redis（不落 MySQL）。
+	// 开关 Enable 默认开启；仅在配置了 etcd Endpoints 时真正启动采集。
+	Ops struct {
+		Enable                  bool   `json:",default=true"`
+		IntervalMs              int    `json:",default=5000"`
+		SandboxNodesPrefix      string `json:",optional"`
+		SandboxSubmitStream     string `json:",optional"`
+		SandboxDurable          string `json:",optional"`
+		SandboxResultSubject    string `json:",optional"`
+		SimilarityNodesPrefix   string `json:",optional"`
+		SimilaritySubmitStream  string `json:",optional"`
+		SimilarityDurable       string `json:",optional"`
+		SimilarityResultSubject string `json:",optional"`
+		AlertQueueThreshold     int    `json:",default=100"`
+		AlertErrorRateThreshold string `json:",default=0.5"`
+	} `json:",optional"`
 	// Swagger 本地调试可开；生产务必保持 false（可用 SYSTEM_SWAGGER_ENABLED 覆盖）。
 	Swagger struct {
 		Enabled bool `json:",default=false,env=SYSTEM_SWAGGER_ENABLED"`
