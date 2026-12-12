@@ -48,6 +48,7 @@ const columns = [
   { title: '标题', dataIndex: 'problem_title' },
   { title: '结果', dataIndex: 'verdict', width: 140 },
   { title: '语言', dataIndex: 'language', width: 80 },
+  { title: '源码', dataIndex: 'source_public', width: 72 },
   { title: '时间', dataIndex: 'time_ms', width: 90 },
   { title: '内存', dataIndex: 'memory_kb', width: 100 },
   { title: '提交时间', dataIndex: 'created_at', width: 180 },
@@ -211,6 +212,11 @@ onMounted(() => {
               <template v-else-if="column.dataIndex === 'verdict'">
                 <ATag :color="verdictColor(normalizeVerdict(record.status, record.verdict))">
                   {{ verdictLabel(normalizeVerdict(record.status, record.verdict)) }}
+                </ATag>
+              </template>
+              <template v-else-if="column.dataIndex === 'source_public'">
+                <ATag :color="record.source_public === '1' ? 'green' : 'default'">
+                  {{ record.source_public === '1' ? '公开' : '私密' }}
                 </ATag>
               </template>
               <template v-else-if="column.dataIndex === 'time_ms'"

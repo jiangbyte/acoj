@@ -98,6 +98,12 @@ const form = reactive({
   input: '',
   output: '',
 })
+type CaseSide = 'input' | 'output'
+const inFileInputRef = ref<HTMLInputElement | null>(null)
+const outFileInputRef = ref<HTMLInputElement | null>(null)
+const caseFileNames = reactive<Record<CaseSide, string>>({ input: '', output: '' })
+const caseFileLoading = reactive<Record<CaseSide, boolean>>({ input: false, output: false })
+const draggingCaseSide = ref<CaseSide | ''>('')
 
 /** 从本地文件名推断 case_key（如 3.in → 3）。 */
 function stemFromName(name: string) {
@@ -114,18 +120,63 @@ function readFileAsText(file: File): Promise<string> {
   })
 }
 
-async function onPickIn(ev: Event) {
-  const file = (ev.target as HTMLInputElement).files?.[0]
-  if (!file) return
-  form.input = await readFileAsText(file)
-  if (!form.case_key) form.case_key = stemFromName(file.name)
+function triggerCaseFile(side: CaseSide) {
+  const input = side === 'input' ? inFileInputRef.value : outFileInputRef.value
+  if (!input) return
+  input.value = ''
+  input.click()
 }
 
-async function onPickOut(ev: Event) {
-  const file = (ev.target as HTMLInputElement).files?.[0]
+async function applyCaseFile(side: CaseSide, file: File) {
+  const expectedSuffix = side === 'input' ? '.in' : '.out'
+  const oppositeSuffix = side === 'input' ? '.out' : '.in'
+  const lowerName = file.name.toLowerCase()
+  if (lowerName.endsWith(oppositeSuffix)) {
+    message.warning(`请为${side === 'input' ? '输入' : '输出'}选择 ${expectedSuffix} 文件`)
+    return
+  }
+
+  caseFileLoading[side] = true
+  try {
+    form[side] = await readFileAsText(file)
+    caseFileNames[side] = file.name
+    if (!form.case_key) form.case_key = stemFromName(file.name)
+  } catch (e: unknown) {
+    const err = e as { message?: string }
+    message.error(err.message || `读取 ${file.name} 失败`)
+  } finally {
+    caseFileLoading[side] = false
+  }
+}
+
+async function onCaseFileChange(side: CaseSide, ev: Event) {
+  const input = ev.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
   if (!file) return
-  form.output = await readFileAsText(file)
-  if (!form.case_key) form.case_key = stemFromName(file.name)
+  await applyCaseFile(side, file)
+}
+
+function onEditorDragEnter(side: CaseSide, ev: DragEvent) {
+  ev.preventDefault()
+  draggingCaseSide.value = side
+}
+
+function onEditorDragLeave(side: CaseSide, ev: DragEvent) {
+  if (
+    ev.relatedTarget instanceof Node &&
+    (ev.currentTarget as HTMLElement).contains(ev.relatedTarget)
+  ) {
+    return
+  }
+  if (draggingCaseSide.value === side) draggingCaseSide.value = ''
+}
+
+async function onEditorDrop(side: CaseSide, ev: DragEvent) {
+  ev.preventDefault()
+  draggingCaseSide.value = ''
+  const file = ev.dataTransfer?.files?.[0]
+  if (file) await applyCaseFile(side, file)
 }
 
 function openUpload() {
@@ -138,6 +189,7 @@ function openUpload() {
     input: '',
     output: '',
   })
+  Object.assign(caseFileNames, { input: '', output: '' })
   modalOpen.value = true
 }
 
@@ -154,6 +206,7 @@ async function openEdit(id: string) {
       input: data.input || '',
       output: data.output || '',
     })
+    Object.assign(caseFileNames, { input: '', output: '' })
     if (data.truncated === '1') {
       message.warning('内容过大已截断，保存将覆盖为当前可见内容')
     }
@@ -297,6 +350,20 @@ onMounted(async () => {
       class="hidden-input"
       @change="onZipChange"
     />
+    <input
+      ref="inFileInputRef"
+      type="file"
+      accept=".in,.txt,text/plain"
+      class="hidden-input"
+      @change="onCaseFileChange('input', $event)"
+    />
+    <input
+      ref="outFileInputRef"
+      type="file"
+      accept=".out,.txt,text/plain"
+      class="hidden-input"
+      @change="onCaseFileChange('output', $event)"
+    />
 
     <PageTable
       v-model:current="pageNum"
@@ -404,31 +471,71 @@ onMounted(async () => {
             placeholder="请选择状态"
           />
         </AFormItem>
-        <AFormItem label="选择 .in 文件（可选）">
-          <input type="file" accept=".in,text/plain" @change="onPickIn" />
-        </AFormItem>
-        <AFormItem label="选择 .out 文件（可选）">
-          <input type="file" accept=".out,text/plain" @change="onPickOut" />
-        </AFormItem>
         <ARow :gutter="16">
           <ACol :xs="24" :md="12">
             <AFormItem label="输入 (.in)" required>
-              <ATextarea
-                v-model:value="form.input"
-                :rows="10"
-                class="mono"
-                placeholder="请输入输入数据"
-              />
+              <div
+                class="case-editor"
+                :class="{ 'is-dragging': draggingCaseSide === 'input' }"
+                @dragenter="onEditorDragEnter('input', $event)"
+                @dragover.prevent
+                @dragleave="onEditorDragLeave('input', $event)"
+                @drop="onEditorDrop('input', $event)"
+              >
+                <div class="case-editor__toolbar">
+                  <span class="case-editor__hint">
+                    <IconParkUpload />
+                    <span>{{ caseFileNames.input || '可拖入文件，或' }}</span>
+                  </span>
+                  <AButton
+                    type="link"
+                    size="small"
+                    :loading="caseFileLoading.input"
+                    @click="triggerCaseFile('input')"
+                  >
+                    {{ caseFileNames.input ? '更换 .in 文件' : '选择 .in 文件' }}
+                  </AButton>
+                </div>
+                <ATextarea
+                  v-model:value="form.input"
+                  :rows="10"
+                  class="mono case-editor__textarea"
+                  placeholder="请输入输入数据，或上传 .in 文件自动填入"
+                />
+              </div>
             </AFormItem>
           </ACol>
           <ACol :xs="24" :md="12">
             <AFormItem label="输出 (.out)" required>
-              <ATextarea
-                v-model:value="form.output"
-                :rows="10"
-                class="mono"
-                placeholder="请输入输出数据"
-              />
+              <div
+                class="case-editor"
+                :class="{ 'is-dragging': draggingCaseSide === 'output' }"
+                @dragenter="onEditorDragEnter('output', $event)"
+                @dragover.prevent
+                @dragleave="onEditorDragLeave('output', $event)"
+                @drop="onEditorDrop('output', $event)"
+              >
+                <div class="case-editor__toolbar">
+                  <span class="case-editor__hint">
+                    <IconParkUpload />
+                    <span>{{ caseFileNames.output || '可拖入文件，或' }}</span>
+                  </span>
+                  <AButton
+                    type="link"
+                    size="small"
+                    :loading="caseFileLoading.output"
+                    @click="triggerCaseFile('output')"
+                  >
+                    {{ caseFileNames.output ? '更换 .out 文件' : '选择 .out 文件' }}
+                  </AButton>
+                </div>
+                <ATextarea
+                  v-model:value="form.output"
+                  :rows="10"
+                  class="mono case-editor__textarea"
+                  placeholder="请输入输出数据，或上传 .out 文件自动填入"
+                />
+              </div>
             </AFormItem>
           </ACol>
         </ARow>
@@ -447,6 +554,51 @@ onMounted(async () => {
 }
 .mono :deep(textarea) {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+.case-editor {
+  overflow: hidden;
+  border: 1px solid #d9d9d9;
+  border-radius: 0;
+  background: #fff;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.case-editor.is-dragging {
+  border-color: #1677ff;
+  box-shadow: 0 0 0 2px rgb(22 119 255 / 15%);
+}
+.case-editor:focus-within {
+  border-color: #1677ff;
+}
+.case-editor__toolbar {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px 4px 12px;
+  border-bottom: 1px solid #f0f0f0;
+  background: #fafafa;
+}
+.case-editor__hint {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  color: rgb(0 0 0 / 45%);
+  font-size: 12px;
+}
+.case-editor__hint span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.case-editor__textarea :deep(textarea) {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  resize: vertical;
 }
 .hidden-input {
   display: none;

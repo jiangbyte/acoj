@@ -1,252 +1,214 @@
 package similarity
 
 import (
-	"bytes"
 	"context"
-	"crypto/hmac"
 	"crypto/rand"
-	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
+	"errors"
 	"fmt"
-	"io"
-	"net/http"
-	"strconv"
-	"strings"
+	"sync"
 	"time"
+
+	"github.com/jiangbyte/acoj/common/biz/similarity/pb"
+	"github.com/jiangbyte/acoj/common/registry"
+	"github.com/nats-io/nats.go"
+	"github.com/zeromicro/go-zero/core/logx"
+	"google.golang.org/protobuf/proto"
 )
 
-// Config light-similarity HTTP 客户端配置。
+// Config light-similarity 客户端配置（NATS 执行 + etcd 发现）。
 type Config struct {
-	BaseURL   string
-	AccessKey string
-	Secret    string
-	Timeout   time.Duration
-	Enabled   bool // AuthEnabled：false 时跳过签名
+	NatsUrl         string
+	SubmitSubject   string
+	ResultSubject   string
+	Username        string
+	Password        string
+	CredentialsFile string
+
+	EtcdEndpoints []string
+	EtcdPrefix    string
+	EtcdUsername  string
+	EtcdPassword  string
+
+	Timeout time.Duration
 }
 
-// Client light-similarity HTTP 客户端。
+// JobSubmitResp 提交响应（Id 为任务号，用于后续 WaitJob）。
+type JobSubmitResp struct {
+	Id     string
+	Status string
+}
+
+// Client light-similarity 客户端：NATS 发布 TaskSubmit、订阅 TaskResult，按 task_id 关联。
 type Client struct {
-	cfg  Config
-	http *http.Client
+	cfg Config
+	nc  *nats.Conn
+	js  nats.JetStreamContext
+
+	mu      sync.Mutex
+	pending map[string]chan *pb.TaskResult
+	closed  bool
 }
 
-func NewClient(cfg Config) *Client {
+// NewClient 连接 NATS 并订阅结果 subject（先订阅后发布）。
+func NewClient(cfg Config) (*Client, error) {
 	if cfg.Timeout <= 0 {
 		cfg.Timeout = 60 * time.Second
 	}
-	return &Client{cfg: cfg, http: &http.Client{Timeout: cfg.Timeout}}
-}
-
-// FileContent 提交内的单个源文件。
-type FileContent struct {
-	Path    string `json:"path"`
-	Content string `json:"content"`
-}
-
-// Submission 一次比对中的一份提交。
-type Submission struct {
-	Id    string        `json:"id"`
-	Files []FileContent `json:"files"`
-}
-
-// JobSubmitReq 异步任务请求体。
-type JobSubmitReq struct {
-	Language    string       `json:"language"`
-	Threshold   float64      `json:"threshold,omitempty"`
-	TopK        int          `json:"top_k,omitempty"`
-	OmitMatches *bool        `json:"omit_matches,omitempty"`
-	Submissions []Submission `json:"submissions"`
-}
-
-// JobSubmitResp 异步提交响应。
-type JobSubmitResp struct {
-	Id     string `json:"id"`
-	Status string `json:"status"`
-}
-
-// JobStatus 任务状态。
-type JobStatus struct {
-	Id              string  `json:"id"`
-	Status          string  `json:"status"`
-	Phase           string  `json:"phase"`
-	SubmissionTotal int     `json:"submission_total"`
-	SubmissionDone  int     `json:"submission_done"`
-	PairTotal       int     `json:"pair_total"`
-	PairDone        int     `json:"pair_done"`
-	PairCount       int     `json:"pair_count"`
-	ParseErrorCount int     `json:"parse_error_count"`
-	MaxSimilarity   float64 `json:"max_similarity"`
-	OutputDir       string  `json:"output_dir"`
-	PairsFile       string  `json:"pairs_file"`
-	ManifestFile    string  `json:"manifest_file"`
-	ParseErrorsFile string  `json:"parse_errors_file"`
-	Error           string  `json:"error"`
-	CreatedAt       int64   `json:"created_at"`
-	UpdatedAt       int64   `json:"updated_at"`
-}
-
-type envelope struct {
-	Code    int             `json:"code"`
-	Message string          `json:"message"`
-	Data    json.RawMessage `json:"data"`
-}
-
-// ErrTooManyJobs 对方在途任务过多（429）。
-type ErrTooManyJobs struct {
-	Message string
-}
-
-func (e *ErrTooManyJobs) Error() string {
-	if e.Message == "" {
-		return "similarity 任务过多"
+	if cfg.SubmitSubject == "" {
+		cfg.SubmitSubject = "similarity.tasks.submit"
 	}
-	return e.Message
-}
-
-// SubmitJob 提交异步比对任务。
-func (c *Client) SubmitJob(ctx context.Context, req *JobSubmitReq) (*JobSubmitResp, error) {
-	var out JobSubmitResp
-	if err := c.doJSON(ctx, http.MethodPost, "/api/v1/jobs", req, &out); err != nil {
-		return nil, err
+	if cfg.ResultSubject == "" {
+		cfg.ResultSubject = "similarity.tasks.result"
 	}
-	return &out, nil
-}
-
-// GetJob 查询任务状态。
-func (c *Client) GetJob(ctx context.Context, jobID string) (*JobStatus, error) {
-	var out JobStatus
-	if err := c.doJSON(ctx, http.MethodGet, "/api/v1/jobs/"+jobID, nil, &out); err != nil {
-		return nil, err
+	if cfg.EtcdPrefix == "" {
+		cfg.EtcdPrefix = "/light-similarity/nodes"
 	}
-	return &out, nil
-}
 
-// GetResultFile 下载结果文件（成功时为原始文件体，无包络）。
-func (c *Client) GetResultFile(ctx context.Context, runID, file string) ([]byte, error) {
-	path := "/api/v1/results/" + runID
-	if file != "" {
-		path += "?file=" + file
+	// 1. 连接 NATS（用户名密码 / creds 二选一，均空则无鉴权）
+	var opts []nats.Option
+	if cfg.CredentialsFile != "" {
+		opts = append(opts, nats.UserCredentials(cfg.CredentialsFile))
+	} else if cfg.Username != "" {
+		opts = append(opts, nats.UserInfo(cfg.Username, cfg.Password))
 	}
-	url := strings.TrimRight(c.cfg.BaseURL, "/") + path
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	nc, err := nats.Connect(cfg.NatsUrl, opts...)
 	if err != nil {
 		return nil, err
 	}
-	if c.cfg.Enabled {
-		if err := signRequest(req, nil, c.cfg.AccessKey, c.cfg.Secret); err != nil {
-			return nil, err
+	js, err := nc.JetStream()
+	if err != nil {
+		nc.Close()
+		return nil, err
+	}
+
+	c := &Client{cfg: cfg, nc: nc, js: js, pending: make(map[string]chan *pb.TaskResult)}
+
+	// 2. 先订阅结果 subject，再由分发 goroutine 按 task_id 路由
+	if _, err := nc.Subscribe(cfg.ResultSubject, c.dispatch); err != nil {
+		nc.Close()
+		return nil, err
+	}
+	return c, nil
+}
+
+// SubmitJob 提交比对任务：etcd 门控 → 发布 → 返回任务号。
+func (c *Client) SubmitJob(ctx context.Context, req *pb.CompareRequest) (*JobSubmitResp, error) {
+	// 1. 生成唯一任务号
+	taskID := newTaskID()
+
+	// 2. etcd 门控：健康节点 + 引擎语言能力检查
+	if err := c.gate(ctx, req.GetLanguage()); err != nil {
+		return nil, err
+	}
+
+	// 3. 注册 pending 并发布
+	ch := make(chan *pb.TaskResult, 1)
+	c.mu.Lock()
+	if c.closed {
+		c.mu.Unlock()
+		return nil, errors.New("查重客户端已关闭")
+	}
+	c.pending[taskID] = ch
+	c.mu.Unlock()
+
+	submit := &pb.TaskSubmit{TaskId: taskID, Request: req}
+	data, err := proto.Marshal(submit)
+	if err != nil {
+		c.removePending(taskID)
+		return nil, err
+	}
+	if _, err := c.js.Publish(c.cfg.SubmitSubject, data, nats.MsgId(taskID)); err != nil {
+		c.removePending(taskID)
+		return nil, err
+	}
+	return &JobSubmitResp{Id: taskID, Status: "pending"}, nil
+}
+
+// WaitJob 阻塞等待任务结果。
+func (c *Client) WaitJob(ctx context.Context, jobID string, timeout time.Duration) (*pb.CompareResult, error) {
+	c.mu.Lock()
+	ch := c.pending[jobID]
+	c.mu.Unlock()
+	if ch == nil {
+		return nil, fmt.Errorf("查重任务 %s 未在途", jobID)
+	}
+	defer c.removePending(jobID)
+
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-timer.C:
+		return nil, fmt.Errorf("查重任务超时")
+	case res := <-ch:
+		if res.State == "failed" {
+			return nil, fmt.Errorf("查重失败: %s", res.Error)
 		}
-	}
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = resp.Body.Close() }()
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-	// 失败时仍可能是包络 JSON
-	ct := resp.Header.Get("Content-Type")
-	if strings.Contains(ct, "application/json") || looksLikeEnvelope(body) {
-		var env envelope
-		if err := json.Unmarshal(body, &env); err == nil && env.Code != 0 {
-			return nil, fmt.Errorf("similarity code=%d msg=%s", env.Code, env.Message)
+		if res.Result == nil {
+			return nil, errors.New("查重结果为空")
 		}
+		return res.Result, nil
 	}
-	return body, nil
 }
 
-func looksLikeEnvelope(body []byte) bool {
-	trim := bytes.TrimSpace(body)
-	return len(trim) > 0 && trim[0] == '{' && bytes.Contains(trim, []byte(`"code"`)) && bytes.Contains(trim, []byte(`"message"`))
+// Close 关闭 NATS 连接。
+func (c *Client) Close() {
+	c.mu.Lock()
+	if c.closed {
+		c.mu.Unlock()
+		return
+	}
+	c.closed = true
+	c.mu.Unlock()
+	if c.nc != nil {
+		_ = c.nc.Drain()
+	}
 }
 
-func (c *Client) doJSON(ctx context.Context, method, path string, body any, out any) error {
-	var raw []byte
-	var err error
-	if body != nil {
-		raw, err = json.Marshal(body)
-		if err != nil {
-			return err
-		}
-	}
-	url := strings.TrimRight(c.cfg.BaseURL, "/") + path
-	req, err := http.NewRequestWithContext(ctx, method, url, bytes.NewReader(raw))
+// gate etcd 发现：要求有健康节点；语言非空时再做能力检查。
+func (c *Client) gate(ctx context.Context, language string) error {
+	nodes, err := registry.Discover(ctx, c.cfg.EtcdEndpoints, c.cfg.EtcdPrefix, c.cfg.EtcdUsername, c.cfg.EtcdPassword)
 	if err != nil {
-		return err
+		return fmt.Errorf("相似节点发现失败: %w", err)
 	}
-	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
+	if !registry.HasHealthy(nodes) {
+		return errors.New("相似检测无可用节点")
 	}
-	if c.cfg.Enabled {
-		if err := signRequest(req, raw, c.cfg.AccessKey, c.cfg.Secret); err != nil {
-			return err
-		}
+	if language != "" && !registry.Supports(nodes, language) {
+		return fmt.Errorf("无相似节点支持语言 %s", language)
 	}
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = resp.Body.Close() }()
-	respBody, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return err
-	}
-	var env envelope
-	if err := json.Unmarshal(respBody, &env); err != nil {
-		return fmt.Errorf("similarity 响应非 JSON: %s", truncate(string(respBody), 200))
-	}
-	if env.Code == 429 {
-		return &ErrTooManyJobs{Message: env.Message}
-	}
-	if env.Code != 0 {
-		return fmt.Errorf("similarity code=%d msg=%s", env.Code, env.Message)
-	}
-	if out == nil || len(env.Data) == 0 || string(env.Data) == "null" {
-		return nil
-	}
-	return json.Unmarshal(env.Data, out)
-}
-
-func signRequest(req *http.Request, body []byte, accessKey, secret string) error {
-	ts := strconv.FormatInt(time.Now().Unix(), 10)
-	nonce, err := randomNonce(16)
-	if err != nil {
-		return err
-	}
-	bodyHash := sha256Hex(body)
-	canonical := fmt.Sprintf("access_key=%s&body_sha256=%s&nonce=%s&timestamp=%s", accessKey, bodyHash, nonce, ts)
-	mac := hmac.New(sha256.New, []byte(secret))
-	_, _ = mac.Write([]byte(canonical))
-	sign := hex.EncodeToString(mac.Sum(nil))
-	req.Header.Set("X-Access-Key", accessKey)
-	req.Header.Set("X-Timestamp", ts)
-	req.Header.Set("X-Nonce", nonce)
-	req.Header.Set("X-Sign", sign)
 	return nil
 }
 
-func sha256Hex(b []byte) string {
-	if b == nil {
-		b = []byte{}
-	}
-	sum := sha256.Sum256(b)
-	return hex.EncodeToString(sum[:])
+func (c *Client) removePending(taskID string) {
+	c.mu.Lock()
+	delete(c.pending, taskID)
+	c.mu.Unlock()
 }
 
-func randomNonce(n int) (string, error) {
-	b := make([]byte, n)
-	if _, err := rand.Read(b); err != nil {
-		return "", err
+// dispatch 解码 TaskResult 并路由到对应 pending 通道。
+func (c *Client) dispatch(msg *nats.Msg) {
+	var res pb.TaskResult
+	if err := proto.Unmarshal(msg.Data, &res); err != nil {
+		logx.Errorf("相似结果解码失败: %v", err)
+		return
 	}
-	return hex.EncodeToString(b), nil
+	c.mu.Lock()
+	ch := c.pending[res.TaskId]
+	c.mu.Unlock()
+	if ch != nil {
+		select {
+		case ch <- &res:
+		default:
+			// 重复投递且通道已满，忽略
+		}
+	}
 }
 
-func truncate(s string, n int) string {
-	if len(s) <= n {
-		return s
-	}
-	return s[:n] + "..."
+func newTaskID() string {
+	buf := make([]byte, 16)
+	_, _ = rand.Read(buf)
+	return hex.EncodeToString(buf)
 }

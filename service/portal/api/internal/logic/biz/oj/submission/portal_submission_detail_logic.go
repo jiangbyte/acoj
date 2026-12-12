@@ -68,9 +68,10 @@ func (l *PortalSubmissionDetailLogic) PortalSubmissionDetail(req *types.OjSubmis
 		Status: ojmodel.FormatSubmissionStatus(row.Status), Verdict: row.Verdict,
 		TimeMs: strconv.FormatInt(row.TimeMs, 10), MemoryKb: strconv.FormatInt(row.MemoryKb, 10),
 		PassCount: strconv.FormatInt(row.PassCount, 10), TotalCount: strconv.FormatInt(row.TotalCount, 10),
-		JudgeMessage: row.JudgeMessage, CreatedAt: convert.TimeToString(row.CreatedAt),
+		JudgeMessage: row.JudgeMessage, SourcePublic: strconv.FormatInt(row.SourcePublic, 10),
+		CreatedAt: convert.TimeToString(row.CreatedAt),
 	}
-	if isOwner {
+	if isOwner || row.SourcePublic == 1 {
 		sub.SourceCode = row.SourceCode
 	}
 	if p, _ := l.svcCtx.OjRepo.FindProblemById(l.ctx, row.ProblemId); p != nil {

@@ -87,6 +87,7 @@ func (l *PortalWorkbenchResultLogic) PortalWorkbenchResult(req *types.OjWorkbenc
 		TotalCount:   strconv.FormatInt(row.TotalCount, 10),
 		JudgeMessage: row.JudgeMessage,
 		SourceCode:   row.SourceCode,
+		SourcePublic: strconv.FormatInt(row.SourcePublic, 10),
 		CreatedAt:    convert.TimeToString(row.CreatedAt),
 	}
 	if row.ContestId > 0 {

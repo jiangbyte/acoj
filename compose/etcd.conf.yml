@@ -1,0 +1,10 @@
+name: acoj-etcd
+data-dir: /etcd-data
+listen-client-urls: http://0.0.0.0:2379
+advertise-client-urls: http://acoj-etcd:2379
+listen-peer-urls: http://0.0.0.0:2380
+initial-advertise-peer-urls: http://acoj-etcd:2380
+initial-cluster: acoj-etcd=http://acoj-etcd:2380
+initial-cluster-state: new
+initial-cluster-token: acoj-etcd-cluster
+enable-grpc-gateway: true

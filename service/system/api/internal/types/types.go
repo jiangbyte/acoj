@@ -1600,6 +1600,8 @@ type OjSubmissionDetailResp struct {
 type OjSubmissionInfo struct {
 	Id           string `json:"id"`
 	UserId       string `json:"user_id"`
+	Username     string `json:"username"`
+	Nickname     string `json:"nickname"`
 	ProblemId    string `json:"problem_id"`
 	ProblemKey   string `json:"problem_key"`
 	ProblemTitle string `json:"problem_title"`

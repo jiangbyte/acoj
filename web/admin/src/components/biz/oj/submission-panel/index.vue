@@ -9,6 +9,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 
 import { getSubmissionDetail, pageSubmission, rejudgeSubmission } from '@/api/biz/oj-problem'
 import EllipsisText from '@/components/ellipsis-text/index.vue'
+import { CodeEditor } from '@/lib/code-editor'
 import { withEllipsisColumns } from '@/lib/ui/table'
 
 const props = defineProps<{
@@ -352,7 +353,15 @@ defineExpose({ reload: loadData })
           </ADescriptions>
 
           <div class="block-title">源码</div>
-          <pre class="code-block">{{ detail.source_code || '' }}</pre>
+          <div class="source-viewer">
+            <CodeEditor
+              :model-value="detail.source_code || ''"
+              :language="detail.language || 'cpp'"
+              readonly
+              bordered
+              theme="vs-dark"
+            />
+          </div>
 
           <div class="block-title">测点摘要</div>
           <ATable
@@ -411,15 +420,8 @@ defineExpose({ reload: loadData })
   margin: 16px 0 8px;
   font-weight: 600;
 }
-.code-block {
-  margin: 0;
+.source-viewer {
   max-height: 320px;
-  overflow: auto;
-  padding: 12px;
-  background: #f6f8fa;
-  border-radius: var(--app-border-radius, 0);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12px;
-  white-space: pre-wrap;
+  height: 320px;
 }
 </style>

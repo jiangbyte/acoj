@@ -9,6 +9,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/jiangbyte/acoj/common/registry"
 	"github.com/jiangbyte/acoj/common/response"
 	"github.com/jiangbyte/acoj/common/swaggerui"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/config"
@@ -56,11 +57,27 @@ func main() {
 	defer cancelWorker()
 	judge.StartWorker(ctx, workerCtx)
 
+	// 5. etcd 自注册（失败只告警，不阻断启动）
+	regCtx, cancelReg := context.WithCancel(context.Background())
+	defer cancelReg()
+	if len(c.Etcd.Endpoints) > 0 && c.Etcd.RegisterPrefix != "" {
+		reg := registry.NewRegistrar(registry.RegisterOptions{
+			Endpoints:       c.Etcd.Endpoints,
+			Prefix:          c.Etcd.RegisterPrefix,
+			HTTPAddr:        registry.AdvertiseHTTP(c.Host, c.Port, c.Etcd.AdvertiseHTTP),
+			Username:        c.Etcd.Username,
+			Password:        c.Etcd.Password,
+			LeaseTTLSeconds: c.Etcd.LeaseTTLSeconds,
+		})
+		go reg.Run(regCtx)
+	}
+
 	go func() {
 		ch := make(chan os.Signal, 1)
 		signal.Notify(ch, syscall.SIGINT, syscall.SIGTERM)
 		<-ch
 		cancelWorker()
+		cancelReg()
 		server.Stop()
 	}()
 

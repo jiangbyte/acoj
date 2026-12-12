@@ -199,4 +199,7 @@ func (s *ServiceContext) Close() {
 	if s != nil && s.stopAuditWorker != nil {
 		s.stopAuditWorker()
 	}
+	if s != nil && s.bizOJ != nil {
+		s.bizOJ.close()
+	}
 }

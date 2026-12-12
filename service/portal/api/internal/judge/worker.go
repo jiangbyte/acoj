@@ -15,6 +15,7 @@ import (
 	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/biz/oj/judgecmp"
 	"github.com/jiangbyte/acoj/common/biz/sandbox"
+	"github.com/jiangbyte/acoj/common/biz/sandbox/pb"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 )
 
@@ -70,7 +71,7 @@ func (w *Worker) judgeOne(ctx context.Context, sub *ojmodel.OjSubmission) error 
 	if err != nil || p == nil {
 		return w.fail(ctx, sub, "题目不存在")
 	}
-	_, steps, artifacts, srcPath, ok := sandbox.LangSteps(sub.Language)
+	steps, artifacts, srcPath, ok := sandbox.LangSteps(sub.Language)
 	if !ok {
 		return w.fail(ctx, sub, "不支持的语言")
 	}
@@ -117,19 +118,31 @@ func (w *Worker) judgeOne(ctx context.Context, sub *ojmodel.OjSubmission) error 
 		defer cleanup()
 	}
 
-	// 3. 调沙箱同步 run（test_case_dir）
+	// 3. 写源码到 FilesRoot（与沙箱容器挂载一致），再调沙箱同步 run（files_dir + test_case_dir）
 	if w.svc.Sandbox == nil {
 		return w.fail(ctx, sub, "沙箱客户端未配置")
 	}
-	req := &sandbox.RunRequest{
+	filesRoot := w.svc.Config.Oj.FilesRoot
+	if filesRoot == "" {
+		filesRoot = "./data/acoj/files"
+	}
+	filesDir := ojmodel.SourceDirRel(sub.Id)
+	srcAbs := filepath.Join(filesRoot, filepath.FromSlash(filesDir), srcPath)
+	if err := os.MkdirAll(filepath.Dir(srcAbs), 0o755); err != nil {
+		return w.fail(ctx, sub, "准备源码目录失败: "+err.Error())
+	}
+	if err := os.WriteFile(srcAbs, []byte(sub.SourceCode), 0o644); err != nil {
+		return w.fail(ctx, sub, "写入源码失败: "+err.Error())
+	}
+	req := &pb.RunRequest{
 		Language:    sub.Language,
-		Files:       []sandbox.FileContent{{Path: srcPath, Content: sub.SourceCode}},
+		FilesDir:    filesDir,
 		Steps:       steps,
 		Artifacts:   artifacts,
 		TestCaseDir: testCaseDir,
 		StopOnFail:  true,
-		Limits: sandbox.Limits{
-			CPUMs: p.TimeLimitMs, ClockMs: p.TimeLimitMs*3 + 1000,
+		Limits: &pb.Limits{
+			CpuMs: p.TimeLimitMs, ClockMs: p.TimeLimitMs*3 + 1000,
 			MemoryKb: p.MemoryLimitMb * 1024, OutputKb: p.OutputLimitKb, Proc: 64,
 		},
 	}

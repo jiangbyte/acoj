@@ -192,15 +192,19 @@
 
 ## 本地体验
 
-本机需要 Go、MySQL、Redis，以及 Node（pnpm）。演示库名 `acoj_gozero`。
+本机需要 Go、Docker Compose 和 Node（pnpm）。开发基础设施全部由本项目的 `acoj-*` 容器提供，不复用宿主机已有容器。
 
 ```bash
 git clone git@github.com:jiangbyte/acoj.git
 cd acoj
 git submodule update --init --recursive
 
+# 独立基础设施：MySQL :13306、Redis :16379、NATS :14222、etcd :12379
+# data/acoj/mysql 为空时首次启动会自动执行初始化 SQL
+make compose-up
+
 # 运营管理端
-make init-sql          # 导入库表与种子数据（默认 docker 容器名 mysql）
+make init-sql          # 可选：重置本项目 acoj-mysql 并重新导入初始化数据
 make run-system        # system :8888
 make web-dev           # 管理端 :8081
 
@@ -208,9 +212,14 @@ make web-dev           # 管理端 :8081
 make run-portal        # portal :8890
 make portal-web-dev    # 门户 :8082
 
-# 判题沙箱
-make sandbox-image
-make run-sandbox       # :18888，挂载 ./data/acoj/cases|outputs
+# 判题与查重服务已包含在 compose 中
+# light-sandbox :18888，light-similarity :18892
+
+# 可选：追加第二个 sandbox/similarity worker 验证多 worker 消费
+make compose-workers-up
+
+# 并发协议探针（NATS JetStream + etcd）
+go run ./scripts/protocol_probe -kind both -tasks 12
 ```
 
 - 管理端 http://127.0.0.1:8081 ，演示账号 `superadmin` / `Admin@123456`  
@@ -223,7 +232,10 @@ make run-sandbox       # :18888，挂载 ./data/acoj/cases|outputs
 - 对象存储源：`oj/testdata/{problem_id}/{case_key}.in|.out`
 - 运行副本：`TestCaseRoot/p/{problem_id}/`（`*.in` + `info.json`；`*.out` 供 portal 比对，沙箱忽略）
 - 判题请求传 `test_case_dir: "p/{id}"`；多测结果读共享 `OutputRoot/{output_dir}/cases.jsonl` + `*.stdout`
-- 单机默认共享 `./data/acoj/cases` 与 `./data/acoj/outputs`（system/portal yaml 与 `make run-sandbox` 一致）
+- 运行配置统一放在 `./compose/`，持久化数据统一放在 `./data/acoj/{mysql,redis,nats,etcd,files,cases,outputs,similarity-submissions,similarity-outputs}`
+- 单机默认共享 `./data/acoj/{files,cases,outputs}`（system/portal yaml 与沙箱容器一致）；查重源码走 `./data/acoj/similarity-submissions`
+- compose 基础设施均开启鉴权：MySQL root 密码、Redis 密码、NATS 用户密码、etcd root 用户；etcd 首次启动会自动完成鉴权初始化
+- `make compose-down` 只停止 `acoj-*` 容器并保留 `data/acoj`；下次 `make compose-up` 可继续使用
 
 仓库内密钥仅供本地演示。更多命令见 `make help`。
 

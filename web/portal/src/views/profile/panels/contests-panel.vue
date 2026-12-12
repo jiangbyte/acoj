@@ -2,11 +2,11 @@
 /**
  * 个人中心-我的竞赛：已报名竞赛，展示阶段。
  */
-import { message } from 'antdv-next'
+import { message, Modal } from 'antdv-next'
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { pageMineContest } from '@/api/biz/oj'
+import { pageMineContest, unregisterContest } from '@/api/biz/oj'
 
 const router = useRouter()
 const pageNum = ref(1)
@@ -14,6 +14,7 @@ const pageSize = ref(20)
 const total = ref(0)
 const loading = ref(false)
 const items = ref<any[]>([])
+const cancelingId = ref('')
 
 const phaseText: Record<string, string> = {
   upcoming: '未开始',
@@ -33,6 +34,7 @@ const columns = [
   { title: '阶段', dataIndex: 'phase', width: 100 },
   { title: '时间', dataIndex: 'time_range', width: 320 },
   { title: '题数', dataIndex: 'problem_count', width: 70 },
+  { title: '操作', dataIndex: 'action', width: 100 },
 ]
 
 async function loadData() {
@@ -66,6 +68,35 @@ function openDetail(record: any) {
   router.push(`/contests/${record.id}`)
 }
 
+function confirmCancel(record: any) {
+  if (!record?.id || record.phase !== 'upcoming') return
+  Modal.confirm({
+    title: '确认取消报名',
+    content:
+      record.visibility === '1'
+        ? '取消后你将失去该私有竞赛的访问权限，再次参赛需要管理员重新邀请。'
+        : '取消后仍可在开赛前重新报名。',
+    okText: '取消报名',
+    okType: 'danger',
+    cancelText: '保留报名',
+    async onOk() {
+      cancelingId.value = String(record.id)
+      try {
+        await unregisterContest({ contest_id: String(record.id) })
+        message.success('已取消报名')
+        if (items.value.length === 1 && pageNum.value > 1) pageNum.value -= 1
+        await loadData()
+      } catch (e: unknown) {
+        const err = e as { message?: string }
+        message.error(err.message || '取消报名失败')
+        throw e
+      } finally {
+        cancelingId.value = ''
+      }
+    },
+  })
+}
+
 onMounted(loadData)
 </script>
 
@@ -94,6 +125,19 @@ onMounted(loadData)
             {{ phaseText[record.phase] || record.phase }}
           </ATag>
         </template>
+        <template v-else-if="column.dataIndex === 'action'">
+          <AButton
+            v-if="record.phase === 'upcoming'"
+            type="link"
+            size="small"
+            danger
+            :loading="cancelingId === String(record.id)"
+            @click.stop="confirmCancel(record)"
+          >
+            取消报名
+          </AButton>
+          <span v-else class="action-muted">-</span>
+        </template>
       </template>
     </ATable>
     <div class="pager">
@@ -121,5 +165,8 @@ onMounted(loadData)
   display: flex;
   justify-content: flex-end;
   margin-top: 12px;
+}
+.action-muted {
+  color: rgb(0 0 0 / 25%);
 }
 </style>

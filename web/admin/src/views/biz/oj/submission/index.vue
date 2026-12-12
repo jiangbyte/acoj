@@ -12,6 +12,7 @@ import EllipsisText from '@/components/ellipsis-text/index.vue'
 import PageSearch from '@/components/page-search/index.vue'
 import PageTable from '@/components/page-table/index.vue'
 import { usePageReload } from '@/composables/use-page-reload'
+import { CodeEditor } from '@/lib/code-editor'
 import { withEllipsisColumns } from '@/lib/ui/table'
 
 defineOptions({ name: 'OjSubmission' })
@@ -68,10 +69,12 @@ const rejudging = ref(false)
 
 const columns = withEllipsisColumns([
   { title: 'ID', dataIndex: 'id', width: 90 },
-  { title: '用户', dataIndex: 'user_id', width: 100 },
+  { title: '用户', dataIndex: 'username', width: 200 },
+  { title: '用户 ID', dataIndex: 'user_id', width: 100 },
   { title: '题号', dataIndex: 'problem_key', width: 110 },
   { title: '标题', dataIndex: 'problem_title', width: 180 },
-  { title: '来源', dataIndex: 'source', width: 140 },
+  { title: '来源', dataIndex: 'source', width: 80 },
+  { title: '竞赛名称', dataIndex: 'contest_title', width: 180 },
   { title: '类型', dataIndex: 'submit_kind', width: 80 },
   { title: '语言', dataIndex: 'language', width: 80 },
   { title: '结果', dataIndex: 'verdict', width: 140 },
@@ -127,6 +130,15 @@ function onPageChange(page: number, size: number) {
   pageNum.value = page
   pageSize.value = size
   loadData()
+}
+
+function userDisplayName(nickname?: string, username?: string) {
+  const name = (nickname || '').trim()
+  const account = (username || '').trim()
+  if (name && account) return `${name} (@${account})`
+  if (name) return name
+  if (account) return `@${account}`
+  return '未设置昵称'
 }
 
 const drawerOpen = ref(false)
@@ -280,16 +292,25 @@ usePageReload(loadData)
         </AButton>
       </template>
       <template #bodyCell="{ column, record }">
-        <template v-if="column.dataIndex === 'problem_title'">
+        <template v-if="column.dataIndex === 'username'">
+          <span class="user-display" :title="userDisplayName(record.nickname, record.username)">
+            {{ record.nickname || '未设置昵称' }}
+            <span v-if="record.username" class="user-account">
+              (<span class="user-username">@{{ record.username }}</span
+              >)
+            </span>
+          </span>
+        </template>
+        <template v-else-if="column.dataIndex === 'problem_title'">
           <EllipsisText :text="record.problem_title" />
         </template>
         <template v-else-if="column.dataIndex === 'source'">
           <ATag :color="record.source === 'contest' ? 'purple' : 'default'">
             {{ sourceLabel[record.source] || '题目' }}
           </ATag>
-          <span v-if="record.source === 'contest' && record.contest_title" class="source-extra">
-            {{ record.contest_title }}
-          </span>
+        </template>
+        <template v-else-if="column.dataIndex === 'contest_title'">
+          <EllipsisText :text="record.contest_title" empty="-" />
         </template>
         <template v-else-if="column.dataIndex === 'submit_kind'">
           <ATag :color="record.submit_kind === 'sample' ? 'orange' : 'blue'">
@@ -339,7 +360,16 @@ usePageReload(loadData)
         <template v-if="detail">
           <ADescriptions bordered size="small" :column="2">
             <ADescriptionsItem label="ID">{{ detail.id }}</ADescriptionsItem>
-            <ADescriptionsItem label="用户">{{ detail.user_id }}</ADescriptionsItem>
+            <ADescriptionsItem label="用户">
+              <span>
+                {{ detail.nickname || '未设置昵称' }}
+                <span v-if="detail.username" class="user-account">
+                  (<span class="user-username">@{{ detail.username }}</span
+                  >)
+                </span>
+              </span>
+            </ADescriptionsItem>
+            <ADescriptionsItem label="用户 ID">{{ detail.user_id }}</ADescriptionsItem>
             <ADescriptionsItem label="题目">
               {{ detail.problem_key }} {{ detail.problem_title }}
             </ADescriptionsItem>
@@ -370,7 +400,15 @@ usePageReload(loadData)
           </ADescriptions>
 
           <div class="block-title">源码</div>
-          <pre class="code-block">{{ detail.source_code || '' }}</pre>
+          <div class="source-viewer">
+            <CodeEditor
+              :model-value="detail.source_code || ''"
+              :language="detail.language || 'cpp'"
+              readonly
+              bordered
+              theme="vs-dark"
+            />
+          </div>
 
           <div class="block-title">测点摘要</div>
           <ATable
@@ -414,20 +452,20 @@ usePageReload(loadData)
   margin: 16px 0 8px;
   font-weight: 600;
 }
-.code-block {
-  margin: 0;
+.source-viewer {
   max-height: 320px;
-  overflow: auto;
-  padding: 12px;
-  background: #f6f8fa;
-  border-radius: var(--app-border-radius, 0);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12px;
-  white-space: pre-wrap;
+  height: 320px;
 }
-.source-extra {
-  margin-left: 6px;
-  color: rgba(0, 0, 0, 0.45);
-  font-size: 12px;
+.user-display {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.user-username {
+  color: #1677ff;
+}
+.user-account {
+  margin-left: 4px;
 }
 </style>

@@ -90,6 +90,10 @@ type OjContestRegisterReq {
 	Password  string `json:"password,optional"`
 }
 
+type OjContestUnregisterReq {
+	ContestId string `json:"contest_id"`
+}
+
 type OjContestRankReq {
 	ContestId string `form:"contest_id"`
 	Page      string `form:"page"`
@@ -287,6 +291,9 @@ service portal {
 service portal {
 	@handler PortalContestRegister
 	post /oj/contest/register (OjContestRegisterReq)
+
+	@handler PortalContestUnregister
+	post /oj/contest/unregister (OjContestUnregisterReq)
 
 	@handler PortalContestMinePage
 	get /oj/contest/mine/page (OjContestMinePageReq) returns (OjContestMinePageResp)

@@ -25,6 +25,7 @@ type OjProblemInfo {
 	Samples         []OjProblemSample `json:"samples"`
 	SubmitCount     string               `json:"submit_count"`
 	AcceptCount     string               `json:"accept_count"`
+	Solved          string               `json:"solved"` // 1=本人已正式AC 0=未通过 空=未登录
 }
 
 type OjProblemPageReq {
@@ -70,8 +71,9 @@ type OjProblemMinePageResp {
 }
 
 @server (
-	prefix: /api/v1
-	group:  biz/oj/problem
+	prefix:     /api/v1
+	group:      biz/oj/problem
+	middleware: AuthOptional
 )
 service portal {
 	@handler PortalProblemPage

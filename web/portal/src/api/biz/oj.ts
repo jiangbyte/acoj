@@ -35,6 +35,8 @@ export function createSubmission(data: {
   /** formal=正式测例；sample=仅样例 */
   submit_kind?: 'formal' | 'sample'
   contest_id?: string
+  /** 1=公开源码 0=私密；仅练习正式提交生效 */
+  source_public?: '1' | '0'
 }) {
   return http.post('/api/v1/oj/submission/create', data) as Promise<any>
 }
@@ -54,6 +56,10 @@ export function getContestDetail(id: string) {
 
 export function registerContest(data: { contest_id: string; password?: string }) {
   return http.post('/api/v1/oj/contest/register', data) as Promise<any>
+}
+
+export function unregisterContest(data: { contest_id: string }) {
+  return http.post('/api/v1/oj/contest/unregister', data) as Promise<any>
 }
 
 export function pageContestRank(params: any) {

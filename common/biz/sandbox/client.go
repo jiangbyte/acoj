@@ -1,280 +1,231 @@
 package sandbox
 
 import (
-	"bytes"
 	"context"
-	"crypto/hmac"
 	"crypto/rand"
-	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
+	"errors"
 	"fmt"
-	"io"
-	"net/http"
-	"strconv"
+	"sync"
 	"time"
+
+	"github.com/jiangbyte/acoj/common/biz/sandbox/pb"
+	"github.com/jiangbyte/acoj/common/registry"
+	"github.com/nats-io/nats.go"
+	"github.com/zeromicro/go-zero/core/logx"
+	"google.golang.org/protobuf/proto"
 )
 
-// Config 沙箱客户端配置。
+// Config 沙箱客户端配置（NATS 执行 + etcd 发现）。
 type Config struct {
-	BaseURL   string
-	AccessKey string
-	Secret    string
-	Timeout   time.Duration
-	Enabled   bool // false 时跳过签名（本地 Auth.Enabled=false）
+	NatsUrl         string
+	SubmitSubject   string
+	ResultSubject   string
+	Username        string
+	Password        string
+	CredentialsFile string
+
+	EtcdEndpoints []string
+	EtcdPrefix    string
+	EtcdUsername  string
+	EtcdPassword  string
+
+	Timeout time.Duration
 }
 
-// Client light-sandbox HTTP 客户端。
+// Client light-sandbox 客户端：NATS 发布 TaskSubmit、订阅 TaskResult，按 task_id 关联。
 type Client struct {
-	cfg  Config
-	http *http.Client
+	cfg Config
+	nc  *nats.Conn
+	js  nats.JetStreamContext
+
+	mu      sync.Mutex
+	pending map[string]chan *pb.TaskResult
+	closed  bool
 }
 
-func NewClient(cfg Config) *Client {
+// NewClient 连接 NATS 并订阅结果 subject（先订阅后发布，避免丢结果）。
+func NewClient(cfg Config) (*Client, error) {
 	if cfg.Timeout <= 0 {
 		cfg.Timeout = 60 * time.Second
 	}
-	return &Client{cfg: cfg, http: &http.Client{Timeout: cfg.Timeout}}
-}
+	if cfg.SubmitSubject == "" {
+		cfg.SubmitSubject = "sandbox.tasks.submit"
+	}
+	if cfg.ResultSubject == "" {
+		cfg.ResultSubject = "sandbox.tasks.result"
+	}
+	if cfg.EtcdPrefix == "" {
+		cfg.EtcdPrefix = "/light-sandbox/nodes"
+	}
 
-// Limits 运行限额。
-type Limits struct {
-	CPUMs      int64 `json:"cpu_ms,omitempty"`
-	ClockMs    int64 `json:"clock_ms,omitempty"`
-	MemoryKb   int64 `json:"memory_kb,omitempty"`
-	StackKb    int64 `json:"stack_kb,omitempty"`
-	OutputKb   int64 `json:"output_kb,omitempty"`
-	Proc       int64 `json:"proc,omitempty"`
-	FileSizeKb int64 `json:"file_size_kb,omitempty"`
-}
-
-// FileContent 写入工作目录的文件。
-type FileContent struct {
-	Path    string `json:"path"`
-	Content string `json:"content"`
-}
-
-// Step 编译/运行步骤。
-type Step struct {
-	Name    string   `json:"name,omitempty"`
-	Command []string `json:"command"`
-}
-
-// RunRequest 同步/异步请求体。
-type RunRequest struct {
-	Language    string        `json:"language,omitempty"`
-	Files       []FileContent `json:"files,omitempty"`
-	Steps       []Step        `json:"steps"`
-	Artifacts   []string      `json:"artifacts,omitempty"`
-	Stdin       string        `json:"stdin,omitempty"`
-	TestCaseDir string        `json:"test_case_dir,omitempty"`
-	StopOnFail  bool          `json:"stop_on_fail,omitempty"`
-	Limits      Limits        `json:"limits"`
-}
-
-// ExecResult 单点/步骤结果。
-type ExecResult struct {
-	ID         string `json:"id"`
-	Status     string `json:"status"`
-	ExitCode   int    `json:"exit_code"`
-	Signal     int    `json:"signal"`
-	TimeMs     int64  `json:"time_ms"`
-	WallTimeMs int64  `json:"wall_time_ms"`
-	MemoryKb   int64  `json:"memory_kb"`
-	Stdout     string `json:"stdout"`
-	Stderr     string `json:"stderr"`
-	Message    string `json:"message"`
-	OOMKilled  bool   `json:"oom_killed"`
-	StdoutFile string `json:"stdout_file,omitempty"`
-	StderrFile string `json:"stderr_file,omitempty"`
-}
-
-// StepResult 流水线一步。
-type StepResult struct {
-	Index      int          `json:"index"`
-	Name       string       `json:"name"`
-	Cached     bool         `json:"cached"`
-	Status     string       `json:"status"`
-	ExitCode   int          `json:"exit_code"`
-	TimeMs     int64        `json:"time_ms"`
-	WallTimeMs int64        `json:"wall_time_ms"`
-	MemoryKb   int64        `json:"memory_kb"`
-	Stdout     string       `json:"stdout"`
-	Stderr     string       `json:"stderr"`
-	Message    string       `json:"message"`
-	OOMKilled  bool         `json:"oom_killed"`
-	Cases      []ExecResult `json:"cases"`
-}
-
-// RunResult 运行结果。
-type RunResult struct {
-	Status       string       `json:"status"`
-	Message      string       `json:"message"`
-	CaseCount    int          `json:"case_count,omitempty"`
-	CaseFinished int          `json:"case_finished,omitempty"`
-	CasesFile    string       `json:"cases_file,omitempty"`
-	OutputDir    string       `json:"output_dir,omitempty"`
-	Steps        []StepResult `json:"steps"`
-}
-
-// TaskSubmitResp 异步提交响应。
-type TaskSubmitResp struct {
-	TaskID string `json:"task_id"`
-	State  string `json:"state"`
-}
-
-// TaskGetResp 任务查询。
-type TaskGetResp struct {
-	TaskID    string     `json:"task_id"`
-	State     string     `json:"state"`
-	Error     string     `json:"error,omitempty"`
-	CreatedAt int64      `json:"created_at"`
-	UpdatedAt int64      `json:"updated_at"`
-	Result    *RunResult `json:"result,omitempty"`
-}
-
-type envelope struct {
-	Code    int             `json:"code"`
-	Message string          `json:"message"`
-	Data    json.RawMessage `json:"data"`
-}
-
-// SubmitTask 异步提交。
-func (c *Client) SubmitTask(ctx context.Context, req *RunRequest) (*TaskSubmitResp, error) {
-	var out TaskSubmitResp
-	if err := c.doJSON(ctx, http.MethodPost, "/api/v1/tasks", req, &out); err != nil {
+	// 1. 连接 NATS（用户名密码 / creds 二选一，均空则无鉴权）
+	var opts []nats.Option
+	if cfg.CredentialsFile != "" {
+		opts = append(opts, nats.UserCredentials(cfg.CredentialsFile))
+	} else if cfg.Username != "" {
+		opts = append(opts, nats.UserInfo(cfg.Username, cfg.Password))
+	}
+	nc, err := nats.Connect(cfg.NatsUrl, opts...)
+	if err != nil {
 		return nil, err
 	}
-	return &out, nil
-}
-
-// GetTask 查询任务。
-func (c *Client) GetTask(ctx context.Context, taskID string) (*TaskGetResp, error) {
-	var out TaskGetResp
-	if err := c.doJSON(ctx, http.MethodGet, "/api/v1/tasks/"+taskID, nil, &out); err != nil {
+	js, err := nc.JetStream()
+	if err != nil {
+		nc.Close()
 		return nil, err
 	}
-	return &out, nil
-}
 
-// Run 同步执行。
-func (c *Client) Run(ctx context.Context, req *RunRequest) (*RunResult, error) {
-	var out RunResult
-	if err := c.doJSON(ctx, http.MethodPost, "/api/v1/run", req, &out); err != nil {
+	c := &Client{cfg: cfg, nc: nc, js: js, pending: make(map[string]chan *pb.TaskResult)}
+
+	// 2. 先订阅结果 subject，再由分发 goroutine 按 task_id 路由
+	if _, err := nc.Subscribe(cfg.ResultSubject, c.dispatch); err != nil {
+		nc.Close()
 		return nil, err
 	}
-	return &out, nil
+	return c, nil
 }
 
-func (c *Client) doJSON(ctx context.Context, method, path string, body any, out any) error {
-	var raw []byte
-	var err error
-	if body != nil {
-		raw, err = json.Marshal(body)
-		if err != nil {
-			return err
+// Run 同步执行一次判题：etcd 门控 → 发布 → 等结果。
+func (c *Client) Run(ctx context.Context, req *pb.RunRequest) (*pb.RunResponse, error) {
+	// 1. 生成唯一任务号
+	taskID := newTaskID()
+
+	// 2. etcd 门控：健康节点 + 能力检查
+	if err := c.gate(ctx, req.GetLanguage()); err != nil {
+		return nil, err
+	}
+
+	// 3. 注册 pending 并发布
+	ch := make(chan *pb.TaskResult, 1)
+	c.mu.Lock()
+	if c.closed {
+		c.mu.Unlock()
+		return nil, errors.New("沙箱客户端已关闭")
+	}
+	c.pending[taskID] = ch
+	c.mu.Unlock()
+	defer func() {
+		c.mu.Lock()
+		delete(c.pending, taskID)
+		c.mu.Unlock()
+	}()
+
+	submit := &pb.TaskSubmit{TaskId: taskID, Request: req}
+	data, err := proto.Marshal(submit)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := c.js.Publish(c.cfg.SubmitSubject, data, nats.MsgId(taskID)); err != nil {
+		return nil, err
+	}
+
+	// 4. 等待结果 / ctx 取消 / 超时
+	timer := time.NewTimer(c.cfg.Timeout)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-timer.C:
+		return nil, fmt.Errorf("沙箱任务超时")
+	case res := <-ch:
+		if res.State == "failed" {
+			return nil, fmt.Errorf("沙箱执行失败: %s", res.Error)
 		}
-	}
-	url := stringsTrimRight(c.cfg.BaseURL, "/") + path
-	req, err := http.NewRequestWithContext(ctx, method, url, bytes.NewReader(raw))
-	if err != nil {
-		return err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	if c.cfg.Enabled {
-		if err := signRequest(req, raw, c.cfg.AccessKey, c.cfg.Secret); err != nil {
-			return err
+		if res.Result == nil {
+			return nil, errors.New("沙箱结果为空")
 		}
+		return res.Result, nil
 	}
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = resp.Body.Close() }()
-	respBody, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return err
-	}
-	var env envelope
-	if err := json.Unmarshal(respBody, &env); err != nil {
-		return fmt.Errorf("sandbox 响应非 JSON: %s", truncate(string(respBody), 200))
-	}
-	if env.Code != 0 && env.Code != 200 {
-		return fmt.Errorf("sandbox code=%d msg=%s", env.Code, env.Message)
-	}
-	if out == nil || len(env.Data) == 0 || string(env.Data) == "null" {
-		return nil
-	}
-	return json.Unmarshal(env.Data, out)
 }
 
-func signRequest(req *http.Request, body []byte, accessKey, secret string) error {
-	ts := strconv.FormatInt(time.Now().Unix(), 10)
-	nonce, err := randomNonce(16)
+// gate etcd 发现：要求有健康节点；语言有对应工具链时再做能力检查。
+func (c *Client) gate(ctx context.Context, language string) error {
+	nodes, err := registry.Discover(ctx, c.cfg.EtcdEndpoints, c.cfg.EtcdPrefix, c.cfg.EtcdUsername, c.cfg.EtcdPassword)
 	if err != nil {
-		return err
+		return fmt.Errorf("沙箱节点发现失败: %w", err)
 	}
-	bodyHash := sha256Hex(body)
-	canonical := fmt.Sprintf("access_key=%s&body_sha256=%s&nonce=%s&timestamp=%s", accessKey, bodyHash, nonce, ts)
-	mac := hmac.New(sha256.New, []byte(secret))
-	_, _ = mac.Write([]byte(canonical))
-	sign := hex.EncodeToString(mac.Sum(nil))
-	req.Header.Set("X-Access-Key", accessKey)
-	req.Header.Set("X-Timestamp", ts)
-	req.Header.Set("X-Nonce", nonce)
-	req.Header.Set("X-Sign", sign)
+	if !registry.HasHealthy(nodes) {
+		return errors.New("沙箱无可用节点")
+	}
+	if tool, ok := Toolchain(language); ok && !registry.Supports(nodes, tool) {
+		return fmt.Errorf("无沙箱节点支持语言 %s", language)
+	}
 	return nil
 }
 
-func sha256Hex(b []byte) string {
-	if b == nil {
-		b = []byte{}
+// Close 关闭 NATS 连接。
+func (c *Client) Close() {
+	c.mu.Lock()
+	if c.closed {
+		c.mu.Unlock()
+		return
 	}
-	sum := sha256.Sum256(b)
-	return hex.EncodeToString(sum[:])
+	c.closed = true
+	c.mu.Unlock()
+	if c.nc != nil {
+		_ = c.nc.Drain()
+	}
 }
 
-func randomNonce(n int) (string, error) {
-	b := make([]byte, n)
-	if _, err := rand.Read(b); err != nil {
-		return "", err
+// dispatch 解码 TaskResult 并路由到对应 pending 通道。
+func (c *Client) dispatch(msg *nats.Msg) {
+	var res pb.TaskResult
+	if err := proto.Unmarshal(msg.Data, &res); err != nil {
+		logx.Errorf("沙箱结果解码失败: %v", err)
+		return
 	}
-	return hex.EncodeToString(b), nil
+	c.mu.Lock()
+	ch := c.pending[res.TaskId]
+	c.mu.Unlock()
+	if ch != nil {
+		select {
+		case ch <- &res:
+		default:
+			// 重复投递且通道已满，忽略
+		}
+	}
 }
 
-func stringsTrimRight(s, cut string) string {
-	for len(s) > 0 && len(cut) > 0 && s[len(s)-1] == cut[0] {
-		s = s[:len(s)-1]
-	}
-	return s
+func newTaskID() string {
+	buf := make([]byte, 16)
+	_, _ = rand.Read(buf)
+	return hex.EncodeToString(buf)
 }
 
-func truncate(s string, n int) string {
-	if len(s) <= n {
-		return s
-	}
-	return s[:n] + "..."
-}
-
-// LangSteps 返回语言编译运行模板。
-func LangSteps(lang string) (files []FileContent, steps []Step, artifacts []string, sourcePath string, ok bool) {
+// Toolchain 返回语言对应沙箱工具链（能力检查用）。
+func Toolchain(lang string) (string, bool) {
 	switch lang {
 	case "c":
-		return nil, []Step{
+		return "gcc", true
+	case "cpp", "c++":
+		return "g++", true
+	case "go":
+		return "go", true
+	default:
+		return "", false
+	}
+}
+
+// LangSteps 返回语言编译运行模板；源码由调用方按 sourcePath 写入 FilesRoot。
+func LangSteps(lang string) (steps []*pb.Step, artifacts []string, sourcePath string, ok bool) {
+	switch lang {
+	case "c":
+		return []*pb.Step{
 			{Name: "compile", Command: []string{"gcc", "-O2", "main.c", "-o", "main"}},
 			{Name: "run", Command: []string{"./main"}},
 		}, []string{"main"}, "main.c", true
 	case "cpp", "c++":
-		return nil, []Step{
+		return []*pb.Step{
 			{Name: "compile", Command: []string{"g++", "-O2", "-std=c++17", "main.cpp", "-o", "main"}},
 			{Name: "run", Command: []string{"./main"}},
 		}, []string{"main"}, "main.cpp", true
 	case "go":
-		return nil, []Step{
+		return []*pb.Step{
 			{Name: "compile", Command: []string{"go", "build", "-o", "main", "main.go"}},
 			{Name: "run", Command: []string{"./main"}},
 		}, []string{"main"}, "main.go", true
 	default:
-		return nil, nil, nil, "", false
+		return nil, nil, "", false
 	}
 }

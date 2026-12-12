@@ -33,16 +33,30 @@ type Config struct {
 		Password string `json:",optional,env=SYSTEM_MAIL_PASSWORD"`
 		From     string `json:",optional,env=SYSTEM_MAIL_FROM"`
 	} `json:",optional"`
-	// Oj 运营侧测例同步到沙箱 TestCaseRoot（判题在 portal）；Similarity 接 light-similarity。
+	// Etcd 服务自注册（与 light 服务节点 schema 对齐）。
+	Etcd struct {
+		Endpoints       []string `json:",optional"`
+		Username        string   `json:",optional"`
+		Password        string   `json:",optional"`
+		RegisterPrefix  string   `json:",optional"`
+		AdvertiseHTTP   string   `json:",optional"`
+		LeaseTTLSeconds int64    `json:",default=15"`
+	} `json:",optional"`
+	// Oj 运营侧测例同步到沙箱 TestCaseRoot（判题在 portal）；Similarity 接 light-similarity（NATS + etcd 发现）。
 	Oj struct {
 		TestCaseRoot string `json:",optional,env=SYSTEM_OJ_TESTCASE_ROOT"`
 		Similarity   struct {
-			BaseURL     string `json:",optional,env=SYSTEM_OJ_SIMILARITY_BASE_URL"`
-			ResultRoot  string `json:",optional,env=SYSTEM_OJ_SIMILARITY_RESULT_ROOT"`
-			TimeoutMs   int    `json:",optional,env=SYSTEM_OJ_SIMILARITY_TIMEOUT_MS"`
-			AuthEnabled bool   `json:",optional,env=SYSTEM_OJ_SIMILARITY_AUTH_ENABLED"`
-			AccessKeyId string `json:",optional,env=SYSTEM_OJ_SIMILARITY_ACCESS_KEY_ID"`
-			SignSecret  string `json:",optional,env=SYSTEM_OJ_SIMILARITY_SIGN_SECRET"`
+			NatsUrl         string `json:",optional,env=SYSTEM_OJ_SIMILARITY_NATS_URL"`
+			SubmitSubject   string `json:",optional,env=SYSTEM_OJ_SIMILARITY_SUBMIT_SUBJECT"`
+			ResultSubject   string `json:",optional,env=SYSTEM_OJ_SIMILARITY_RESULT_SUBJECT"`
+			Username        string `json:",optional,env=SYSTEM_OJ_SIMILARITY_NATS_USERNAME"`
+			Password        string `json:",optional,env=SYSTEM_OJ_SIMILARITY_NATS_PASSWORD"`
+			CredentialsFile string `json:",optional,env=SYSTEM_OJ_SIMILARITY_NATS_CREDS_FILE"`
+			EtcdPrefix      string `json:",optional,env=SYSTEM_OJ_SIMILARITY_ETCD_PREFIX"`
+			SubmissionRoot  string `json:",optional,env=SYSTEM_OJ_SIMILARITY_SUBMISSION_ROOT"`
+			OutputRoot      string `json:",optional,env=SYSTEM_OJ_SIMILARITY_OUTPUT_ROOT"`
+			ResultRoot      string `json:",optional,env=SYSTEM_OJ_SIMILARITY_RESULT_ROOT"`
+			TimeoutMs       int    `json:",default=60000,env=SYSTEM_OJ_SIMILARITY_TIMEOUT_MS"`
 		} `json:",optional"`
 	} `json:",optional"`
 	// Swagger 本地调试可开；生产务必保持 false（可用 SYSTEM_SWAGGER_ENABLED 覆盖）。

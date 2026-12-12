@@ -94,6 +94,8 @@ const sourceCode = ref(starterTemplate(DEFAULT_LANGUAGE))
 const submitting = ref(false)
 /** 当前正在提交的类型，用于按钮 loading 区分 */
 const submittingKind = ref<'formal' | 'sample' | null>(null)
+/** 练习正式提交默认公开源码；当前页面内保留用户选择 */
+const sourcePublic = ref(true)
 
 const topKey = computed(
   () => props.displayKey || problem.value?.label || problem.value?.problem_key || '',
@@ -116,6 +118,7 @@ const historyColumns = [
   { title: 'ID', dataIndex: 'id', width: 72 },
   { title: '来源', dataIndex: 'source', width: 72 },
   { title: '类型', dataIndex: 'submit_kind', width: 72 },
+  { title: '源码', dataIndex: 'source_public', width: 68 },
   { title: '结果', dataIndex: 'verdict', width: 128 },
   { title: '语言', dataIndex: 'language', width: 64 },
   { title: '时间', dataIndex: 'time_ms', width: 80 },
@@ -383,6 +386,7 @@ async function onSubmit(kind: 'formal' | 'sample' = 'formal') {
       source_code: sourceCode.value,
       submit_kind: kind,
       contest_id: contestId.value || undefined,
+      source_public: kind === 'formal' && !contestId.value ? (sourcePublic.value ? '1' : '0') : '0',
     })
     const sid = String(resp?.id || '')
     if (!sid) {
@@ -397,6 +401,7 @@ async function onSubmit(kind: 'formal' | 'sample' = 'formal') {
       submit_kind: kind,
       source: contestId.value ? 'contest' : 'problem',
       contest_id: contestId.value || '0',
+      source_public: kind === 'formal' && !contestId.value && sourcePublic.value ? '1' : '0',
     }
     caseStats.value = []
     startPoll(sid)
@@ -533,7 +538,7 @@ onBeforeUnmount(stopPoll)
                             :data-source="historyItems"
                             :pagination="false"
                             :sticky="historySticky"
-                            :scroll="{ x: 800 }"
+                            :scroll="{ x: 920 }"
                             :locale="{ emptyText: '暂无提交记录' }"
                             :custom-row="
                               (record: any) => ({
@@ -561,6 +566,11 @@ onBeforeUnmount(stopPoll)
                               <template v-else-if="column.dataIndex === 'submit_kind'">
                                 <ATag :color="record.submit_kind === 'sample' ? 'cyan' : 'blue'">
                                   {{ submitKindLabel(record.submit_kind) }}
+                                </ATag>
+                              </template>
+                              <template v-else-if="column.dataIndex === 'source_public'">
+                                <ATag :color="record.source_public === '1' ? 'green' : 'default'">
+                                  {{ record.source_public === '1' ? '公开' : '私密' }}
                                 </ATag>
                               </template>
                               <template v-else-if="column.dataIndex === 'verdict'">
@@ -718,6 +728,9 @@ onBeforeUnmount(stopPoll)
                               提交代码
                             </h4>
                             <ASpace :size="4">
+                              <ATag :color="submission.source_public === '1' ? 'green' : 'default'">
+                                {{ submission.source_public === '1' ? '源码公开' : '源码私密' }}
+                              </ATag>
                               <ATooltip title="复制">
                                 <AButton
                                   type="text"
@@ -734,7 +747,15 @@ onBeforeUnmount(stopPoll)
                               </ATooltip>
                             </ASpace>
                           </AFlex>
-                          <pre class="result-code">{{ submission.source_code }}</pre>
+                          <div class="result-code-viewer">
+                            <CodeEditor
+                              :model-value="submission.source_code"
+                              :language="submission.language || 'cpp'"
+                              readonly
+                              bordered
+                              theme="vs-dark"
+                            />
+                          </div>
                         </section>
                       </template>
                     </div>
@@ -748,14 +769,24 @@ onBeforeUnmount(stopPoll)
               <ACard variant="borderless" class="pane-card">
                 <AFlex vertical class="editor-pane">
                   <AFlex align="center" justify="space-between" :gap="8" class="editor-toolbar">
-                    <ASelect
-                      v-model:value="language"
-                      :options="languageOptions"
-                      size="small"
-                      class="lang-select"
-                      @change="onLanguageChange"
-                      placeholder="请选择语言"
-                    />
+                    <ASpace :size="8">
+                      <ASelect
+                        v-model:value="language"
+                        :options="languageOptions"
+                        size="small"
+                        class="lang-select"
+                        @change="onLanguageChange"
+                        placeholder="请选择语言"
+                      />
+                      <ATooltip
+                        v-if="!contestId"
+                        title="练习正式提交可公开源码；样例测试和竞赛提交始终私密"
+                        placement="bottomLeft"
+                        :get-popup-container="tipPopupContainer"
+                      >
+                        <ACheckbox v-model:checked="sourcePublic">公开源码</ACheckbox>
+                      </ATooltip>
+                    </ASpace>
                     <ASpace :size="6">
                       <ATooltip
                         title="重置"
@@ -826,6 +857,7 @@ onBeforeUnmount(stopPoll)
       width="720px"
       destroy-on-hidden
       :footer="null"
+      :styles="{ body: { maxHeight: 'calc(100dvh - 160px)', overflowY: 'auto' } }"
       centered
     >
       <ASpin :spinning="historyDetailLoading">
@@ -842,6 +874,11 @@ onBeforeUnmount(stopPoll)
               {{ historyDetail.submit_kind === 'sample' ? '测试' : '正式' }}
             </ADescriptionsItem>
             <ADescriptionsItem label="语言">{{ historyDetail.language || '-' }}</ADescriptionsItem>
+            <ADescriptionsItem label="源码">
+              <ATag :color="historyDetail.source_public === '1' ? 'green' : 'default'">
+                {{ historyDetail.source_public === '1' ? '公开' : '私密' }}
+              </ATag>
+            </ADescriptionsItem>
             <ADescriptionsItem label="结果">
               <ATag
                 :color="verdictColor(normalizeVerdict(historyDetail.status, historyDetail.verdict))"
@@ -910,9 +947,15 @@ onBeforeUnmount(stopPoll)
                 </ATooltip>
               </ASpace>
             </AFlex>
-            <pre v-if="historyDetail.source_code" class="result-code">{{
-              historyDetail.source_code
-            }}</pre>
+            <div v-if="historyDetail.source_code" class="result-code-viewer">
+              <CodeEditor
+                :model-value="historyDetail.source_code"
+                :language="historyDetail.language || 'cpp'"
+                readonly
+                bordered
+                theme="vs-dark"
+              />
+            </div>
             <div v-else class="result-empty">暂无源码</div>
           </div>
         </template>
@@ -1265,18 +1308,10 @@ onBeforeUnmount(stopPoll)
 .result-code-head {
   margin-bottom: 10px;
 }
-.result-code {
-  margin: 0;
-  padding: 12px 14px;
-  max-height: 360px;
-  overflow: auto;
-  background: #282c34;
-  color: #a9b7c6;
-  border-radius: 5px;
-  white-space: pre;
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
-  font-size: 13px;
-  line-height: 1.55;
+.result-code-viewer {
+  height: clamp(240px, 40vh, 360px);
+  min-height: 0;
+  overflow: hidden;
 }
 .result-empty {
   color: #8c8c8c;

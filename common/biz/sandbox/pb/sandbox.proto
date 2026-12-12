@@ -1,0 +1,104 @@
+syntax = "proto3";
+
+package sandbox;
+option go_package = "github.com/jiangbyte/acoj/common/biz/sandbox/pb";
+
+message Limits {
+  int64 cpu_ms = 1;
+  int64 clock_ms = 2;
+  int64 memory_kb = 3;
+  int64 stack_kb = 4;
+  int64 output_kb = 5;
+  int64 proc = 6;
+  bool network = 7;
+  int64 file_size_kb = 8;
+}
+
+message Step {
+  string name = 1;
+  repeated string command = 2;
+  repeated string env = 3;
+}
+
+message ExecResult {
+  string id = 1;
+  string status = 2;
+  int32 exit_code = 3;
+  int32 signal = 4;
+  int64 time_ms = 5;
+  int64 wall_time_ms = 6;
+  int64 memory_kb = 7;
+  string stdout = 8;
+  string stderr = 9;
+  string message = 10;
+  bool oom_killed = 11;
+}
+
+message StepResult {
+  int32 index = 1;
+  string name = 2;
+  bool cached = 3;
+  string status = 4;
+  int32 exit_code = 5;
+  int32 signal = 6;
+  int64 time_ms = 7;
+  int64 wall_time_ms = 8;
+  int64 memory_kb = 9;
+  string stdout = 10;
+  string stderr = 11;
+  string message = 12;
+  bool oom_killed = 13;
+  repeated ExecResult cases = 14;
+}
+
+message RunRequest {
+  string language = 1;
+  string files_dir = 2;     // 相对 FilesRoot：NFS 上整目录工作区文件，节点复制进沙箱
+  repeated Step steps = 3;
+  repeated string artifacts = 4;
+  repeated string env = 5;
+  Limits limits = 6;
+  string test_case_dir = 7; // 相对 TestCaseRoot：测点目录（唯一输入来源）
+  bool stop_on_fail = 8;
+}
+
+message RunResponse {
+  string status = 1;
+  string message = 2;
+  repeated StepResult steps = 3;
+  int32 case_count = 4;
+  int32 case_finished = 5;
+  string cases_file = 6;
+  string output_dir = 7;
+}
+
+// NATS JetStream 传输包络：任务提交（执行契约复用 RunRequest）。
+message TaskSubmit {
+  string task_id = 1; // 可空；空则由节点生成并在结果回传
+  RunRequest request = 2;
+}
+
+// NATS JetStream 传输包络：任务结果（执行契约复用 RunResponse）。
+message TaskResult {
+  string task_id = 1;
+  string state = 2;   // "done" | "failed"
+  string error = 3;   // state=failed 时的错误文本
+  RunResponse result = 4; // state=done 时的结果
+}
+
+message HealthRequest {}
+
+message HealthResponse {
+  bool ok = 1;
+  bool cgroup = 2;
+  string cgroup_version = 3;
+  string cgroup_root = 4;
+  int32 pool_size = 5;
+  int32 max_concurrent = 6;
+  int64 in_flight = 7;
+  bool seccomp = 8;
+}
+
+service Sandbox {
+  rpc Health(HealthRequest) returns (HealthResponse);
+}

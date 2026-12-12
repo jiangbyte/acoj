@@ -112,6 +112,28 @@ func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]BizUser, error) {
 	return out, nil
 }
 
+// MapBriefByIds 批量取管理端展示字段，避免加载密码等无关列。
+func (r *Repo) MapBriefByIds(ctx context.Context, ids []uint64) (map[uint64]BizUser, error) {
+	ids = paging.UniqueUint64s(ids)
+	out := make(map[uint64]BizUser, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	for _, part := range paging.Chunk(ids, paging.InSize) {
+		var rows []BizUser
+		if err := r.withCtx(ctx).
+			Select("id", "username", "nickname", "status").
+			Where("id IN ?", part).
+			Find(&rows).Error; err != nil {
+			return nil, err
+		}
+		for _, u := range rows {
+			out[u.Id] = u
+		}
+	}
+	return out, nil
+}
+
 // Page 分页查询门户用户。
 func (r *Repo) Page(ctx context.Context, username string, status int64, hasStatus bool, offset, limit int) ([]BizUser, int64, error) {
 	q := r.withCtx(ctx).Model(&BizUser{})

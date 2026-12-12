@@ -5,12 +5,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
 	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/biz/similarity"
+	"github.com/jiangbyte/acoj/common/biz/similarity/pb"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
@@ -19,7 +22,6 @@ import (
 
 const (
 	similarityDefaultThreshold = 0.3
-	similarityPollInterval     = 2 * time.Second
 	similarityPollTimeout      = 30 * time.Minute
 	similaritySubmitRetries    = 8
 )
@@ -168,48 +170,41 @@ func pollAndPersistSimilarityRun(ctx context.Context, svcCtx *svc.ServiceContext
 	if strings.TrimSpace(run.JobId) == "" {
 		return errors.New("缺少 job_id")
 	}
-	deadline := time.Now().Add(similarityPollTimeout)
-	for {
-		if time.Now().After(deadline) {
-			return errors.New("轮询超时")
-		}
-		st, err := client.GetJob(ctx, run.JobId)
-		if err != nil {
-			return err
-		}
-		run.Status = ojmodel.SimilarityStatusRunning
-		_ = svcCtx.OjRepo.SaveSimilarityRun(ctx, run)
-		switch st.Status {
-		case "done":
-			return persistSimilarityRunResult(ctx, svcCtx, batch, run, st)
-		case "failed":
-			msg := st.Error
-			if msg == "" {
-				msg = "引擎任务失败"
-			}
-			return errors.New(msg)
-		default:
-			time.Sleep(similarityPollInterval)
-		}
+	run.Status = ojmodel.SimilarityStatusRunning
+	_ = svcCtx.OjRepo.SaveSimilarityRun(ctx, run)
+	res, err := client.WaitJob(ctx, run.JobId, similarityPollTimeout)
+	if err != nil {
+		return err
 	}
+	return persistSimilarityRunResult(ctx, svcCtx, batch, run, res)
 }
 
-func persistSimilarityRunResult(ctx context.Context, svcCtx *svc.ServiceContext, batch *ojmodel.OjContestSimilarityBatch, run *ojmodel.OjContestSimilarityRun, st *similarity.JobStatus) error {
-	client := svcCtx.SimilarityClient
-	pairsRaw, err := client.GetResultFile(ctx, run.JobId, "pairs")
-	if err != nil {
-		return fmt.Errorf("下载 pairs: %w", err)
+func persistSimilarityRunResult(ctx context.Context, svcCtx *svc.ServiceContext, batch *ojmodel.OjContestSimilarityBatch, run *ojmodel.OjContestSimilarityRun, res *pb.CompareResult) error {
+	// 1. 从共享相似节点输出根读取结果文件（相对路径落盘）
+	outputRoot := svcCtx.SimilarityOutputRoot
+	if outputRoot == "" {
+		outputRoot = "./data/acoj/similarity-outputs"
 	}
-	manifestRaw, err := client.GetResultFile(ctx, run.JobId, "manifest")
-	if err != nil {
-		return fmt.Errorf("下载 manifest: %w", err)
-	}
-	var parseErrRaw []byte
-	if strings.TrimSpace(st.ParseErrorsFile) != "" {
-		if b, e := client.GetResultFile(ctx, run.JobId, "parse_errors"); e == nil {
-			parseErrRaw = b
+	readFile := func(rel string) ([]byte, error) {
+		if strings.TrimSpace(rel) == "" {
+			return nil, nil
 		}
+		return os.ReadFile(filepath.Join(outputRoot, filepath.FromSlash(rel)))
 	}
+	pairsRaw, err := readFile(res.PairsFile)
+	if err != nil {
+		return fmt.Errorf("读取 pairs: %w", err)
+	}
+	manifestRaw, err := readFile(res.ManifestFile)
+	if err != nil {
+		return fmt.Errorf("读取 manifest: %w", err)
+	}
+	parseErrRaw, err := readFile(res.ParseErrorsFile)
+	if err != nil {
+		return fmt.Errorf("读取 parse_errors: %w", err)
+	}
+
+	// 2. 落盘到 acoj 自留目录并解析
 	dir := ojmodel.SimilarityResultDir(svcCtx.SimilarityResultRoot, batch.ContestId, batch.Id, run.ProblemId, run.Language)
 	if err := ojmodel.WriteSimilarityResultFiles(dir, pairsRaw, manifestRaw, parseErrRaw); err != nil {
 		return fmt.Errorf("落盘: %w", err)
@@ -218,17 +213,17 @@ func persistSimilarityRunResult(ctx context.Context, svcCtx *svc.ServiceContext,
 	if err != nil {
 		return fmt.Errorf("解析 pairs: %w", err)
 	}
-	summary, _ := json.Marshal(st)
+	summary, _ := json.Marshal(res)
 	run.ResultDir = dir
 	run.PairCount = int64(len(pairs))
-	run.MaxSimilarity = st.MaxSimilarity
+	run.MaxSimilarity = res.MaxSimilarity
 	run.SummaryJSON = string(summary)
 	run.Status = ojmodel.SimilarityStatusDone
 	run.ErrorMessage = ""
 	return svcCtx.OjRepo.SaveSimilarityRun(ctx, run)
 }
 
-func submitSimilarityJobWithRetry(ctx context.Context, client *similarity.Client, req *similarity.JobSubmitReq) (*similarity.JobSubmitResp, error) {
+func submitSimilarityJobWithRetry(ctx context.Context, client *similarity.Client, req *pb.CompareRequest) (*similarity.JobSubmitResp, error) {
 	var last error
 	backoff := time.Second
 	for i := 0; i < similaritySubmitRetries; i++ {
@@ -236,16 +231,15 @@ func submitSimilarityJobWithRetry(ctx context.Context, client *similarity.Client
 		if err == nil {
 			return resp, nil
 		}
-		var tooMany *similarity.ErrTooManyJobs
-		if errors.As(err, &tooMany) {
-			last = err
-			time.Sleep(backoff)
-			if backoff < 16*time.Second {
-				backoff *= 2
-			}
-			continue
+		last = err
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(backoff):
 		}
-		return nil, err
+		if backoff < 16*time.Second {
+			backoff *= 2
+		}
 	}
 	if last == nil {
 		last = errors.New("提交失败")

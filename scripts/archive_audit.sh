@@ -3,7 +3,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT_DIR="${OUT_DIR:-$ROOT/data/audit_archive}"
-MYSQL_CONTAINER="${MYSQL_CONTAINER:-mysql}"
+MYSQL_CONTAINER="${MYSQL_CONTAINER:-acoj-mysql}"
 MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD:-infra123!}"
 DB="${DB:-acoj_gozero}"
 RETAIN_DAYS="${RETAIN_DAYS:-180}"

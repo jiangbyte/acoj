@@ -29,19 +29,32 @@ type Config struct {
 		Password string `json:",optional,env=PORTAL_MAIL_PASSWORD"`
 		From     string `json:",optional,env=PORTAL_MAIL_FROM"`
 	} `json:",optional"`
-	// Oj 业务侧判题：测例目录 + 沙箱输出目录。
+	// Oj 业务侧判题：测例目录 + 沙箱源码/输出目录。
 	Oj struct {
 		TestCaseRoot   string `json:",optional,env=PORTAL_OJ_TESTCASE_ROOT"`
+		FilesRoot      string `json:",optional,env=PORTAL_OJ_FILES_ROOT"`
 		OutputRoot     string `json:",optional,env=PORTAL_OJ_OUTPUT_ROOT"`
 		PollIntervalMs int    `json:",default=1500,env=PORTAL_OJ_POLL_INTERVAL_MS"`
 	} `json:",optional"`
-	// Sandbox light-sandbox（门户提交后的判题调用）。
+	// Etcd 服务自注册（与 light 服务节点 schema 对齐）。
+	Etcd struct {
+		Endpoints       []string `json:",optional"`
+		Username        string   `json:",optional"`
+		Password        string   `json:",optional"`
+		RegisterPrefix  string   `json:",optional"`
+		AdvertiseHTTP   string   `json:",optional"`
+		LeaseTTLSeconds int64    `json:",default=15"`
+	} `json:",optional"`
+	// Sandbox light-sandbox（NATS 执行 + etcd 发现）。
 	Sandbox struct {
-		BaseURL     string `json:",optional,env=PORTAL_SANDBOX_BASE_URL"`
-		AccessKey   string `json:",optional,env=PORTAL_SANDBOX_ACCESS_KEY"`
-		Secret      string `json:",optional,env=PORTAL_SANDBOX_SECRET"`
-		AuthEnabled bool   `json:",optional,env=PORTAL_SANDBOX_AUTH_ENABLED"`
-		TimeoutMs   int    `json:",default=120000,env=PORTAL_SANDBOX_TIMEOUT_MS"`
+		NatsUrl         string `json:",optional,env=PORTAL_SANDBOX_NATS_URL"`
+		SubmitSubject   string `json:",optional,env=PORTAL_SANDBOX_SUBMIT_SUBJECT"`
+		ResultSubject   string `json:",optional,env=PORTAL_SANDBOX_RESULT_SUBJECT"`
+		Username        string `json:",optional,env=PORTAL_SANDBOX_NATS_USERNAME"`
+		Password        string `json:",optional,env=PORTAL_SANDBOX_NATS_PASSWORD"`
+		CredentialsFile string `json:",optional,env=PORTAL_SANDBOX_NATS_CREDS_FILE"`
+		EtcdPrefix      string `json:",optional,env=PORTAL_SANDBOX_ETCD_PREFIX"`
+		TimeoutMs       int    `json:",default=120000,env=PORTAL_SANDBOX_TIMEOUT_MS"`
 	} `json:",optional"`
 	// Swagger 本地调试可开；生产务必保持 false（可用 PORTAL_SWAGGER_ENABLED 覆盖）。
 	Swagger struct {

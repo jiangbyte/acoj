@@ -107,6 +107,7 @@ func (l *PortalSubmissionPageLogic) PortalSubmissionPage(req *types.OjSubmission
 			PassCount:    strconv.FormatInt(r.PassCount, 10),
 			TotalCount:   strconv.FormatInt(r.TotalCount, 10),
 			JudgeMessage: r.JudgeMessage,
+			SourcePublic: strconv.FormatInt(r.SourcePublic, 10),
 			CreatedAt:    convert.TimeToString(r.CreatedAt),
 		}
 		if p, ok := problemMap[r.ProblemId]; ok {

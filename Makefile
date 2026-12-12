@@ -10,18 +10,9 @@ GOCTL      ?= $(shell go env GOPATH)/bin/goctl
 WEB_DIR := $(ROOT)/web/admin
 PORTAL_WEB_DIR := $(ROOT)/web/portal
 
-LIGHT_SANDBOX_DIR ?= /home/jiang/workspace/projects/mine/light-sandbox
-LIGHT_SIMILARITY_DIR ?= /home/jiang/workspace/projects/mine/light-similarity
-OJ_CASES_HOST ?= $(ROOT)/data/acoj/cases
-OJ_OUTPUTS_HOST ?= $(ROOT)/data/acoj/outputs
-SIMILARITY_OUTPUTS_HOST ?= $(ROOT)/data/acoj/similarity-outputs
-SANDBOX_CTR ?= light-sandbox-acoj
-SIMILARITY_CTR ?= light-similarity-acoj
-
 .PHONY: help tidy build test test-storage test-integration \
 	run-system run-portal \
-	sandbox-image run-sandbox stop-sandbox \
-	similarity-image run-similarity stop-similarity \
+	compose-up compose-down compose-workers-up compose-workers-down \
 
 smoke-system: ## system HTTP 冒烟（需已启动 system + MySQL/Redis）
 	bash $(ROOT)/scripts/smoke_system_http.sh
@@ -35,8 +26,14 @@ e2e-admin-full: ## 管理端接口全量 E2E（需已启动 system + MySQL/Redis
 e2e-portal-full: ## 门户接口全量 E2E（需已启动 system+portal + MySQL/Redis）
 	bash $(ROOT)/scripts/e2e_portal_full.sh
 
-init-sql: ## 用唯一初始化脚本重建 acoj_gozero 数据库（默认 docker mysql 容器名 mysql）
-	docker exec -i mysql mysql -uroot -p'infra123!' --default-character-set=utf8mb4 < $(ROOT)/deploy/sql/acoj_init_auto_increment.sql
+init-sql: ## 用唯一初始化脚本重建本项目 acoj-mysql 数据库
+	@docker compose -f $(ROOT)/docker-compose.yml up -d mysql
+	@for i in $$(seq 1 60); do \
+		if docker compose -f $(ROOT)/docker-compose.yml exec -T mysql mysqladmin ping -uroot -p'infra123!' --silent >/dev/null 2>&1; then break; fi; \
+		if [ "$$i" -eq 60 ]; then echo "acoj-mysql 未就绪" >&2; exit 1; fi; \
+		sleep 1; \
+	done
+	docker compose -f $(ROOT)/docker-compose.yml exec -T mysql mysql -uroot -p'infra123!' --default-character-set=utf8mb4 < $(ROOT)/deploy/sql/acoj_init_auto_increment.sql
 
 init-submodule: ## 初始化 .cursorrules submodule
 	cd $(ROOT) && git submodule update --init --recursive
@@ -61,3 +58,21 @@ portal-web-install: ## 安装 web/portal 依赖（pnpm）
 
 portal-web-dev: ## 启动门户前端（:8082；/api/portal→:8890）
 	cd $(PORTAL_WEB_DIR) && pnpm run dev
+
+run-system: ## 启动 system :8888（仓库根启动，./data 命中根 data/）
+	cd $(ROOT) && go run ./service/system/api -f service/system/api/etc/system.yaml
+
+run-portal: ## 启动 portal :8890（仓库根启动，内置判题 worker）
+	cd $(ROOT) && go run ./service/portal/api -f service/portal/api/etc/portal.yaml
+
+compose-up: ## 起本项目独立开发栈（acoj-* 容器）
+	docker compose -f $(ROOT)/docker-compose.yml up -d
+
+compose-workers-up: ## 追加第二个 sandbox/similarity worker
+	docker compose --profile multi-worker -f $(ROOT)/docker-compose.yml up -d light-sandbox-worker-2 light-similarity-worker-2
+
+compose-workers-down: ## 停止额外的两个 worker
+	docker compose --profile multi-worker -f $(ROOT)/docker-compose.yml stop light-sandbox-worker-2 light-similarity-worker-2
+
+compose-down: ## 停本项目开发栈（保留根目录 data/acoj 数据）
+	docker compose --profile multi-worker -f $(ROOT)/docker-compose.yml down

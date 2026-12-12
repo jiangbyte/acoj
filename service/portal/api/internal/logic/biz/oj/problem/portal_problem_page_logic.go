@@ -10,6 +10,7 @@ import (
 	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/paging"
+	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 )
@@ -56,6 +57,19 @@ func (l *PortalProblemPageLogic) PortalProblemPage(req *types.OjProblemPageReq) 
 	if err != nil {
 		return nil, err
 	}
+
+	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
+	acceptedMap := map[uint64]bool{}
+	if uid > 0 {
+		problemIds := make([]uint64, 0, len(rows))
+		for _, r := range rows {
+			problemIds = append(problemIds, r.Id)
+		}
+		acceptedMap, err = l.svcCtx.OjRepo.MapUserAcceptedProblemIds(l.ctx, uid, problemIds)
+		if err != nil {
+			return nil, err
+		}
+	}
 	catIds := make([]uint64, 0, len(rows))
 	for _, r := range rows {
 		if r.CategoryId > 0 {
@@ -72,6 +86,12 @@ func (l *PortalProblemPageLogic) PortalProblemPage(req *types.OjProblemPageReq) 
 		info.InputDesc = ""
 		info.OutputDesc = ""
 		info.Hint = ""
+		if uid > 0 {
+			info.Solved = "0"
+			if acceptedMap[rows[i].Id] {
+				info.Solved = "1"
+			}
+		}
 		items = append(items, info)
 	}
 	return &types.OjProblemPageResp{

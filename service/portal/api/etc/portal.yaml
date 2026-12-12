@@ -46,25 +46,37 @@ PwdCipher:
   PrivateKey: c351ebb6ad36d77acffaa929e770d040033d67d454b3aacc543fc957524e5925
 
 Mysql:
-  DataSource: root:infra123!@tcp(127.0.0.1:3306)/acoj_gozero?charset=utf8mb4&parseTime=true&loc=Local
+  # acoj compose 专用端口，避免连接宿主机已有 MySQL
+  DataSource: root:infra123!@tcp(127.0.0.1:13306)/acoj_gozero?charset=utf8mb4&parseTime=true&loc=Local
 
 Redis:
-  Host: 127.0.0.1:6379
+  # acoj compose 专用端口，避免连接宿主机已有 Redis
+  Host: 127.0.0.1:16379
   Type: node
   Pass: infra123!
 
 # 业务侧判题：与 system 测例同步目录、light-sandbox 挂载一致
 Oj:
   TestCaseRoot: ./data/acoj/cases
+  FilesRoot: ./data/acoj/files
   OutputRoot: ./data/acoj/outputs
   PollIntervalMs: 1500
 
+Etcd:
+  Endpoints: ["127.0.0.1:12379"]
+  Username: root
+  Password: "infra123!"
+  RegisterPrefix: /acoj/portal/nodes
+  LeaseTTLSeconds: 15
+
 Sandbox:
-  # 与 light-sandbox etc/sandbox.yaml Auth.AccessKeys 对齐（镜像默认 Auth.Enabled=true）
-  BaseURL: http://127.0.0.1:18888
-  AccessKey: demo
-  Secret: change-me
-  AuthEnabled: true
+  # 与 light-sandbox etc/sandbox.yaml 对齐（NATS 执行 + etcd 发现）
+  NatsUrl: nats://127.0.0.1:14222
+  SubmitSubject: sandbox.tasks.submit
+  ResultSubject: sandbox.tasks.result
+  Username: admin
+  Password: "infra123!"
+  EtcdPrefix: /light-sandbox/nodes
   TimeoutMs: 120000
 
 # AllowInsecurePublicURL：本地可用 http PublicBaseURL

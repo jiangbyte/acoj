@@ -7,7 +7,9 @@ type OjSubmitReq {
 	// formal=正式测例（默认）；sample=仅样例测试
 	SubmitKind string `json:"submit_kind,optional"`
 	// 竞赛提交时传入；练习留空
-	ContestId  string `json:"contest_id,optional"`
+	ContestId   string `json:"contest_id,optional"`
+	// 1=公开源码 0=私密；练习正式提交缺省为1，竞赛/样例强制私密
+	SourcePublic string `json:"source_public,optional"`
 }
 
 type OjSubmissionInfo {
@@ -30,6 +32,7 @@ type OjSubmissionInfo {
 	TotalCount   string `json:"total_count"`
 	JudgeMessage string `json:"judge_message"`
 	SourceCode   string `json:"source_code,optional"`
+	SourcePublic string `json:"source_public"`
 	CreatedAt    string `json:"created_at"`
 }
 
@@ -84,6 +87,7 @@ type OjWorkbenchHistoryItem {
 	MemoryKb     string `json:"memory_kb"`
 	PassCount    string `json:"pass_count"`
 	TotalCount   string `json:"total_count"`
+	SourcePublic string `json:"source_public"`
 	CreatedAt    string `json:"created_at"`
 }
 
@@ -123,6 +127,7 @@ type OjWorkbenchResult {
 	TotalCount   string `json:"total_count"`
 	JudgeMessage string `json:"judge_message"`
 	SourceCode   string `json:"source_code"`
+	SourcePublic string `json:"source_public"`
 	CreatedAt    string `json:"created_at"`
 }
 

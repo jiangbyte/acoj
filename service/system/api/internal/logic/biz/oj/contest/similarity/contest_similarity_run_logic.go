@@ -6,11 +6,13 @@ package similarity
 import (
 	"context"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/jiangbyte/acoj/common/audit"
 	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
-	"github.com/jiangbyte/acoj/common/biz/similarity"
+	"github.com/jiangbyte/acoj/common/biz/similarity/pb"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
 	"github.com/jiangbyte/acoj/common/reqctx"
@@ -141,31 +143,48 @@ func (l *ContestSimilarityRunLogic) ContestSimilarityRun(req *types.OjContestSim
 			Language:  plan.key.Language,
 			Status:    ojmodel.SimilarityStatusPending,
 		}
-		subs := make([]similarity.Submission, 0, len(plan.subs))
+		// 写源码到 SubmissionRoot/<source_dir>/<提交ID>/<文件名>：子目录名即引擎侧提交 ID（十进制）
 		filename := ojmodel.SimilaritySourceFilename(plan.key.Language)
+		sourceDir := ojmodel.SimilaritySourceDir(batch.Id, plan.key.ProblemId, plan.key.Language)
+		sourceRoot := l.svcCtx.SimilaritySubmissionRoot
+		if sourceRoot == "" {
+			sourceRoot = "./data/acoj/similarity-submissions"
+		}
+		written := 0
+		var writeErr error
 		for _, s := range plan.subs {
 			src := strings.TrimSpace(s.SourceCode)
 			if src == "" {
 				continue
 			}
-			subs = append(subs, similarity.Submission{
-				Id: convert.FormatID(s.Id),
-				Files: []similarity.FileContent{
-					{Path: filename, Content: src},
-				},
-			})
+			dir := filepath.Join(sourceRoot, filepath.FromSlash(sourceDir), convert.FormatID(s.Id))
+			if err := os.MkdirAll(dir, 0o755); err != nil {
+				writeErr = err
+				break
+			}
+			if err := os.WriteFile(filepath.Join(dir, filename), []byte(src), 0o644); err != nil {
+				writeErr = err
+				break
+			}
+			written++
 		}
-		if len(subs) < 2 {
+		if writeErr != nil {
+			run.Status = ojmodel.SimilarityStatusFailed
+			run.ErrorMessage = truncateMsg("写源码失败: "+writeErr.Error(), 900)
+			runs = append(runs, run)
+			continue
+		}
+		if written < 2 {
 			run.Status = ojmodel.SimilarityStatusFailed
 			run.ErrorMessage = "有效源码不足"
 			runs = append(runs, run)
 			continue
 		}
-		jobReq := &similarity.JobSubmitReq{
+		jobReq := &pb.CompareRequest{
 			Language:    plan.key.Language,
 			Threshold:   threshold,
 			OmitMatches: &omitFalse,
-			Submissions: subs,
+			SourceDir:   sourceDir,
 		}
 		resp, err := submitSimilarityJobWithRetry(l.ctx, l.svcCtx.SimilarityClient, jobReq)
 		if err != nil {

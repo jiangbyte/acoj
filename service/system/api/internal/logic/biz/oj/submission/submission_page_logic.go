@@ -12,6 +12,7 @@ import (
 	"github.com/jiangbyte/acoj/common/errorx"
 	"github.com/jiangbyte/acoj/common/paging"
 	"github.com/jiangbyte/acoj/common/reqctx"
+	bizusermodel "github.com/jiangbyte/acoj/service/system/api/internal/model/biz/user"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
@@ -78,8 +79,10 @@ func (l *SubmissionPageLogic) SubmissionPage(req *types.OjSubmissionPageReq) (re
 	// 4. 批量补题号/标题与竞赛标题，禁止循环内单查
 	problemIds := make([]uint64, 0, len(rows))
 	contestIds := make([]uint64, 0, len(rows))
+	userIds := make([]uint64, 0, len(rows))
 	for _, r := range rows {
 		problemIds = append(problemIds, r.ProblemId)
+		userIds = append(userIds, r.UserId)
 		if r.ContestId > 0 {
 			contestIds = append(contestIds, r.ContestId)
 		}
@@ -92,11 +95,15 @@ func (l *SubmissionPageLogic) SubmissionPage(req *types.OjSubmissionPageReq) (re
 	if err != nil {
 		return nil, err
 	}
+	userMap, err := l.svcCtx.Repo.BizUser.MapBriefByIds(l.ctx, userIds)
+	if err != nil {
+		return nil, err
+	}
 
 	// 5. 组装响应，标明练习/竞赛来源
 	items := make([]types.OjSubmissionInfo, 0, len(rows))
 	for _, r := range rows {
-		item := toSubmissionInfo(r, problemMap, contestTitleMap, false)
+		item := toSubmissionInfo(r, problemMap, contestTitleMap, userMap, false)
 		items = append(items, item)
 	}
 	return &types.OjSubmissionPageResp{
@@ -105,7 +112,7 @@ func (l *SubmissionPageLogic) SubmissionPage(req *types.OjSubmissionPageReq) (re
 }
 
 /** toSubmissionInfo 组装提交对外信息；withSource 为 true 时带源码。 */
-func toSubmissionInfo(r ojmodel.OjSubmission, problemMap map[uint64]ojmodel.OjProblem, contestTitleMap map[uint64]string, withSource bool) types.OjSubmissionInfo {
+func toSubmissionInfo(r ojmodel.OjSubmission, problemMap map[uint64]ojmodel.OjProblem, contestTitleMap map[uint64]string, userMap map[uint64]bizusermodel.BizUser, withSource bool) types.OjSubmissionInfo {
 	item := types.OjSubmissionInfo{
 		Id: convert.FormatID(r.Id), UserId: convert.FormatID(r.UserId),
 		ProblemId: convert.FormatID(r.ProblemId),
@@ -127,6 +134,10 @@ func toSubmissionInfo(r ojmodel.OjSubmission, problemMap map[uint64]ojmodel.OjPr
 	}
 	if r.ContestId > 0 {
 		item.ContestTitle = contestTitleMap[r.ContestId]
+	}
+	if u, ok := userMap[r.UserId]; ok {
+		item.Username = u.Username
+		item.Nickname = u.Nickname
 	}
 	return item
 }

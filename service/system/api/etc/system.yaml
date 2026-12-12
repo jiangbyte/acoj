@@ -45,10 +45,12 @@ PwdCipher:
   PrivateKey: c351ebb6ad36d77acffaa929e770d040033d67d454b3aacc543fc957524e5925
 
 Mysql:
-  DataSource: root:infra123!@tcp(127.0.0.1:3306)/acoj_gozero?charset=utf8mb4&parseTime=true&loc=Local
+  # acoj compose 专用端口，避免连接宿主机已有 MySQL
+  DataSource: root:infra123!@tcp(127.0.0.1:13306)/acoj_gozero?charset=utf8mb4&parseTime=true&loc=Local
 
 Redis:
-  Host: 127.0.0.1:6379
+  # acoj compose 专用端口，避免连接宿主机已有 Redis
+  Host: 127.0.0.1:16379
   Type: node
   Pass: infra123!
 
@@ -57,17 +59,28 @@ Redis:
 Storage:
   AllowInsecurePublicURL: true
 
+Etcd:
+  Endpoints: ["127.0.0.1:12379"]
+  Username: root
+  Password: "infra123!"
+  RegisterPrefix: /acoj/system/nodes
+  LeaseTTLSeconds: 15
+
 Oj:
   # 运营管理端同步测例；与 portal / light-sandbox 共享目录
   TestCaseRoot: ./data/acoj/cases
   Similarity:
-    # light-similarity 默认 HTTP :8890 与 portal 冲突，本地建议 similarity 起在 8892
-    BaseURL: http://127.0.0.1:8892
+    # light-similarity（NATS 执行 + etcd 发现）
+    NatsUrl: nats://127.0.0.1:14222
+    SubmitSubject: similarity.tasks.submit
+    ResultSubject: similarity.tasks.result
+    Username: admin
+    Password: "infra123!"
+    EtcdPrefix: /light-similarity/nodes
+    SubmissionRoot: ./data/acoj/similarity-submissions
+    OutputRoot: ./data/acoj/similarity-outputs
     ResultRoot: ./data/acoj/similarity
     TimeoutMs: 60000
-    AuthEnabled: false
-    AccessKeyId: ""
-    SignSecret: ""
 
 # Swagger 默认关闭；本地可设 Enabled: true 或环境变量 SYSTEM_SWAGGER_ENABLED=true
 Swagger:

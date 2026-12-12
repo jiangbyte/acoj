@@ -10,9 +10,16 @@ ADMIN_USER="${SMOKE_USER:-superadmin}"
 ADMIN_PASS="${SMOKE_PASS:-Admin@123456}"
 REDIS_PASS="${REDIS_PASS:-infra123!}"
 MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD:-infra123!}"
+REDIS_CONTAINER="${REDIS_CONTAINER:-acoj-redis}"
+MYSQL_CONTAINER="${MYSQL_CONTAINER:-acoj-mysql}"
+TS="$(date +%s)"
+CID=""
+P1=""
+P2=""
+BUID=""
 
-redis_cli() { docker exec redis redis-cli -a "$REDIS_PASS" --no-auth-warning "$@"; }
-mysql_cli() { docker exec mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 "$@"; }
+redis_cli() { docker exec "$REDIS_CONTAINER" redis-cli -a "$REDIS_PASS" --no-auth-warning "$@"; }
+mysql_cli() { docker exec "$MYSQL_CONTAINER" mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 "$@"; }
 enc() { go run "$ROOT/scripts/pwdenc/main.go" "$PRIV" "$1"; }
 
 json_get() { python3 -c "import sys,json; d=json.load(sys.stdin); print(d$1)"; }
@@ -129,7 +136,7 @@ login_sys() {
 
 login_portal() {
   local user="$1" pass="$2"
-  local CAP CID CCODE CPWD LOGIN
+  local CAP CID CCODE CPWD LOGIN key
   CAP="$(curl -sS "$POR/auth/captcha")"
   CID="$(printf '%s' "$CAP" | json_get "['data']['captcha_id']")"
   CCODE="$(redis_cli GET "biz:captcha:$CID" | tr -d '\r')"
@@ -138,7 +145,8 @@ login_portal() {
   fi
   # 尝试常见 captcha key 前缀
   if [[ -z "$CCODE" ]]; then
-    CCODE="$(redis_cli --scan --pattern "*captcha:$CID" | head -1 | xargs -r -I{} docker exec redis redis-cli -a "$REDIS_PASS" --no-auth-warning GET {} | tr -d '\r')"
+    key="$(redis_cli --scan --pattern "*captcha:$CID" | head -1 || true)"
+    if [[ -n "$key" ]]; then CCODE="$(redis_cli GET "$key" | tr -d '\r')"; fi
   fi
   CPWD="$(enc "$pass")"
   LOGIN="$(curl -sS -X POST "$POR/auth/login" -H 'Content-Type: application/json' \
@@ -147,6 +155,19 @@ login_portal() {
   PTOKEN="$(printf '%s' "$LOGIN" | json_get "['data']['token']")"
   PAUTH=(-H "Authorization: $PTOKEN" -H 'Content-Type: application/json')
 }
+
+cleanup() {
+  set +e
+  if [[ -n "${TOKEN:-}" ]]; then
+    local AUTH_C=(-H "Authorization: $TOKEN" -H 'Content-Type: application/json')
+    [[ -n "$CID" ]] && curl -sS -X POST "${AUTH_C[@]}" "$SYS/oj/contest/delete" -d "{\"ids\":[\"$CID\"]}" >/dev/null
+    [[ -n "$P1" ]] && curl -sS -X POST "${AUTH_C[@]}" "$SYS/oj/problem/delete" -d "{\"ids\":[\"$P1\"]}" >/dev/null
+    [[ -n "$P2" ]] && curl -sS -X POST "${AUTH_C[@]}" "$SYS/oj/problem/delete" -d "{\"ids\":[\"$P2\"]}" >/dev/null
+    [[ -n "$BUID" ]] && curl -sS -X POST "${AUTH_C[@]}" "$SYS/biz/user/delete" -d "{\"ids\":[\"$BUID\"]}" >/dev/null
+  fi
+  set -e
+}
+trap cleanup EXIT
 
 echo "== 0. login system =="
 # 权限补丁后可能仍命中旧 RBAC 缓存，先清 superadmin
@@ -236,11 +257,31 @@ print('OK   contest_update.values')
 "
 
 echo "== 5. system contest problem-bind =="
-# 取两道已发布题
-PIDS="$(curl -sS "${AUTH[@]}" "$SYS/oj/problem/page?page=1&page_size=2&status=1")"
-assert_ok "problem_page_for_bind" "$PIDS"
-P1="$(printf '%s' "$PIDS" | json_get "['data']['items'][0]['id']")"
-P2="$(printf '%s' "$PIDS" | json_get "['data']['items'][1]['id']")"
+# 干净项目库不保证已有题目，由脚本创建两道题并负责清理。
+CREATE_P1="$(curl -sS -X POST "${AUTH[@]}" "$SYS/oj/problem/create" -d "{
+  \"problem_key\":\"E2EC${TS}A\",
+  \"title\":\"[E2E] 竞赛题目 A\",
+  \"description\":\"输入 a b，输出 a+b\",
+  \"time_limit_ms\":\"1000\",
+  \"memory_limit_mb\":\"256\",
+  \"languages\":[\"cpp\"],
+  \"status\":\"1\",
+  \"visibility\":\"0\"
+}")"
+assert_ok "problem_create_for_bind_a" "$CREATE_P1"
+P1="$(printf '%s' "$CREATE_P1" | json_get "['data']['id']")"
+CREATE_P2="$(curl -sS -X POST "${AUTH[@]}" "$SYS/oj/problem/create" -d "{
+  \"problem_key\":\"E2EC${TS}B\",
+  \"title\":\"[E2E] 竞赛题目 B\",
+  \"description\":\"输出 hello\",
+  \"time_limit_ms\":\"1000\",
+  \"memory_limit_mb\":\"256\",
+  \"languages\":[\"cpp\"],
+  \"status\":\"1\",
+  \"visibility\":\"0\"
+}")"
+assert_ok "problem_create_for_bind_b" "$CREATE_P2"
+P2="$(printf '%s' "$CREATE_P2" | json_get "['data']['id']")"
 BIND_RAW="$(http_post "$SYS/oj/contest/problem-bind" "{
   \"contest_id\":\"$CID\",
   \"problems\":[
@@ -514,6 +555,7 @@ assert_code "portal_register_need_auth" "401" "$(curl -sS -X POST -H 'Content-Ty
 
 echo "== 15. cleanup biz user =="
 curl -sS -X POST "${AUTH[@]}" "$SYS/biz/user/delete" -d "{\"ids\":[\"$BUID\"]}" >/dev/null || true
+BUID=""
 
 echo
 echo "ALL CONTEST API TESTS PASSED"

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# MySQL 逻辑备份（默认 docker 容器 mysql）
+# MySQL 逻辑备份（默认本项目 acoj-mysql）
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT_DIR="${OUT_DIR:-$ROOT/data/backup}"
-MYSQL_CONTAINER="${MYSQL_CONTAINER:-mysql}"
+MYSQL_CONTAINER="${MYSQL_CONTAINER:-acoj-mysql}"
 MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD:-infra123!}"
 DB="${DB:-acoj_gozero}"
 TS="$(date +%Y%m%d_%H%M%S)"

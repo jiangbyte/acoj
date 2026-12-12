@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package similarity;
+option go_package = "github.com/jiangbyte/acoj/common/biz/similarity/pb";
+
+// 服务仅保留 Health；执行入口迁移到 NATS JetStream（见 docs/protocol.md）。
+service Similarity {
+  rpc Health(HealthRequest) returns (HealthReply);
+}
+
+message HealthRequest {}
+
+message HealthReply {
+  string status = 1;
+  repeated string languages = 2;
+}
+
+// 执行契约（NATS 请求，字段号保持不变）。
+message CompareRequest {
+  // 破坏性变更：内联 submissions（field 2）已移除，输入统一走 source_dir（NFS）。
+  reserved 2;
+  string language = 1;
+  int32 min_match = 3;
+  double threshold = 4;
+  int32 top_k = 5;
+  int32 workers = 6;
+  int32 tokenize_workers = 7;
+  int32 ngram_size = 8;
+  int32 max_candidate_pairs = 9;
+  int32 max_matches = 10;
+  optional bool enable_lsh = 11;
+  optional bool omit_matches = 12;
+  string source_dir = 13; // 相对 Compare.SubmissionRoot（NFS 共享）；唯一输入来源，必填
+}
+
+// 结果摘要（对齐 resultfile.Summary）。
+message CompareResult {
+  string run_id = 1;
+  int32 pair_count = 2;
+  int32 parse_error_count = 3;
+  double max_similarity = 4;
+  string output_dir = 5;
+  string pairs_file = 6;
+  string manifest_file = 7;
+  string parse_errors_file = 8;
+}
+
+// NATS JetStream 传输包络：任务提交。
+message TaskSubmit {
+  string task_id = 1; // 可空；空则由节点生成并在结果回传
+  CompareRequest request = 2;
+}
+
+// NATS JetStream 传输包络：任务结果。
+message TaskResult {
+  string task_id = 1;
+  string state = 2;   // "done" | "failed"
+  string error = 3;   // state=failed 时的错误文本
+  CompareResult result = 4; // state=done 时的结果
+}

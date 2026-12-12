@@ -55,7 +55,11 @@ func (l *SubmissionDetailLogic) SubmissionDetail(req *types.OjSubmissionDetailRe
 			contestTitleMap = titles
 		}
 	}
-	sub := toSubmissionInfo(*row, problemMap, contestTitleMap, true)
+	userMap, err := l.svcCtx.Repo.BizUser.MapBriefByIds(l.ctx, []uint64{row.UserId})
+	if err != nil {
+		return nil, err
+	}
+	sub := toSubmissionInfo(*row, problemMap, contestTitleMap, userMap, true)
 
 	// 4. 测点列表
 	cases, _ := l.svcCtx.OjRepo.ListSubmissionCases(l.ctx, id)

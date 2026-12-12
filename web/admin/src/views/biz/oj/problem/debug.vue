@@ -248,7 +248,6 @@ onBeforeUnmount(stopPoll)
   min-height: 0;
   overflow: hidden;
   flex-direction: column;
-  padding-bottom: 10px;
 }
 .card {
   display: flex;

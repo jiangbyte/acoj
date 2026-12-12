@@ -1,0 +1,182 @@
+# acoj 独立开发编排：所有容器和网络均以 acoj-* 命名。
+# 不复用、不接管宿主机上已有的 mysql/redis/nats/etcd 容器。
+# Go 服务仍在宿主机运行；它们通过下方发布到 127.0.0.1 的专用端口接入本项目编排。
+# 运行配置统一放在 ./compose；持久化数据统一放在项目根 ./data/acoj。
+# 开发阶段不设 restart 策略，需要时手动 `docker compose up -d`。
+name: acoj
+
+services:
+  mysql:
+    image: mysql:9.7.2
+    container_name: acoj-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: "infra123!"
+      TZ: Asia/Shanghai
+    ports:
+      - "13306:3306"
+    volumes:
+      - ./compose/mysql.cnf:/etc/mysql/conf.d/acoj.cnf:ro
+      - ./data/acoj/mysql:/var/lib/mysql
+      - ./deploy/sql/acoj_init_auto_increment.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p'infra123!' --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:8.8.2
+    container_name: acoj-redis
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    ports:
+      - "16379:6379"
+    volumes:
+      - ./compose/redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - ./data/acoj/redis:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a 'infra123!' --no-auth-warning ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  nats:
+    image: nats:2.11
+    container_name: acoj-nats
+    command: ["--config", "/etc/nats/nats-server.conf"]
+    ports:
+      - "14222:4222"
+      - "18222:8222"
+    volumes:
+      - ./compose/nats-server.conf:/etc/nats/nats-server.conf:ro
+      - ./data/acoj/nats:/data
+
+  # nats:2.11 是不含 shell/curl 的镜像，用本机已有 curl 镜像做一次性就绪探测。
+  nats-ready:
+    image: curlimages/curl:8.5.0
+    container_name: acoj-nats-ready
+    depends_on:
+      nats:
+        condition: service_started
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - curl --retry 30 --retry-delay 1 --retry-connrefused -fsS http://acoj-nats:8222/healthz >/dev/null
+
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.15
+    container_name: acoj-etcd
+    command: ["/usr/local/bin/etcd", "--config-file=/etc/etcd/etcd.conf.yml"]
+    ports:
+      - "12379:2379"
+    volumes:
+      - ./compose/etcd.conf.yml:/etc/etcd/etcd.conf.yml:ro
+      - ./data/acoj/etcd:/etcd-data
+
+  # etcd 镜像没有 shell；通过同一镜像的 HTTP 网关完成首次鉴权初始化。
+  # 后续启动会校验 root 凭据，不会重复破坏已有鉴权状态。
+  etcd-auth-init:
+    image: curlimages/curl:8.5.0
+    container_name: acoj-etcd-auth-init
+    depends_on:
+      etcd:
+        condition: service_started
+    environment:
+      ETCD_URL: http://acoj-etcd:2379
+      ETCD_USER: root
+      ETCD_PASS: "infra123!"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        curl --retry 30 --retry-delay 1 --retry-connrefused -fsS "$$ETCD_URL/health" >/dev/null
+        status_code=$$(curl -sS -o /tmp/auth-status -w '%{http_code}' -X POST "$$ETCD_URL/v3/auth/status" -H 'Content-Type: application/json' -d '{}')
+        if [ "$$status_code" = "200" ]; then
+          curl -sS -o /dev/null -X POST "$$ETCD_URL/v3/auth/user/delete" \
+            -H 'Content-Type: application/json' \
+            -d "{\"name\":\"$$ETCD_USER\"}" || true
+          curl -fsS -X POST "$$ETCD_URL/v3/auth/user/add" \
+            -H 'Content-Type: application/json' \
+            -d "{\"name\":\"$$ETCD_USER\",\"password\":\"$$ETCD_PASS\"}" >/dev/null
+          curl -fsS -X POST "$$ETCD_URL/v3/auth/user/grant" \
+            -H 'Content-Type: application/json' \
+            -d "{\"user\":\"$$ETCD_USER\",\"role\":\"root\"}" >/dev/null
+          curl -fsS -X POST "$$ETCD_URL/v3/auth/enable" \
+            -H 'Content-Type: application/json' \
+            -d '{}' >/dev/null
+          exit 0
+        fi
+        if grep -q 'user name is empty' /tmp/auth-status; then
+          curl -fsS -X POST "$$ETCD_URL/v3/auth/authenticate" \
+            -H 'Content-Type: application/json' \
+            -d "{\"name\":\"$$ETCD_USER\",\"password\":\"$$ETCD_PASS\"}" >/dev/null
+          exit 0
+        fi
+        cat /tmp/auth-status >&2
+        exit 1
+
+  light-sandbox:
+    image: registry.cn-beijing.aliyuncs.com/jiangbytecr/light-sandbox:v0.3.1
+    container_name: acoj-sandbox
+    privileged: true
+    # 沙箱需要宿主 cgroup namespace 才能创建隔离的执行单元。
+    cgroup: host
+    depends_on:
+      etcd-auth-init:
+        condition: service_completed_successfully
+      nats-ready:
+        condition: service_completed_successfully
+    ports:
+      - "18888:8888"
+    volumes:
+      - ./compose/light-sandbox.yaml:/etc/light-sandbox/sandbox.yaml:ro
+      - ./data/acoj/files:/sandbox/files
+      - ./data/acoj/cases:/sandbox/cases
+      - ./data/acoj/outputs:/sandbox/outputs
+
+  light-similarity:
+    image: registry.cn-beijing.aliyuncs.com/jiangbytecr/light-similarity:v0.3.1
+    container_name: acoj-similarity
+    depends_on:
+      etcd-auth-init:
+        condition: service_completed_successfully
+      nats-ready:
+        condition: service_completed_successfully
+    ports:
+      - "18892:8890"
+    volumes:
+      - ./compose/light-similarity.yaml:/etc/light-similarity/similarity.yaml:ro
+      - ./data/acoj/similarity-submissions:/var/tmp/light-similarity/submissions
+      - ./data/acoj/similarity-outputs:/var/tmp/light-similarity/outputs
+
+  light-sandbox-worker-2:
+    profiles: ["multi-worker"]
+    image: registry.cn-beijing.aliyuncs.com/jiangbytecr/light-sandbox:v0.3.1
+    container_name: acoj-sandbox-worker-2
+    privileged: true
+    cgroup: host
+    depends_on:
+      etcd-auth-init:
+        condition: service_completed_successfully
+      nats-ready:
+        condition: service_completed_successfully
+    volumes:
+      - ./compose/light-sandbox.yaml:/etc/light-sandbox/sandbox.yaml:ro
+      - ./data/acoj/files:/sandbox/files
+      - ./data/acoj/cases:/sandbox/cases
+      - ./data/acoj/outputs:/sandbox/outputs
+
+  light-similarity-worker-2:
+    profiles: ["multi-worker"]
+    image: registry.cn-beijing.aliyuncs.com/jiangbytecr/light-similarity:v0.3.1
+    container_name: acoj-similarity-worker-2
+    depends_on:
+      etcd-auth-init:
+        condition: service_completed_successfully
+      nats-ready:
+        condition: service_completed_successfully
+    volumes:
+      - ./compose/light-similarity.yaml:/etc/light-similarity/similarity.yaml:ro
+      - ./data/acoj/similarity-submissions:/var/tmp/light-similarity/submissions
+      - ./data/acoj/similarity-outputs:/var/tmp/light-similarity/outputs
+
+networks:
+  default:
+    name: acoj-network

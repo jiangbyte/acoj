@@ -685,7 +685,7 @@ func (r *Repo) SaveSubmission(ctx context.Context, row *OjSubmission) error {
 }
 
 // 提交列表字段：显式列清单，避免把 source_code 大字段拉进分页结果。
-const submissionPageColumns = "id, user_id, problem_id, contest_id, contest_problem_id, language, submit_kind, status, verdict, time_ms, memory_kb, pass_count, total_count, judge_message, created_at, updated_at"
+const submissionPageColumns = "id, user_id, problem_id, contest_id, contest_problem_id, language, submit_kind, source_public, status, verdict, time_ms, memory_kb, pass_count, total_count, judge_message, created_at, updated_at"
 
 // CountUserFormalStats 统计用户练习正式提交数与 AC 数（公开主页；不含竞赛提交）。
 func (r *Repo) CountUserFormalStats(ctx context.Context, userId uint64) (submitCount, acceptCount int64, err error) {
@@ -703,6 +703,29 @@ func (r *Repo) CountUserFormalStats(ctx context.Context, userId uint64) (submitC
 		return 0, 0, err
 	}
 	return submitCount, acceptCount, nil
+}
+
+// MapUserAcceptedProblemIds 批量判断用户是否曾通过练习正式提交。
+func (r *Repo) MapUserAcceptedProblemIds(ctx context.Context, userId uint64, problemIds []uint64) (map[uint64]bool, error) {
+	out := make(map[uint64]bool, len(problemIds))
+	if userId == 0 {
+		return out, nil
+	}
+	problemIds = paging.UniqueUint64s(problemIds)
+	for _, batch := range paging.Chunk(problemIds, paging.InSize) {
+		var accepted []uint64
+		if err := r.db.WithContext(ctx).Model(&OjSubmission{}).
+			Where("user_id = ? AND contest_id = 0 AND submit_kind = ? AND verdict = ? AND problem_id IN ?",
+				userId, SubmitKindFormal, VerdictAC, batch).
+			Distinct().
+			Pluck("problem_id", &accepted).Error; err != nil {
+			return nil, err
+		}
+		for _, problemId := range accepted {
+			out[problemId] = true
+		}
+	}
+	return out, nil
 }
 
 // UserAttemptedProblem 用户做过的题库题（含是否 AC）。

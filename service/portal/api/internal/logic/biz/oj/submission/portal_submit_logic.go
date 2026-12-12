@@ -83,7 +83,7 @@ func (l *PortalSubmitLogic) PortalSubmit(req *types.OjSubmitReq) (resp *types.Id
 
 	// 2. 语言 / 源码 / 提交类型
 	lang := strings.ToLower(strings.TrimSpace(req.Language))
-	if _, _, _, _, ok := sandbox.LangSteps(lang); !ok {
+	if _, _, _, ok := sandbox.LangSteps(lang); !ok {
 		return nil, errorx.New(400, "不支持的语言，请使用 c / cpp / go")
 	}
 	if !ojmodel.LanguageAllowed(p.AllowedLanguages, lang) {
@@ -100,6 +100,10 @@ func (l *PortalSubmitLogic) PortalSubmit(req *types.OjSubmitReq) (resp *types.Id
 	if contestId > 0 && kind == ojmodel.SubmitKindSample {
 		return nil, errorx.New(400, "竞赛中请提交正式测例")
 	}
+	sourcePublic, err := resolveSourcePublic(kind, contestId, req.SourcePublic)
+	if err != nil {
+		return nil, err
+	}
 
 	// 3. 样例提交需题目已有样例，避免空跑
 	if kind == ojmodel.SubmitKindSample {
@@ -115,7 +119,7 @@ func (l *PortalSubmitLogic) PortalSubmit(req *types.OjSubmitReq) (resp *types.Id
 	// 4. 落库；仅练习正式提交累计公开统计
 	row := &ojmodel.OjSubmission{
 		UserId: uid, ProblemId: pid, ContestId: contestId, ContestProblemId: contestProblemId,
-		Language: lang, SubmitKind: kind, SourceCode: code,
+		Language: lang, SubmitKind: kind, SourceCode: code, SourcePublic: sourcePublic,
 		Status: ojmodel.SubmissionPending, Verdict: ojmodel.VerdictPending,
 	}
 	if err := l.svcCtx.OjRepo.CreateSubmission(l.ctx, row); err != nil {
@@ -125,4 +129,23 @@ func (l *PortalSubmitLogic) PortalSubmit(req *types.OjSubmitReq) (resp *types.Id
 		_ = l.svcCtx.OjRepo.IncrProblemStats(l.ctx, pid, false)
 	}
 	return &types.IdResp{Id: convert.FormatID(row.Id)}, nil
+}
+
+func resolveSourcePublic(kind int64, contestId uint64, raw string) (int64, error) {
+	value := int64(1)
+	if raw = strings.TrimSpace(raw); raw != "" {
+		switch raw {
+		case "1":
+			value = 1
+		case "0":
+			value = 0
+		default:
+			return 0, errorx.New(400, "源码公开参数无效")
+		}
+	}
+	// 公开源码仅支持练习正式提交；样例和竞赛提交始终私密。
+	if contestId > 0 || kind != ojmodel.SubmitKindFormal {
+		value = 0
+	}
+	return value, nil
 }

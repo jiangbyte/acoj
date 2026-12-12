@@ -669,6 +669,7 @@ CREATE TABLE IF NOT EXISTS oj_submission (
     language     VARCHAR(16)     NOT NULL DEFAULT '',
     submit_kind  TINYINT         NOT NULL DEFAULT 0 COMMENT '0正式 1样例测试',
     source_code  MEDIUMTEXT      NOT NULL,
+    source_public TINYINT        NOT NULL DEFAULT 0 COMMENT '0私密 1公开',
     status       TINYINT         NOT NULL DEFAULT 0 COMMENT '0pending 1judging 2done',
     verdict      VARCHAR(32)     NOT NULL DEFAULT 'Pending',
     time_ms      INT             NOT NULL DEFAULT 0,

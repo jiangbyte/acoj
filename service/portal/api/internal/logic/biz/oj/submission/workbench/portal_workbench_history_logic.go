@@ -105,18 +105,19 @@ func (l *PortalWorkbenchHistoryLogic) PortalWorkbenchHistory(req *types.OjWorkbe
 	items := make([]types.OjWorkbenchHistoryItem, 0, len(rows))
 	for _, r := range rows {
 		item := types.OjWorkbenchHistoryItem{
-			Id:         convert.FormatID(r.Id),
-			Source:     ojmodel.FormatSubmitSource(r.ContestId),
-			ContestId:  convert.FormatID(r.ContestId),
-			Language:   r.Language,
-			SubmitKind: ojmodel.FormatSubmitKind(r.SubmitKind),
-			Status:     ojmodel.FormatSubmissionStatus(r.Status),
-			Verdict:    r.Verdict,
-			TimeMs:     strconv.FormatInt(r.TimeMs, 10),
-			MemoryKb:   strconv.FormatInt(r.MemoryKb, 10),
-			PassCount:  strconv.FormatInt(r.PassCount, 10),
-			TotalCount: strconv.FormatInt(r.TotalCount, 10),
-			CreatedAt:  convert.TimeToString(r.CreatedAt),
+			Id:           convert.FormatID(r.Id),
+			Source:       ojmodel.FormatSubmitSource(r.ContestId),
+			ContestId:    convert.FormatID(r.ContestId),
+			Language:     r.Language,
+			SubmitKind:   ojmodel.FormatSubmitKind(r.SubmitKind),
+			Status:       ojmodel.FormatSubmissionStatus(r.Status),
+			Verdict:      r.Verdict,
+			TimeMs:       strconv.FormatInt(r.TimeMs, 10),
+			MemoryKb:     strconv.FormatInt(r.MemoryKb, 10),
+			PassCount:    strconv.FormatInt(r.PassCount, 10),
+			TotalCount:   strconv.FormatInt(r.TotalCount, 10),
+			SourcePublic: strconv.FormatInt(r.SourcePublic, 10),
+			CreatedAt:    convert.TimeToString(r.CreatedAt),
 		}
 		if r.ContestId > 0 {
 			item.ContestTitle = contestTitle

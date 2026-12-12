@@ -2,7 +2,7 @@
 /**
  * 门户竞赛详情：主区 Tab（题目/榜单/答疑）+ 右侧公告栏；ACM 赛后可滚榜。
  */
-import { message } from 'antdv-next'
+import { message, Modal } from 'antdv-next'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -14,6 +14,7 @@ import {
   pageContestQuestion,
   pageContestRank,
   registerContest,
+  unregisterContest,
 } from '@/api/biz/oj'
 import ContestRankBoard from '@/components/biz/oj/contest-rank-board/index.vue'
 import ContestScrollboard from '@/components/biz/oj/contest-scrollboard/index.vue'
@@ -32,6 +33,7 @@ const notFound = ref(false)
 const activeTab = ref('problems')
 const password = ref('')
 const registering = ref(false)
+const cancelingRegistration = ref(false)
 
 const rankPage = ref(1)
 const rankSize = ref(20)
@@ -82,6 +84,9 @@ const canSelfRegister = computed(
     detail.value.phase !== 'ended' &&
     detail.value.visibility !== '1',
 )
+const canCancelRegistration = computed(
+  () => detail.value?.registered === '1' && detail.value?.phase === 'upcoming',
+)
 const canAsk = computed(
   () =>
     detail.value?.registered === '1' &&
@@ -90,8 +95,7 @@ const canAsk = computed(
 )
 const canShowRank = computed(() => detail.value?.portal_show_rank !== '0')
 const canScrollboard = computed(
-  () =>
-    canShowRank.value && detail.value?.phase === 'ended' && detail.value?.mode === 'acm',
+  () => canShowRank.value && detail.value?.phase === 'ended' && detail.value?.mode === 'acm',
 )
 
 const problemColumns = computed(() => {
@@ -201,6 +205,38 @@ async function onRegister() {
   } finally {
     registering.value = false
   }
+}
+
+function confirmCancelRegistration() {
+  if (!detail.value || !canCancelRegistration.value) return
+  const privateContest = detail.value.visibility === '1'
+  Modal.confirm({
+    title: '确认取消报名',
+    content: privateContest
+      ? '取消后你将失去该私有竞赛的访问权限，再次参赛需要管理员重新邀请。'
+      : '取消后仍可在开赛前重新报名。',
+    okText: '取消报名',
+    okType: 'danger',
+    cancelText: '保留报名',
+    async onOk() {
+      cancelingRegistration.value = true
+      try {
+        await unregisterContest({ contest_id: id.value })
+        message.success('已取消报名')
+        if (privateContest) {
+          await router.push('/contests')
+        } else {
+          await loadDetail()
+        }
+      } catch (e: unknown) {
+        const err = e as { message?: string }
+        message.error(err.message || '取消报名失败')
+        throw e
+      } finally {
+        cancelingRegistration.value = false
+      }
+    },
+  })
 }
 
 async function loadRank() {
@@ -367,7 +403,17 @@ onMounted(loadDetail)
                   >报名参赛</AButton
                 >
               </template>
-              <ATag v-else-if="detail.registered === '1'" color="green">已报名</ATag>
+              <ASpace v-else-if="detail.registered === '1'" :size="8">
+                <ATag color="green">已报名</ATag>
+                <AButton
+                  v-if="canCancelRegistration"
+                  danger
+                  :loading="cancelingRegistration"
+                  @click="confirmCancelRegistration"
+                >
+                  取消报名
+                </AButton>
+              </ASpace>
               <ATag v-else-if="detail.visibility === '1'" color="orange">仅限邀请</ATag>
             </div>
           </div>

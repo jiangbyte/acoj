@@ -291,6 +291,7 @@ type OjSubmission struct {
 	Language         string    `gorm:"column:language;size:16;not null;default:''"`
 	SubmitKind       int64     `gorm:"column:submit_kind;not null;default:0"` // 0正式 1样例测试
 	SourceCode       string    `gorm:"column:source_code;type:mediumtext;not null"`
+	SourcePublic     int64     `gorm:"column:source_public;not null;default:0"` // 0私密 1公开
 	Status           int64     `gorm:"column:status;not null;default:0"`
 	Verdict          string    `gorm:"column:verdict;size:32;not null;default:Pending"`
 	TimeMs           int64     `gorm:"column:time_ms;not null;default:0"`
@@ -388,6 +389,11 @@ func CaseDirRel(problemId uint64) string {
 // SampleCaseDirRel 样例测试临时测例目录（按提交隔离）。
 func SampleCaseDirRel(submissionId uint64) string {
 	return "sample/" + formatUint(submissionId)
+}
+
+// SourceDirRel 沙箱 files_dir 相对路径（按提交隔离，源码写入 FilesRoot）。
+func SourceDirRel(submissionId uint64) string {
+	return "s/" + formatUint(submissionId)
 }
 
 func formatUint(v uint64) string {

@@ -10,9 +10,11 @@ USER="${SMOKE_USER:-superadmin}"
 PASS="${SMOKE_PASS:-Admin@123456}"
 REDIS_PASS="${REDIS_PASS:-infra123!}"
 MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD:-infra123!}"
+REDIS_CONTAINER="${REDIS_CONTAINER:-acoj-redis}"
+MYSQL_CONTAINER="${MYSQL_CONTAINER:-acoj-mysql}"
 
-redis_cli() { docker exec redis redis-cli -a "$REDIS_PASS" --no-auth-warning "$@"; }
-mysql_cli() { docker exec mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 "$@"; }
+redis_cli() { docker exec "$REDIS_CONTAINER" redis-cli -a "$REDIS_PASS" --no-auth-warning "$@"; }
+mysql_cli() { docker exec "$MYSQL_CONTAINER" mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 "$@"; }
 enc() { go run "$ROOT/scripts/pwdenc/main.go" "$PRIV" "$1"; }
 code_of() { python3 -c "import sys,json; print(json.load(sys.stdin).get('code',-999))"; }
 json_get() { python3 -c "import sys,json; d=json.load(sys.stdin); print(d$1)"; }

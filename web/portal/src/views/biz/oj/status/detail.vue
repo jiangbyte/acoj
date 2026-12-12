@@ -8,6 +8,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { getSubmissionDetail } from '@/api/biz/oj'
+import { CodeEditor } from '@/lib/code-editor'
 import { useUserStore } from '@/stores/user'
 
 defineOptions({ name: 'PortalStatusDetail' })
@@ -225,22 +226,34 @@ onBeforeUnmount(() => {
           <ACard variant="borderless" class="pane-card pane-card-code">
             <AFlex align="center" justify="space-between" :gap="8" class="code-head">
               <h4 class="code-title">提交代码</h4>
-              <ATooltip title="复制">
-                <AButton
-                  type="text"
-                  size="small"
-                  class="code-copy"
-                  :disabled="!submission.source_code"
-                  @click="copyText(submission.source_code)"
-                >
-                  <template #icon><IconParkCopy /></template>
-                </AButton>
-              </ATooltip>
+              <ASpace :size="8">
+                <ATag :color="submission.source_public === '1' ? 'green' : 'default'">
+                  {{ submission.source_public === '1' ? '源码公开' : '源码私密' }}
+                </ATag>
+                <ATooltip title="复制">
+                  <AButton
+                    type="text"
+                    size="small"
+                    class="code-copy"
+                    :disabled="!submission.source_code"
+                    @click="copyText(submission.source_code)"
+                  >
+                    <template #icon><IconParkCopy /></template>
+                  </AButton>
+                </ATooltip>
+              </ASpace>
             </AFlex>
-            <pre v-if="submission.source_code" class="result-code">{{
-              submission.source_code
-            }}</pre>
-            <div v-else class="result-empty code-empty">源码仅提交者本人可见</div>
+            <div v-if="submission.source_code" class="code-viewer">
+              <CodeEditor
+                :model-value="submission.source_code"
+                :language="submission.language || 'cpp'"
+                readonly
+                theme="vs-dark"
+              />
+            </div>
+            <div v-else class="result-empty code-empty">
+              {{ submission.source_public === '1' ? '暂无源码' : '源码仅提交者本人可见' }}
+            </div>
           </ACard>
         </div>
       </template>
@@ -293,13 +306,17 @@ onBeforeUnmount(() => {
   border-radius: 8px;
   overflow: hidden;
 }
+.pane-card-code {
+  width: 100%;
+  align-self: start;
+}
 .pane-card :deep(.ant-card-body) {
   padding: 18px;
 }
 .pane-card-code :deep(.ant-card-body) {
   display: flex;
   flex-direction: column;
-  min-height: 480px;
+  min-height: 0;
   padding: 0;
   background: #282c34;
   border-radius: 8px;
@@ -319,6 +336,11 @@ onBeforeUnmount(() => {
 }
 .code-copy {
   color: #abb2bf !important;
+}
+.code-viewer {
+  height: clamp(320px, 55vh, 560px);
+  min-height: 0;
+  overflow: hidden;
 }
 .result-hero {
   padding: 16px 18px;
@@ -409,18 +431,6 @@ onBeforeUnmount(() => {
   font-size: 14px;
   font-weight: 600;
   color: #262626;
-}
-.result-code {
-  margin: 0;
-  flex: 1;
-  padding: 14px 16px 24px;
-  overflow: auto;
-  background: transparent;
-  color: #a9b7c6;
-  white-space: pre;
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
-  font-size: 13px;
-  line-height: 1.55;
 }
 .result-empty {
   color: #8c8c8c;

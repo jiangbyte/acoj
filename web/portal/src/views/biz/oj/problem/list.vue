@@ -51,6 +51,7 @@ const loading = ref(false)
 const items = ref<any[]>([])
 
 const columns = [
+  { title: '状态', dataIndex: 'solved', width: 72 },
   { title: '题号', dataIndex: 'problem_key', width: 110 },
   { title: '标题', dataIndex: 'title' },
   { title: '难度', dataIndex: 'difficulty', width: 90 },
@@ -187,7 +188,7 @@ onMounted(async () => {
             row-key="id"
             size="middle"
             :pagination="false"
-            :scroll="{ x: 720 }"
+            :scroll="{ x: 840 }"
             class="problem-table"
             :custom-row="(record: any) => ({ onClick: () => openDetail(record) })"
           >
@@ -202,6 +203,14 @@ onMounted(async () => {
               </template>
               <template v-else-if="column.dataIndex === 'rate'">
                 {{ acceptRate(record) }}
+              </template>
+              <template v-else-if="column.dataIndex === 'solved'">
+                <ATooltip v-if="record.solved === '1'" title="已正式通过">
+                  <span class="solved-check" aria-label="已通过">
+                    <IconParkCheckSmall />
+                  </span>
+                </ATooltip>
+                <span v-else class="solved-muted">-</span>
               </template>
               <template v-else-if="column.dataIndex === 'tags'">
                 <ASpace :size="4" wrap>
@@ -297,6 +306,18 @@ onMounted(async () => {
 .title-link {
   color: inherit;
   font-weight: 500;
+}
+.solved-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: #52c41a;
+  font-size: 20px;
+}
+.solved-muted {
+  color: rgb(0 0 0 / 30%);
 }
 .title-link:hover {
   color: #1677ff;

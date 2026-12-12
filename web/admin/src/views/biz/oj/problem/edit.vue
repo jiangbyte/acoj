@@ -47,6 +47,24 @@ const categoryOptions = ref<{ label: string; value: string }[]>([])
 const tagOptions = ref<{ label: string; value: string }[]>([])
 
 const formRef = ref()
+type ProblemSample = {
+  _key: number
+  input_text: string
+  output_text: string
+  sort: string
+}
+let sampleSequence = 0
+
+function createSample(input_text = '', output_text = '', sort = ''): ProblemSample {
+  sampleSequence += 1
+  return {
+    _key: sampleSequence,
+    input_text,
+    output_text,
+    sort,
+  }
+}
+
 const formState = reactive({
   problem_key: '',
   title: '',
@@ -65,8 +83,15 @@ const formState = reactive({
   visibility: '0',
   languages: [...SUPPORTED_LANGUAGES] as string[],
   tags: [] as string[],
-  samples: [] as { input_text: string; output_text: string; sort: string }[],
+  samples: [] as ProblemSample[],
 })
+
+const sampleColumns = [
+  { title: '序号', key: 'index', width: 64, align: 'center' as const },
+  { title: '输入', key: 'input_text', width: '42%' },
+  { title: '输出', key: 'output_text', width: '42%' },
+  { title: '操作', key: 'action', width: 120, align: 'center' as const },
+]
 
 /** 加载分类/标签下拉（problem:page 即可，不依赖 category/tag 管理权限）。 */
 async function loadMetaOptions() {
@@ -89,15 +114,55 @@ async function loadMetaOptions() {
 }
 
 function addSample() {
-  formState.samples.push({
-    input_text: '',
-    output_text: '',
-    sort: String(formState.samples.length + 1),
-  })
+  formState.samples.push(createSample('', '', String(formState.samples.length + 1)))
 }
 
 function removeSample(idx: number) {
   formState.samples.splice(idx, 1)
+  formState.samples.forEach((sample, index) => {
+    sample.sort = String(index + 1)
+  })
+}
+
+function sampleRowKey(record: ProblemSample) {
+  return record._key
+}
+
+const sampleEditorOpen = ref(false)
+const editingSampleIndex = ref<number | null>(null)
+const sampleDraft = reactive({
+  input_text: '',
+  output_text: '',
+})
+const sampleEditorTitle = computed(() =>
+  editingSampleIndex.value === null ? '添加样例' : `编辑样例 ${editingSampleIndex.value + 1}`,
+)
+
+function openSampleEditor(index?: number) {
+  editingSampleIndex.value = index ?? null
+  const source = index === undefined ? undefined : formState.samples[index]
+  sampleDraft.input_text = source?.input_text || ''
+  sampleDraft.output_text = source?.output_text || ''
+  sampleEditorOpen.value = true
+}
+
+function saveSampleEditor() {
+  if (editingSampleIndex.value === null) {
+    formState.samples.push(
+      createSample(
+        sampleDraft.input_text,
+        sampleDraft.output_text,
+        String(formState.samples.length + 1),
+      ),
+    )
+  } else {
+    const sample = formState.samples[editingSampleIndex.value]
+    if (sample) {
+      sample.input_text = sampleDraft.input_text
+      sample.output_text = sampleDraft.output_text
+    }
+  }
+  sampleEditorOpen.value = false
 }
 
 async function loadDetail() {
@@ -130,11 +195,9 @@ async function loadDetail() {
           ? data.languages.map(String)
           : [...SUPPORTED_LANGUAGES],
       tags: data.tags || [],
-      samples: (data.samples || []).map((s: any, i: number) => ({
-        input_text: s.input_text || '',
-        output_text: s.output_text || '',
-        sort: s.sort || String(i + 1),
-      })),
+      samples: (data.samples || []).map((s: any, i: number) =>
+        createSample(s.input_text || '', s.output_text || '', s.sort || String(i + 1)),
+      ),
     })
     if (!formState.samples.length) addSample()
   } catch (e: unknown) {
@@ -237,7 +300,7 @@ onMounted(async () => {
                 <div class="panel">
                   <div class="section-title">基本信息</div>
                   <ARow :gutter="[16, 4]">
-                    <ACol :xs="24" :md="12">
+                    <ACol :xs="24" :sm="8" :lg="6">
                       <AFormItem label="题号" name="problem_key">
                         <AInput
                           v-model:value="formState.problem_key"
@@ -247,7 +310,7 @@ onMounted(async () => {
                         />
                       </AFormItem>
                     </ACol>
-                    <ACol :xs="24" :md="12">
+                    <ACol :xs="24" :sm="16" :lg="18">
                       <AFormItem
                         label="标题"
                         name="title"
@@ -263,7 +326,7 @@ onMounted(async () => {
                         />
                       </AFormItem>
                     </ACol>
-                    <ACol :xs="24" :md="12">
+                    <ACol :xs="24" :sm="12" :lg="6">
                       <AFormItem label="难度" name="difficulty">
                         <ASelect
                           v-model:value="formState.difficulty"
@@ -273,7 +336,7 @@ onMounted(async () => {
                         />
                       </AFormItem>
                     </ACol>
-                    <ACol :xs="24" :md="12">
+                    <ACol :xs="24" :sm="12" :lg="6">
                       <AFormItem label="状态" name="status">
                         <ASelect
                           v-model:value="formState.status"
@@ -283,7 +346,7 @@ onMounted(async () => {
                         />
                       </AFormItem>
                     </ACol>
-                    <ACol :xs="24" :md="12">
+                    <ACol :xs="24" :sm="12" :lg="6">
                       <AFormItem label="可见性" name="visibility">
                         <ASelect
                           v-model:value="formState.visibility"
@@ -293,44 +356,7 @@ onMounted(async () => {
                         />
                       </AFormItem>
                     </ACol>
-                    <ACol :xs="24" :md="12">
-                      <AFormItem label="时限(ms)" name="time_limit_ms">
-                        <AInput
-                          v-model:value="formState.time_limit_ms"
-                          class="field-control"
-                          placeholder="请输入时间限制（ms）"
-                        />
-                      </AFormItem>
-                    </ACol>
-                    <ACol :xs="24" :md="12">
-                      <AFormItem label="内存(MB)" name="memory_limit_mb">
-                        <AInput
-                          v-model:value="formState.memory_limit_mb"
-                          class="field-control"
-                          placeholder="请输入内存限制（MB）"
-                        />
-                      </AFormItem>
-                    </ACol>
-                    <ACol :xs="24" :md="12">
-                      <AFormItem label="输出限制(KB)" name="output_limit_kb">
-                        <AInput
-                          v-model:value="formState.output_limit_kb"
-                          class="field-control"
-                          placeholder="请输入输出限制（KB）"
-                        />
-                      </AFormItem>
-                    </ACol>
-                    <ACol :xs="24" :md="12">
-                      <AFormItem label="来源" name="source">
-                        <AInput
-                          v-model:value="formState.source"
-                          class="field-control"
-                          allow-clear
-                          placeholder="请输入来源"
-                        />
-                      </AFormItem>
-                    </ACol>
-                    <ACol :xs="24" :md="12">
+                    <ACol :xs="24" :sm="12" :lg="6">
                       <AFormItem label="分类" name="category_id">
                         <ASelect
                           v-model:value="formState.category_id"
@@ -341,7 +367,34 @@ onMounted(async () => {
                         />
                       </AFormItem>
                     </ACol>
-                    <ACol :xs="24" :md="12">
+                    <ACol :xs="24" :sm="12" :lg="6">
+                      <AFormItem label="时限(ms)" name="time_limit_ms">
+                        <AInput
+                          v-model:value="formState.time_limit_ms"
+                          class="field-control"
+                          placeholder="请输入时间限制（ms）"
+                        />
+                      </AFormItem>
+                    </ACol>
+                    <ACol :xs="24" :sm="12" :lg="6">
+                      <AFormItem label="内存(MB)" name="memory_limit_mb">
+                        <AInput
+                          v-model:value="formState.memory_limit_mb"
+                          class="field-control"
+                          placeholder="请输入内存限制（MB）"
+                        />
+                      </AFormItem>
+                    </ACol>
+                    <ACol :xs="24" :sm="12" :lg="6">
+                      <AFormItem label="输出限制(KB)" name="output_limit_kb">
+                        <AInput
+                          v-model:value="formState.output_limit_kb"
+                          class="field-control"
+                          placeholder="请输入输出限制（KB）"
+                        />
+                      </AFormItem>
+                    </ACol>
+                    <ACol :xs="24" :sm="12" :lg="6">
                       <AFormItem label="允许语言" name="languages">
                         <ASelect
                           v-model:value="formState.languages"
@@ -353,7 +406,17 @@ onMounted(async () => {
                         />
                       </AFormItem>
                     </ACol>
-                    <ACol :span="24">
+                    <ACol :xs="24" :sm="8" :lg="8">
+                      <AFormItem label="来源" name="source">
+                        <AInput
+                          v-model:value="formState.source"
+                          class="field-control"
+                          allow-clear
+                          placeholder="请输入来源"
+                        />
+                      </AFormItem>
+                    </ACol>
+                    <ACol :xs="24" :sm="16" :lg="16">
                       <AFormItem label="标签" name="tags">
                         <ASelect
                           v-model:value="formState.tags"
@@ -449,36 +512,48 @@ onMounted(async () => {
 
               <ATabPane key="samples" tab="样例" force-render>
                 <div class="panel">
-                  <div class="section-title">样例</div>
-                  <div v-for="(s, idx) in formState.samples" :key="idx" class="sample-row">
-                    <div class="sample-head">
-                      <span>样例 {{ idx + 1 }}</span>
-                      <AButton type="link" danger @click="removeSample(idx)">删除</AButton>
+                  <div class="sample-toolbar">
+                    <div>
+                      <div class="section-title">样例</div>
+                      <span class="sample-count">共 {{ formState.samples.length }} 个样例</span>
                     </div>
-                    <ARow :gutter="16">
-                      <ACol :xs="24" :md="12">
-                        <AFormItem label="输入">
-                          <ATextarea
-                            v-model:value="s.input_text"
-                            :rows="6"
-                            class="mono"
-                            placeholder="请输入样例输入"
-                          />
-                        </AFormItem>
-                      </ACol>
-                      <ACol :xs="24" :md="12">
-                        <AFormItem label="输出">
-                          <ATextarea
-                            v-model:value="s.output_text"
-                            :rows="6"
-                            class="mono"
-                            placeholder="请输入样例输出"
-                          />
-                        </AFormItem>
-                      </ACol>
-                    </ARow>
+                    <AButton @click="openSampleEditor()">
+                      <template #icon>
+                        <IconParkPlus />
+                      </template>
+                      添加样例
+                    </AButton>
                   </div>
-                  <AButton type="dashed" block @click="addSample">添加样例</AButton>
+                  <ATable
+                    :columns="sampleColumns"
+                    :data-source="formState.samples"
+                    :pagination="false"
+                    :row-key="sampleRowKey"
+                    :scroll="{ x: 760 }"
+                    class="sample-table"
+                    size="small"
+                    bordered
+                  >
+                    <template #bodyCell="{ column, record, index }">
+                      <template v-if="column.key === 'index'">
+                        {{ index + 1 }}
+                      </template>
+                      <template v-else-if="column.key === 'input_text'">
+                        <EllipsisText :text="record.input_text" empty="（空）" />
+                      </template>
+                      <template v-else-if="column.key === 'output_text'">
+                        <EllipsisText :text="record.output_text" empty="（空）" />
+                      </template>
+                      <template v-else-if="column.key === 'action'">
+                        <AButton type="link" size="small" @click="openSampleEditor(index)">
+                          编辑
+                        </AButton>
+                        <AButton type="link" size="small" danger @click="removeSample(index)">
+                          删除
+                        </AButton>
+                      </template>
+                    </template>
+                  </ATable>
                 </div>
               </ATabPane>
             </ATabs>
@@ -496,6 +571,39 @@ onMounted(async () => {
         </AForm>
       </ACard>
     </ASpin>
+
+    <AModal
+      v-model:open="sampleEditorOpen"
+      :title="sampleEditorTitle"
+      destroy-on-hidden
+      width="860px"
+      @ok="saveSampleEditor"
+    >
+      <AForm layout="vertical">
+        <ARow :gutter="16">
+          <ACol :xs="24" :md="12">
+            <AFormItem label="输入">
+              <ATextarea
+                v-model:value="sampleDraft.input_text"
+                :rows="12"
+                class="mono"
+                placeholder="请输入样例输入"
+              />
+            </AFormItem>
+          </ACol>
+          <ACol :xs="24" :md="12">
+            <AFormItem label="输出">
+              <ATextarea
+                v-model:value="sampleDraft.output_text"
+                :rows="12"
+                class="mono"
+                placeholder="请输入样例输出"
+              />
+            </AFormItem>
+          </ACol>
+        </ARow>
+      </AForm>
+    </AModal>
   </div>
 </template>
 
@@ -506,7 +614,6 @@ onMounted(async () => {
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  padding-bottom: 10px;
 }
 
 .page-spin {
@@ -549,7 +656,9 @@ onMounted(async () => {
 .sec-body {
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .sec-footer {
@@ -580,25 +689,31 @@ onMounted(async () => {
 
 .field-control {
   width: 100%;
-  max-width: 420px;
 }
 
 .field-tags {
-  max-width: 560px;
+  width: 100%;
 }
 
-.sample-row {
-  border: 1px solid var(--ant-color-split, #f0f0f0);
-  border-radius: var(--app-border-radius, 0);
-  padding: 12px;
+.sample-toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
   margin-bottom: 12px;
 }
 
-.sample-head {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 8px;
-  font-weight: 500;
+.sample-toolbar .section-title {
+  margin-bottom: 2px;
+}
+
+.sample-count {
+  color: rgb(0 0 0 / 45%);
+  font-size: 12px;
+}
+
+.sample-table :deep(.ant-table) {
+  border-radius: 0;
 }
 
 .mono :deep(textarea) {

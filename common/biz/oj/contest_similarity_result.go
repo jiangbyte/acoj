@@ -191,6 +191,11 @@ func MapSimilarityEngineLanguage(lang string) string {
 	}
 }
 
+// SimilaritySourceDir 拼一次 run 的 source_dir（相对 SubmissionRoot，批次内唯一）。
+func SimilaritySourceDir(batchId, problemId uint64, language string) string {
+	return fmt.Sprintf("b%d/p%d_%s", batchId, problemId, language)
+}
+
 // SimilaritySourceFilename 按引擎语言给源文件名。
 func SimilaritySourceFilename(engineLang string) string {
 	switch engineLang {

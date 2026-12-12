@@ -430,6 +430,10 @@ type OjContestRegisterReq struct {
 	Password  string `json:"password,optional"`
 }
 
+type OjContestUnregisterReq struct {
+	ContestId string `json:"contest_id"`
+}
+
 type OjContestUserRecentReq struct {
 	UserId string `form:"user_id"`
 	Limit  string `form:"limit,optional"`
@@ -464,6 +468,7 @@ type OjProblemInfo struct {
 	Samples         []OjProblemSample `json:"samples"`
 	SubmitCount     string            `json:"submit_count"`
 	AcceptCount     string            `json:"accept_count"`
+	Solved          string            `json:"solved"`
 }
 
 type OjProblemMineItem struct {
@@ -560,6 +565,7 @@ type OjSubmissionInfo struct {
 	TotalCount   string `json:"total_count"`
 	JudgeMessage string `json:"judge_message"`
 	SourceCode   string `json:"source_code,optional"`
+	SourcePublic string `json:"source_public"`
 	CreatedAt    string `json:"created_at"`
 }
 
@@ -581,11 +587,12 @@ type OjSubmissionPageResp struct {
 }
 
 type OjSubmitReq struct {
-	ProblemId  string `json:"problem_id"`
-	Language   string `json:"language"`
-	SourceCode string `json:"source_code"`
-	SubmitKind string `json:"submit_kind,optional"`
-	ContestId  string `json:"contest_id,optional"`
+	ProblemId    string `json:"problem_id"`
+	Language     string `json:"language"`
+	SourceCode   string `json:"source_code"`
+	SubmitKind   string `json:"submit_kind,optional"`
+	ContestId    string `json:"contest_id,optional"`
+	SourcePublic string `json:"source_public,optional"`
 }
 
 type OjTagItem struct {
@@ -636,6 +643,7 @@ type OjWorkbenchHistoryItem struct {
 	MemoryKb     string `json:"memory_kb"`
 	PassCount    string `json:"pass_count"`
 	TotalCount   string `json:"total_count"`
+	SourcePublic string `json:"source_public"`
 	CreatedAt    string `json:"created_at"`
 }
 
@@ -668,6 +676,7 @@ type OjWorkbenchResult struct {
 	TotalCount   string `json:"total_count"`
 	JudgeMessage string `json:"judge_message"`
 	SourceCode   string `json:"source_code"`
+	SourcePublic string `json:"source_public"`
 	CreatedAt    string `json:"created_at"`
 }
 

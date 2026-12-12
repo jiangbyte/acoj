@@ -56,6 +56,7 @@ declare module 'vue' {
     ContributionHeatmap: typeof import('./components/biz/oj/contribution-heatmap/index.vue')['default']
     IconParkBack: typeof import('~icons/icon-park-outline/back')['default']
     IconParkBookOpen: typeof import('~icons/icon-park-outline/book-open')['default']
+    IconParkCheckSmall: typeof import('~icons/icon-park-outline/check-small')['default']
     IconParkCode: typeof import('~icons/icon-park-outline/code')['default']
     IconParkCopy: typeof import('~icons/icon-park-outline/copy')['default']
     IconParkFire: typeof import('~icons/icon-park-outline/fire')['default']

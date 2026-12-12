@@ -1,0 +1,91 @@
+Name: acoj-sandbox
+Host: 0.0.0.0
+Port: 8888
+Timeout: 30000
+MaxBytes: 16777216
+
+Http:
+  Enabled: true
+Grpc:
+  Enabled: true
+
+RpcServerConf:
+  Name: acoj-sandbox.rpc
+  ListenOn: 0.0.0.0:8889
+  Timeout: 30000
+  Prometheus:
+    Host: 0.0.0.0
+    Port: 9092
+    Path: /metrics
+
+Prometheus:
+  Host: 0.0.0.0
+  Port: 9091
+  Path: /metrics
+
+Sandbox:
+  PoolSize: 4
+  MaxConcurrent: 8
+  WorkDir: /var/tmp/acoj-sandbox   # 本地磁盘：job-* 临时目录 + .ws 挂载点，保持本地
+  Seccomp: true
+  NetworkDefault: false
+  RequireCgroup: true
+  MaxTestCases: 2048
+  # 以下目录在云原生部署时指向 NFS 挂载点，实现跨节点共享
+  FilesRoot: /sandbox/files         # 挂载项目根 data/acoj/files（工作区源码）
+  TestCaseRoot: /sandbox/cases      # 挂载项目根 data/acoj/cases
+  OutputRoot: /sandbox/outputs      # 挂载项目根 data/acoj/outputs
+  CompileCache:
+    Enabled: true
+    TTLSeconds: 604800   # 7 天
+    MaxEntries: 1024
+    Dir: ""              # 空则使用 WorkDir/compile-cache；共享部署指向 NFS
+  DefaultLimits:
+    CpuMs: 1000
+    ClockMs: 3000
+    MemoryKb: 262144
+    StackKb: 65536
+    OutputKb: 16384
+    Proc: 64
+    FileSizeKb: 49152
+  # 编译步独立限额（不吃请求 limits）；仍隔离/禁网
+  CompileLimits:
+    CpuMs: 60000
+    ClockMs: 120000
+    MemoryKb: 1048576
+    StackKb: 65536
+    OutputKb: 65536
+    Proc: 256
+    FileSizeKb: 524288
+
+# 服务发现：节点通过 etcd lease 自注册（地址/能力/负载/健康），供业务平台发现
+EtcdRegistry:
+  Endpoints: ["acoj-etcd:2379"]
+  DialTimeoutMs: 5000
+  Prefix: /light-sandbox/nodes
+  NodeID: ""                # 空则 hostname+随机后缀
+  AdvertiseHTTP: ""         # 空则 Host:Port；Host 为 0.0.0.0 时自动探测本机出口 IP
+  AdvertiseGRPC: ""         # 空则 ListenOn；通配地址自动探测本机出口 IP
+  LeaseTTLSeconds: 15
+  Username: root
+  Password: "infra123!"
+
+# 任务队列：节点作为 JetStream durable 消费者消费 TaskSubmit 并回传 TaskResult
+Nats:
+  Url: nats://acoj-nats:4222
+  SubmitStream: SANDBOX_TASKS_SUBMIT
+  ResultStream: SANDBOX_TASKS_RESULT
+  SubmitSubject: sandbox.tasks.submit
+  ResultSubject: sandbox.tasks.result
+  Durable: light-sandbox-workers   # 同名 durable + 队列组实现多节点共享消费
+  Concurrency: 0            # 0 => Sandbox.MaxConcurrent
+  AckWaitSeconds: 30
+  MaxDeliver: 5
+  CredentialsFile: ""       # NATS 侧 nkey/creds（与 Username/Password 二选一）
+  Username: admin           # 可选；NATS 开启鉴权时配置
+  Password: "infra123!"
+
+Log:
+  ServiceName: light-sandbox
+  Mode: console
+  Level: info

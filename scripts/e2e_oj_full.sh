@@ -11,10 +11,12 @@ ADMIN_USER="${SMOKE_USER:-superadmin}"
 ADMIN_PASS="${SMOKE_PASS:-Admin@123456}"
 REDIS_PASS="${REDIS_PASS:-infra123!}"
 MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD:-infra123!}"
+REDIS_CONTAINER="${REDIS_CONTAINER:-acoj-redis}"
+MYSQL_CONTAINER="${MYSQL_CONTAINER:-acoj-mysql}"
 TS="$(date +%s)"
 
-redis_cli() { docker exec redis redis-cli -a "$REDIS_PASS" --no-auth-warning "$@"; }
-mysql_cli() { docker exec mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 "$@"; }
+redis_cli() { docker exec "$REDIS_CONTAINER" redis-cli -a "$REDIS_PASS" --no-auth-warning "$@"; }
+mysql_cli() { docker exec "$MYSQL_CONTAINER" mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 "$@"; }
 enc() { go run "$ROOT/scripts/pwdenc/main.go" "$PRIV" "$1"; }
 
 json_get() { python3 -c "import sys,json; d=json.load(sys.stdin); print(d$1)"; }
@@ -156,8 +158,24 @@ login_portal() {
   PAUTH=(-H "Authorization: $PTOKEN" -H 'Content-Type: application/json')
 }
 
+cleanup_submissions() {
+  local sub_filter=""
+  [[ -n "${PID:-}" ]] && sub_filter="problem_id=$PID"
+  if [[ -n "${BUID:-}" ]]; then
+    [[ -n "$sub_filter" ]] && sub_filter="$sub_filter OR "
+    sub_filter="${sub_filter}user_id=$BUID"
+  fi
+  if [[ -n "$sub_filter" ]]; then
+    mysql_cli -e "USE acoj_gozero;
+      DELETE FROM oj_submission_case WHERE submission_id IN (SELECT id FROM oj_submission WHERE $sub_filter);
+      DELETE FROM oj_judge_task WHERE submission_id IN (SELECT id FROM oj_submission WHERE $sub_filter);
+      DELETE FROM oj_submission WHERE $sub_filter;" >/dev/null 2>&1 || true
+  fi
+}
+
 cleanup() {
   set +e
+  cleanup_submissions
   if [[ -n "${TOKEN:-}" ]]; then
     local AUTH_C=(-H "Authorization: $TOKEN" -H 'Content-Type: application/json')
     [[ -n "${ANN_ID:-}" ]] && curl -sS -X POST "${AUTH_C[@]}" "$SYS/oj/contest/announcement/delete" -d "{\"id\":\"$ANN_ID\"}" >/dev/null
@@ -491,6 +509,7 @@ assert_ok "contest_delete" "$(curl -sS -X POST "${AUTH[@]}" "$SYS/oj/contest/del
 CID=""
 assert_ok "testcase_delete" "$(curl -sS -X POST "${AUTH[@]}" "$SYS/oj/testcase/delete" -d "{\"id\":\"$TC_ID\"}")"
 TC_ID=""
+cleanup_submissions
 assert_ok "problem_delete" "$(curl -sS -X POST "${AUTH[@]}" "$SYS/oj/problem/delete" -d "{\"ids\":[\"$PID\"]}")"
 PID=""
 assert_ok "tag_delete" "$(curl -sS -X POST "${AUTH[@]}" "$SYS/oj/tag/delete" -d "{\"ids\":[\"$TAG_ID\"]}")"

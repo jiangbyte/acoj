@@ -1,0 +1,64 @@
+Name: acoj-similarity
+Host: 0.0.0.0
+Port: 8890
+Timeout: 60000
+MaxBytes: 67108864
+
+Http:
+  Enabled: true
+Grpc:
+  Enabled: true
+
+RpcServerConf:
+  Name: acoj-similarity.rpc
+  ListenOn: 0.0.0.0:8891
+  Timeout: 60000
+  Prometheus:
+    Host: 0.0.0.0
+    Port: 9094
+    Path: /metrics
+
+Prometheus:
+  Host: 0.0.0.0
+  Port: 9093
+  Path: /metrics
+
+# 引擎参数（min_match/threshold/...）默认值在代码，由请求覆盖；此处仅服务端配额。
+Compare:
+  MaxSourceBytes: 1048576
+  MaxArchiveBytes: 67108864   # 归档输入仅 CLI 使用
+  MaxSubmissions: 5000
+  MaxFilesPerSubmission: 64
+  SubmissionRoot: "submissions" # 源码输入根（NFS 挂载点，必填）；相对 WORKDIR，由 compose 挂载到 data/acoj/similarity-submissions
+  OutputRoot: "outputs"       # 结果 manifest/pairs.jsonl 落盘根；由 compose 挂载到项目根 data/acoj/similarity-outputs
+  TaskTTLSeconds: 604800      # 7d；结果目录 TTL
+
+EtcdRegistry:
+  Endpoints: ["acoj-etcd:2379"]
+  DialTimeoutMs: 5000
+  Prefix: /light-similarity/nodes
+  NodeID: ""
+  AdvertiseHTTP: ""
+  AdvertiseGRPC: ""
+  LeaseTTLSeconds: 15
+  Username: root
+  Password: "infra123!"
+
+Nats:
+  Url: nats://acoj-nats:4222
+  SubmitStream: SIMILARITY_TASKS_SUBMIT
+  ResultStream: SIMILARITY_TASKS_RESULT
+  SubmitSubject: similarity.tasks.submit
+  ResultSubject: similarity.tasks.result
+  Durable: light-similarity-workers
+  Concurrency: 0              # 0 => compare.DefaultMaxConcurrent
+  AckWaitSeconds: 30
+  MaxDeliver: 5
+  CredentialsFile: ""
+  Username: admin         # 可选；NATS 开启鉴权时配置
+  Password: "infra123!"
+
+Log:
+  ServiceName: acoj-similarity
+  Mode: console
+  Level: info

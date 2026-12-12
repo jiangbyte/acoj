@@ -7,12 +7,14 @@
 PRIV="${PWD_PRIV:-c351ebb6ad36d77acffaa929e770d040033d67d454b3aacc543fc957524e5925}"
 REDIS_PASS="${REDIS_PASS:-infra123!}"
 MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD:-infra123!}"
+REDIS_CONTAINER="${REDIS_CONTAINER:-acoj-redis}"
+MYSQL_CONTAINER="${MYSQL_CONTAINER:-acoj-mysql}"
 
 redis_cli() {
   if [[ -n "${REDIS_HOST:-}" ]]; then
     redis-cli -h "$REDIS_HOST" -p "${REDIS_PORT:-6379}" -a "$REDIS_PASS" --no-auth-warning "$@"
   else
-    docker exec redis redis-cli -a "$REDIS_PASS" --no-auth-warning "$@"
+    docker exec "$REDIS_CONTAINER" redis-cli -a "$REDIS_PASS" --no-auth-warning "$@"
   fi
 }
 
@@ -20,7 +22,7 @@ mysql_cli() {
   if [[ -n "${MYSQL_HOST:-}" ]]; then
     mysql -h"$MYSQL_HOST" -P"${MYSQL_PORT:-3306}" -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 "$@"
   else
-    docker exec mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 "$@"
+    docker exec "$MYSQL_CONTAINER" mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 "$@"
   fi
 }
 

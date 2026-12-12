@@ -718,7 +718,7 @@ onMounted(async () => {
                   <div class="section-title">基础信息</div>
                   <AForm ref="formRef" :model="form" layout="vertical">
                     <ARow :gutter="[16, 4]">
-                      <ACol :xs="24" :md="12">
+                      <ACol :xs="24" :sm="16" :lg="16">
                         <AFormItem
                           label="标题"
                           name="title"
@@ -734,7 +734,7 @@ onMounted(async () => {
                           />
                         </AFormItem>
                       </ACol>
-                      <ACol :xs="24" :md="12">
+                      <ACol :xs="24" :sm="8" :lg="8">
                         <AFormItem label="模式" name="mode">
                           <ASelect
                             v-model:value="form.mode"
@@ -744,7 +744,7 @@ onMounted(async () => {
                           />
                         </AFormItem>
                       </ACol>
-                      <ACol :xs="24" :md="12">
+                      <ACol :xs="24" :sm="12" :lg="8">
                         <AFormItem
                           label="开始时间"
                           name="start_at"
@@ -760,7 +760,7 @@ onMounted(async () => {
                           />
                         </AFormItem>
                       </ACol>
-                      <ACol :xs="24" :md="12">
+                      <ACol :xs="24" :sm="12" :lg="8">
                         <AFormItem
                           label="结束时间"
                           name="end_at"
@@ -776,7 +776,7 @@ onMounted(async () => {
                           />
                         </AFormItem>
                       </ACol>
-                      <ACol :xs="24" :md="12">
+                      <ACol :xs="24" :sm="12" :lg="8">
                         <AFormItem label="可见性" name="visibility">
                           <ASelect
                             v-model:value="form.visibility"
@@ -786,7 +786,7 @@ onMounted(async () => {
                           />
                         </AFormItem>
                       </ACol>
-                      <ACol :xs="24" :md="12">
+                      <ACol :xs="24" :sm="12" :lg="8">
                         <AFormItem label="报名方式" name="register_type">
                           <ASelect
                             v-model:value="form.register_type"
@@ -800,7 +800,8 @@ onMounted(async () => {
                       <ACol
                         v-if="form.visibility !== '1' && form.register_type === '1'"
                         :xs="24"
-                        :md="12"
+                        :sm="12"
+                        :lg="8"
                       >
                         <AFormItem label="报名密码" name="register_password">
                           <AInput
@@ -811,7 +812,7 @@ onMounted(async () => {
                           />
                         </AFormItem>
                       </ACol>
-                      <ACol :xs="24" :md="12">
+                      <ACol :xs="24" :sm="12" :lg="8">
                         <AFormItem label="封榜分钟" name="freeze_minutes">
                           <AInput
                             v-model:value="form.freeze_minutes"
@@ -820,7 +821,7 @@ onMounted(async () => {
                           />
                         </AFormItem>
                       </ACol>
-                      <ACol v-if="form.mode === 'acm'" :xs="24" :md="12">
+                      <ACol v-if="form.mode === 'acm'" :xs="24" :sm="12" :lg="8">
                         <AFormItem label="ACM 罚时分钟" name="penalty_minutes">
                           <AInput
                             v-model:value="form.penalty_minutes"
@@ -829,7 +830,7 @@ onMounted(async () => {
                           />
                         </AFormItem>
                       </ACol>
-                      <ACol v-else-if="form.mode === 'homework'" :xs="24" :md="12">
+                      <ACol v-else-if="form.mode === 'homework'" :xs="24" :sm="12" :lg="8">
                         <AFormItem label="作业计分" name="oi_score_policy">
                           <ASelect
                             v-model:value="form.oi_score_policy"
@@ -839,17 +840,17 @@ onMounted(async () => {
                           />
                         </AFormItem>
                       </ACol>
-                      <ACol v-else-if="form.mode === 'oi'" :xs="24" :md="12">
+                      <ACol v-else-if="form.mode === 'oi'" :xs="24" :sm="12" :lg="8">
                         <AFormItem label="计分规则">
                           <span class="mode-hint">OI：按末次提交计分</span>
                         </AFormItem>
                       </ACol>
-                      <ACol v-else-if="form.mode === 'ioi'" :xs="24" :md="12">
+                      <ACol v-else-if="form.mode === 'ioi'" :xs="24" :sm="12" :lg="8">
                         <AFormItem label="计分规则">
                           <span class="mode-hint">IOI：按最高分计分</span>
                         </AFormItem>
                       </ACol>
-                      <ACol :xs="24" :md="12">
+                      <ACol :xs="24" :sm="12" :lg="8">
                         <AFormItem label="门户可看榜单" name="portal_show_rank">
                           <ASwitch
                             :checked="form.portal_show_rank === '1'"
@@ -862,7 +863,7 @@ onMounted(async () => {
                           >
                         </AFormItem>
                       </ACol>
-                      <ACol :xs="24" :md="12">
+                      <ACol :xs="24" :sm="12" :lg="8">
                         <AFormItem label="门户可看提交" name="portal_show_submission">
                           <ASwitch
                             :checked="form.portal_show_submission === '1'"
@@ -1372,7 +1373,6 @@ onMounted(async () => {
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  padding-bottom: 10px;
 }
 
 .page-spin {
@@ -1415,6 +1415,7 @@ onMounted(async () => {
 .sec-body {
   flex: 1;
   min-height: 0;
+  min-width: 0;
   /* 禁止横向滚动：ARow gutter 负边距等易撑出 1px 水平条 */
   overflow-x: hidden;
   overflow-y: auto;
@@ -1478,7 +1479,6 @@ onMounted(async () => {
 
 .field-control {
   width: 100%;
-  max-width: 420px;
 }
 
 .mode-hint {
@@ -1488,7 +1488,6 @@ onMounted(async () => {
 
 .field-wide {
   width: 100%;
-  max-width: min(860px, 100%);
   box-sizing: border-box;
 }
 

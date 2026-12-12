@@ -8,13 +8,14 @@ PRIV="${PWD_PRIV:-c351ebb6ad36d77acffaa929e770d040033d67d454b3aacc543fc957524e59
 USER="${SMOKE_USER:-superadmin}"
 PASS="${SMOKE_PASS:-Admin@123456}"
 REDIS_PASS="${REDIS_PASS:-infra123!}"
+REDIS_CONTAINER="${REDIS_CONTAINER:-acoj-redis}"
 
-# 未设 REDIS_HOST 时走本地 docker 容器 redis；CI 设 Host 直连
+# 未设 REDIS_HOST 时走本项目 acoj-redis；CI 设 Host 直连
 redis_cli() {
   if [[ -n "${REDIS_HOST:-}" ]]; then
     redis-cli -h "$REDIS_HOST" -p "${REDIS_PORT:-6379}" -a "$REDIS_PASS" --no-auth-warning "$@"
   else
-    docker exec redis redis-cli -a "$REDIS_PASS" --no-auth-warning "$@"
+    docker exec "$REDIS_CONTAINER" redis-cli -a "$REDIS_PASS" --no-auth-warning "$@"
   fi
 }
 

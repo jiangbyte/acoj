@@ -1,10 +1,15 @@
 package main
 
 import (
+	"context"
 	_ "embed"
 	"flag"
 	"fmt"
+	"os"
+	"os/signal"
+	"syscall"
 
+	"github.com/jiangbyte/acoj/common/registry"
 	"github.com/jiangbyte/acoj/common/response"
 	"github.com/jiangbyte/acoj/common/swaggerui"
 	"github.com/jiangbyte/acoj/service/system/api/internal/config"
@@ -45,6 +50,29 @@ func main() {
 	handler.RegisterHandlers(server, ctx)
 	// 3. Swagger（默认关；本地 Enabled=true 或 SYSTEM_SWAGGER_ENABLED=true）
 	swaggerui.Register(server, c.Swagger.Enabled, swaggerDoc)
+
+	// 4. etcd 自注册（失败只告警，不阻断启动）
+	regCtx, cancelReg := context.WithCancel(context.Background())
+	defer cancelReg()
+	if len(c.Etcd.Endpoints) > 0 && c.Etcd.RegisterPrefix != "" {
+		reg := registry.NewRegistrar(registry.RegisterOptions{
+			Endpoints:       c.Etcd.Endpoints,
+			Prefix:          c.Etcd.RegisterPrefix,
+			HTTPAddr:        registry.AdvertiseHTTP(c.Host, c.Port, c.Etcd.AdvertiseHTTP),
+			Username:        c.Etcd.Username,
+			Password:        c.Etcd.Password,
+			LeaseTTLSeconds: c.Etcd.LeaseTTLSeconds,
+		})
+		go reg.Run(regCtx)
+	}
+
+	go func() {
+		ch := make(chan os.Signal, 1)
+		signal.Notify(ch, syscall.SIGINT, syscall.SIGTERM)
+		<-ch
+		cancelReg()
+		server.Stop()
+	}()
 
 	fmt.Printf("Starting server at %s:%d...\n", c.Host, c.Port)
 	server.Start()
