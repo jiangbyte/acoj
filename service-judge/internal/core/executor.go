@@ -257,41 +257,94 @@ func (e *SandboxExecutor) determineExecutionStatus(workspace *Workspace, result 
 	limit := time.Duration(workspace.judgeRequest.MaxTime * float64(time.Millisecond))
 	limitBytes := utils.MemoryLimitBytesFromKB(workspace.judgeRequest.MaxMemory)
 
+	outcome := classifyExecutionOutcome(executionOutcomeInput{
+		OOMKilled:        group.OOMKilled(),
+		CPUTime:          cpu,
+		MemoryBytes:      memBytes,
+		TimeLimit:        limit,
+		MemoryLimitBytes: limitBytes,
+		CmdErr:           cmdErr,
+		Stderr:           stderrBuf.String(),
+		StdoutTruncated:  stdoutBuf.Truncated(),
+		StderrTruncated:  stderrBuf.Truncated(),
+		StdoutWritten:    stdoutBuf.Written(),
+		StderrWritten:    stderrBuf.Written(),
+		OutputLimitBytes: defaultOutputLimitBytes,
+		TestCaseScore:    testCase.Score,
+	})
+
+	result.Score = outcome.Score
+	result.Message = outcome.Message
+	result.ExitCode = outcome.ExitCode
+	if outcome.Status == "OUTPUT_LIMIT_EXCEEDED" {
+		logx.Infof("OUTPUT_LIMIT_EXCEEDED: %s", result.Message)
+	}
+	return outcome.Status
+}
+
+type executionOutcomeInput struct {
+	OOMKilled        bool
+	CPUTime          time.Duration
+	MemoryBytes      uint64
+	TimeLimit        time.Duration
+	MemoryLimitBytes uint64
+	CmdErr           error
+	Stderr           string
+	StdoutTruncated  bool
+	StderrTruncated  bool
+	StdoutWritten    int64
+	StderrWritten    int64
+	OutputLimitBytes int
+	TestCaseScore    float64
+}
+
+type executionOutcome struct {
+	Status   string
+	Message  string
+	Score    float64
+	ExitCode int
+}
+
+func classifyExecutionOutcome(in executionOutcomeInput) executionOutcome {
+	exitCode := exitCodeFromError(in.CmdErr)
+
 	// 1. 内核报了 OOM，或峰值超过上限 → MLE
-	if group.OOMKilled() || (limitBytes > 0 && memBytes > limitBytes) {
-		result.Score = 0
-		return "MEMORY_LIMIT_EXCEEDED"
+	if in.OOMKilled || (in.MemoryLimitBytes > 0 && in.MemoryBytes > in.MemoryLimitBytes) {
+		return executionOutcome{Status: "MEMORY_LIMIT_EXCEEDED", ExitCode: exitCode}
 	}
 	// 2. cgroup CPU 时间超过题目时限 → TLE
-	if limit > 0 && cpu > limit {
-		result.Score = 0
-		return "TIME_LIMIT_EXCEEDED"
+	if in.TimeLimit > 0 && in.CPUTime > in.TimeLimit {
+		return executionOutcome{Status: "TIME_LIMIT_EXCEEDED", ExitCode: exitCode}
 	}
 
 	// 3. 输出超限截断证据
-	if stdoutBuf.Truncated() || stderrBuf.Truncated() {
-		result.Score = 0
-		result.Message = fmt.Sprintf("output truncated: stdoutWritten=%d stderrWritten=%d limit=%d",
-			stdoutBuf.Written(), stderrBuf.Written(), defaultOutputLimitBytes)
-		logx.Infof("OUTPUT_LIMIT_EXCEEDED: %s", result.Message)
-		return "OUTPUT_LIMIT_EXCEEDED"
+	if in.StdoutTruncated || in.StderrTruncated {
+		return executionOutcome{
+			Status: "OUTPUT_LIMIT_EXCEEDED",
+			Message: fmt.Sprintf("output truncated: stdoutWritten=%d stderrWritten=%d limit=%d",
+				in.StdoutWritten, in.StderrWritten, in.OutputLimitBytes),
+			ExitCode: exitCode,
+		}
 	}
 
-	if cmdErr != nil {
-		result.Score = 0
-		result.Message = cmdErr.Error()
-		return "RUNTIME_ERROR"
+	// 4. 非零退出或信号终止 → RE；优先保留 stderr 中的 traceback/异常信息。
+	if in.CmdErr != nil {
+		message := strings.TrimSpace(in.Stderr)
+		if message == "" {
+			message = in.CmdErr.Error()
+		}
+		return executionOutcome{
+			Status:   "RUNTIME_ERROR",
+			Message:  message,
+			ExitCode: exitCode,
+		}
 	}
 
-	stderr := strings.TrimSpace(stderrBuf.String())
-	if stderr != "" {
-		result.Score = 0
-		result.Message = stderr
-		return "RUNTIME_ERROR"
+	// 正常退出时 stderr 可能是 warning，不据此判 RE。
+	return executionOutcome{
+		Status: "RUN_SUCCESS",
+		Score:  in.TestCaseScore,
 	}
-
-	result.Score = testCase.Score
-	return "RUN_SUCCESS"
 }
 
 // executeTestCases 并发执行测试用例
@@ -299,6 +352,9 @@ func (w *Workspace) executeTestCases() ([]*model2.DataJudgeCase, error) {
 	testCases, err := w.svcCtx.TestCaseRepo().GetTestCasesByProblemIDWithSample(w.ctx, w.judgeRequest.ProblemId, w.judgeRequest.SubmitType)
 	if err != nil {
 		return nil, fmt.Errorf("获取测试用例失败: %w", err)
+	}
+	if len(testCases) == 0 {
+		return nil, fmt.Errorf("题目没有可执行测试用例")
 	}
 
 	results := make([]*model2.DataJudgeCase, 0, len(testCases))
@@ -338,8 +394,17 @@ func (w *Workspace) executeTestCases() ([]*model2.DataJudgeCase, error) {
 		results = append(results, result)
 	}
 
-	if len(results) == 0 && len(testCases) > 0 {
-		return nil, fmt.Errorf("所有测试用例执行失败")
+	var firstErr error
+	for execErr := range errChan {
+		if firstErr == nil {
+			firstErr = execErr
+		}
+	}
+	if firstErr != nil {
+		return nil, firstErr
+	}
+	if len(results) != len(testCases) {
+		return nil, fmt.Errorf("执行结果不完整: got=%d want=%d", len(results), len(testCases))
 	}
 
 	return results, nil
@@ -347,7 +412,7 @@ func (w *Workspace) executeTestCases() ([]*model2.DataJudgeCase, error) {
 
 // handleError 统一错误处理
 func (e *SandboxExecutor) handleError(result *model2.DataJudgeCase, message string, exitCode int, err error) (*model2.DataJudgeCase, error) {
-	result.Status = "SystemError"
+	result.Status = "SYSTEM_ERROR"
 	result.Message = message
 	result.ExitCode = exitCode
 	logx.Errorf("执行错误: %s, 原始错误: %v", message, err)

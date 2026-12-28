@@ -12,8 +12,9 @@ import (
 )
 
 type ServiceContext struct {
-	Config      config.Config
-	Initializer *initializer.InitializerManager
+	Config       config.Config
+	Initializer  *initializer.InitializerManager
+	CompileSlots chan struct{}
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -24,8 +25,9 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	}
 
 	return &ServiceContext{
-		Config:      c,
-		Initializer: initializer,
+		Config:       c,
+		Initializer:  initializer,
+		CompileSlots: make(chan struct{}, c.Compiler.EffectiveMaxConcurrency()),
 	}
 }
 

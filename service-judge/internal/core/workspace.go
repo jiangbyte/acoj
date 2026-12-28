@@ -187,22 +187,42 @@ func (w *Workspace) Execute() *mq.JudgeResponse {
 
 	// 2. 编译（如果需要）
 	if w.langConfig.NeedCompile {
-		compileResult, err := w.compile()
+		compileResult, err := w.compileWithinLimit()
 		if err != nil {
 			logx.Error("编译失败", err.Error())
-			compileResult.Message = utils.AutoMaskAllFilePaths(compileResult.Message)
-			return w.buildErrorResponse(compileResult.Message, "COMPILATION_ERROR")
+			if compileResult == nil {
+				compileResult = &CompileResult{
+					FailureKind: CompileFailureSystem,
+					Message:     err.Error(),
+				}
+			}
+			message := strings.TrimSpace(compileResult.Message)
+			if message == "" {
+				message = err.Error()
+			}
+			message = utils.AutoMaskAllFilePaths(message)
+			return w.buildErrorResponse(message, compileFailureStatus(compileResult))
 		}
-		if !compileResult.Success {
-			compileResult.Message = utils.AutoMaskAllFilePaths(compileResult.Message)
-			return w.buildErrorResponse(compileResult.Message, "COMPILATION_ERROR")
+		if compileResult == nil || !compileResult.Success {
+			if compileResult == nil {
+				compileResult = &CompileResult{
+					FailureKind: CompileFailureSystem,
+					Message:     "编译失败",
+				}
+			}
+			message := strings.TrimSpace(compileResult.Message)
+			if message == "" {
+				message = "编译失败"
+			}
+			message = utils.AutoMaskAllFilePaths(message)
+			return w.buildErrorResponse(message, compileFailureStatus(compileResult))
 		}
 	}
 
 	// 3. 执行测试用例
 	executeResult, err := w.executeTestCases()
 	if err != nil {
-		return w.buildErrorResponse("执行失败: "+err.Error(), "RUNTIME_ERROR")
+		return w.buildErrorResponse("执行失败: "+err.Error(), "SYSTEM_ERROR")
 	}
 
 	// 4. 评估结果
@@ -213,6 +233,43 @@ func (w *Workspace) Execute() *mq.JudgeResponse {
 
 	// 5. 返回最终结果
 	return evaluationResult
+}
+
+// acquireCompileSlot 获取全进程共享的编译并发槽位；等待过程遵守任务上下文。
+func (w *Workspace) acquireCompileSlot() (func(), error) {
+	if w.svcCtx == nil || w.svcCtx.CompileSlots == nil {
+		return func() {}, nil
+	}
+	ctx := w.ctx
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	select {
+	case w.svcCtx.CompileSlots <- struct{}{}:
+		return func() { <-w.svcCtx.CompileSlots }, nil
+	case <-ctx.Done():
+		return nil, fmt.Errorf("等待编译槽位失败: %w", ctx.Err())
+	}
+}
+
+func (w *Workspace) compileWithinLimit() (*CompileResult, error) {
+	release, err := w.acquireCompileSlot()
+	if err != nil {
+		return &CompileResult{
+			FailureKind: CompileFailureSystem,
+			Message:     err.Error(),
+			ExitCode:    1,
+		}, err
+	}
+	defer release()
+	return w.compile()
+}
+
+func compileFailureStatus(result *CompileResult) string {
+	if result != nil && result.FailureKind == CompileFailureUser {
+		return "COMPILATION_ERROR"
+	}
+	return "SYSTEM_ERROR"
 }
 
 // Register 注册工作空间

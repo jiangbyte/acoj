@@ -12,7 +12,9 @@ type Evaluator interface {
 	Evaluate(workspace *Workspace, results []*model.DataJudgeCase) *mq.JudgeResponse
 }
 
-type DefaultEvaluator struct{}
+type DefaultEvaluator struct {
+	persist func([]*model.DataJudgeCase) error
+}
 
 func (e *DefaultEvaluator) Evaluate(workspace *Workspace, results []*model.DataJudgeCase) *mq.JudgeResponse {
 	judgeRequest := workspace.judgeRequest
@@ -32,10 +34,6 @@ func (e *DefaultEvaluator) Evaluate(workspace *Workspace, results []*model.DataJ
 		Score: 0.0,
 	}
 
-	// 异步插入 JudgeCase 记录
-	if len(results) > 0 {
-		e.asyncInsertJudgeCases(workspace, results)
-	}
 	//err := workspace.svcCtx.JudgeCaseRepo().BatchCreateJudgeCases(workspace.ctx, results)
 	//if err != nil {
 	//	result.Status = "SYSTEM_ERROR"
@@ -82,11 +80,35 @@ func (e *DefaultEvaluator) Evaluate(workspace *Workspace, results []*model.DataJ
 	// 根据状态统计结果设置最终状态
 	result.Status = e.aggregateStatus(statusCount, len(results))
 	result.Message = e.aggregateMessage(messageCount)
+
+	// 状态归一化完成后再深拷贝并异步写入，避免读取到 RUN_SUCCESS 等中间状态。
+	if len(results) > 0 {
+		e.asyncInsertJudgeCases(workspace, results)
+	}
 	return result
 }
 
 // 异步插入方法
 func (e *DefaultEvaluator) asyncInsertJudgeCases(workspace *Workspace, results []*model.DataJudgeCase) {
+	if len(results) == 0 {
+		return
+	}
+
+	casesCopy := e.copyJudgeCases(results)
+	persist := e.persist
+	if persist == nil {
+		if workspace == nil || workspace.svcCtx == nil {
+			logx.Errorf("异步插入 JudgeCase 失败: 服务上下文为空")
+			return
+		}
+		repo := workspace.svcCtx.JudgeCaseRepo()
+		if repo == nil {
+			logx.Errorf("异步插入 JudgeCase 失败: JudgeCaseRepo 为空")
+			return
+		}
+		persist = repo.BatchCreateJudgeCases
+	}
+
 	go func() {
 		defer func() {
 			if r := recover(); r != nil {
@@ -94,10 +116,7 @@ func (e *DefaultEvaluator) asyncInsertJudgeCases(workspace *Workspace, results [
 			}
 		}()
 
-		// 创建深拷贝避免数据竞争
-		casesCopy := e.copyJudgeCases(results)
-
-		if err := workspace.svcCtx.JudgeCaseRepo().BatchCreateJudgeCases(casesCopy); err != nil {
+		if err := persist(casesCopy); err != nil {
 			logx.Errorf("异步批量插入 JudgeCase 记录失败: %v", err)
 		} else {
 			logx.Infof("成功异步插入 %d 条 JudgeCase 记录", len(casesCopy))

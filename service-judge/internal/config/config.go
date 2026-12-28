@@ -2,6 +2,7 @@ package config
 
 import (
 	"github.com/zeromicro/go-zero/rest"
+	"time"
 )
 
 type LanguageConfig struct {
@@ -66,6 +67,35 @@ type ConsumerConfig struct {
 	Prefetch int `json:",default=4"`
 }
 
+const (
+	DefaultCompileTimeoutMs      = 20000
+	DefaultCompileMaxConcurrency = 2
+)
+
+// CompilerConfig 编译阶段的超时与并发限制。
+type CompilerConfig struct {
+	// TimeoutMs：单次编译墙钟超时（毫秒）；<=0 时回退默认值。
+	TimeoutMs int `json:",default=20000"`
+	// MaxConcurrency：全进程同时运行的编译进程上限；<=0 时回退默认值。
+	MaxConcurrency int `json:",default=2"`
+}
+
+// EffectiveTimeout 返回有效的编译超时时间。
+func (c CompilerConfig) EffectiveTimeout() time.Duration {
+	if c.TimeoutMs <= 0 {
+		return time.Duration(DefaultCompileTimeoutMs) * time.Millisecond
+	}
+	return time.Duration(c.TimeoutMs) * time.Millisecond
+}
+
+// EffectiveMaxConcurrency 返回有效的编译并发上限。
+func (c CompilerConfig) EffectiveMaxConcurrency() int {
+	if c.MaxConcurrency <= 0 {
+		return DefaultCompileMaxConcurrency
+	}
+	return c.MaxConcurrency
+}
+
 // SandboxConfig 沙箱：cgroup 资源限制 + 进程隔离（网络/用户/bwrap 目录 jail）。
 type SandboxConfig struct {
 	// Mode: auto | cgroup。按本机挂载选择 v2 或 v1。
@@ -73,7 +103,7 @@ type SandboxConfig struct {
 	// DisableNetwork：用户进程进入空网络命名空间，禁止访问外网/内网服务。
 	DisableNetwork bool `json:",default=true"`
 	// DropPrivileges：以 Uid/Gid 运行用户进程（需 judge 以 root 启动）。
-	DropPrivileges bool `json:",default=true"`
+	DropPrivileges bool   `json:",default=true"`
 	Uid            uint32 `json:",default=65534"`
 	Gid            uint32 `json:",default=65534"`
 	// UseBwrap：on|off|auto。默认 on；缺失 bwrap 时 fail-closed，仅显式 off 走 clone。
@@ -93,4 +123,5 @@ type Config struct {
 	Redis     RedisConfig      `json:",optional"` // 新增 Redis 配置
 	Sandbox   SandboxConfig    `json:",optional"` // 沙箱模式
 	Consumer  ConsumerConfig   `json:",optional"` // MQ 消费并发
+	Compiler  CompilerConfig   `json:",optional"` // 编译超时与并发
 }

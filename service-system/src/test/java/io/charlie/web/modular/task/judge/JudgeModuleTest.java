@@ -80,6 +80,17 @@ class JudgeModuleTest {
             }
             """;
 
+    private static final String WARNING_CODE = """
+            #include <iostream>
+            int main() {
+            #warning intentional warning
+                long long a, b;
+                std::cin >> a >> b;
+                std::cout << a + b << std::endl;
+                return 0;
+            }
+            """;
+
     private static final String TIME_LIMIT_CODE = """
             int main() {
                 while (true) {}
@@ -93,6 +104,11 @@ class JudgeModuleTest {
                 std::vector<int> v;
                 return v.at(100);
             }
+            """;
+
+    private static final String PYTHON_SYNTAX_ERROR_CODE = """
+            def broken(
+                pass
             """;
 
     @BeforeEach
@@ -158,6 +174,36 @@ class JudgeModuleTest {
         assertEquals(JudgeStatus.RUNTIME_ERROR.getValue(), result.getStatus(),
                 "Out-of-bounds access should be RUNTIME_ERROR");
         assertTrue(Boolean.TRUE.equals(result.getIsFinish()));
+        assertNotNull(result.getMessage());
+        assertFalse(result.getMessage().isBlank(), "Runtime error should preserve stderr details");
+        assertTrue(result.getMessage().contains("out_of_range"),
+                "Runtime error message should include the C++ exception: " + result.getMessage());
+    }
+
+    @Test
+    @Order(5)
+    @DisplayName("编译告警但正常退出不应判定为编译错误")
+    void compilerWarningIsAccepted() throws Exception {
+        DataSubmit result = submitAndWait(WARNING_CODE);
+
+        assertEquals(JudgeStatus.ACCEPTED.getValue(), result.getStatus(),
+                "Compiler warning with exit code 0 should be ACCEPTED");
+        assertTrue(Boolean.TRUE.equals(result.getIsFinish()));
+    }
+
+    @Test
+    @Order(6)
+    @DisplayName("Python 语法错误保持 RUNTIME_ERROR 语义")
+    void pythonSyntaxErrorIsRuntimeError() throws Exception {
+        DataSubmit result = submitAndWait(PYTHON_SYNTAX_ERROR_CODE, "python");
+
+        assertEquals(JudgeStatus.RUNTIME_ERROR.getValue(), result.getStatus(),
+                "Python syntax error should remain RUNTIME_ERROR when needCompile=false");
+        assertTrue(Boolean.TRUE.equals(result.getIsFinish()));
+        assertNotNull(result.getMessage());
+        assertFalse(result.getMessage().isBlank(), "Python syntax error should return traceback details");
+        assertTrue(result.getMessage().contains("SyntaxError"),
+                "Runtime error message should include Python SyntaxError: " + result.getMessage());
     }
 
     /**
@@ -165,10 +211,14 @@ class JudgeModuleTest {
      * then poll Controller.detailClient until finished.
      */
     private DataSubmit submitAndWait(String code) throws InterruptedException {
+        return submitAndWait(code, language);
+    }
+
+    private DataSubmit submitAndWait(String code, String submitLanguage) throws InterruptedException {
         DataSubmitExeParam param = new DataSubmitExeParam();
         param.setJudgeTaskId("task-junit-" + UUID.randomUUID());
         param.setProblemId(problemId);
-        param.setLanguage(language);
+        param.setLanguage(submitLanguage);
         param.setCode(code);
         param.setSubmitType(true);
 

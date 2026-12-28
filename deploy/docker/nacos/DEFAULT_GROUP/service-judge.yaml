@@ -22,6 +22,10 @@ Consumer:
   MaxConcurrency: 4
   Prefetch: 4
 
+Compiler:
+  TimeoutMs: 20000
+  MaxConcurrency: 2
+
 MySQL:
   Host: mysql:3306
   Username: root
