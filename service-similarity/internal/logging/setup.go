@@ -15,8 +15,8 @@ import (
 const (
 	defaultLogDir     = "logs"
 	defaultMaxSizeMB  = 100
-	defaultMaxAgeDays = 14
-	defaultMaxBackups = 20
+	defaultMaxAgeDays = 180
+	defaultMaxBackups = 0
 )
 
 var (

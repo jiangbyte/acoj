@@ -96,7 +96,7 @@ docker compose logs -f service-system service-judge service-similarity
 - `logs/service-judge/service-judge.log`
 - `logs/service-similarity/service-similarity.log`
 
-容器内路径为 `/app/logs`（`LOG_PATH=/app/logs`）。日志按天或 100MB 滚动，保留 14 天。
+容器内路径为 `/app/logs`（`LOG_PATH=/app/logs`）。日志按天或 100MB 滚动，保留 180 天。
 
 `nacos-init` bootstraps the Nacos 2.4+ admin password (default `nacos`/`nacos`),
 ensures the Compose namespace exists, then publishes configs under `DEFAULT_GROUP`.
