@@ -83,7 +83,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Wait until `nacos-init` / `silo-init` finish and `service-system` becomes healthy:
+Wait until `nacos-init` / `silo-init` / `logs-init` finish and `service-system` becomes healthy:
 
 ```bash
 docker compose ps
@@ -96,7 +96,7 @@ docker compose logs -f service-system service-judge service-similarity
 - `logs/service-judge/service-judge.log`
 - `logs/service-similarity/service-similarity.log`
 
-容器内路径为 `/app/logs`（`LOG_PATH=/app/logs`）。日志按天或 100MB 滚动，保留 180 天。
+容器内路径为 `/app/logs`（`LOG_PATH=/app/logs`）。日志按天或 100MB 滚动，保留 180 天。`logs-init` 会在首次启动时自动创建上述宿主机目录。
 
 `nacos-init` bootstraps the Nacos 2.4+ admin password (default `nacos`/`nacos`),
 ensures the Compose namespace exists, then publishes configs under `DEFAULT_GROUP`.

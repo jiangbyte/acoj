@@ -86,7 +86,7 @@ go run main.go -f etc/similar-dev.yaml -nacos   # dev
 | service-judge | 启动终端 | `service-judge/logs/service-judge.log` |
 | service-similarity | 启动终端 | `service-similarity/logs/service-similarity.log` |
 
-Docker Compose 启动后，同一批日志也会落到仓库根目录：
+Docker Compose 启动后，同一批日志也会落到仓库根目录。`logs-init` 会自动创建这些目录：
 
 - `logs/service-system/`
 - `logs/service-judge/`

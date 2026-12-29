@@ -185,6 +185,19 @@ services:
     restart: "no"
     networks: [acoj]
 
+  # 宿主机日志目录：首次启动自动创建，无需手工 mkdir
+  logs-init:
+    image: curlimages/curl:8.5.0
+    container_name: acoj-logs-init
+    user: "0:0"
+    volumes:
+      - ./logs:/logs
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - mkdir -p /logs/service-system /logs/service-judge /logs/service-similarity && chmod 0777 /logs /logs/service-system /logs/service-judge /logs/service-similarity && echo logs directories ready
+    restart: "no"
+    networks: [acoj]
+
   # ───────────────────────── Application ─────────────────────────
   # 镜像名与 GHCR 一致；本地：docker compose up -d --build（PULL_POLICY=build 不拉远程）
   service-system:
@@ -205,6 +218,8 @@ services:
       nacos-init:
         condition: service_completed_successfully
       silo-init:
+        condition: service_completed_successfully
+      logs-init:
         condition: service_completed_successfully
     environment:
       TZ: Asia/Shanghai
@@ -258,6 +273,8 @@ services:
         condition: service_healthy
       nacos-init:
         condition: service_completed_successfully
+      logs-init:
+        condition: service_completed_successfully
     environment:
       TZ: Asia/Shanghai
       LOG_PATH: /app/logs
@@ -299,6 +316,8 @@ services:
       rabbitmq:
         condition: service_healthy
       nacos-init:
+        condition: service_completed_successfully
+      logs-init:
         condition: service_completed_successfully
     environment:
       TZ: Asia/Shanghai
