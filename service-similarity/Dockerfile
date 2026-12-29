@@ -24,7 +24,7 @@ ENV GOPATH=/go \
 WORKDIR /tmp
 
 # 3. 安装 Go 1.24.4
-RUN wget -q https://mirrors.aliyun.com/golang/go1.24.4.linux-amd64.tar.gz && \
+RUN wget https://golang.google.cn/dl/go1.24.4.linux-amd64.tar.gz && \
     tar -C /usr/local -xzf go1.24.4.linux-amd64.tar.gz && \
     rm go1.24.4.linux-amd64.tar.gz && \
     go version
