@@ -1,10 +1,13 @@
 package repository
 
 import (
+	"context"
+	"fmt"
 	"math"
 	"service-similarity/internal/database/model"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type TaskSimilarityRepository interface {
@@ -13,8 +16,8 @@ type TaskSimilarityRepository interface {
 	SelectDegreeStatistics(taskID string, threshold float64) ([]model.CloneLevel, error)
 	GetDegreeBySimilarity(similarity, threshold float64) (string, error)
 
-	// 批量插入
-	BatchCreate(tasks []*model.TaskSimilarity) error
+	// UpsertTaskResults 在单事务内分批幂等写入同一任务的结果
+	UpsertTaskResults(ctx context.Context, tasks []*model.TaskSimilarity, batchSize int) error
 }
 
 type taskSimilarityRepository struct {
@@ -27,12 +30,56 @@ func NewTaskSimilarityRepository(db *gorm.DB) TaskSimilarityRepository {
 	}
 }
 
-// BatchCreate 批量插入
-func (r *taskSimilarityRepository) BatchCreate(tasks []*model.TaskSimilarity) error {
+func (r *taskSimilarityRepository) UpsertTaskResults(ctx context.Context, tasks []*model.TaskSimilarity, batchSize int) error {
 	if len(tasks) == 0 {
 		return nil
 	}
-	return r.db.Create(&tasks).Error
+	if r.db == nil {
+		return fmt.Errorf("数据库未准备好")
+	}
+	if batchSize <= 0 {
+		batchSize = 500
+	}
+
+	updateColumns := []string{
+		"task_type",
+		"problem_id",
+		"module_type",
+		"module_id",
+		"language",
+		"similarity",
+		"match_tiles",
+		"submit_user",
+		"submit_id",
+		"submit_code",
+		"submit_code_length",
+		"submit_time",
+		"submit_code_token",
+		"submit_token_name",
+		"submit_token_texts",
+		"origin_user",
+		"origin_id",
+		"origin_code",
+		"origin_code_length",
+		"origin_time",
+		"origin_code_token",
+		"origin_token_name",
+		"origin_token_texts",
+		"deleted",
+		"update_time",
+		"update_user",
+	}
+
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		return tx.Clauses(clause.OnConflict{
+			Columns: []clause.Column{
+				{Name: "task_id"},
+				{Name: "submit_library_id"},
+				{Name: "origin_library_id"},
+			},
+			DoUpdates: clause.AssignmentColumns(updateColumns),
+		}).CreateInBatches(tasks, batchSize).Error
+	})
 }
 
 // SelectSimilarityStats 查询相似度统计

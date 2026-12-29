@@ -2,7 +2,10 @@ package io.charlie.web.modular.task.solved.handle;
 
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.dynamic.datasource.annotation.DS;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import io.charlie.web.modular.data.progress.entity.DataProgress;
+import io.charlie.web.modular.data.progress.mapper.DataProgressMapper;
 import io.charlie.web.modular.data.solved.entity.DataSolved;
 import io.charlie.web.modular.data.solved.mapper.DataSolvedMapper;
 import io.charlie.web.modular.task.solved.dto.SolvedMessage;
@@ -14,6 +17,7 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.Date;
 
 /**
@@ -29,6 +33,7 @@ public class SolvedHandleMessage {
     private final RabbitTemplate rabbitTemplate;
     private final SolvedQueueProperties solvedQueueProperties;
     private final DataSolvedMapper dataSolvedMapper;
+    private final DataProgressMapper dataProgressMapper;
 
     public void sendSolved(SolvedMessage dataSubmit) {
         rabbitTemplate.convertAndSend(
@@ -75,6 +80,8 @@ public class SolvedHandleMessage {
         boolean solved = Boolean.TRUE.equals(submit.getSolved());
         Date now = new Date();
 
+        upsertSetProgress(userId, problemId, moduleType, moduleId, solved, now);
+
         int updated = updateSolvedRecord(userId, problemId, moduleType, moduleId, submitId, solved, now);
         if (updated > 0) {
             return;
@@ -108,6 +115,49 @@ public class SolvedHandleMessage {
                 throw e;
             }
         }
+    }
+
+    /**
+     * 题集进度随 SET 提交闭环写入：AC 单调完成，未 AC 仅在尚未完成时记为 ATTEMPTED。
+     */
+    private void upsertSetProgress(String userId, String problemId, String moduleType, String moduleId,
+                                   boolean solved, Date now) {
+        if (!"SET".equals(moduleType)) {
+            return;
+        }
+        DataProgress existing = dataProgressMapper.selectOne(new LambdaQueryWrapper<DataProgress>()
+                .eq(DataProgress::getUserId, userId)
+                .eq(DataProgress::getModuleType, moduleType)
+                .eq(DataProgress::getModuleId, moduleId)
+                .eq(DataProgress::getProblemId, problemId)
+                .last("LIMIT 1"));
+        LocalDateTime completedAt = LocalDateTime.now();
+        if (existing != null) {
+            if (Boolean.TRUE.equals(existing.getCompleted()) && !solved) {
+                return;
+            }
+            existing.setStatus(solved ? "ACCEPTED" : "ATTEMPTED");
+            existing.setCompleted(solved);
+            existing.setCompletedAt(solved ? completedAt : existing.getCompletedAt());
+            existing.setUpdateTime(now);
+            existing.setUpdateUser(userId);
+            dataProgressMapper.updateById(existing);
+            return;
+        }
+        DataProgress progress = new DataProgress();
+        progress.setUserId(userId);
+        progress.setModuleType(moduleType);
+        progress.setModuleId(moduleId);
+        progress.setProblemId(problemId);
+        progress.setStatus(solved ? "ACCEPTED" : "ATTEMPTED");
+        progress.setCompleted(solved);
+        progress.setCompletedAt(solved ? completedAt : null);
+        progress.setDeleted(false);
+        progress.setCreateTime(now);
+        progress.setCreateUser(userId);
+        progress.setUpdateTime(now);
+        progress.setUpdateUser(userId);
+        dataProgressMapper.insert(progress);
     }
 
     private int updateSolvedRecord(String userId, String problemId, String moduleType, String moduleId,

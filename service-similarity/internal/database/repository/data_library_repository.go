@@ -29,6 +29,7 @@ func (r *dataLibraryRepository) GetSimilarityLibraries(isSet bool, problemID, la
 		Where("problem_id = ?", problemID).
 		Where("language = ?", language).
 		Where("user_id != ?", userID).
+		Where("deleted = ?", 0).
 		Order("update_time DESC").
 		Limit(limit)
 
@@ -58,7 +59,8 @@ func (r *dataLibraryRepository) GetLibrariesByIDs(libIDs []string) ([]model.Data
 	}
 
 	err := r.db.Model(&model.DataLibrary{}).
-		Where("id IN ?", libIDs). // 假设主键字段是id，如果不是请调整字段名
+		Where("id IN ?", libIDs).
+		Where("deleted = ?", 0).
 		Find(&dataLibraries).Error
 
 	if err != nil {

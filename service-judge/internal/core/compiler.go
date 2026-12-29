@@ -68,8 +68,9 @@ type DefaultCompiler struct {
 func (c *DefaultCompiler) Compile(workspace *Workspace) (*CompileResult, error) {
 	result := &CompileResult{FailureKind: CompileFailureNone}
 
-	// 编译不设内存上限，但必须进 cgroup，时间和内存都从内核计数读取
-	group, err := utils.CreateCgroupNoMemory(workspace.config.Sandbox.MaxPids)
+	// 编译不设内存上限，但必须进 cgroup，时间和内存都从内核计数读取。
+	// Go 编译标准库会并行拉起 compile/asm，进程数高于运行期 MaxPids。
+	group, err := utils.CreateCgroupNoMemory(compileMaxPids(workspace.config.Sandbox.MaxPids))
 	if err != nil {
 		return c.handleError(result, CompileFailureSystem, fmt.Sprintf("创建cgroup失败: %v", err), 1, err)
 	}
@@ -214,10 +215,33 @@ func classifyCompileCompletion(err error, stderr string) (bool, CompileFailureKi
 
 	var exitErr *exec.ExitError
 	if errors.As(err, &exitErr) && exitErr.ExitCode() >= 0 {
-		return false, CompileFailureUser, formatCompileFailureMessage(err, stderr), exitErr.ExitCode()
+		kind := CompileFailureUser
+		if isCompileInfrastructureFailure(stderr) {
+			kind = CompileFailureSystem
+		}
+		return false, kind, formatCompileFailureMessage(err, stderr), exitErr.ExitCode()
 	}
 
 	return false, CompileFailureSystem, formatCompileFailureMessage(err, stderr), exitCodeFromError(err)
+}
+
+func compileMaxPids(configured int) int {
+	maxPids := utils.ResolveMaxPids(configured)
+	if maxPids < 256 {
+		return 256
+	}
+	return maxPids
+}
+
+func isCompileInfrastructureFailure(stderr string) bool {
+	lower := strings.ToLower(stderr)
+	if strings.Contains(lower, "bwrap: execvp") && strings.Contains(lower, "no such file") {
+		return true
+	}
+	if strings.Contains(lower, "resource temporarily unavailable") {
+		return true
+	}
+	return strings.Contains(lower, "failed to create new os thread")
 }
 
 func formatCompileFailureMessage(err error, stderr string) string {

@@ -30,6 +30,7 @@ RUN wget -q https://mirrors.aliyun.com/golang/go1.24.4.linux-amd64.tar.gz && \
     go version
 
 WORKDIR /app
+RUN mkdir -p /app/logs
 
 # 4. 下载模块依赖（缓存挂载加速重复构建）
 COPY go.mod go.sum ./

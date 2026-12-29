@@ -208,6 +208,7 @@ services:
         condition: service_completed_successfully
     environment:
       TZ: Asia/Shanghai
+      LOG_PATH: /app/logs
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-docker}
       SPRING_CLOUD_NACOS_SERVER_ADDR: nacos:8848
       SPRING_CLOUD_NACOS_USERNAME: ${NACOS_USERNAME:-nacos}
@@ -220,7 +221,12 @@ services:
     ports:
       - "${SYSTEM_PORT:-89}:89"
     volumes:
-      - acoj_service_system_logs:/app/logs
+      - ./logs/service-system:/app/logs
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/89 && exit 0' || exit 1"]
       interval: 15s
@@ -254,6 +260,7 @@ services:
         condition: service_completed_successfully
     environment:
       TZ: Asia/Shanghai
+      LOG_PATH: /app/logs
       GOMAXPROCS: ${JUDGE_GOMAXPROCS:-2}
       GOMEMLIMIT: ${JUDGE_GOMEMLIMIT:-384MiB}
       SNOWFLAKE_WORKER_ID: "1"
@@ -261,8 +268,14 @@ services:
     volumes:
       - ./deploy/docker/judge/judge.yaml:/app/etc/judge-local.yaml:ro
       - acoj_service_judge_tmp:/tmp/judgespace
+      - ./logs/service-judge:/app/logs
     ports:
       - "${JUDGE_PORT:-8888}:8888"
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
     deploy:
       resources:
         limits:
@@ -289,12 +302,19 @@ services:
         condition: service_completed_successfully
     environment:
       TZ: Asia/Shanghai
+      LOG_PATH: /app/logs
       GOMAXPROCS: ${SIMILARITY_GOMAXPROCS:-1}
       GOMEMLIMIT: ${SIMILARITY_GOMEMLIMIT:-256MiB}
     volumes:
       - ./deploy/docker/similarity/similar.yaml:/app/etc/similar-local.yaml:ro
+      - ./logs/service-similarity:/app/logs
     ports:
       - "${SIMILARITY_PORT:-8882}:8882"
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
     deploy:
       resources:
         limits:
@@ -366,7 +386,5 @@ volumes:
     name: acoj-compose-nacos-logs
   acoj_silo_data:
     name: acoj-compose-silo
-  acoj_service_system_logs:
-    name: acoj-compose-service-system-logs
   acoj_service_judge_tmp:
     name: acoj-compose-service-judge-tmp

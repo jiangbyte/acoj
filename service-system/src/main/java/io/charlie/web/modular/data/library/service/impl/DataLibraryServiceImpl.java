@@ -32,6 +32,8 @@ import io.charlie.web.modular.sys.group.mapper.SysGroupMapper;
 import io.charlie.web.modular.sys.user.entity.SysUser;
 import io.charlie.web.modular.sys.user.service.SysUserService;
 import io.charlie.web.modular.sys.user.utils.SysUserBuildUtil;
+import io.charlie.web.utils.similarity.utils.CodeTokenUtil;
+import io.charlie.web.utils.similarity.utils.TokenDetail;
 import org.dromara.trans.service.impl.TransService;
 import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
@@ -61,6 +63,7 @@ public class DataLibraryServiceImpl extends ServiceImpl<DataLibraryMapper, DataL
     private final SysGroupMapper sysGroupMapper;
     private final DataProblemMapper dataProblemMapper;
     private final TransService transService;
+    private final CodeTokenUtil codeTokenUtil;
 
     @Override
     @DS("slave")
@@ -103,11 +106,30 @@ public class DataLibraryServiceImpl extends ServiceImpl<DataLibraryMapper, DataL
     @Transactional(rollbackFor = Exception.class)
     @Override
     public void edit(DataLibraryEditParam dataLibraryEditParam) {
-        if (!this.exists(new LambdaQueryWrapper<DataLibrary>().eq(DataLibrary::getId, dataLibraryEditParam.getId()))) {
+        DataLibrary existing = this.getById(dataLibraryEditParam.getId());
+        if (existing == null) {
             throw new BusinessException(ResultCode.PARAM_ERROR);
         }
         DataLibrary bean = BeanUtil.toBean(dataLibraryEditParam, DataLibrary.class);
         BeanUtil.copyProperties(dataLibraryEditParam, bean);
+
+        boolean codeTouched = dataLibraryEditParam.getCode() != null;
+        boolean languageTouched = StrUtil.isNotBlank(dataLibraryEditParam.getLanguage());
+        if (codeTouched || languageTouched) {
+            String effectiveCode = codeTouched ? dataLibraryEditParam.getCode() : existing.getCode();
+            String effectiveLanguage = languageTouched ? dataLibraryEditParam.getLanguage() : existing.getLanguage();
+            if (effectiveCode != null && StrUtil.isNotBlank(effectiveLanguage)) {
+                TokenDetail detail = codeTokenUtil.getCodeTokensDetail(
+                        effectiveLanguage.toLowerCase(), effectiveCode);
+                if (detail == null || ObjectUtil.isEmpty(detail.getTokens())) {
+                    throw new BusinessException("Tokenization produced empty tokens");
+                }
+                bean.setCodeToken(detail.getTokens());
+                bean.setCodeTokenName(detail.getTokenNames());
+                bean.setCodeTokenTexts(detail.getTokenTexts());
+                bean.setCodeLength(effectiveCode.length());
+            }
+        }
         this.updateById(bean);
     }
 

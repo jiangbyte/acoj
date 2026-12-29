@@ -1,12 +1,14 @@
 package initializer
 
 import (
+	"context"
 	"fmt"
 	"service-similarity/internal/config"
 	"service-similarity/internal/database"
 	repository2 "service-similarity/internal/database/repository"
 	"service-similarity/internal/mq"
 	"service-similarity/internal/nacos"
+	"sync"
 	"time"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -14,16 +16,22 @@ import (
 
 type InitializerManager struct {
 	config                   config.Config
+	mu                       sync.RWMutex
 	mysqlManager             *database.MySQLManager
 	rabbitMQManager          *mq.RabbitMQManager
 	serviceRegistry          *nacos.ServiceRegistryManager
 	dataLibraryRepository    repository2.DataLibraryRepository
 	taskSimilarityRepository repository2.TaskSimilarityRepository
+	ready                    chan struct{}
+	readyOnce                sync.Once
+	initErr                  error
+	closed                   bool
 }
 
 func NewInitializerManager(c config.Config) *InitializerManager {
 	return &InitializerManager{
 		config: c,
+		ready:  make(chan struct{}),
 	}
 }
 
@@ -62,14 +70,17 @@ func (im *InitializerManager) initServiceRegistry() {
 func (im *InitializerManager) initMySQLWithRetry() {
 	maxRetries := 5
 	retryInterval := time.Second * 5
+	var lastErr error
 
 	for i := 0; i < maxRetries; i++ {
 		mysqlManager, err := database.NewMySQLManager(im.config.MySQL)
 		if err != nil {
+			lastErr = err
 			logx.Errorf("初始化 MySQL 失败 (尝试 %d/%d): %v", i+1, maxRetries, err)
 
 			if i == maxRetries-1 {
 				logx.Error("已达到最大重试次数，MySQL 连接失败")
+				im.publishInitError(fmt.Errorf("MySQL 初始化失败: %w", lastErr))
 				return
 			}
 
@@ -78,31 +89,57 @@ func (im *InitializerManager) initMySQLWithRetry() {
 			continue
 		}
 
+		im.mu.Lock()
+		if im.closed {
+			im.mu.Unlock()
+			_ = mysqlManager.Close()
+			im.signalReady()
+			return
+		}
 		im.mysqlManager = mysqlManager
 		im.dataLibraryRepository = repository2.NewDataLibraryRepository(mysqlManager.DB)
 		im.taskSimilarityRepository = repository2.NewTaskSimilarityRepository(mysqlManager.DB)
+		im.initErr = nil
+		im.mu.Unlock()
+		im.signalReady()
 		logx.Info("MySQL 连接成功")
 		return
 	}
 }
 
 func (im *InitializerManager) Close() error {
+	im.mu.Lock()
+	if im.closed {
+		im.mu.Unlock()
+		return nil
+	}
+	im.closed = true
+	alreadyReady := im.dataLibraryRepository != nil && im.taskSimilarityRepository != nil
+	if !alreadyReady && im.initErr == nil {
+		im.initErr = fmt.Errorf("initializer closed before database became ready")
+	}
+	mysqlManager := im.mysqlManager
+	rabbitMQManager := im.rabbitMQManager
+	serviceRegistry := im.serviceRegistry
+	im.mu.Unlock()
+	im.signalReady()
+
 	var errs []error
 
-	if im.serviceRegistry != nil {
-		if err := im.serviceRegistry.Deregister(); err != nil {
+	if serviceRegistry != nil {
+		if err := serviceRegistry.Deregister(); err != nil {
 			errs = append(errs, err)
 		}
 	}
 
-	if im.rabbitMQManager != nil {
-		if err := im.rabbitMQManager.Close(); err != nil {
+	if rabbitMQManager != nil {
+		if err := rabbitMQManager.Close(); err != nil {
 			errs = append(errs, err)
 		}
 	}
 
-	if im.mysqlManager != nil {
-		if err := im.mysqlManager.Close(); err != nil {
+	if mysqlManager != nil {
+		if err := mysqlManager.Close(); err != nil {
 			errs = append(errs, err)
 		}
 	}
@@ -113,27 +150,76 @@ func (im *InitializerManager) Close() error {
 	return nil
 }
 
+// WaitReady 保持异步初始化，但在消费者开始读取 repository 前建立 happens-before。
+func (im *InitializerManager) WaitReady(ctx context.Context) error {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	select {
+	case <-im.ready:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+
+	im.mu.RLock()
+	defer im.mu.RUnlock()
+	if im.initErr != nil {
+		return im.initErr
+	}
+	if im.dataLibraryRepository == nil || im.taskSimilarityRepository == nil {
+		return fmt.Errorf("MySQL repository 尚未就绪")
+	}
+	return nil
+}
+
+func (im *InitializerManager) publishInitError(err error) {
+	im.mu.Lock()
+	if im.initErr == nil {
+		im.initErr = err
+	}
+	im.mu.Unlock()
+	im.signalReady()
+}
+
+func (im *InitializerManager) signalReady() {
+	im.readyOnce.Do(func() {
+		close(im.ready)
+	})
+}
+
 // Getters
 func (im *InitializerManager) GetMySQLManager() *database.MySQLManager {
+	im.mu.RLock()
+	defer im.mu.RUnlock()
 	return im.mysqlManager
 }
 
 func (im *InitializerManager) GetRabbitMQManager() *mq.RabbitMQManager {
+	im.mu.RLock()
+	defer im.mu.RUnlock()
 	return im.rabbitMQManager
 }
 
 func (im *InitializerManager) GetDataLibraryRepo() repository2.DataLibraryRepository {
+	im.mu.RLock()
+	defer im.mu.RUnlock()
 	return im.dataLibraryRepository
 }
 
 func (im *InitializerManager) GetTaskSimilarityRepo() repository2.TaskSimilarityRepository {
+	im.mu.RLock()
+	defer im.mu.RUnlock()
 	return im.taskSimilarityRepository
 }
 
 func (im *InitializerManager) GetServiceReRegistry() *nacos.ServiceRegistryManager {
+	im.mu.RLock()
+	defer im.mu.RUnlock()
 	return im.serviceRegistry
 }
 
 func (im *InitializerManager) IsDBReady() bool {
+	im.mu.RLock()
+	defer im.mu.RUnlock()
 	return im.mysqlManager != nil && im.mysqlManager.IsReady()
 }

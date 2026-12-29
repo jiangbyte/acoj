@@ -1,0 +1,82 @@
+package core
+
+import (
+	"context"
+	"service-similarity/internal/database/model"
+	"service-similarity/internal/mq"
+	"testing"
+)
+
+func TestSortSamplesByID(t *testing.T) {
+	samples := []model.DataLibrary{{ID: "lib-3"}, {ID: "lib-1"}, {ID: "lib-2"}}
+	sortSamplesByID(samples)
+	if samples[0].ID != "lib-1" || samples[1].ID != "lib-2" || samples[2].ID != "lib-3" {
+		t.Fatalf("unexpected order: %#v", samples)
+	}
+}
+
+func TestComputeSimilaritiesUsesDeterministicPairOrientation(t *testing.T) {
+	samples := []model.DataLibrary{
+		{ID: "lib-3", UserID: "lib-3", SubmitID: "lib-3"},
+		{ID: "lib-1", UserID: "lib-1", SubmitID: "lib-1"},
+		{ID: "lib-2", UserID: "lib-2", SubmitID: "lib-2"},
+	}
+	sortSamplesByID(samples)
+
+	tokens := []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
+	tokenCache := map[string][]int{
+		"lib-1": tokens,
+		"lib-2": tokens,
+		"lib-3": tokens,
+	}
+	workspace := &Workspace{
+		ctx: context.Background(),
+		similarityMessage: mq.SimilarityMessage{
+			TaskID:         "task-1",
+			MinMatchLength: 8,
+		},
+	}
+
+	results, err := workspace.computeSimilarities(samples, tokenCache)
+	if err != nil {
+		t.Fatalf("computeSimilarities() error = %v", err)
+	}
+	if len(results) != 3 {
+		t.Fatalf("len(results) = %d, want 3", len(results))
+	}
+	for _, pair := range results {
+		if pair.SubmitLibraryID >= pair.OriginLibraryID {
+			t.Fatalf("non-canonical library pair orientation: %s -> %s",
+				pair.SubmitLibraryID, pair.OriginLibraryID)
+		}
+		if pair.SubmitUser >= pair.OriginUser {
+			t.Fatalf("non-canonical pair orientation: %s -> %s", pair.SubmitUser, pair.OriginUser)
+		}
+	}
+}
+
+func TestComputeSimilaritiesHonorsCanceledContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	workspace := &Workspace{
+		ctx: ctx,
+		similarityMessage: mq.SimilarityMessage{
+			TaskID:         "task-canceled",
+			MinMatchLength: 8,
+		},
+	}
+	samples := []model.DataLibrary{{ID: "lib-1"}, {ID: "lib-2"}}
+	tokenCache := map[string][]int{
+		"lib-1": {1, 2, 3, 4, 5, 6, 7, 8},
+		"lib-2": {1, 2, 3, 4, 5, 6, 7, 8},
+	}
+
+	results, err := workspace.computeSimilarities(samples, tokenCache)
+	if err == nil {
+		t.Fatal("expected canceled context error")
+	}
+	if results != nil {
+		t.Fatalf("results = %v, want nil", results)
+	}
+}

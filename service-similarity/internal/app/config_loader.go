@@ -28,7 +28,7 @@ func (cl *ConfigLoader) Load() (*config.Config, *nacos.ConfigManager, error) {
 	var localConfig config.Config
 
 	if cl.useNacos {
-		fmt.Println("正在使用 Nacos 配置中心启动应用...")
+		logx.Info("正在使用 Nacos 配置中心启动应用...")
 
 		config, manager, err := cl.loadFromNacos()
 		if err != nil {
@@ -41,7 +41,7 @@ func (cl *ConfigLoader) Load() (*config.Config, *nacos.ConfigManager, error) {
 	} else {
 		// 使用本地配置
 		conf.MustLoad(cl.configFile, &localConfig)
-		fmt.Println("从本地文件加载配置")
+		logx.Info("从本地文件加载配置")
 		return &localConfig, nil, nil
 	}
 }
@@ -86,7 +86,7 @@ func (cl *ConfigLoader) loadFromNacos() (*config.Config, *nacos.ConfigManager, e
 	// 确保 Nacos 配置本身也包含正确的 Nacos 连接信息（用于后续监听）
 	nacosConfig.Nacos = bootstrapConfig.Nacos
 
-	fmt.Println("从 Nacos 成功加载配置")
+	logx.Info("从 Nacos 成功加载配置")
 	return &nacosConfig, nacosManager, nil
 }
 

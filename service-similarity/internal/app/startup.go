@@ -101,7 +101,7 @@ func (am *AppManager) waitForShutdown() {
 
 	// 设置关闭回调
 	signalHandler.SetShutdownCallback(func() {
-		fmt.Println("正在关闭服务...")
+		logx.Info("正在关闭服务...")
 
 		// 取消配置监听
 		if am.nacosMgr != nil && am.config.Nacos.DataId != "" {
@@ -112,7 +112,7 @@ func (am *AppManager) waitForShutdown() {
 
 		// 关闭服务
 		am.lifecycle.ShutdownServices()
-		fmt.Println("服务已退出")
+		logx.Info("服务已退出")
 	})
 
 	// 等待信号

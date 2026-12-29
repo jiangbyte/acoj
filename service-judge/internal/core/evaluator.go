@@ -1,6 +1,8 @@
 package core
 
 import (
+	"fmt"
+
 	"service-judge/internal/database/model"
 	"service-judge/internal/mq"
 	"service-judge/internal/utils"
@@ -81,47 +83,40 @@ func (e *DefaultEvaluator) Evaluate(workspace *Workspace, results []*model.DataJ
 	result.Status = e.aggregateStatus(statusCount, len(results))
 	result.Message = e.aggregateMessage(messageCount)
 
-	// 状态归一化完成后再深拷贝并异步写入，避免读取到 RUN_SUCCESS 等中间状态。
+	// 状态归一化完成后再同步落库，失败则把提交标成 SYSTEM_ERROR，避免主状态与用例详情不一致。
 	if len(results) > 0 {
-		e.asyncInsertJudgeCases(workspace, results)
+		if err := e.persistJudgeCases(workspace, results); err != nil {
+			logx.Errorf("同步写入 JudgeCase 失败: %v", err)
+			result.Status = "SYSTEM_ERROR"
+			result.Message = "判题用例落库失败"
+		}
 	}
 	return result
 }
 
-// 异步插入方法
-func (e *DefaultEvaluator) asyncInsertJudgeCases(workspace *Workspace, results []*model.DataJudgeCase) {
+func (e *DefaultEvaluator) persistJudgeCases(workspace *Workspace, results []*model.DataJudgeCase) error {
 	if len(results) == 0 {
-		return
+		return nil
 	}
 
 	casesCopy := e.copyJudgeCases(results)
 	persist := e.persist
 	if persist == nil {
 		if workspace == nil || workspace.svcCtx == nil {
-			logx.Errorf("异步插入 JudgeCase 失败: 服务上下文为空")
-			return
+			return fmt.Errorf("写入 JudgeCase 失败: 服务上下文为空")
 		}
 		repo := workspace.svcCtx.JudgeCaseRepo()
 		if repo == nil {
-			logx.Errorf("异步插入 JudgeCase 失败: JudgeCaseRepo 为空")
-			return
+			return fmt.Errorf("写入 JudgeCase 失败: JudgeCaseRepo 为空")
 		}
 		persist = repo.BatchCreateJudgeCases
 	}
 
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				logx.Errorf("异步插入 JudgeCase 时发生 panic: %v", r)
-			}
-		}()
-
-		if err := persist(casesCopy); err != nil {
-			logx.Errorf("异步批量插入 JudgeCase 记录失败: %v", err)
-		} else {
-			logx.Infof("成功异步插入 %d 条 JudgeCase 记录", len(casesCopy))
-		}
-	}()
+	if err := persist(casesCopy); err != nil {
+		return err
+	}
+	logx.Infof("成功同步写入 %d 条 JudgeCase 记录", len(casesCopy))
+	return nil
 }
 
 // 深拷贝 JudgeCase 数据
@@ -151,6 +146,7 @@ func (e *DefaultEvaluator) aggregateStatus(statusCount map[string]int, lens int)
 		"RUNTIME_ERROR",
 		"TIME_LIMIT_EXCEEDED",
 		"MEMORY_LIMIT_EXCEEDED",
+		"OUTPUT_LIMIT_EXCEEDED",
 		"SYSTEM_ERROR",
 	}
 

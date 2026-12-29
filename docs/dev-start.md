@@ -76,6 +76,28 @@ go run main.go -f etc/similar-local.yaml -nacos # local
 go run main.go -f etc/similar-dev.yaml -nacos   # dev
 ```
 
+## 日志
+
+三个业务服务都同时写控制台和滚动日志文件（按天或 100MB，保留 14 天）。路径可用环境变量 `LOG_PATH` 覆盖。
+
+| 服务 | 控制台 | 本地日志文件 |
+|------|--------|--------------|
+| service-system | 启动终端 | `service-system/logs/service-system.log` |
+| service-judge | 启动终端 | `service-judge/logs/service-judge.log` |
+| service-similarity | 启动终端 | `service-similarity/logs/service-similarity.log` |
+
+Docker Compose 启动后，同一批日志也会落到仓库根目录：
+
+- `logs/service-system/`
+- `logs/service-judge/`
+- `logs/service-similarity/`
+
+同时看容器控制台：
+
+```bash
+docker compose logs -f service-system service-judge service-similarity
+```
+
 ## 配置文件对照
 
 | 服务 | local（可提交） | dev（gitignore） | 模板 |
@@ -97,7 +119,7 @@ go run main.go -f etc/similar-dev.yaml -nacos   # dev
 正规化后若出现“题集/竞赛有题但无提交、AC 无样本”等断链，再跑闭环补齐：
 
 ```bash
-python3 sql/scripts/fill_dev_closed_loop.py --apply
+MYSQL_HOST=127.0.0.1 MYSQL_ROOT_PASSWORD=infra123! python3 sql/scripts/fill_dev_closed_loop.py --apply
 ```
 
 该脚本保证：每位普通用户都有 PROBLEM / SET / CONTEST 的 Accepted 记录与样本库；每场竞赛都有报名；每道题集题、竞赛题至少有一条对应模块提交；AC 组均有 `data_library` / `data_solved`（题集另有 `data_progress`）。

@@ -73,6 +73,7 @@ func buildBwrapPlan(argv []string, rootAbs, workAbs string, cfg config.SandboxCo
 	}
 
 	rewritten := rewriteArgvPaths(argv, rootAbs, boxRoot)
+	extraBinds, sandboxPath, goRoot, javaHome := sandboxToolchain()
 	bwrapArgs := []string{
 		bwrapPath,
 		"--die-with-parent",
@@ -91,18 +92,29 @@ func buildBwrapPlan(argv []string, rootAbs, workAbs string, cfg config.SandboxCo
 		"--dev", "/dev",
 		"--proc", "/proc",
 		"--tmpfs", "/tmp",
+	}
+	if len(extraBinds) > 0 {
+		bwrapArgs = append(bwrapArgs, "--dir", sandboxToolchainRoot)
+	}
+	for _, bind := range extraBinds {
+		bwrapArgs = append(bwrapArgs, "--ro-bind-try", bind.Src, bind.Dest)
+	}
+	bwrapArgs = append(bwrapArgs,
 		"--bind", rootAbs, boxRoot,
 		"--chdir", filepath.Join(boxRoot, chdirRel),
 		"--clearenv",
-		"--setenv", "PATH", "/usr/local/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+		"--setenv", "PATH", sandboxPath,
 		"--setenv", "HOME", boxRoot,
 		"--setenv", "LANG", "C.UTF-8",
 		"--setenv", "LC_ALL", "C.UTF-8",
 		"--setenv", "GOCACHE", "/tmp/go-cache",
 		"--setenv", "GOTMPDIR", "/tmp",
-		"--setenv", "GOROOT", "/usr/local/go",
+		"--setenv", "GOROOT", goRoot,
 		// 1. 目录 jail 内再卸掉能力，避免保留宿主 CAP
 		"--cap-drop", "ALL",
+	)
+	if javaHome != "" {
+		bwrapArgs = append(bwrapArgs, "--setenv", "JAVA_HOME", javaHome)
 	}
 	if cfg.DisableNetwork {
 		bwrapArgs = append(bwrapArgs, "--unshare-net")
@@ -152,6 +164,103 @@ func attachCgroup(attr *syscall.SysProcAttr, cgroupFD int) {
 		attr.UseCgroupFD = true
 		attr.CgroupFD = cgroupFD
 	}
+}
+
+const sandboxToolchainRoot = "/tmp/acoj-tc"
+
+type sandboxBind struct {
+	Src  string
+	Dest string
+}
+
+var toolchainBins = []string{"gcc", "g++", "javac", "java", "go", "python3"}
+
+var defaultSandboxPath = []string{
+	"/usr/local/go/bin",
+	"/usr/local/sbin",
+	"/usr/local/bin",
+	"/usr/sbin",
+	"/usr/bin",
+	"/sbin",
+	"/bin",
+}
+
+var defaultSandboxRoots = []string{"/usr", "/usr/local", "/lib", "/lib64", "/bin", "/sbin"}
+
+// sandboxToolchain 把 /usr 之外的编译器只读挂到沙箱 /tmp 下，避免暴露宿主 /home。
+func sandboxToolchain() (extraBinds []sandboxBind, sandboxPath, goRoot, javaHome string) {
+	pathParts := append([]string{}, defaultSandboxPath...)
+	seenPath := map[string]struct{}{}
+	for _, part := range pathParts {
+		seenPath[part] = struct{}{}
+	}
+	covered := map[string]struct{}{}
+	for _, root := range defaultSandboxRoots {
+		covered[root] = struct{}{}
+	}
+	destByPrefix := map[string]string{}
+	goRoot = "/usr/local/go"
+
+	for _, tool := range toolchainBins {
+		resolved, err := resolveSandboxTool(tool)
+		if err != nil {
+			continue
+		}
+		real := resolved
+		if linked, linkErr := filepath.EvalSymlinks(resolved); linkErr == nil {
+			real = linked
+		}
+		binDir := filepath.Dir(real)
+		prefix := filepath.Dir(binDir)
+		visiblePrefix := prefix
+		visibleBin := binDir
+		if !pathCovered(prefix, covered) {
+			dest, ok := destByPrefix[prefix]
+			if !ok {
+				dest = filepath.Join(sandboxToolchainRoot, fmt.Sprintf("tc%d", len(destByPrefix)))
+				destByPrefix[prefix] = dest
+				extraBinds = append(extraBinds, sandboxBind{Src: prefix, Dest: dest})
+			}
+			visiblePrefix = dest
+			visibleBin = filepath.Join(dest, "bin")
+		}
+		if _, ok := seenPath[visibleBin]; !ok {
+			pathParts = append([]string{visibleBin}, pathParts...)
+			seenPath[visibleBin] = struct{}{}
+		}
+		switch tool {
+		case "go":
+			goRoot = visiblePrefix
+		case "java", "javac":
+			if javaHome == "" {
+				javaHome = visiblePrefix
+			}
+		}
+	}
+	return extraBinds, strings.Join(pathParts, ":"), goRoot, javaHome
+}
+
+func resolveSandboxTool(name string) (string, error) {
+	for _, candidate := range []string{
+		filepath.Join("/usr/bin", name),
+		filepath.Join("/bin", name),
+		filepath.Join("/usr/local/bin", name),
+	} {
+		info, err := os.Stat(candidate)
+		if err == nil && !info.IsDir() {
+			return candidate, nil
+		}
+	}
+	return exec.LookPath(name)
+}
+
+func pathCovered(path string, bound map[string]struct{}) bool {
+	for root := range bound {
+		if path == root || strings.HasPrefix(path, root+string(os.PathSeparator)) {
+			return true
+		}
+	}
+	return false
 }
 
 // rewriteArgvPaths 将工作区内的绝对路径改写到 /box 下，系统路径保持不变。

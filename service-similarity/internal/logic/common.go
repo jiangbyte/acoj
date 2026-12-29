@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"service-similarity/internal/core"
 	"service-similarity/internal/mq"
 	"service-similarity/internal/svc"
@@ -39,6 +40,11 @@ func NewCommonLogic(ctx context.Context, svcCtx *svc.ServiceContext) *CommonLogi
  * 启动相似度队列消费，Prefetch 与信号量同量级。
  */
 func (l *CommonLogic) StartConsumer() {
+	if err := l.svcCtx.Initializer.WaitReady(l.ctx); err != nil {
+		logx.Errorf("等待数据库初始化失败，相似消费者未启动: %v", err)
+		return
+	}
+
 	CommonChannel := l.svcCtx.Initializer.GetRabbitMQManager().CommonChannel
 
 	_, err := CommonChannel.QueueDeclare(
@@ -99,58 +105,54 @@ func (l *CommonLogic) StartConsumer() {
 
 // 为每个消息创建独立的上下文，避免上下文取消影响其他处理
 func (l *CommonLogic) processMessage(delivery amqp.Delivery) {
-	// 为每个消息创建独立的上下文
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-	defer cancel()
-
-	//if err := delivery.Ack(false); err != nil {
-	//	logx.Errorf("未能确认相似消息: %v", err)
-	//}
-
 	var similarityMessage mq.SimilarityMessage
 	if err := json.Unmarshal(delivery.Body, &similarityMessage); err != nil {
 		logx.Errorf("解码 JSON 出错: %v", err)
-		// JSON 解析失败，拒绝消息（不重新入队）
-		if err := delivery.Nack(false, false); err != nil {
+		if err := l.nack(delivery, false, false); err != nil {
 			logx.Errorf("拒绝消息失败: %v", err)
 		}
 		return
 	}
 
-	// 使用新的上下文创建工作空间
+	timeout := similarityTimeout(len(similarityMessage.LibIDs))
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+
 	workspace, result := core.NewWorkspace(ctx, l.svcCtx.Config, similarityMessage, l.svcCtx)
 	if result != nil {
 		if err := l.sendResultToMQ(result); err != nil {
 			logx.Errorf("发送结果到MQ失败: %v", err)
-			// 发送失败，拒绝消息（重新入队）
-			if err := delivery.Nack(false, true); err != nil {
+			if err := l.nack(delivery, false, true); err != nil {
 				logx.Errorf("拒绝消息失败: %v", err)
 			}
+			return
 		}
-		// 成功发送结果，确认消息
-		if err := delivery.Ack(false); err != nil {
+		if err := l.ack(delivery); err != nil {
 			logx.Errorf("确认消息失败: %v", err)
 		}
 		return
 	}
 
-	// 程序执行
 	resultMessage := workspace.Execute()
-
-	// 发送结果
-	if err := l.sendResultToMQ(resultMessage); err != nil {
-		//logx.Errorf("发送结果到MQ失败: %v", err)
-		logx.Errorf("发送结果到MQ失败: %v", err)
-		// 发送失败，拒绝消息（重新入队）
-		if err := delivery.Nack(false, true); err != nil {
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		logx.Errorf("查重任务超时，重新入队: taskId=%s timeout=%s", similarityMessage.TaskID, timeout)
+		if err := l.nack(delivery, false, true); err != nil {
 			logx.Errorf("拒绝消息失败: %v", err)
 		}
 		workspace.Cleanup()
 		return
 	}
 
-	// 整个处理流程成功完成，确认消息
-	if err := delivery.Ack(false); err != nil {
+	if err := l.sendResultToMQ(resultMessage); err != nil {
+		logx.Errorf("发送结果到MQ失败: %v", err)
+		if err := l.nack(delivery, false, true); err != nil {
+			logx.Errorf("拒绝消息失败: %v", err)
+		}
+		workspace.Cleanup()
+		return
+	}
+
+	if err := l.ack(delivery); err != nil {
 		logx.Errorf("确认消息失败: %v", err)
 	}
 	workspace.Cleanup()
@@ -164,12 +166,14 @@ func (l *CommonLogic) sendResultToMQ(result *mq.SimilarityResultMessage) error {
 		return err
 	}
 
-	exchange := l.svcCtx.Config.RabbitMQ.Common.ResultExchange
-	routingKey := l.svcCtx.Config.RabbitMQ.Common.ResultRoutingKey
+	manager := l.svcCtx.Initializer.GetRabbitMQManager()
+	if manager == nil {
+		return errors.New("RabbitMQ 未初始化")
+	}
 
-	return l.svcCtx.Initializer.GetRabbitMQManager().CommonChannel.Publish(
-		exchange,
-		routingKey,
+	return manager.Publish(
+		l.svcCtx.Config.RabbitMQ.Common.ResultExchange,
+		l.svcCtx.Config.RabbitMQ.Common.ResultRoutingKey,
 		false,
 		false,
 		amqp.Publishing{
@@ -178,4 +182,20 @@ func (l *CommonLogic) sendResultToMQ(result *mq.SimilarityResultMessage) error {
 			Timestamp:   time.Now(),
 		},
 	)
+}
+
+func (l *CommonLogic) ack(delivery amqp.Delivery) error {
+	manager := l.svcCtx.Initializer.GetRabbitMQManager()
+	if manager == nil {
+		return errors.New("RabbitMQ 未初始化")
+	}
+	return manager.Ack(delivery.DeliveryTag, false)
+}
+
+func (l *CommonLogic) nack(delivery amqp.Delivery, multiple, requeue bool) error {
+	manager := l.svcCtx.Initializer.GetRabbitMQManager()
+	if manager == nil {
+		return errors.New("RabbitMQ 未初始化")
+	}
+	return manager.Nack(delivery.DeliveryTag, multiple, requeue)
 }

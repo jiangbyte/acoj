@@ -145,8 +145,8 @@
 
 package io.charlie.web.modular.task.similarity.handle;
 
-import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import io.charlie.web.modular.data.reports.entity.TaskReports;
 import io.charlie.web.modular.data.reports.mapper.TaskReportsMapper;
 import io.charlie.web.modular.data.similarity.dto.CloneLevel;
@@ -157,6 +157,7 @@ import io.charlie.web.modular.task.similarity.dto.SimilaritySubmitResultDto;
 import io.charlie.web.modular.task.similarity.enums.SimilarityExecStatus;
 import io.charlie.web.modular.task.similarity.mq.SimilarlyQueueProperties;
 import io.charlie.web.modular.task.similarity.service.SimilarityProgressService;
+import io.charlie.web.modular.task.similarity.service.SimilarityReportStateService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -182,6 +183,7 @@ public class SimilarityHandleMessage {
     private final TaskSimilarityMapper taskSimilarityMapper;
     private final TaskReportsMapper taskReportsMapper;
     private final SimilarityProgressService progressService;
+    private final SimilarityReportStateService reportStateService;
 
     private final SimilarlyQueueProperties properties;
 
@@ -217,7 +219,7 @@ public class SimilarityHandleMessage {
         try {
             // 2. worker 明确失败：只标记 FAILED，不假装完成统计
             if (Boolean.FALSE.equals(submitResultDto.getIsOk())) {
-                markFailed(submitResultDto.getReportId(), submitResultDto.getTaskId(),
+                reportStateService.markFailed(submitResultDto.getReportId(), submitResultDto.getTaskId(),
                         "Similarity worker reported failure (insufficient samples or compute error)");
                 return;
             }
@@ -257,15 +259,25 @@ public class SimilarityHandleMessage {
             taskReports.setSimilarityDistribution(distributionArray);
             taskReports.setDegreeStatistics(degreeStats);
             taskReports.setExecStatus(SimilarityExecStatus.COMPLETED.getValue());
-            taskReports.setExecMessage(null);
+            taskReports.setExecMessage("");
 
-            int updateCount = taskReportsMapper.updateById(taskReports);
+            int updateCount = taskReportsMapper.update(
+                    taskReports,
+                    new LambdaUpdateWrapper<TaskReports>()
+                            .eq(TaskReports::getId, submitResultDto.getReportId())
+                            .ne(TaskReports::getExecStatus, SimilarityExecStatus.COMPLETED.getValue())
+            );
             if (updateCount == 0) {
-                log.warn("未更新任何记录，报告ID: {}, 任务ID: {}",
+                log.info("报告已完成或不存在，忽略重复结果，报告ID: {}, 任务ID: {}",
                         submitResultDto.getReportId(),
                         submitResultDto.getTaskId());
+                return;
             }
-            progressService.completeProgress(submitResultDto.getTaskId());
+            try {
+                progressService.completeProgress(submitResultDto.getTaskId());
+            } catch (Exception progressError) {
+                log.error("同步完成进度时出错: taskId={}", submitResultDto.getTaskId(), progressError);
+            }
 
             log.info("任务 {} 统计完成 - 样本数: {}, 相似组数: {}, 最大相似度: {}, 平均相似度: {}",
                     submitResultDto.getTaskId(),
@@ -281,33 +293,12 @@ public class SimilarityHandleMessage {
                     e.getMessage(), e);
             // 5. 消费异常落库 FAILED，避免列表一直 PROCESSING；再抛出触发 MQ 重试策略由容器决定
             try {
-                markFailed(submitResultDto.getReportId(), submitResultDto.getTaskId(),
-                        abbreviate(e.getMessage()));
+                reportStateService.markFailed(submitResultDto.getReportId(), submitResultDto.getTaskId(),
+                        e.getMessage());
             } catch (Exception markEx) {
                 log.error("标记任务失败状态时出错: {}", markEx.getMessage(), markEx);
             }
             throw e;
         }
-    }
-
-    /**
-     * 将报告标记为 FAILED 并同步 Redis 进度。
-     */
-    private void markFailed(String reportId, String taskId, String message) {
-        TaskReports failed = new TaskReports();
-        failed.setId(reportId);
-        failed.setTaskId(taskId);
-        failed.setExecStatus(SimilarityExecStatus.FAILED.getValue());
-        failed.setExecMessage(abbreviate(StrUtil.blankToDefault(message, "Unknown error")));
-        taskReportsMapper.updateById(failed);
-        progressService.failProgress(taskId, failed.getExecMessage());
-        log.warn("任务 {} 标记为 FAILED: {}", taskId, failed.getExecMessage());
-    }
-
-    private static String abbreviate(String message) {
-        if (message == null) {
-            return null;
-        }
-        return message.length() <= 500 ? message : message.substring(0, 500);
     }
 }

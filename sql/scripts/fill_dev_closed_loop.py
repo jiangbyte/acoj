@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -92,12 +93,15 @@ class Snowflake:
 
 
 def connect():
+    password = os.environ.get("MYSQL_ROOT_PASSWORD") or os.environ.get("MYSQL_PASSWORD")
+    if not password:
+        raise SystemExit("set MYSQL_ROOT_PASSWORD or MYSQL_PASSWORD")
     return pymysql.connect(
-        host="47.110.3.35",
-        port=3306,
-        user="root",
-        password="infra123!",
-        database="astro_code",
+        host=os.environ.get("MYSQL_HOST", "127.0.0.1"),
+        port=int(os.environ.get("MYSQL_PORT", "3306")),
+        user=os.environ.get("MYSQL_USER", "root"),
+        password=password,
+        database=os.environ.get("MYSQL_DATABASE", "astro_code"),
         charset="utf8mb4",
         cursorclass=pymysql.cursors.DictCursor,
         autocommit=False,

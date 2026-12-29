@@ -24,10 +24,12 @@ type TaskReportStats struct {
 type TaskSimilarity struct {
 	ID               string     `gorm:"column:id;primaryKey;type:varchar(32)"`
 	TaskID           string     `gorm:"column:task_id;type:varchar(32)"`
+	SubmitLibraryID  string     `gorm:"column:submit_library_id;type:varchar(32)"`
+	OriginLibraryID  string     `gorm:"column:origin_library_id;type:varchar(32)"`
 	TaskType         bool       `gorm:"column:task_type;default:false"`
 	ProblemID        string     `gorm:"column:problem_id;type:varchar(32)"`
 	ModuleId         string     `gorm:"column:module_id;type:varchar(32)"`
-	ModuleType       string     `gorm:"column:module_Type;type:varchar(32)"`
+	ModuleType       string     `gorm:"column:module_type;type:varchar(32)"`
 	Language         string     `gorm:"column:language;type:varchar(64)"`
 	Similarity       float64    `gorm:"column:similarity;type:decimal(10,6);default:0.000000"`
 	MatchTiles       string     `gorm:"column:match_tiles;type:json"`

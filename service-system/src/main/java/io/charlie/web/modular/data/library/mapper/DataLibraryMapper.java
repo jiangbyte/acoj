@@ -5,6 +5,7 @@ import io.charlie.web.modular.data.library.entity.DataLibrary;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
 /**
@@ -36,4 +37,16 @@ public interface DataLibraryMapper extends BaseMapper<DataLibrary> {
                             @Param("moduleId") String moduleId,
                             @Param("problemId") String problemId,
                             @Param("language") String language);
+
+    /**
+     * 锁定单行并读取 token 刷新所需的版本字段，避免与样本入库更新交错。
+     */
+    @DS("master")
+    @Select("""
+            SELECT id, submit_id AS submitId, language, code
+            FROM data_library
+            WHERE id = #{id}
+            FOR UPDATE
+            """)
+    DataLibrary selectVersionByIdForUpdate(@Param("id") String id);
 }

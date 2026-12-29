@@ -89,14 +89,9 @@ func (lm *LifecycleManager) RestartServices(newConfig config.Config) {
 // shutdownServices 内部关闭服务方法
 func (lm *LifecycleManager) shutdownServices() {
 	if lm.serviceCtx != nil {
-		// 关闭 RabbitMQ 连接
-		if lm.serviceCtx.CommonChannel() != nil {
-			if err := lm.serviceCtx.CommonChannel().Close(); err != nil {
-				logx.Errorf("关闭 CommonChannel RabbitMQ 连接失败: %v", err)
-			}
-		}
-		if lm.serviceCtx.RabbitMQ() != nil {
-			if err := lm.serviceCtx.RabbitMQ().Close(); err != nil {
+		// 关闭 RabbitMQ 连接：走 manager，避免与并发 Publish 抢同一 channel。
+		if manager := lm.serviceCtx.Initializer.GetRabbitMQManager(); manager != nil {
+			if err := manager.Close(); err != nil {
 				logx.Errorf("关闭 RabbitMQ 连接失败: %v", err)
 			}
 		}

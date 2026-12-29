@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"encoding/json"
+	"sort"
 	"sync"
 	"time"
 
@@ -90,7 +91,7 @@ func (w *Workspace) precomputeTokens(sampleLibraries []model.DataLibrary) (map[s
 // 外层循环 i 从 0 到 len(validSamples)-1
 // 内层循环 j 从 i+1 到 len(validSamples)-1
 // 这样确保每个组合 (i,j) 只比较一次，且 i < j
-func (w *Workspace) computeSimilarities(validSamples []model.DataLibrary, tokenCache map[string][]int) []*model.TaskSimilarity {
+func (w *Workspace) computeSimilarities(validSamples []model.DataLibrary, tokenCache map[string][]int) ([]*model.TaskSimilarity, error) {
 	var (
 		taskSimilarities []*model.TaskSimilarity
 		mu               sync.Mutex
@@ -106,13 +107,27 @@ func (w *Workspace) computeSimilarities(validSamples []model.DataLibrary, tokenC
 
 	// 修改循环逻辑，确保每个组合只比较一次
 	for i := 0; i < len(validSamples); i++ {
+		if err := w.ctx.Err(); err != nil {
+			wg.Wait()
+			return nil, err
+		}
 		logx.Infof("开始处理 %s", validSamples[i].ID)
 		for j := i + 1; j < len(validSamples); j++ {
 			sample1 := validSamples[i]
 			sample2 := validSamples[j]
 
+			select {
+			case semaphore <- struct{}{}:
+			case <-w.ctx.Done():
+				wg.Wait()
+				return nil, w.ctx.Err()
+			}
+			if err := w.ctx.Err(); err != nil {
+				<-semaphore
+				wg.Wait()
+				return nil, err
+			}
 			wg.Add(1)
-			semaphore <- struct{}{} // 获取信号量
 
 			go func(s1, s2 model.DataLibrary) {
 				defer wg.Done()
@@ -139,7 +154,10 @@ func (w *Workspace) computeSimilarities(validSamples []model.DataLibrary, tokenC
 	}
 
 	wg.Wait()
-	return taskSimilarities
+	if err := w.ctx.Err(); err != nil {
+		return nil, err
+	}
+	return taskSimilarities, nil
 }
 
 // getOptimalConcurrency 获取最优并发数
@@ -170,9 +188,10 @@ func (w *Workspace) Execute() *mq.SimilarityResultMessage {
 		return w.buildResponse(false)
 	}
 
-	repo := w.svcCtx.DataLibraryRepo()
-	if repo == nil {
-		logx.Error("DataLibraryRepo 为 nil")
+	libRepo := w.svcCtx.DataLibraryRepo()
+	taskRepo := w.svcCtx.TaskSimilarityRepo()
+	if libRepo == nil || taskRepo == nil {
+		logx.Error("DataLibraryRepo 或 TaskSimilarityRepo 为 nil")
 		return w.buildResponse(false)
 	}
 	// ==========================
@@ -184,7 +203,7 @@ func (w *Workspace) Execute() *mq.SimilarityResultMessage {
 	}
 
 	logx.Infof("开始获取样本库数据 %v", w.similarityMessage.LibIDs)
-	sampleLibraries, err := w.svcCtx.DataLibraryRepo().GetLibrariesByIDs(w.similarityMessage.LibIDs)
+	sampleLibraries, err := libRepo.GetLibrariesByIDs(w.similarityMessage.LibIDs)
 	if err != nil {
 		logx.Errorf("%s: %v", ErrGetLibrariesFailed, err)
 		return w.buildResponse(false)
@@ -202,44 +221,34 @@ func (w *Workspace) Execute() *mq.SimilarityResultMessage {
 		logx.Info("有效样本数量不足，无法进行相似度计算")
 		return w.buildResponse(false)
 	}
+	sortSamplesByID(validSamples)
 
 	logx.Infof("开始计算相似度 %v", w.similarityMessage.TaskID)
 	// 并行计算相似度
-	taskSimilarities := w.computeSimilarities(validSamples, tokenCache)
+	taskSimilarities, err := w.computeSimilarities(validSamples, tokenCache)
+	if err != nil {
+		logx.Errorf("计算相似度被中止: %v", err)
+		return w.buildResponse(false)
+	}
 
 	logx.Infof("成功计算 %d 个样本的相似度", len(taskSimilarities))
-	// 批量插入数据库
-	// 	if len(taskSimilarities) > 0 {
-	// 		if err := w.svcCtx.TaskSimilarityRepo().BatchCreate(taskSimilarities); err != nil {
-	// 			logx.Errorf("%s: %v", ErrBatchCreateFailed, err)
-	// 			// 这里可以根据业务需求决定是否返回失败
-	// 		} else {
-	// 			logx.Infof("成功插入 %d 条 TaskSimilarity 记录", len(taskSimilarities))
-	// 		}
-	// 	}
-	const batchSize = 2000 // 每批最多2000条
-	// 批量插入数据库（分批）
+
+	// 单事务内分批幂等写入；任一批失败都会回滚并返回失败。
 	if len(taskSimilarities) > 0 {
-		logx.Infof("开始分批插入 %d 条 TaskSimilarity 记录", len(taskSimilarities))
-		totalInserted := 0
-		for i := 0; i < len(taskSimilarities); i += batchSize {
-			end := i + batchSize
-			logx.Infof("1 开始处理批次 %d-%d", i, end-1)
-			if end > len(taskSimilarities) {
-				end = len(taskSimilarities)
+		sort.Slice(taskSimilarities, func(i, j int) bool {
+			if taskSimilarities[i].SubmitLibraryID != taskSimilarities[j].SubmitLibraryID {
+				return taskSimilarities[i].SubmitLibraryID < taskSimilarities[j].SubmitLibraryID
 			}
-
-			logx.Infof("2 开始处理批次 %d-%d", i, end-1)
-
-			batch := taskSimilarities[i:end]
-			if err := w.svcCtx.TaskSimilarityRepo().BatchCreate(batch); err != nil {
-				logx.Errorf("%s (批次 %d-%d): %v", ErrBatchCreateFailed, i, end-1, err)
-				// 可选择继续或中断，这里建议继续（避免全失败）
-			} else {
-				totalInserted += len(batch)
+			if taskSimilarities[i].OriginLibraryID != taskSimilarities[j].OriginLibraryID {
+				return taskSimilarities[i].OriginLibraryID < taskSimilarities[j].OriginLibraryID
 			}
+			return taskSimilarities[i].ID < taskSimilarities[j].ID
+		})
+		if err := taskRepo.UpsertTaskResults(w.ctx, taskSimilarities, 500); err != nil {
+			logx.Errorf("%s: %v", ErrBatchCreateFailed, err)
+			return w.buildResponse(false)
 		}
-		logx.Infof("成功分批插入 %d / %d 条 TaskSimilarity 记录", totalInserted, len(taskSimilarities))
+		logx.Infof("成功幂等写入 %d 条 TaskSimilarity 记录", len(taskSimilarities))
 	}
 
 	response := w.buildResponse(true)
@@ -250,19 +259,27 @@ func (w *Workspace) Execute() *mq.SimilarityResultMessage {
 	return response
 }
 
+func sortSamplesByID(samples []model.DataLibrary) {
+	sort.Slice(samples, func(i, j int) bool {
+		return samples[i].ID < samples[j].ID
+	})
+}
+
 // createTaskSimilarity 优化创建方法，减少重复的 JSON 序列化
 func (w *Workspace) createTaskSimilarity(sample1, sample2 *model.DataLibrary, similarityScore float64, matchTiles string) *model.TaskSimilarity {
 	now := time.Now()
 	return &model.TaskSimilarity{
-		ID:         utils.GenerateID(),
-		TaskID:     w.similarityMessage.TaskID,
-		TaskType:   true,
-		ProblemID:  sample1.ProblemID,
-		ModuleId:   sample1.ModuleId,
-		ModuleType: sample1.ModuleType,
-		Language:   sample1.Language,
-		Similarity: similarityScore,
-		MatchTiles: matchTiles,
+		ID:              utils.GenerateID(),
+		TaskID:          w.similarityMessage.TaskID,
+		SubmitLibraryID: sample1.ID,
+		OriginLibraryID: sample2.ID,
+		TaskType:        true,
+		ProblemID:       sample1.ProblemID,
+		ModuleId:        sample1.ModuleId,
+		ModuleType:      sample1.ModuleType,
+		Language:        sample1.Language,
+		Similarity:      similarityScore,
+		MatchTiles:      matchTiles,
 
 		SubmitUser:       sample1.UserID,
 		SubmitCode:       sample1.Code,

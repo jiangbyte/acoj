@@ -1,10 +1,10 @@
 /*
  Navicat Premium Dump SQL
 
- Source Server         : 47.110.3.35
+ Source Server         : localhost
  Source Server Type    : MySQL
  Source Server Version : 90702 (9.7.2)
- Source Host           : 47.110.3.35:3306
+ Source Host           : localhost:3306
  Source Schema         : astro_code
 
  Target Server Type    : MySQL
@@ -244,6 +244,7 @@ CREATE TABLE `data_judge_case` (
   `update_time` datetime(3) DEFAULT NULL,
   `update_user` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE KEY `uk_submit_case_sign` (`submit_id`,`case_sign`) USING BTREE,
   KEY `idx_submit_create_time` (`submit_id`,`create_time`) USING BTREE,
   KEY `idx_submit_case_sign` (`submit_id`,`case_sign`) USING BTREE,
   KEY `idx_submit_score` (`submit_id`,`score`) USING BTREE,
@@ -1502,6 +1503,8 @@ DROP TABLE IF EXISTS `task_similarity`;
 CREATE TABLE `task_similarity` (
   `id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键',
   `task_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '任务ID',
+  `submit_library_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '提交侧样本库ID',
+  `origin_library_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '样本侧样本库ID',
   `task_type` tinyint(1) DEFAULT '0' COMMENT '手动',
   `problem_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '题目ID',
   `module_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '模块类型',
@@ -1531,6 +1534,7 @@ CREATE TABLE `task_similarity` (
   `update_time` datetime DEFAULT NULL COMMENT '更新时间戳',
   `update_user` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '更新者',
   PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE KEY `uk_task_library_pair` (`task_id`,`submit_library_id`,`origin_library_id`) USING BTREE,
   KEY `idx_task_id_similarity` (`task_id`,`similarity`) USING BTREE,
   KEY `idx_problem_submit_user` (`problem_id`,`submit_user`) USING BTREE,
   KEY `idx_problem_similarity` (`problem_id`,`similarity`) USING BTREE,

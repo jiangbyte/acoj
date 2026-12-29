@@ -14,6 +14,8 @@ spring:
   # 否则 import 早于 profile 覆盖，会出现 serverAddr/namespace 为空、连到错误租户。
 
 logging:
+  file:
+    path: ${LOG_PATH:logs}
   level:
     org.dromara.trans.service.impl.SimpleTransService: ERROR
 

@@ -4,10 +4,8 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import io.charlie.cores.exception.BusinessException;
 import io.charlie.web.modular.data.library.entity.DataLibrary;
-import io.charlie.web.modular.data.library.mapper.DataLibraryMapper;
 import io.charlie.web.modular.data.library.param.BatchLibraryQueryParam;
 import io.charlie.web.modular.data.library.service.DataLibraryService;
 import io.charlie.web.modular.data.problem.entity.DataProblem;
@@ -17,7 +15,9 @@ import io.charlie.web.modular.data.reports.mapper.TaskReportsMapper;
 import io.charlie.web.modular.task.similarity.dto.SimilaritySubmitDto;
 import io.charlie.web.modular.task.similarity.enums.SimilarityExecStatus;
 import io.charlie.web.modular.task.similarity.handle.SimilarityHandleMessage;
+import io.charlie.web.modular.task.similarity.service.DataLibraryTokenRefreshService;
 import io.charlie.web.modular.task.similarity.service.SimilarityProgressService;
+import io.charlie.web.modular.task.similarity.service.SimilarityReportStateService;
 import io.charlie.web.modular.task.similarity.service.SimilarityService;
 import io.charlie.web.utils.similarity.utils.CodeTokenUtil;
 import io.charlie.web.utils.similarity.utils.TokenDetail;
@@ -41,12 +41,13 @@ public class SimilarityServiceImpl implements SimilarityService {
     private final SimilarityHandleMessage batchSimilarityHandleMessage;
 
     private final DataLibraryService dataLibraryService;
-    private final DataLibraryMapper dataLibraryMapper;
     private final DataProblemMapper dataProblemMapper;
     private final CodeTokenUtil codeTokenUtil;
+    private final DataLibraryTokenRefreshService tokenRefreshService;
 
     private final TaskReportsMapper taskReportsMapper;
     private final SimilarityProgressService progressService;
+    private final SimilarityReportStateService reportStateService;
 
     @Override
     public String batch(BatchLibraryQueryParam batchSimilarityParam) {
@@ -85,28 +86,37 @@ public class SimilarityServiceImpl implements SimilarityService {
 
         taskReportsMapper.insert(taskReports);
 
-        // 3. 比对前按当前规则重算样本 token
-        refreshLibraryTokens(list);
+        try {
+            // 3. 比对前按当前规则重算样本 token
+            refreshLibraryTokens(list);
 
-        // 4. 发 MQ 前标记 PROCESSING，并初始化 Redis 进度（组合对数）
-        taskReports.setExecStatus(SimilarityExecStatus.PROCESSING.getValue());
-        taskReportsMapper.updateById(taskReports);
-        progressService.initProgress(taskId, pairCount);
+            // 4. 发 MQ 前标记 PROCESSING，并初始化 Redis 进度（组合对数）
+            taskReports.setExecStatus(SimilarityExecStatus.PROCESSING.getValue());
+            taskReportsMapper.updateById(taskReports);
+            progressService.initProgress(taskId, pairCount);
 
-        log.info("开始处理任务: {}, samples={}, pairs={}, minMatchLength={}",
-                taskId, list.size(), pairCount, minMatchLength);
+            log.info("开始处理任务: {}, samples={}, pairs={}, minMatchLength={}",
+                    taskId, list.size(), pairCount, minMatchLength);
 
-        SimilaritySubmitDto batchSimilaritySubmitDto = BeanUtil.toBean(batchSimilarityParam, SimilaritySubmitDto.class);
-        batchSimilaritySubmitDto.setReportId(taskReports.getId());
-        batchSimilaritySubmitDto.setTaskId(taskId);
-        batchSimilaritySubmitDto.setLibIds(list);
-        batchSimilaritySubmitDto.setMinMatchLength(minMatchLength);
-        batchSimilaritySubmitDto.setThreshold(dataProblem.getThreshold());
-        batchSimilaritySubmitDto.setTaskType(Boolean.TRUE);
+            SimilaritySubmitDto batchSimilaritySubmitDto = BeanUtil.toBean(batchSimilarityParam, SimilaritySubmitDto.class);
+            batchSimilaritySubmitDto.setReportId(taskReports.getId());
+            batchSimilaritySubmitDto.setTaskId(taskId);
+            batchSimilaritySubmitDto.setLibIds(list);
+            batchSimilaritySubmitDto.setMinMatchLength(minMatchLength);
+            batchSimilaritySubmitDto.setThreshold(dataProblem.getThreshold());
+            batchSimilaritySubmitDto.setTaskType(Boolean.TRUE);
 
-        batchSimilarityHandleMessage.sendSimilarity(batchSimilaritySubmitDto);
+            batchSimilarityHandleMessage.sendSimilarity(batchSimilaritySubmitDto);
 
-        return taskReports.getId();
+            return taskReports.getId();
+        } catch (RuntimeException e) {
+            try {
+                reportStateService.markFailed(taskReports.getId(), taskId, e.getMessage());
+            } catch (Exception markError) {
+                log.error("标记批量克隆任务失败状态时出错, taskId={}", taskId, markError);
+            }
+            throw e;
+        }
     }
 
     /**
@@ -127,30 +137,37 @@ public class SimilarityServiceImpl implements SimilarityService {
                     || StrUtil.isBlank(library.getLanguage()) || library.getCode() == null) {
                 continue;
             }
+            TokenDetail detail;
             try {
-                TokenDetail detail = codeTokenUtil.getCodeTokensDetail(
+                detail = codeTokenUtil.getCodeTokensDetail(
                         library.getLanguage().toLowerCase(), library.getCode());
-                if (detail == null || ObjectUtil.isEmpty(detail.getTokens())) {
-                    if (StrUtil.isNotBlank(library.getCode())) {
-                        log.warn("样本分词结果为空，保留原 token, libId={}", library.getId());
-                    }
-                    continue;
-                }
-                if (Objects.equals(library.getCodeToken(), detail.getTokens())
-                        && Objects.equals(library.getCodeTokenName(), detail.getTokenNames())
-                        && Objects.equals(library.getCodeTokenTexts(), detail.getTokenTexts())) {
-                    continue;
-                }
-                // 3. 只更新 token 三列，沿用实体更新以走 JSON TypeHandler
-                DataLibrary patch = new DataLibrary();
-                patch.setCodeToken(detail.getTokens());
-                patch.setCodeTokenName(detail.getTokenNames());
-                patch.setCodeTokenTexts(detail.getTokenTexts());
-                dataLibraryMapper.update(patch, new LambdaUpdateWrapper<DataLibrary>()
-                        .eq(DataLibrary::getId, library.getId()));
             } catch (Exception e) {
-                log.error("重算样本 token 失败, libId={}", library.getId(), e);
+                log.error("样本分词失败，保留原 token, libId={}", library.getId(), e);
+                continue;
+            }
+            if (detail == null || ObjectUtil.isEmpty(detail.getTokens())) {
+                if (StrUtil.isNotBlank(library.getCode())) {
+                    log.warn("样本分词结果为空，保留原 token, libId={}", library.getId());
+                }
+                continue;
+            }
+            if (Objects.equals(library.getCodeToken(), detail.getTokens())
+                    && Objects.equals(library.getCodeTokenName(), detail.getTokenNames())
+                    && Objects.equals(library.getCodeTokenTexts(), detail.getTokenTexts())) {
+                continue;
+            }
+
+            boolean refreshed = tokenRefreshService.updateTokensIfSnapshotUnchanged(
+                    library.getId(),
+                    library.getSubmitId(),
+                    library.getLanguage(),
+                    library.getCode(),
+                    detail
+            );
+            if (!refreshed) {
+                log.info("样本在 token 刷新期间已更新，跳过旧快照回写, libId={}", library.getId());
             }
         }
     }
+
 }

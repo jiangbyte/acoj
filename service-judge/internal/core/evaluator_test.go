@@ -1,18 +1,18 @@
 package core
 
 import (
+	"errors"
 	"testing"
-	"time"
 
 	"service-judge/internal/database/model"
 	"service-judge/internal/mq"
 )
 
-func TestEvaluateNormalizesBeforeAsyncPersist(t *testing.T) {
-	persisted := make(chan []*model.DataJudgeCase, 1)
+func TestEvaluateNormalizesBeforeSyncPersist(t *testing.T) {
+	var stored []*model.DataJudgeCase
 	evaluator := &DefaultEvaluator{
 		persist: func(cases []*model.DataJudgeCase) error {
-			persisted <- cases
+			stored = cases
 			return nil
 		},
 	}
@@ -51,13 +51,9 @@ func TestEvaluateNormalizesBeforeAsyncPersist(t *testing.T) {
 		t.Fatalf("response metrics = time %v memory %v, want 20 and 2048", response.MaxTime, response.MaxMemory)
 	}
 
-	var stored []*model.DataJudgeCase
-	select {
-	case stored = <-persisted:
-	case <-time.After(time.Second):
-		t.Fatal("timed out waiting for asynchronous persistence")
+	if stored == nil {
+		t.Fatal("expected synchronous persistence before Evaluate returned")
 	}
-
 	if len(stored) != 2 {
 		t.Fatalf("persisted len = %d, want 2", len(stored))
 	}
@@ -73,9 +69,66 @@ func TestEvaluateNormalizesBeforeAsyncPersist(t *testing.T) {
 		}
 	}
 
-	// 落库对象必须是独立深拷贝，后续修改评估结果不能反向污染它。
 	results[0].Status = "MUTATED"
 	if stored[0].Status != "ACCEPTED" {
 		t.Fatalf("deep copy was mutated through input slice: %q", stored[0].Status)
+	}
+}
+
+func TestEvaluatePersistFailureReturnsSystemError(t *testing.T) {
+	evaluator := &DefaultEvaluator{
+		persist: func(cases []*model.DataJudgeCase) error {
+			return errors.New("db down")
+		},
+	}
+	workspace := &Workspace{
+		judgeRequest: mq.JudgeRequest{ID: "submit-1"},
+	}
+	results := []*model.DataJudgeCase{
+		{
+			ID:             "case-1",
+			SubmitID:       "submit-1",
+			Status:         "RUN_SUCCESS",
+			ExpectedOutput: "3\n",
+			OutputData:     "3\n",
+			Score:          20,
+		},
+	}
+
+	response := evaluator.Evaluate(workspace, results)
+	if response.Status != "SYSTEM_ERROR" {
+		t.Fatalf("response.Status = %q, want SYSTEM_ERROR", response.Status)
+	}
+}
+
+func TestEvaluateMixedOutputLimitExceeded(t *testing.T) {
+	evaluator := &DefaultEvaluator{
+		persist: func(cases []*model.DataJudgeCase) error {
+			return nil
+		},
+	}
+	workspace := &Workspace{
+		judgeRequest: mq.JudgeRequest{ID: "submit-ole"},
+	}
+	results := []*model.DataJudgeCase{
+		{
+			ID:             "case-1",
+			SubmitID:       "submit-ole",
+			Status:         "RUN_SUCCESS",
+			ExpectedOutput: "3\n",
+			OutputData:     "3\n",
+			Score:          20,
+		},
+		{
+			ID:       "case-2",
+			SubmitID: "submit-ole",
+			Status:   "OUTPUT_LIMIT_EXCEEDED",
+			Score:    0,
+		},
+	}
+
+	response := evaluator.Evaluate(workspace, results)
+	if response.Status != "OUTPUT_LIMIT_EXCEEDED" {
+		t.Fatalf("response.Status = %q, want OUTPUT_LIMIT_EXCEEDED", response.Status)
 	}
 }

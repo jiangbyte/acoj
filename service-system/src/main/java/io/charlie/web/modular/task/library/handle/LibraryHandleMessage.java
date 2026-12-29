@@ -2,6 +2,7 @@ package io.charlie.web.modular.task.library.handle;
 
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.dynamic.datasource.annotation.DS;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import io.charlie.web.modular.data.library.entity.DataLibrary;
 import io.charlie.web.modular.data.library.mapper.DataLibraryMapper;
@@ -76,7 +77,7 @@ public class LibraryHandleMessage {
         int codeLength = submit.getCode().length();
 
         int updated = updateByBusinessKey(submit, tokensDetail, codeLength, now);
-        if (updated > 0) {
+        if (updated > 0 || existsByBusinessKey(submit)) {
             return;
         }
 
@@ -107,7 +108,7 @@ public class LibraryHandleMessage {
                         submit.getLanguage()
                 );
                 int again = updateByBusinessKey(submit, tokensDetail, codeLength, now);
-                if (again <= 0) {
+                if (again <= 0 && !existsByBusinessKey(submit)) {
                     throw new IllegalStateException("样本库撞 UK 后仍无法更新: userId="
                             + submit.getUserId() + ", moduleType=" + submit.getModuleType()
                             + ", moduleId=" + submit.getModuleId());
@@ -140,6 +141,16 @@ public class LibraryHandleMessage {
                 .eq(DataLibrary::getProblemId, submit.getProblemId())
                 .eq(DataLibrary::getLanguage, submit.getLanguage())
         );
+    }
+
+    private boolean existsByBusinessKey(Library submit) {
+        Long count = dataLibraryMapper.selectCount(new LambdaQueryWrapper<DataLibrary>()
+                .eq(DataLibrary::getUserId, submit.getUserId())
+                .eq(DataLibrary::getModuleType, submit.getModuleType())
+                .eq(DataLibrary::getModuleId, submit.getModuleId())
+                .eq(DataLibrary::getProblemId, submit.getProblemId())
+                .eq(DataLibrary::getLanguage, submit.getLanguage()));
+        return count != null && count > 0;
     }
 
     private boolean isDuplicateKeyException(Exception e) {

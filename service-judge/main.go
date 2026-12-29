@@ -2,9 +2,9 @@ package main
 
 import (
 	"flag"
-	"fmt"
-	"service-judge/internal/app"
 	"os"
+	"service-judge/internal/app"
+	"service-judge/internal/logging"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -17,14 +17,18 @@ var (
 func main() {
 	flag.Parse()
 
-	logx.SetLevel(logx.InfoLevel)
+	if err := logging.Setup("service-judge"); err != nil {
+		_, _ = os.Stderr.WriteString("初始化日志失败: " + err.Error() + "\n")
+		os.Exit(1)
+	}
+	defer func() {
+		_ = logging.Close()
+	}()
 
-	// 创建应用管理器
 	appManager := app.NewAppManager(*configFile, *useNacos)
 
-	// 启动应用
 	if err := appManager.Run(); err != nil {
-		fmt.Printf("应用启动失败: %v\n", err)
+		logx.Errorf("应用启动失败: %v", err)
 		os.Exit(1)
 	}
 }

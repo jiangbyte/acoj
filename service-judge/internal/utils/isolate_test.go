@@ -86,6 +86,68 @@ func TestBuildIsolatePlanAllowsCloneWhenOff(t *testing.T) {
 	}
 }
 
+func TestSandboxToolchainBindsHostCompilers(t *testing.T) {
+	extraBinds, sandboxPath, goRoot, javaHome := sandboxToolchain()
+	covered := map[string]struct{}{"/usr": {}, "/usr/local": {}, "/lib": {}, "/lib64": {}, "/bin": {}, "/sbin": {}}
+	srcBound := map[string]string{}
+	for _, bind := range extraBinds {
+		if pathCovered(bind.Src, map[string]struct{}{"/home": {}}) && !strings.HasPrefix(bind.Dest, sandboxToolchainRoot+"/") {
+			t.Fatalf("host home toolchain must remount under %s: %+v", sandboxToolchainRoot, bind)
+		}
+		srcBound[bind.Src] = bind.Dest
+	}
+
+	if javac, err := resolveSandboxTool("javac"); err == nil {
+		real := javac
+		if linked, linkErr := filepath.EvalSymlinks(javac); linkErr == nil {
+			real = linked
+		}
+		prefix := filepath.Dir(filepath.Dir(real))
+		if !pathCovered(prefix, covered) {
+			dest, ok := srcBound[prefix]
+			if !ok {
+				t.Fatalf("javac prefix %s not bound: %+v", prefix, extraBinds)
+			}
+			if javaHome != dest {
+				t.Fatalf("JAVA_HOME=%s want %s", javaHome, dest)
+			}
+			if !strings.Contains(sandboxPath, filepath.Join(dest, "bin")) {
+				t.Fatalf("PATH missing remounted javac bin: %s", sandboxPath)
+			}
+		}
+	}
+	if goBin, err := resolveSandboxTool("go"); err == nil {
+		real := goBin
+		if linked, linkErr := filepath.EvalSymlinks(goBin); linkErr == nil {
+			real = linked
+		}
+		prefix := filepath.Dir(filepath.Dir(real))
+		wantRoot := prefix
+		if dest, ok := srcBound[prefix]; ok {
+			wantRoot = dest
+		}
+		if goRoot != wantRoot {
+			t.Fatalf("GOROOT=%s want %s", goRoot, wantRoot)
+		}
+	}
+
+	root := t.TempDir()
+	plan, err := buildBwrapPlan([]string{"javac"}, root, root, config.SandboxConfig{UseBwrap: "on"}, 0)
+	if err != nil {
+		t.Skipf("bwrap unavailable: %v", err)
+	}
+	argv := strings.Join(plan.Argv, " ")
+	if !strings.Contains(argv, sandboxPath) {
+		t.Fatalf("bwrap PATH missing: %s", argv)
+	}
+	if strings.Contains(argv, "--ro-bind /home /home") || strings.Contains(argv, "--ro-bind-try /home /home") {
+		t.Fatalf("must not bind host /home: %s", argv)
+	}
+	if strings.Contains(sandboxPath, "/home/") {
+		t.Fatalf("sandbox PATH must not expose host home: %s", sandboxPath)
+	}
+}
+
 // 降权必须走 Credential，禁止依赖 root 下 bwrap --uid 假映射。
 func TestBuildBwrapPlanDropsViaCredential(t *testing.T) {
 	old := lookPath

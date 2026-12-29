@@ -45,6 +45,12 @@ public class TaskSimilarity extends CommonEntity {
     @Schema(description = "任务ID")
     private String taskId;
 
+    @Schema(description = "提交侧样本库ID")
+    private String submitLibraryId;
+
+    @Schema(description = "样本侧样本库ID")
+    private String originLibraryId;
+
     @Schema(description = "手动")
     @Trans(type = TransType.DICTIONARY, key = "YES_NO")
     private Boolean taskType;

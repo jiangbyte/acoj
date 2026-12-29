@@ -46,6 +46,40 @@ func TestClassifyCompileCompletion(t *testing.T) {
 		}
 	})
 
+	t.Run("compile pids exhaustion is system error", func(t *testing.T) {
+		err := commandExitError(t, 1)
+		success, kind, _, _ := classifyCompileCompletion(err, "fork/exec /compile: resource temporarily unavailable")
+		if success {
+			t.Fatal("expected compile failure")
+		}
+		if kind != CompileFailureSystem {
+			t.Fatalf("kind = %q, want %q", kind, CompileFailureSystem)
+		}
+		if got := compileMaxPids(64); got != 256 {
+			t.Fatalf("compileMaxPids(64) = %d, want 256", got)
+		}
+		if got := compileMaxPids(512); got != 512 {
+			t.Fatalf("compileMaxPids(512) = %d, want 512", got)
+		}
+	})
+
+	t.Run("missing compiler binary is system error", func(t *testing.T) {
+		err := commandExitError(t, 1)
+		success, kind, message, exitCode := classifyCompileCompletion(err, "bwrap: execvp javac: No such file or directory")
+		if success {
+			t.Fatal("expected compile failure")
+		}
+		if kind != CompileFailureSystem {
+			t.Fatalf("kind = %q, want %q", kind, CompileFailureSystem)
+		}
+		if exitCode != 1 {
+			t.Fatalf("exitCode = %d, want 1", exitCode)
+		}
+		if !strings.Contains(message, "execvp javac") {
+			t.Fatalf("message = %q, want missing compiler", message)
+		}
+	})
+
 	t.Run("compiler system error", func(t *testing.T) {
 		err := errors.New("start process failed")
 		success, kind, message, exitCode := classifyCompileCompletion(err, "")
