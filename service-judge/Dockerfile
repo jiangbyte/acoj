@@ -19,7 +19,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 # 2. 配置 Go 工具链环境
 ENV GOPATH=/go \
     PATH=/usr/local/go/bin:$GOPATH/bin:$PATH \
-    GOPROXY=https://goproxy.io,https://goproxy.cn,https://proxy.golang.org,direct \
+    GOPROXY=https://goproxy.cn,https://mirrors.aliyun.com/goproxy,direct \
     GOSUMDB=off \
     GO111MODULE=on
 
