@@ -176,7 +176,15 @@ func (e *SandboxExecutor) startAndManageProcess(cmd *exec.Cmd, group *utils.Grou
 	return pgid, time.Now(), nil
 }
 
-// waitForCompletion 等待命令完成并收集结果。时限从 procStart 起算，到点只杀进程组。
+// wallClockLimit 墙钟只做安全兜底，给内存回收和等 OOM 留出时间。CPU 限制仍用题目 MaxTime。
+func wallClockLimit(cpuLimit time.Duration) time.Duration {
+	if cpuLimit <= 0 {
+		return 0
+	}
+	return cpuLimit*3 + time.Second
+}
+
+// waitForCompletion 等待命令完成并收集结果。CPU 时限从 procStart 起算；墙钟到点只杀进程组，再按资源证据分类。
 func (e *SandboxExecutor) waitForCompletion(cmd *exec.Cmd, workspace *Workspace,
 	testCase *model2.DataTestCase, result *model2.DataJudgeCase, group *utils.Group, pgid int, procStart time.Time,
 	stdoutBuf, stderrBuf *utils.LimitedWriter) (*model2.DataJudgeCase, error) {
@@ -190,45 +198,42 @@ func (e *SandboxExecutor) waitForCompletion(cmd *exec.Cmd, workspace *Workspace,
 	stopCPU := group.WatchCPU(limit, pgid)
 	defer stopCPU()
 
+	wallLimit := wallClockLimit(limit)
 	var timeout <-chan time.Time
-	if limit > 0 {
-		timer := time.NewTimer(limit)
+	if wallLimit > 0 {
+		timer := time.NewTimer(wallLimit)
 		defer timer.Stop()
 		timeout = timer.C
 	}
 
 	var cmdErr error
-	timedOut := false
+	wallTimedOut := false
 	select {
 	case <-timeout:
-		timedOut = true
+		wallTimedOut = true
 		syscall.Kill(-pgid, syscall.SIGKILL)
 		cmdErr = <-done
 	case cmdErr = <-done:
 	}
 
-	cpu, memBytes := e.collectExecutionMetrics(result, group, procStart, timedOut)
+	cpu, memBytes, wall := e.collectExecutionMetrics(result, group, procStart)
 	result.OutputData = stdoutBuf.String()
-	if timedOut {
-		result.Status = "TIME_LIMIT_EXCEEDED"
-		result.Score = 0
-		if stderr := strings.TrimSpace(stderrBuf.String()); stderr != "" {
-			result.Message = stderr
-		}
+	result.Status = e.determineExecutionStatus(workspace, result, group, cpu, memBytes, cmdErr, wallTimedOut, stderrBuf, stdoutBuf, testCase)
+	if result.Status == "TIME_LIMIT_EXCEEDED" && wallTimedOut && wall > cpu {
+		result.MaxTime = utils.DurationMS(wall)
+	}
+	if result.Status == "TIME_LIMIT_EXCEEDED" {
 		logx.Errorf("TLE - 运行时间: %.2f ms，时间限制: %.2f ms，内存: %.2f KB",
 			result.MaxTime, workspace.judgeRequest.MaxTime, result.MaxMemory)
-		return result, nil
+	} else {
+		logx.Infof("运行完成 - 状态: %s, 时间: %.2f ms, 内存: %.2f KB, stdout截断=%v stderr截断=%v",
+			result.Status, result.MaxTime, result.MaxMemory, stdoutBuf.Truncated(), stderrBuf.Truncated())
 	}
-
-	result.Status = e.determineExecutionStatus(workspace, result, group, cpu, memBytes, cmdErr, stderrBuf, stdoutBuf, testCase)
-	logx.Infof("运行完成 - 状态: %s, 时间: %.2f ms, 内存: %.2f KB, stdout截断=%v stderr截断=%v",
-		result.Status, result.MaxTime, result.MaxMemory, stdoutBuf.Truncated(), stderrBuf.Truncated())
 	return result, nil
 }
 
-// collectExecutionMetrics 用 cgroup 的 CPU 时间和内存峰值填结果。
-// 墙钟只在 CPU 计数还没到、但进程被墙钟杀掉时用来解释 TLE。
-func (e *SandboxExecutor) collectExecutionMetrics(result *model2.DataJudgeCase, group *utils.Group, procStart time.Time, wallKilled bool) (time.Duration, uint64) {
+// collectExecutionMetrics 用 cgroup 的 CPU 时间和内存峰值填结果。默认上报 CPU 时间。
+func (e *SandboxExecutor) collectExecutionMetrics(result *model2.DataJudgeCase, group *utils.Group, procStart time.Time) (time.Duration, uint64, time.Duration) {
 	wall := time.Since(procStart)
 	cpu, err := group.CPUTime()
 	if err != nil {
@@ -238,20 +243,16 @@ func (e *SandboxExecutor) collectExecutionMetrics(result *model2.DataJudgeCase, 
 	if memErr != nil {
 		logx.Errorf("读取 cgroup 内存峰值失败: %v", memErr)
 	}
-	reported := cpu
-	if wallKilled && wall > cpu {
-		reported = wall
-	}
-	result.MaxTime = utils.DurationMS(reported)
+	result.MaxTime = utils.DurationMS(cpu)
 	result.MaxMemory = utils.FormatBytesKB(memBytes)
 	logx.Infof("cgroup v%d cpu=%.2f ms wall=%.2f ms memory=%.2f KB",
 		group.Version, utils.DurationMS(cpu), utils.DurationMS(wall), result.MaxMemory)
-	return cpu, memBytes
+	return cpu, memBytes, wall
 }
 
 // determineExecutionStatus 判断执行状态。时间和内存都以 cgroup 计数为准。
 func (e *SandboxExecutor) determineExecutionStatus(workspace *Workspace, result *model2.DataJudgeCase,
-	group *utils.Group, cpu time.Duration, memBytes uint64, cmdErr error,
+	group *utils.Group, cpu time.Duration, memBytes uint64, cmdErr error, wallTimedOut bool,
 	stderrBuf, stdoutBuf *utils.LimitedWriter, testCase *model2.DataTestCase) string {
 
 	limit := time.Duration(workspace.judgeRequest.MaxTime * float64(time.Millisecond))
@@ -259,6 +260,8 @@ func (e *SandboxExecutor) determineExecutionStatus(workspace *Workspace, result 
 
 	outcome := classifyExecutionOutcome(executionOutcomeInput{
 		OOMKilled:        group.OOMKilled(),
+		MemoryLimitHit:   group.MemoryLimitHit(),
+		WallTimedOut:     wallTimedOut,
 		CPUTime:          cpu,
 		MemoryBytes:      memBytes,
 		TimeLimit:        limit,
@@ -284,6 +287,8 @@ func (e *SandboxExecutor) determineExecutionStatus(workspace *Workspace, result 
 
 type executionOutcomeInput struct {
 	OOMKilled        bool
+	MemoryLimitHit   bool
+	WallTimedOut     bool
 	CPUTime          time.Duration
 	MemoryBytes      uint64
 	TimeLimit        time.Duration
@@ -305,19 +310,42 @@ type executionOutcome struct {
 	ExitCode int
 }
 
+func memoryLimitExceeded(in executionOutcomeInput) bool {
+	if in.OOMKilled {
+		return true
+	}
+	if in.MemoryLimitBytes > 0 && in.MemoryBytes > in.MemoryLimitBytes {
+		return true
+	}
+	// 峰值刚好顶到上限、或 cgroup 记下触顶，只在进程已被杀掉时当作 MLE。
+	// 正常跑完的程序可能短暂碰到上限后回收，不能据此误伤。
+	abnormal := in.WallTimedOut || in.CmdErr != nil
+	if !abnormal {
+		return false
+	}
+	if in.MemoryLimitHit {
+		return true
+	}
+	return in.MemoryLimitBytes > 0 && in.MemoryBytes >= in.MemoryLimitBytes
+}
+
 func classifyExecutionOutcome(in executionOutcomeInput) executionOutcome {
 	exitCode := exitCodeFromError(in.CmdErr)
 
-	// 1. 内核报了 OOM，或峰值超过上限 → MLE
-	if in.OOMKilled || (in.MemoryLimitBytes > 0 && in.MemoryBytes > in.MemoryLimitBytes) {
+	// 1. 内核报了 OOM、峰值超限，或被杀时已触顶 → MLE
+	if memoryLimitExceeded(in) {
 		return executionOutcome{Status: "MEMORY_LIMIT_EXCEEDED", ExitCode: exitCode}
 	}
 	// 2. cgroup CPU 时间超过题目时限 → TLE
 	if in.TimeLimit > 0 && in.CPUTime > in.TimeLimit {
 		return executionOutcome{Status: "TIME_LIMIT_EXCEEDED", ExitCode: exitCode}
 	}
+	// 3. 墙钟兜底到期：sleep / 阻塞仍算 TLE，避免 SIGKILL 被判成 RE
+	if in.WallTimedOut {
+		return executionOutcome{Status: "TIME_LIMIT_EXCEEDED", ExitCode: exitCode}
+	}
 
-	// 3. 输出超限截断证据
+	// 4. 输出超限截断证据
 	if in.StdoutTruncated || in.StderrTruncated {
 		return executionOutcome{
 			Status: "OUTPUT_LIMIT_EXCEEDED",
@@ -327,7 +355,7 @@ func classifyExecutionOutcome(in executionOutcomeInput) executionOutcome {
 		}
 	}
 
-	// 4. 非零退出或信号终止 → RE；优先保留 stderr 中的 traceback/异常信息。
+	// 5. 非零退出或信号终止 → RE；优先保留 stderr 中的 traceback/异常信息。
 	if in.CmdErr != nil {
 		message := strings.TrimSpace(in.Stderr)
 		if message == "" {

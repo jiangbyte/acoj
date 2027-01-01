@@ -45,13 +45,13 @@ func (l *CommonLogic) StartConsumer() {
 		return
 	}
 
-	CommonChannel := l.svcCtx.Initializer.GetRabbitMQManager().CommonChannel
+	manager := l.svcCtx.Initializer.GetRabbitMQManager()
+	if manager == nil {
+		logx.Error("RabbitMQ 未初始化，相似消费者未启动")
+		return
+	}
 
-	_, err := CommonChannel.QueueDeclare(
-		l.svcCtx.Config.RabbitMQ.Common.SimilarityQueue,
-		true, false, false, false, nil,
-	)
-	if err != nil {
+	if err := manager.DeclareQueue(l.svcCtx.Config.RabbitMQ.Common.SimilarityQueue); err != nil {
 		logx.Errorf("无法声明问题队列: %v", err)
 		return
 	}
@@ -64,21 +64,13 @@ func (l *CommonLogic) StartConsumer() {
 			prefetch = 2
 		}
 	}
-	err = CommonChannel.Qos(
-		prefetch,
-		0,
-		false,
-	)
-	if err != nil {
+	if err := manager.Qos(prefetch); err != nil {
 		logx.Errorf("设置Qos失败: %v", err)
 		return
 	}
 
 	// 2. 注册消费者
-	msgs, err := CommonChannel.Consume(
-		l.svcCtx.Config.RabbitMQ.Common.SimilarityQueue,
-		"", false, false, false, false, nil,
-	)
+	msgs, err := manager.Consume(l.svcCtx.Config.RabbitMQ.Common.SimilarityQueue)
 	if err != nil {
 		logx.Errorf("注册相似消费者失败: %v", err)
 		return
@@ -134,10 +126,46 @@ func (l *CommonLogic) processMessage(delivery amqp.Delivery) {
 	}
 
 	resultMessage := workspace.Execute()
-	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-		logx.Errorf("查重任务超时，重新入队: taskId=%s timeout=%s", similarityMessage.TaskID, timeout)
-		if err := l.nack(delivery, false, true); err != nil {
-			logx.Errorf("拒绝消息失败: %v", err)
+	timedOut := errors.Is(ctx.Err(), context.DeadlineExceeded)
+	execOK := resultMessage != nil && resultMessage.IsOK
+	switch decideTimeoutAction(timedOut, execOK, similarityRetryCount(delivery.Headers)) {
+	case timeoutActionRetry:
+		retryCount := similarityRetryCount(delivery.Headers) + 1
+		logx.Errorf("查重任务超时，重新投递: taskId=%s timeout=%s retry=%d",
+			similarityMessage.TaskID, timeout, retryCount)
+		if err := l.republishWithRetry(delivery, retryCount); err != nil {
+			logx.Errorf("超时任务重新投递失败: %v", err)
+			if err := l.nack(delivery, false, true); err != nil {
+				logx.Errorf("拒绝消息失败: %v", err)
+			}
+			workspace.Cleanup()
+			return
+		}
+		if err := l.ack(delivery); err != nil {
+			logx.Errorf("确认消息失败: %v", err)
+		}
+		workspace.Cleanup()
+		return
+	case timeoutActionFail:
+		logx.Errorf("查重任务超时且超过重试上限，标记失败: taskId=%s timeout=%s",
+			similarityMessage.TaskID, timeout)
+		failResult := &mq.SimilarityResultMessage{
+			ReportID:  similarityMessage.ReportID,
+			TaskID:    similarityMessage.TaskID,
+			Threshold: similarityMessage.Threshold,
+			TaskType:  similarityMessage.TaskType,
+			IsOK:      false,
+		}
+		if err := l.sendResultToMQ(failResult); err != nil {
+			logx.Errorf("发送超时失败结果到MQ失败: %v", err)
+			if err := l.nack(delivery, false, true); err != nil {
+				logx.Errorf("拒绝消息失败: %v", err)
+			}
+			workspace.Cleanup()
+			return
+		}
+		if err := l.ack(delivery); err != nil {
+			logx.Errorf("确认消息失败: %v", err)
 		}
 		workspace.Cleanup()
 		return
@@ -158,6 +186,26 @@ func (l *CommonLogic) processMessage(delivery amqp.Delivery) {
 	workspace.Cleanup()
 
 	logx.Infof("========== OK ==========")
+}
+
+func (l *CommonLogic) republishWithRetry(delivery amqp.Delivery, retryCount int) error {
+	manager := l.svcCtx.Initializer.GetRabbitMQManager()
+	if manager == nil {
+		return errors.New("RabbitMQ 未初始化")
+	}
+	return manager.Publish(
+		l.svcCtx.Config.RabbitMQ.Common.SimilarityExchange,
+		l.svcCtx.Config.RabbitMQ.Common.SimilarityRoutingKey,
+		false,
+		false,
+		amqp.Publishing{
+			Headers:      cloneHeadersWithRetry(delivery.Headers, retryCount),
+			ContentType:  delivery.ContentType,
+			Body:         delivery.Body,
+			DeliveryMode: amqp.Persistent,
+			Timestamp:    time.Now(),
+		},
+	)
 }
 
 func (l *CommonLogic) sendResultToMQ(result *mq.SimilarityResultMessage) error {

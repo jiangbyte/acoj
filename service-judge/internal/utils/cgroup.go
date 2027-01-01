@@ -281,6 +281,37 @@ func (g *Group) OOMKilled() bool {
 	return false
 }
 
+// MemoryLimitHit 这组是否触及过内存上限。v2 看 memory.events 的 max，v1 看 failcnt。
+// 触顶不等于已经 OOM：内核可能还在回收，进程也可能随后被墙钟杀掉。
+func (g *Group) MemoryLimitHit() bool {
+	if g == nil || g.Dir == "" {
+		return false
+	}
+	if g.Version == CgroupV2 {
+		return cgroupEventCount(filepath.Join(g.Dir, "memory.events"), "max") > 0
+	}
+	count, err := readCgroupUint(filepath.Join(g.Dir, "memory.failcnt"))
+	return err == nil && count > 0
+}
+
+func cgroupEventCount(path, key string) int {
+	content, err := os.ReadFile(path)
+	if err != nil {
+		return 0
+	}
+	for _, line := range strings.Split(string(content), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) >= 2 && fields[0] == key {
+			count, convErr := strconv.Atoi(fields[1])
+			if convErr == nil {
+				return count
+			}
+			return 0
+		}
+	}
+	return 0
+}
+
 // WatchCPU 按 cgroup 的 CPU 计数杀掉超时进程。返回的函数停止轮询。
 func (g *Group) WatchCPU(limit time.Duration, pgid int) func() {
 	if g == nil || limit <= 0 || pgid <= 0 {

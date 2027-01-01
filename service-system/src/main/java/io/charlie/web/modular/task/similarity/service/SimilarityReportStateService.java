@@ -39,7 +39,9 @@ public class SimilarityReportStateService {
                 failed,
                 new LambdaUpdateWrapper<TaskReports>()
                         .eq(TaskReports::getId, reportId)
-                        .ne(TaskReports::getExecStatus, SimilarityExecStatus.COMPLETED.getValue())
+                        .in(TaskReports::getExecStatus,
+                                SimilarityExecStatus.PENDING.getValue(),
+                                SimilarityExecStatus.PROCESSING.getValue())
         );
         if (updated > 0 && StrUtil.isNotBlank(taskId)) {
             try {
@@ -50,7 +52,34 @@ public class SimilarityReportStateService {
             }
         }
         if (updated == 0) {
-            log.info("报告已完成或不存在，忽略失败状态写入: reportId={}, taskId={}", reportId, taskId);
+            log.info("报告已结束或不存在，忽略失败状态写入: reportId={}, taskId={}", reportId, taskId);
+        }
+        return updated > 0;
+    }
+
+    /**
+     * 成功完成：允许从 PENDING/PROCESSING/FAILED 转入 COMPLETED。
+     * 已完成报告忽略重复结果。
+     */
+    public boolean markCompleted(TaskReports completed) {
+        if (completed == null || StrUtil.isBlank(completed.getId())) {
+            return false;
+        }
+        completed.setExecStatus(SimilarityExecStatus.COMPLETED.getValue());
+        if (completed.getExecMessage() == null) {
+            completed.setExecMessage("");
+        }
+        int updated = taskReportsMapper.update(
+                completed,
+                new LambdaUpdateWrapper<TaskReports>()
+                        .eq(TaskReports::getId, completed.getId())
+                        .in(TaskReports::getExecStatus,
+                                SimilarityExecStatus.PENDING.getValue(),
+                                SimilarityExecStatus.PROCESSING.getValue(),
+                                SimilarityExecStatus.FAILED.getValue())
+        );
+        if (updated == 0) {
+            log.info("报告已完成或不存在，忽略重复完成写入: reportId={}", completed.getId());
         }
         return updated > 0;
     }

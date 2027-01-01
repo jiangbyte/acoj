@@ -12,6 +12,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Type-1（注释、空白）和 Type-2（再改名、改同类型字面量）的 token 类型序列必须完全一致。
@@ -237,6 +239,36 @@ class CloneTypeSimilarityTest {
         assertClone(strategy, "go type-2", base, type2);
     }
 
+    @Test
+    void hashCollisionDoesNotMixTokens() {
+        LanguageStrategy strategy = new CppLanguageStrategy();
+        String left = "Aa";
+        String right = "BB";
+        assertEquals(left.hashCode(), right.hashCode(), "fixture must collide under String.hashCode");
+        List<Integer> leftTokens = strategy.getTokenInfo(left);
+        List<Integer> rightTokens = strategy.getTokenInfo(right);
+        List<String> leftTexts = strategy.getTokenTexts(leftTokens, left);
+        List<String> rightTexts = strategy.getTokenTexts(rightTokens, right);
+        assertFalse(leftTokens.isEmpty());
+        assertFalse(rightTokens.isEmpty());
+        assertEquals(List.of("Aa"), leftTexts);
+        assertEquals(List.of("BB"), rightTexts, "hash collision must not reuse another source file's tokens");
+        assertEquals(leftTexts, strategy.getTokenTexts(strategy.getTokenInfo(left), left),
+                "same source must stay stable after the colliding lookup");
+    }
+
+    @Test
+    void literalZeroIsKeptAndTextsAlign() {
+        LanguageStrategy strategy = new CppLanguageStrategy();
+        String code = "int total = 0;\n";
+        List<Integer> tokens = strategy.getTokenInfo(code);
+        List<String> texts = strategy.getTokenTexts(tokens, code);
+        List<String> names = strategy.getTokenNames(tokens);
+        assertFalse(tokens.isEmpty());
+        assertEquals(tokens.size(), texts.size(), () -> "texts must align with types: names=" + names + " texts=" + texts);
+        assertTrue(texts.contains("0"), () -> "literal 0 must stay in token texts: " + texts);
+    }
+
     private void assertClone(LanguageStrategy strategy, String label, String left, String right) {
         // 1. 只校验分词骨架；GST 由 Go 包负责，避免 Java 副本漂移
         List<Integer> leftTokens = strategy.getTokenInfo(left);
@@ -246,5 +278,7 @@ class CloneTypeSimilarityTest {
         assertFalse(leftTokens.isEmpty(), label + " produced no tokens");
         assertEquals(rightTokens, leftTokens, () -> label + " tokens differ"
                 + "\nleft=" + leftNames + "\nright=" + rightNames);
+        assertEquals(leftTokens.size(), strategy.getTokenTexts(leftTokens, left).size(), label + " left texts mismatch");
+        assertEquals(rightTokens.size(), strategy.getTokenTexts(rightTokens, right).size(), label + " right texts mismatch");
     }
 }

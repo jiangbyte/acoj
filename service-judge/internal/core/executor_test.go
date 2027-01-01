@@ -102,6 +102,76 @@ func TestClassifyExecutionOutcome(t *testing.T) {
 			wantScore:  20,
 			wantCode:   0,
 		},
+		{
+			name: "wall timeout with oom is mle",
+			in: executionOutcomeInput{
+				OOMKilled:     true,
+				WallTimedOut:  true,
+				CPUTime:       200 * time.Millisecond,
+				TimeLimit:     1000 * time.Millisecond,
+				CmdErr:        errors.New("signal: killed"),
+				TestCaseScore: 20,
+			},
+			wantStatus: "MEMORY_LIMIT_EXCEEDED",
+			wantScore:  0,
+			wantCode:   1,
+		},
+		{
+			name: "wall timeout with peak at limit is mle",
+			in: executionOutcomeInput{
+				WallTimedOut:     true,
+				CPUTime:          180 * time.Millisecond,
+				TimeLimit:        1000 * time.Millisecond,
+				MemoryBytes:      64 << 20,
+				MemoryLimitBytes: 64 << 20,
+				CmdErr:           errors.New("signal: killed"),
+				TestCaseScore:    20,
+			},
+			wantStatus: "MEMORY_LIMIT_EXCEEDED",
+			wantScore:  0,
+			wantCode:   1,
+		},
+		{
+			name: "wall timeout with memory events max is mle",
+			in: executionOutcomeInput{
+				MemoryLimitHit: true,
+				WallTimedOut:   true,
+				CPUTime:        150 * time.Millisecond,
+				TimeLimit:      1000 * time.Millisecond,
+				CmdErr:         errors.New("signal: killed"),
+				TestCaseScore:  20,
+			},
+			wantStatus: "MEMORY_LIMIT_EXCEEDED",
+			wantScore:  0,
+			wantCode:   1,
+		},
+		{
+			name: "wall timeout without memory pressure is tle",
+			in: executionOutcomeInput{
+				WallTimedOut:     true,
+				CPUTime:          20 * time.Millisecond,
+				TimeLimit:        1000 * time.Millisecond,
+				MemoryBytes:      8 << 20,
+				MemoryLimitBytes: 64 << 20,
+				CmdErr:           errors.New("signal: killed"),
+				TestCaseScore:    20,
+			},
+			wantStatus: "TIME_LIMIT_EXCEEDED",
+			wantScore:  0,
+			wantCode:   1,
+		},
+		{
+			name: "successful run touching exact memory limit stays success",
+			in: executionOutcomeInput{
+				MemoryBytes:      64 << 20,
+				MemoryLimitBytes: 64 << 20,
+				MemoryLimitHit:   true,
+				TestCaseScore:    20,
+			},
+			wantStatus: "RUN_SUCCESS",
+			wantScore:  20,
+			wantCode:   0,
+		},
 	}
 
 	for _, tt := range tests {
@@ -124,5 +194,14 @@ func TestClassifyExecutionOutcome(t *testing.T) {
 				t.Fatalf("Message = %q, want substring %q", got.Message, tt.wantMsg)
 			}
 		})
+	}
+}
+
+func TestWallClockLimit(t *testing.T) {
+	if got := wallClockLimit(0); got != 0 {
+		t.Fatalf("wallClockLimit(0) = %s, want 0", got)
+	}
+	if got := wallClockLimit(1000 * time.Millisecond); got != 4*time.Second {
+		t.Fatalf("wallClockLimit(1000ms) = %s, want 4s", got)
 	}
 }

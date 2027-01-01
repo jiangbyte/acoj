@@ -49,4 +49,25 @@ public interface DataLibraryMapper extends BaseMapper<DataLibrary> {
             FOR UPDATE
             """)
     DataLibrary selectVersionByIdForUpdate(@Param("id") String id);
+
+    /**
+     * 按业务键锁定当前行（含软删），用于判断后到的旧提交能否覆盖。
+     */
+    @DS("master")
+    @Select("""
+            SELECT id, submit_id AS submitId, submit_time AS submitTime, deleted
+            FROM data_library
+            WHERE user_id = #{userId}
+              AND module_type = #{moduleType}
+              AND module_id = #{moduleId}
+              AND problem_id = #{problemId}
+              AND language = #{language}
+            LIMIT 1
+            FOR UPDATE
+            """)
+    DataLibrary selectByBusinessKeyForUpdate(@Param("userId") String userId,
+                                             @Param("moduleType") String moduleType,
+                                             @Param("moduleId") String moduleId,
+                                             @Param("problemId") String problemId,
+                                             @Param("language") String language);
 }

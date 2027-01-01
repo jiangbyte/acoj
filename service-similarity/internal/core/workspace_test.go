@@ -55,6 +55,25 @@ func TestComputeSimilaritiesUsesDeterministicPairOrientation(t *testing.T) {
 	}
 }
 
+func TestPrecomputeTokensSkipsEmptySequences(t *testing.T) {
+	workspace := &Workspace{}
+	samples := []model.DataLibrary{
+		{ID: "lib-1", CodeToken: "[1,2,3,4,5,6,7,8]"},
+		{ID: "lib-empty", CodeToken: "[]"},
+		{ID: "lib-2", CodeToken: "[1,2,3,4,5,6,7,8]"},
+	}
+	cache, valid := workspace.precomputeTokens(samples)
+	if len(valid) != 2 {
+		t.Fatalf("valid=%d want 2", len(valid))
+	}
+	if _, ok := cache["lib-empty"]; ok {
+		t.Fatal("empty token sample should be skipped")
+	}
+	if valid[0].ID != "lib-1" || valid[1].ID != "lib-2" {
+		t.Fatalf("unexpected valid samples: %#v", valid)
+	}
+}
+
 func TestComputeSimilaritiesHonorsCanceledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()

@@ -146,9 +146,7 @@
 package io.charlie.web.modular.task.similarity.handle;
 
 import cn.hutool.json.JSONUtil;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import io.charlie.web.modular.data.reports.entity.TaskReports;
-import io.charlie.web.modular.data.reports.mapper.TaskReportsMapper;
 import io.charlie.web.modular.data.similarity.dto.CloneLevel;
 import io.charlie.web.modular.data.similarity.dto.TaskReportStats;
 import io.charlie.web.modular.data.similarity.mapper.TaskSimilarityMapper;
@@ -181,7 +179,6 @@ import java.util.List;
 public class SimilarityHandleMessage {
     private final RabbitTemplate rabbitTemplate;
     private final TaskSimilarityMapper taskSimilarityMapper;
-    private final TaskReportsMapper taskReportsMapper;
     private final SimilarityProgressService progressService;
     private final SimilarityReportStateService reportStateService;
 
@@ -261,13 +258,7 @@ public class SimilarityHandleMessage {
             taskReports.setExecStatus(SimilarityExecStatus.COMPLETED.getValue());
             taskReports.setExecMessage("");
 
-            int updateCount = taskReportsMapper.update(
-                    taskReports,
-                    new LambdaUpdateWrapper<TaskReports>()
-                            .eq(TaskReports::getId, submitResultDto.getReportId())
-                            .ne(TaskReports::getExecStatus, SimilarityExecStatus.COMPLETED.getValue())
-            );
-            if (updateCount == 0) {
+            if (!reportStateService.markCompleted(taskReports)) {
                 log.info("报告已完成或不存在，忽略重复结果，报告ID: {}, 任务ID: {}",
                         submitResultDto.getReportId(),
                         submitResultDto.getTaskId());

@@ -431,7 +431,7 @@ async function queryPreview() {
                 :step="1"
                 :min="5"
                 :max="15"
-                :marks="{ 5: 'Lenient', 10: 'Standard', 15: 'Strict' }"
+                :marks="{ 5: 'Lenient', 8: 'Standard', 15: 'Strict' }"
               />
             </NSpace>
           </NFormItem>

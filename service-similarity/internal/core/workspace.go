@@ -79,6 +79,10 @@ func (w *Workspace) precomputeTokens(sampleLibraries []model.DataLibrary) (map[s
 		if err != nil {
 			continue // 跳过解析失败的样本
 		}
+		if len(tokens) == 0 {
+			logx.Infof("样本 token 为空，跳过相似度计算 (ID: %s)", sample.ID)
+			continue
+		}
 		tokenCache[sample.ID] = tokens
 		validSamples = append(validSamples, sampleLibraries[i])
 	}

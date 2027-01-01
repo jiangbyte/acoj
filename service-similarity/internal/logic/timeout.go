@@ -5,13 +5,25 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/streadway/amqp"
 )
 
 const (
-	similarityMinTimeout = 5 * time.Minute
-	similarityMaxTimeout = 30 * time.Minute
-	similarityBaseDelay  = 2 * time.Minute
-	similarityPairBudget = 50 * time.Millisecond
+	similarityMinTimeout        = 5 * time.Minute
+	similarityMaxTimeout        = 30 * time.Minute
+	similarityBaseDelay         = 2 * time.Minute
+	similarityPairBudget        = 50 * time.Millisecond
+	similarityRetryHeader       = "x-similarity-retry"
+	similarityMaxTimeoutRetries = 2
+)
+
+type timeoutAction int
+
+const (
+	timeoutActionNone timeoutAction = iota
+	timeoutActionRetry
+	timeoutActionFail
 )
 
 // similarityTimeout 按样本对数放宽查重超时：max(5m, min(30m, 2m + pairCount*50ms))。
@@ -34,4 +46,57 @@ func similarityTimeout(libCount int) time.Duration {
 		return similarityMaxTimeout
 	}
 	return timeout
+}
+
+func similarityRetryCount(headers amqp.Table) int {
+	if headers == nil {
+		return 0
+	}
+	raw, ok := headers[similarityRetryHeader]
+	if !ok || raw == nil {
+		return 0
+	}
+	switch value := raw.(type) {
+	case int:
+		return value
+	case int8:
+		return int(value)
+	case int16:
+		return int(value)
+	case int32:
+		return int(value)
+	case int64:
+		return int(value)
+	case float32:
+		return int(value)
+	case float64:
+		return int(value)
+	case string:
+		n, err := strconv.Atoi(value)
+		if err != nil {
+			return 0
+		}
+		return n
+	default:
+		return 0
+	}
+}
+
+func decideTimeoutAction(timedOut, execOK bool, retryCount int) timeoutAction {
+	if !timedOut || execOK {
+		return timeoutActionNone
+	}
+	if retryCount < similarityMaxTimeoutRetries {
+		return timeoutActionRetry
+	}
+	return timeoutActionFail
+}
+
+func cloneHeadersWithRetry(headers amqp.Table, retryCount int) amqp.Table {
+	cloned := amqp.Table{}
+	for key, value := range headers {
+		cloned[key] = value
+	}
+	cloned[similarityRetryHeader] = int32(retryCount)
+	return cloned
 }

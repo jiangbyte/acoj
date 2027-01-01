@@ -23,6 +23,25 @@ func SimilarityScorePrecise(matches int, token1, token2 []int) float64 {
 	return math.Round(similarity*10000) / 10000
 }
 
+func tokensEqual(token1, token2 []int) bool {
+	if len(token1) == 0 || len(token1) != len(token2) {
+		return false
+	}
+	for i := range token1 {
+		if token1[i] != token2[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func identicalTiles(n int) []MatchTile {
+	if n <= 0 {
+		return nil
+	}
+	return []MatchTile{{Start1: 0, Start2: 0, Length: n}}
+}
+
 // GreedyStringTiling 贪婪字符串匹配算法，返回匹配 token 数
 func GreedyStringTiling(token1, token2 []int, minMatchLength int) int {
 	total, _ := GreedyStringTilingTiles(token1, token2, minMatchLength)
@@ -34,6 +53,10 @@ func GreedyStringTiling(token1, token2 []int, minMatchLength int) int {
 func GreedyStringTilingTiles(token1, token2 []int, minMatchLength int) (int, []MatchTile) {
 	if len(token1) == 0 || len(token2) == 0 {
 		return 0, nil
+	}
+	// 非空且完全相同的序列直接记满分，避免短代码被 minMatchLength 门槛打成 0。
+	if tokensEqual(token1, token2) {
+		return len(token1), identicalTiles(len(token1))
 	}
 	if minMatchLength < 1 {
 		minMatchLength = 1

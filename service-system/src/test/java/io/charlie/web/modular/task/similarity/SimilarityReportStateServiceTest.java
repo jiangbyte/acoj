@@ -43,6 +43,34 @@ class SimilarityReportStateServiceTest {
         assertEquals(0, progress.failCalls.get());
     }
 
+    @Test
+    void completesFailedReportWhenWorkerSucceeded() {
+        AtomicReference<TaskReports> updated = new AtomicReference<>();
+        RecordingProgressService progress = new RecordingProgressService();
+        SimilarityReportStateService service = new SimilarityReportStateService(
+                mapperProxy(1, updated), progress);
+
+        TaskReports completed = new TaskReports();
+        completed.setId("report-1");
+        completed.setTaskId("task-1");
+
+        assertTrue(service.markCompleted(completed));
+        assertEquals("COMPLETED", updated.get().getExecStatus());
+    }
+
+    @Test
+    void ignoresDuplicateCompletedWrite() {
+        AtomicReference<TaskReports> updated = new AtomicReference<>();
+        RecordingProgressService progress = new RecordingProgressService();
+        SimilarityReportStateService service = new SimilarityReportStateService(
+                mapperProxy(0, updated), progress);
+
+        TaskReports completed = new TaskReports();
+        completed.setId("report-1");
+
+        assertFalse(service.markCompleted(completed));
+    }
+
     private static TaskReportsMapper mapperProxy(int affectedRows, AtomicReference<TaskReports> updated) {
         return (TaskReportsMapper) Proxy.newProxyInstance(
                 TaskReportsMapper.class.getClassLoader(),
