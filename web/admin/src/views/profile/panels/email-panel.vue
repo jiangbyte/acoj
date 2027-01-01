@@ -3,9 +3,10 @@
  * 个人中心-绑定邮箱：发码确认后换绑，供邮箱验证码登录与找回密码使用。
  */
 import { message } from 'antdv-next'
-import { reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 
 import { bindEmailConfirm, bindEmailSend, fetchCaptcha } from '@/api/system/auth'
+import { usePublicAuthPolicy } from '@/composables/use-public-policy'
 import { validateCaptchaCode, validateEmail, validateOtpCode } from '@/lib/auth/policy'
 
 const submitting = ref(false)
@@ -13,6 +14,7 @@ const sending = ref(false)
 const captchaId = ref('')
 const captchaImage = ref('')
 const cooldown = ref(0)
+const { policy, refresh: loadPolicy } = usePublicAuthPolicy()
 const form = reactive({
   email: '',
   captcha_code: '',
@@ -28,7 +30,7 @@ async function loadCaptcha() {
   captchaImage.value = img.startsWith('data:') ? img : `data:image/png;base64,${img}`
 }
 
-function startCooldown(sec = 60) {
+function startCooldown(sec = policy.otpSendInterval) {
   cooldown.value = sec
   window.clearInterval(timer)
   timer = window.setInterval(() => {
@@ -38,9 +40,10 @@ function startCooldown(sec = 60) {
 }
 
 async function onSend() {
+  await loadPolicy()
   const e1 = validateEmail(form.email)
   if (e1) return message.error(e1)
-  const e2 = validateCaptchaCode(form.captcha_code, 4)
+  const e2 = validateCaptchaCode(form.captcha_code, policy.captchaLength)
   if (e2) return message.error(e2)
   if (sending.value || cooldown.value > 0) return
   sending.value = true
@@ -65,9 +68,10 @@ async function onSend() {
 }
 
 async function onSubmit() {
+  await loadPolicy()
   const e1 = validateEmail(form.email)
   if (e1) return message.error(e1)
-  const e2 = validateOtpCode(form.otp_code, 6)
+  const e2 = validateOtpCode(form.otp_code, policy.otpLength)
   if (e2) return message.error(e2)
   submitting.value = true
   try {
@@ -85,7 +89,7 @@ async function onSubmit() {
   }
 }
 
-loadCaptcha()
+onMounted(loadCaptcha)
 </script>
 
 <template>
@@ -97,13 +101,21 @@ loadCaptcha()
       </AFormItem>
       <AFormItem label="图形验证码">
         <div class="row">
-          <AInput v-model:value="form.captcha_code" placeholder="发码前校验" />
+          <AInput
+            v-model:value="form.captcha_code"
+            placeholder="发码前校验"
+            :maxlength="policy.captchaLength"
+          />
           <img class="captcha" :src="captchaImage" alt="验证码" @click="loadCaptcha" />
         </div>
       </AFormItem>
       <AFormItem label="邮箱验证码">
         <div class="row">
-          <AInput v-model:value="form.otp_code" placeholder="邮箱验证码" />
+          <AInput
+            v-model:value="form.otp_code"
+            placeholder="邮箱验证码"
+            :maxlength="policy.otpLength"
+          />
           <AButton :loading="sending" :disabled="cooldown > 0" @click="onSend">
             {{ cooldown > 0 ? `${cooldown}s` : '发送验证码' }}
           </AButton>

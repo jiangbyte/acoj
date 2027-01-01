@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { routeLoading } from '@/lib/ui/route-loading'
+
 import LayoutFooter from './components/layout-footer.vue'
 import LayoutHeader from './components/layout-header.vue'
 </script>
@@ -10,6 +12,7 @@ import LayoutHeader from './components/layout-header.vue'
     <main class="portal-main">
       <div class="portal-main-inner">
         <router-view />
+        <PageLoading v-if="routeLoading" />
       </div>
     </main>
 
@@ -38,6 +41,7 @@ import LayoutHeader from './components/layout-header.vue'
 }
 
 .portal-main-inner {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;

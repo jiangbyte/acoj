@@ -29,7 +29,7 @@ func (l *ProblemPageLogic) ProblemPage(req *types.OjProblemPageReq) (resp *types
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjProblemPage); err != nil {
 		return nil, err
 	}
-	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Resolve(req.Current, req.Size)
 	if err != nil {
 		return nil, err
 	}
@@ -89,6 +89,6 @@ func (l *ProblemPageLogic) ProblemPage(req *types.OjProblemPageReq) (resp *types
 		items = append(items, toProblemInfo(&rows[i], tagMap[rows[i].Id], nil, cntMap[rows[i].Id], catNames[rows[i].CategoryId]))
 	}
 	return &types.OjProblemPageResp{
-		Items: items, Page: strconv.Itoa(page), PageSize: strconv.Itoa(pageSize), Total: strconv.FormatInt(total, 10),
+		Records: items, Current: int64(page), Size: int64(pageSize), Total: total, Pages: paging.Pages(total, pageSize),
 	}, nil
 }

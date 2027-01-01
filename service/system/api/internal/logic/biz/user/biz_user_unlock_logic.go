@@ -8,6 +8,7 @@ import (
 	"github.com/jiangbyte/acoj/common/audit"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
+	"github.com/jiangbyte/acoj/common/reauth"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
@@ -29,6 +30,9 @@ func (l *BizUserUnlockLogic) BizUserUnlock(req *types.BizUserUnlockReq) error {
 	// 1. 权限与入参（解锁复用 update 权限）
 	uid := reqctx.UserId(l.ctx)
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, uid, perm.BizUserUpdate); err != nil {
+		return err
+	}
+	if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqctx.ReauthTicket(l.ctx)); err != nil {
 		return err
 	}
 	if req.Id == "" {

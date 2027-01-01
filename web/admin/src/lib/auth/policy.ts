@@ -15,14 +15,22 @@ export type AuthPublicPolicy = {
   minLen: number
   complexity: boolean
   captchaLength: number
+  captchaTtl: number
   otpLength: number
+  otpSendInterval: number
+  idleTimeoutSeconds: number
+  passwordExpireDays: number
 }
 
 export const DEFAULT_AUTH_PUBLIC_POLICY: AuthPublicPolicy = {
   minLen: 8,
   complexity: true,
   captchaLength: 4,
+  captchaTtl: 120,
   otpLength: 6,
+  otpSendInterval: 60,
+  idleTimeoutSeconds: 1800,
+  passwordExpireDays: 90,
 }
 
 export type AuthConfigItem = {
@@ -38,6 +46,11 @@ function parseBool(raw: string | undefined, fallback: boolean): boolean {
 function parsePositiveInt(raw: string | undefined, fallback: number): number {
   const n = Number(raw)
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback
+}
+
+function parseNonNegativeInt(raw: string | undefined, fallback: number): number {
+  const n = Number(raw)
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : fallback
 }
 
 /** 从 /config/public（或同名字段的安全配置列表）解析策略，缺省回退后端默认值。 */
@@ -58,7 +71,23 @@ export function parseAuthPublicPolicy(
       map['captcha.length'],
       DEFAULT_AUTH_PUBLIC_POLICY.captchaLength,
     ),
+    captchaTtl: parsePositiveInt(
+      map['captcha.ttl_seconds'],
+      DEFAULT_AUTH_PUBLIC_POLICY.captchaTtl,
+    ),
     otpLength: parsePositiveInt(map['otp.email_length'], DEFAULT_AUTH_PUBLIC_POLICY.otpLength),
+    otpSendInterval: parsePositiveInt(
+      map['otp.send_interval_seconds'],
+      DEFAULT_AUTH_PUBLIC_POLICY.otpSendInterval,
+    ),
+    idleTimeoutSeconds: parseNonNegativeInt(
+      map['auth.idle_timeout_seconds'],
+      DEFAULT_AUTH_PUBLIC_POLICY.idleTimeoutSeconds,
+    ),
+    passwordExpireDays: parseNonNegativeInt(
+      map['auth.password_expire_days'],
+      DEFAULT_AUTH_PUBLIC_POLICY.passwordExpireDays,
+    ),
   }
 }
 

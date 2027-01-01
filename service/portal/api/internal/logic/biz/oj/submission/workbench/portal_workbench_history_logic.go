@@ -35,7 +35,7 @@ func (l *PortalWorkbenchHistoryLogic) PortalWorkbenchHistory(req *types.OjWorkbe
 	if err != nil || uid == 0 {
 		return nil, errorx.New(401, "请先登录")
 	}
-	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Resolve(req.Current, req.Size)
 	if err != nil {
 		return nil, err
 	}
@@ -125,6 +125,6 @@ func (l *PortalWorkbenchHistoryLogic) PortalWorkbenchHistory(req *types.OjWorkbe
 		items = append(items, item)
 	}
 	return &types.OjWorkbenchHistoryResp{
-		Items: items, Page: strconv.Itoa(page), PageSize: strconv.Itoa(pageSize), Total: strconv.FormatInt(total, 10),
+		Records: items, Current: int64(page), Size: int64(pageSize), Total: total, Pages: paging.Pages(total, pageSize),
 	}, nil
 }

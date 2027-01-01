@@ -2048,12 +2048,7 @@
               "type": "file"
             }
           }
-        },
-        "security": [
-          {
-            "Bearer": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/file/download/url": {
@@ -2412,12 +2407,7 @@
               }
             }
           }
-        },
-        "security": [
-          {
-            "Bearer": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/file/upload/part/url": {
@@ -2915,7 +2905,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/CategoryCreateReq"
+              "$ref": "#/definitions/OjCategoryCreateReq"
             }
           }
         ],
@@ -2996,7 +2986,7 @@
                   "example": 200
                 },
                 "data": {
-                  "$ref": "#/definitions/CategoryOptionsResp"
+                  "$ref": "#/definitions/OjCategoryOptionsResp"
                 },
                 "message": {
                   "description": "业务提示文案",
@@ -3021,16 +3011,16 @@
         "operationId": "biz/Oj/CategoryCategoryPage",
         "parameters": [
           {
-            "type": "string",
-            "name": "page",
+            "type": "integer",
+            "name": "current",
             "in": "query",
-            "required": true
+            "allowEmptyValue": true
           },
           {
-            "type": "string",
-            "name": "page_size",
+            "type": "integer",
+            "name": "size",
             "in": "query",
-            "required": true
+            "allowEmptyValue": true
           },
           {
             "type": "string",
@@ -3051,7 +3041,7 @@
                   "example": 200
                 },
                 "data": {
-                  "$ref": "#/definitions/CategoryPageResp"
+                  "$ref": "#/definitions/OjCategoryPageResp"
                 },
                 "message": {
                   "description": "业务提示文案",
@@ -3083,7 +3073,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/CategoryUpdateReq"
+              "$ref": "#/definitions/OjCategoryUpdateReq"
             }
           }
         ],
@@ -3113,7 +3103,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/ContestAnnouncementCreateReq"
+              "$ref": "#/definitions/OjContestAnnouncementCreateReq"
             }
           }
         ],
@@ -3161,7 +3151,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/ContestAnnouncementIdReq"
+              "$ref": "#/definitions/OjContestAnnouncementIdReq"
             }
           }
         ],
@@ -3190,16 +3180,16 @@
             "required": true
           },
           {
-            "type": "string",
-            "name": "page",
+            "type": "integer",
+            "name": "current",
             "in": "query",
-            "required": true
+            "allowEmptyValue": true
           },
           {
-            "type": "string",
-            "name": "page_size",
+            "type": "integer",
+            "name": "size",
             "in": "query",
-            "required": true
+            "allowEmptyValue": true
           },
           {
             "type": "string",
@@ -3220,7 +3210,7 @@
                   "example": 200
                 },
                 "data": {
-                  "$ref": "#/definitions/ContestAnnouncementPageResp"
+                  "$ref": "#/definitions/OjContestAnnouncementPageResp"
                 },
                 "message": {
                   "description": "业务提示文案",
@@ -3252,7 +3242,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/ContestAnnouncementIdReq"
+              "$ref": "#/definitions/OjContestAnnouncementIdReq"
             }
           }
         ],
@@ -3282,7 +3272,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/ContestAnnouncementUpdateReq"
+              "$ref": "#/definitions/OjContestAnnouncementUpdateReq"
             }
           }
         ],
@@ -3312,7 +3302,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/ContestCreateReq"
+              "$ref": "#/definitions/OjContestCreateReq"
             }
           }
         ],
@@ -3401,7 +3391,7 @@
                   "example": 200
                 },
                 "data": {
-                  "$ref": "#/definitions/ContestInfo"
+                  "$ref": "#/definitions/OjContestInfo"
                 },
                 "message": {
                   "description": "业务提示文案",
@@ -3433,7 +3423,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/ContestIdReq"
+              "$ref": "#/definitions/OjContestIdReq"
             }
           }
         ],
@@ -3456,16 +3446,16 @@
         "operationId": "biz/Oj/ContestContestPage",
         "parameters": [
           {
-            "type": "string",
-            "name": "page",
+            "type": "integer",
+            "name": "current",
             "in": "query",
-            "required": true
+            "allowEmptyValue": true
           },
           {
-            "type": "string",
-            "name": "page_size",
+            "type": "integer",
+            "name": "size",
             "in": "query",
-            "required": true
+            "allowEmptyValue": true
           },
           {
             "type": "string",
@@ -3498,7 +3488,7 @@
                   "example": 200
                 },
                 "data": {
-                  "$ref": "#/definitions/ContestPageResp"
+                  "$ref": "#/definitions/OjContestPageResp"
                 },
                 "message": {
                   "description": "业务提示文案",
@@ -3530,7 +3520,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/ContestProblemBindReq"
+              "$ref": "#/definitions/OjContestProblemBindReq"
             }
           }
         ],
@@ -3560,7 +3550,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/ContestIdReq"
+              "$ref": "#/definitions/OjContestIdReq"
             }
           }
         ],
@@ -3589,16 +3579,16 @@
             "required": true
           },
           {
-            "type": "string",
-            "name": "page",
+            "type": "integer",
+            "name": "current",
             "in": "query",
-            "required": true
+            "allowEmptyValue": true
           },
           {
-            "type": "string",
-            "name": "page_size",
+            "type": "integer",
+            "name": "size",
             "in": "query",
-            "required": true
+            "allowEmptyValue": true
           },
           {
             "type": "string",
@@ -3619,7 +3609,7 @@
                   "example": 200
                 },
                 "data": {
-                  "$ref": "#/definitions/ContestQuestionPageResp"
+                  "$ref": "#/definitions/OjContestQuestionPageResp"
                 },
                 "message": {
                   "description": "业务提示文案",
@@ -3651,7 +3641,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/ContestQuestionReplyReq"
+              "$ref": "#/definitions/OjContestQuestionReplyReq"
             }
           }
         ],
@@ -3680,16 +3670,16 @@
             "required": true
           },
           {
-            "type": "string",
-            "name": "page",
+            "type": "integer",
+            "name": "current",
             "in": "query",
-            "required": true
+            "allowEmptyValue": true
           },
           {
-            "type": "string",
-            "name": "page_size",
+            "type": "integer",
+            "name": "size",
             "in": "query",
-            "required": true
+            "allowEmptyValue": true
           }
         ],
         "responses": {
@@ -3704,7 +3694,7 @@
                   "example": 200
                 },
                 "data": {
-                  "$ref": "#/definitions/ContestRankResp"
+                  "$ref": "#/definitions/OjContestRankResp"
                 },
                 "message": {
                   "description": "业务提示文案",
@@ -3747,7 +3737,7 @@
                   "example": 200
                 },
                 "data": {
-                  "$ref": "#/definitions/ContestRankScrollResp"
+                  "$ref": "#/definitions/OjContestRankScrollResp"
                 },
                 "message": {
                   "description": "业务提示文案",
@@ -3779,7 +3769,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/ContestInviteReq"
+              "$ref": "#/definitions/OjContestInviteReq"
             }
           }
         ],
@@ -3795,7 +3785,7 @@
                   "example": 200
                 },
                 "data": {
-                  "$ref": "#/definitions/ContestInviteResp"
+                  "$ref": "#/definitions/OjContestInviteResp"
                 },
                 "message": {
                   "description": "业务提示文案",
@@ -3826,16 +3816,16 @@
             "required": true
           },
           {
-            "type": "string",
-            "name": "page",
+            "type": "integer",
+            "name": "current",
             "in": "query",
-            "required": true
+            "allowEmptyValue": true
           },
           {
-            "type": "string",
-            "name": "page_size",
+            "type": "integer",
+            "name": "size",
             "in": "query",
-            "required": true
+            "allowEmptyValue": true
           }
         ],
         "responses": {
@@ -3850,7 +3840,7 @@
                   "example": 200
                 },
                 "data": {
-                  "$ref": "#/definitions/ContestRegistrationPageResp"
+                  "$ref": "#/definitions/OjContestRegistrationPageResp"
                 },
                 "message": {
                   "description": "业务提示文案",
@@ -3882,7 +3872,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/ContestForceUnregisterReq"
+              "$ref": "#/definitions/OjContestForceUnregisterReq"
             }
           }
         ],
@@ -3953,7 +3943,7 @@
                   "example": 200
                 },
                 "data": {
-                  "$ref": "#/definitions/ContestSimilarityPairDetailResp"
+                  "$ref": "#/definitions/OjContestSimilarityPairDetailResp"
                 },
                 "message": {
                   "description": "业务提示文案",
@@ -4044,16 +4034,14 @@
             "allowEmptyValue": true
           },
           {
-            "type": "string",
-            "description": "pair/cluster/cluster_pairs；stats 忽略",
-            "name": "page",
+            "type": "integer",
+            "name": "current",
             "in": "query",
             "allowEmptyValue": true
           },
           {
-            "type": "string",
-            "description": "默认 20、上限 100；stats 忽略",
-            "name": "page_size",
+            "type": "integer",
+            "name": "size",
             "in": "query",
             "allowEmptyValue": true
           }
@@ -4070,7 +4058,7 @@
                   "example": 200
                 },
                 "data": {
-                  "$ref": "#/definitions/ContestSimilarityReportPageResp"
+                  "$ref": "#/definitions/OjContestSimilarityReportPageResp"
                 },
                 "message": {
                   "description": "业务提示文案",
@@ -4102,7 +4090,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/ContestSimilarityRunReq"
+              "$ref": "#/definitions/OjContestSimilarityRunReq"
             }
           }
         ],
@@ -4118,7 +4106,7 @@
                   "example": 200
                 },
                 "data": {
-                  "$ref": "#/definitions/ContestSimilarityRunResp"
+                  "$ref": "#/definitions/OjContestSimilarityRunResp"
                 },
                 "message": {
                   "description": "业务提示文案",
@@ -4168,7 +4156,7 @@
                   "example": 200
                 },
                 "data": {
-                  "$ref": "#/definitions/ContestSimilarityStatusResp"
+                  "$ref": "#/definitions/OjContestSimilarityStatusResp"
                 },
                 "message": {
                   "description": "业务提示文案",
@@ -4200,7 +4188,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/ContestUpdateReq"
+              "$ref": "#/definitions/OjContestUpdateReq"
             }
           }
         ],
@@ -4230,7 +4218,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/ProblemCreateReq"
+              "$ref": "#/definitions/OjProblemCreateReq"
             }
           }
         ],
@@ -4289,7 +4277,7 @@
                   "example": 200
                 },
                 "data": {
-                  "$ref": "#/definitions/SubmissionDetailResp"
+                  "$ref": "#/definitions/OjSubmissionDetailResp"
                 },
                 "message": {
                   "description": "业务提示文案",
@@ -4321,7 +4309,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/ProblemDebugSubmitReq"
+              "$ref": "#/definitions/OjProblemDebugSubmitReq"
             }
           }
         ],
@@ -4410,7 +4398,7 @@
                   "example": 200
                 },
                 "data": {
-                  "$ref": "#/definitions/ProblemInfo"
+                  "$ref": "#/definitions/OjProblemInfo"
                 },
                 "message": {
                   "description": "业务提示文案",
@@ -4445,7 +4433,7 @@
                   "example": 200
                 },
                 "data": {
-                  "$ref": "#/definitions/ProblemImportResp"
+                  "$ref": "#/definitions/OjProblemImportResp"
                 },
                 "message": {
                   "description": "业务提示文案",
@@ -4470,16 +4458,16 @@
         "operationId": "biz/Oj/ProblemProblemPage",
         "parameters": [
           {
-            "type": "string",
-            "name": "page",
+            "type": "integer",
+            "name": "current",
             "in": "query",
-            "required": true
+            "allowEmptyValue": true
           },
           {
-            "type": "string",
-            "name": "page_size",
+            "type": "integer",
+            "name": "size",
             "in": "query",
-            "required": true
+            "allowEmptyValue": true
           },
           {
             "type": "string",
@@ -4537,7 +4525,7 @@
                   "example": 200
                 },
                 "data": {
-                  "$ref": "#/definitions/ProblemPageResp"
+                  "$ref": "#/definitions/OjProblemPageResp"
                 },
                 "message": {
                   "description": "业务提示文案",
@@ -4569,7 +4557,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/ProblemUpdateReq"
+              "$ref": "#/definitions/OjProblemUpdateReq"
             }
           }
         ],
@@ -4610,7 +4598,7 @@
                   "example": 200
                 },
                 "data": {
-                  "$ref": "#/definitions/SubmissionDetailResp"
+                  "$ref": "#/definitions/OjSubmissionDetailResp"
                 },
                 "message": {
                   "description": "业务提示文案",
@@ -4635,16 +4623,16 @@
         "operationId": "biz/Oj/SubmissionSubmissionPage",
         "parameters": [
           {
-            "type": "string",
-            "name": "page",
+            "type": "integer",
+            "name": "current",
             "in": "query",
-            "required": true
+            "allowEmptyValue": true
           },
           {
-            "type": "string",
-            "name": "page_size",
+            "type": "integer",
+            "name": "size",
             "in": "query",
-            "required": true
+            "allowEmptyValue": true
           },
           {
             "type": "string",
@@ -4704,7 +4692,7 @@
                   "example": 200
                 },
                 "data": {
-                  "$ref": "#/definitions/SubmissionPageResp"
+                  "$ref": "#/definitions/OjSubmissionPageResp"
                 },
                 "message": {
                   "description": "业务提示文案",
@@ -4766,7 +4754,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/TagCreateReq"
+              "$ref": "#/definitions/OjTagCreateReq"
             }
           }
         ],
@@ -4847,7 +4835,7 @@
                   "example": 200
                 },
                 "data": {
-                  "$ref": "#/definitions/TagOptionsResp"
+                  "$ref": "#/definitions/OjTagOptionsResp"
                 },
                 "message": {
                   "description": "业务提示文案",
@@ -4872,16 +4860,16 @@
         "operationId": "biz/Oj/TagTagPage",
         "parameters": [
           {
-            "type": "string",
-            "name": "page",
+            "type": "integer",
+            "name": "current",
             "in": "query",
-            "required": true
+            "allowEmptyValue": true
           },
           {
-            "type": "string",
-            "name": "page_size",
+            "type": "integer",
+            "name": "size",
             "in": "query",
-            "required": true
+            "allowEmptyValue": true
           },
           {
             "type": "string",
@@ -4902,7 +4890,7 @@
                   "example": 200
                 },
                 "data": {
-                  "$ref": "#/definitions/TagPageResp"
+                  "$ref": "#/definitions/OjTagPageResp"
                 },
                 "message": {
                   "description": "业务提示文案",
@@ -4934,7 +4922,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/TagUpdateReq"
+              "$ref": "#/definitions/OjTagUpdateReq"
             }
           }
         ],
@@ -4964,7 +4952,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/TestcaseDeleteReq"
+              "$ref": "#/definitions/OjTestcaseDeleteReq"
             }
           }
         ],
@@ -5005,7 +4993,7 @@
                   "example": 200
                 },
                 "data": {
-                  "$ref": "#/definitions/TestcaseDetail"
+                  "$ref": "#/definitions/OjTestcaseDetail"
                 },
                 "message": {
                   "description": "业务提示文案",
@@ -5036,16 +5024,16 @@
             "required": true
           },
           {
-            "type": "string",
-            "name": "page",
+            "type": "integer",
+            "name": "current",
             "in": "query",
-            "required": true
+            "allowEmptyValue": true
           },
           {
-            "type": "string",
-            "name": "page_size",
+            "type": "integer",
+            "name": "size",
             "in": "query",
-            "required": true
+            "allowEmptyValue": true
           }
         ],
         "responses": {
@@ -5060,7 +5048,7 @@
                   "example": 200
                 },
                 "data": {
-                  "$ref": "#/definitions/TestcasePageResp"
+                  "$ref": "#/definitions/OjTestcasePageResp"
                 },
                 "message": {
                   "description": "业务提示文案",
@@ -5092,7 +5080,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/TestcaseSyncReq"
+              "$ref": "#/definitions/OjTestcaseSyncReq"
             }
           }
         ],
@@ -5122,7 +5110,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/TestcaseUpdateReq"
+              "$ref": "#/definitions/OjTestcaseUpdateReq"
             }
           }
         ],
@@ -5152,7 +5140,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/TestcaseUploadReq"
+              "$ref": "#/definitions/OjTestcaseUploadReq"
             }
           }
         ],
@@ -5203,7 +5191,331 @@
                   "example": 200
                 },
                 "data": {
-                  "$ref": "#/definitions/TestcaseZipUploadResp"
+                  "$ref": "#/definitions/OjTestcaseZipUploadResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ops/sandbox/nodes": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "OpsSandboxNodes",
+        "operationId": "ops/SandboxOpsSandboxNodes",
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OpsSandboxNodesResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ops/sandbox/overview": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "OpsSandboxOverview",
+        "operationId": "ops/SandboxOpsSandboxOverview",
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OpsSandboxOverviewResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ops/sandbox/queue": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "OpsSandboxQueue",
+        "operationId": "ops/SandboxOpsSandboxQueue",
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OpsSandboxQueueResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ops/similarity/metric": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "OpsSimilarityMetric",
+        "operationId": "ops/SimilarityOpsSimilarityMetric",
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OpsSimilarityMetricResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ops/similarity/nodes": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "OpsSimilarityNodes",
+        "operationId": "ops/SimilarityOpsSimilarityNodes",
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OpsSimilarityNodesResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ops/similarity/queue": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "OpsSimilarityQueue",
+        "operationId": "ops/SimilarityOpsSimilarityQueue",
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OpsSimilarityQueueResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ops/system/alert/ack": {
+      "post": {
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "OpsSystemAlertAck",
+        "operationId": "ops/SystemOpsSystemAlertAck",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/OpsSystemAlertAckReq"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+          }
+        }
+      }
+    },
+    "/api/v1/ops/system/alert/page": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "OpsSystemAlertPage",
+        "operationId": "ops/SystemOpsSystemAlertPage",
+        "parameters": [
+          {
+            "type": "integer",
+            "name": "current",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "integer",
+            "name": "size",
+            "in": "query",
+            "allowEmptyValue": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OpsSystemAlertPageResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ops/system/overview": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "OpsSystemOverview",
+        "operationId": "ops/SystemOpsSystemOverview",
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OpsSystemOverviewResp"
                 },
                 "message": {
                   "description": "业务提示文案",
@@ -7506,126 +7818,6 @@
         }
       }
     },
-    "CategoryCreateReq": {
-      "type": "object",
-      "required": [
-        "name"
-      ],
-      "properties": {
-        "name": {
-          "type": "string"
-        },
-        "sort": {
-          "type": "string"
-        }
-      }
-    },
-    "CategoryInfo": {
-      "type": "object",
-      "required": [
-        "id",
-        "name",
-        "sort",
-        "ref_count",
-        "created_at",
-        "updated_at"
-      ],
-      "properties": {
-        "created_at": {
-          "type": "string"
-        },
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "ref_count": {
-          "type": "string"
-        },
-        "sort": {
-          "type": "string"
-        },
-        "updated_at": {
-          "type": "string"
-        }
-      }
-    },
-    "CategoryOption": {
-      "type": "object",
-      "required": [
-        "id",
-        "name"
-      ],
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        }
-      }
-    },
-    "CategoryOptionsResp": {
-      "type": "object",
-      "required": [
-        "items"
-      ],
-      "properties": {
-        "items": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/CategoryOption"
-          }
-        }
-      }
-    },
-    "CategoryPageReq": {
-      "type": "object"
-    },
-    "CategoryPageResp": {
-      "type": "object",
-      "required": [
-        "items",
-        "page",
-        "page_size",
-        "total"
-      ],
-      "properties": {
-        "items": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/CategoryInfo"
-          }
-        },
-        "page": {
-          "type": "string"
-        },
-        "page_size": {
-          "type": "string"
-        },
-        "total": {
-          "type": "string"
-        }
-      }
-    },
-    "CategoryUpdateReq": {
-      "type": "object",
-      "required": [
-        "id"
-      ],
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "sort": {
-          "type": "string"
-        }
-      }
-    },
     "ChangePasswordReq": {
       "type": "object",
       "required": [
@@ -7791,1395 +7983,6 @@
           "items": {
             "$ref": "#/definitions/ConfigUpdateItem"
           }
-        }
-      }
-    },
-    "ContestAnnouncementCreateReq": {
-      "type": "object",
-      "required": [
-        "contest_id",
-        "title"
-      ],
-      "properties": {
-        "content": {
-          "type": "string"
-        },
-        "contest_id": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestAnnouncementIdReq": {
-      "type": "object",
-      "required": [
-        "id"
-      ],
-      "properties": {
-        "id": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestAnnouncementItem": {
-      "type": "object",
-      "required": [
-        "id",
-        "contest_id",
-        "title",
-        "content",
-        "status",
-        "publish_at",
-        "created_at",
-        "updated_at"
-      ],
-      "properties": {
-        "content": {
-          "type": "string"
-        },
-        "contest_id": {
-          "type": "string"
-        },
-        "created_at": {
-          "type": "string"
-        },
-        "id": {
-          "type": "string"
-        },
-        "publish_at": {
-          "type": "string"
-        },
-        "status": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "updated_at": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestAnnouncementPageReq": {
-      "type": "object"
-    },
-    "ContestAnnouncementPageResp": {
-      "type": "object",
-      "required": [
-        "items",
-        "page",
-        "page_size",
-        "total"
-      ],
-      "properties": {
-        "items": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ContestAnnouncementItem"
-          }
-        },
-        "page": {
-          "type": "string"
-        },
-        "page_size": {
-          "type": "string"
-        },
-        "total": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestAnnouncementUpdateReq": {
-      "type": "object",
-      "required": [
-        "id"
-      ],
-      "properties": {
-        "content": {
-          "type": "string"
-        },
-        "id": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestCreateReq": {
-      "type": "object",
-      "required": [
-        "title",
-        "start_at",
-        "end_at"
-      ],
-      "properties": {
-        "description": {
-          "type": "string"
-        },
-        "end_at": {
-          "type": "string"
-        },
-        "freeze_minutes": {
-          "type": "string"
-        },
-        "mode": {
-          "type": "string"
-        },
-        "oi_score_policy": {
-          "type": "string"
-        },
-        "penalty_minutes": {
-          "type": "string"
-        },
-        "portal_show_rank": {
-          "description": "0否 1是，默认1",
-          "type": "string"
-        },
-        "portal_show_submission": {
-          "description": "0否 1是，默认1",
-          "type": "string"
-        },
-        "register_password": {
-          "type": "string"
-        },
-        "register_type": {
-          "type": "string"
-        },
-        "start_at": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "visibility": {
-          "description": "0公开 1私有",
-          "type": "string"
-        }
-      }
-    },
-    "ContestDetailReq": {
-      "type": "object"
-    },
-    "ContestForceUnregisterReq": {
-      "type": "object",
-      "required": [
-        "contest_id",
-        "user_id"
-      ],
-      "properties": {
-        "contest_id": {
-          "type": "string"
-        },
-        "user_id": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestIdReq": {
-      "type": "object",
-      "required": [
-        "id"
-      ],
-      "properties": {
-        "id": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestInfo": {
-      "type": "object",
-      "required": [
-        "id",
-        "title",
-        "mode",
-        "description",
-        "start_at",
-        "end_at",
-        "register_type",
-        "visibility",
-        "freeze_minutes",
-        "penalty_minutes",
-        "oi_score_policy",
-        "portal_show_rank",
-        "portal_show_submission",
-        "status",
-        "phase",
-        "problem_count",
-        "register_count",
-        "created_at",
-        "updated_at"
-      ],
-      "properties": {
-        "created_at": {
-          "type": "string"
-        },
-        "description": {
-          "type": "string"
-        },
-        "end_at": {
-          "type": "string"
-        },
-        "freeze_minutes": {
-          "type": "string"
-        },
-        "id": {
-          "type": "string"
-        },
-        "mode": {
-          "type": "string"
-        },
-        "oi_score_policy": {
-          "type": "string"
-        },
-        "penalty_minutes": {
-          "type": "string"
-        },
-        "phase": {
-          "description": "draft|upcoming|running|ended",
-          "type": "string"
-        },
-        "portal_show_rank": {
-          "description": "0否 1是",
-          "type": "string"
-        },
-        "portal_show_submission": {
-          "description": "0否 1是",
-          "type": "string"
-        },
-        "problem_count": {
-          "type": "string"
-        },
-        "problems": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ContestProblemItem"
-          }
-        },
-        "register_count": {
-          "type": "string"
-        },
-        "register_password": {
-          "type": "string"
-        },
-        "register_type": {
-          "type": "string"
-        },
-        "start_at": {
-          "type": "string"
-        },
-        "status": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "updated_at": {
-          "type": "string"
-        },
-        "visibility": {
-          "description": "0公开 1私有",
-          "type": "string"
-        }
-      }
-    },
-    "ContestInviteReq": {
-      "type": "object",
-      "required": [
-        "contest_id",
-        "user_ids"
-      ],
-      "properties": {
-        "contest_id": {
-          "type": "string"
-        },
-        "user_ids": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      }
-    },
-    "ContestInviteResp": {
-      "type": "object",
-      "required": [
-        "invited"
-      ],
-      "properties": {
-        "invited": {
-          "description": "新写入报名数",
-          "type": "string"
-        }
-      }
-    },
-    "ContestPageReq": {
-      "type": "object"
-    },
-    "ContestPageResp": {
-      "type": "object",
-      "required": [
-        "items",
-        "page",
-        "page_size",
-        "total"
-      ],
-      "properties": {
-        "items": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ContestInfo"
-          }
-        },
-        "page": {
-          "type": "string"
-        },
-        "page_size": {
-          "type": "string"
-        },
-        "total": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestProblemBindItem": {
-      "type": "object",
-      "required": [
-        "problem_id",
-        "label"
-      ],
-      "properties": {
-        "label": {
-          "type": "string"
-        },
-        "problem_id": {
-          "type": "string"
-        },
-        "score": {
-          "type": "string"
-        },
-        "sort": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestProblemBindReq": {
-      "type": "object",
-      "required": [
-        "contest_id",
-        "problems"
-      ],
-      "properties": {
-        "contest_id": {
-          "type": "string"
-        },
-        "problems": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ContestProblemBindItem"
-          }
-        }
-      }
-    },
-    "ContestProblemItem": {
-      "type": "object",
-      "required": [
-        "id",
-        "problem_id",
-        "problem_key",
-        "problem_title",
-        "label",
-        "score",
-        "sort"
-      ],
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "label": {
-          "type": "string"
-        },
-        "problem_id": {
-          "type": "string"
-        },
-        "problem_key": {
-          "type": "string"
-        },
-        "problem_title": {
-          "type": "string"
-        },
-        "score": {
-          "type": "string"
-        },
-        "sort": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestQuestionItem": {
-      "type": "object",
-      "required": [
-        "id",
-        "contest_id",
-        "user_id",
-        "username",
-        "nickname",
-        "title",
-        "content",
-        "reply_content",
-        "replied_by",
-        "replied_at",
-        "status",
-        "is_public",
-        "created_at",
-        "updated_at"
-      ],
-      "properties": {
-        "content": {
-          "type": "string"
-        },
-        "contest_id": {
-          "type": "string"
-        },
-        "created_at": {
-          "type": "string"
-        },
-        "id": {
-          "type": "string"
-        },
-        "is_public": {
-          "type": "string"
-        },
-        "nickname": {
-          "type": "string"
-        },
-        "replied_at": {
-          "type": "string"
-        },
-        "replied_by": {
-          "type": "string"
-        },
-        "reply_content": {
-          "type": "string"
-        },
-        "status": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "updated_at": {
-          "type": "string"
-        },
-        "user_id": {
-          "type": "string"
-        },
-        "username": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestQuestionPageReq": {
-      "type": "object"
-    },
-    "ContestQuestionPageResp": {
-      "type": "object",
-      "required": [
-        "items",
-        "page",
-        "page_size",
-        "total"
-      ],
-      "properties": {
-        "items": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ContestQuestionItem"
-          }
-        },
-        "page": {
-          "type": "string"
-        },
-        "page_size": {
-          "type": "string"
-        },
-        "total": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestQuestionReplyReq": {
-      "type": "object",
-      "required": [
-        "id",
-        "reply_content"
-      ],
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "is_public": {
-          "type": "string"
-        },
-        "reply_content": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestRankCell": {
-      "type": "object",
-      "required": [
-        "label",
-        "score",
-        "attempts",
-        "penalty",
-        "accepted_at",
-        "verdict",
-        "first_blood"
-      ],
-      "properties": {
-        "accepted_at": {
-          "type": "string"
-        },
-        "attempts": {
-          "type": "string"
-        },
-        "first_blood": {
-          "type": "string"
-        },
-        "label": {
-          "type": "string"
-        },
-        "penalty": {
-          "type": "string"
-        },
-        "score": {
-          "type": "string"
-        },
-        "verdict": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestRankReq": {
-      "type": "object"
-    },
-    "ContestRankResp": {
-      "type": "object",
-      "required": [
-        "items",
-        "page",
-        "page_size",
-        "total",
-        "frozen",
-        "freeze_at",
-        "mode",
-        "problem_labels"
-      ],
-      "properties": {
-        "freeze_at": {
-          "type": "string"
-        },
-        "frozen": {
-          "type": "string"
-        },
-        "items": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ContestRankRow"
-          }
-        },
-        "mode": {
-          "type": "string"
-        },
-        "page": {
-          "type": "string"
-        },
-        "page_size": {
-          "type": "string"
-        },
-        "problem_labels": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "total": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestRankRow": {
-      "type": "object",
-      "required": [
-        "rank",
-        "user_id",
-        "username",
-        "nickname",
-        "solved",
-        "penalty",
-        "score",
-        "cells"
-      ],
-      "properties": {
-        "cells": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ContestRankCell"
-          }
-        },
-        "nickname": {
-          "type": "string"
-        },
-        "penalty": {
-          "type": "string"
-        },
-        "rank": {
-          "type": "string"
-        },
-        "score": {
-          "type": "string"
-        },
-        "solved": {
-          "type": "string"
-        },
-        "user_id": {
-          "type": "string"
-        },
-        "username": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestRankScrollEvent": {
-      "type": "object",
-      "required": [
-        "user_id",
-        "nickname",
-        "label",
-        "accepted_at"
-      ],
-      "properties": {
-        "accepted_at": {
-          "type": "string"
-        },
-        "label": {
-          "type": "string"
-        },
-        "nickname": {
-          "type": "string"
-        },
-        "user_id": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestRankScrollReq": {
-      "type": "object"
-    },
-    "ContestRankScrollResp": {
-      "type": "object",
-      "required": [
-        "problem_labels",
-        "freeze_at",
-        "mode",
-        "frozen_items",
-        "final_items",
-        "events"
-      ],
-      "properties": {
-        "events": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ContestRankScrollEvent"
-          }
-        },
-        "final_items": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ContestRankRow"
-          }
-        },
-        "freeze_at": {
-          "type": "string"
-        },
-        "frozen_items": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ContestRankRow"
-          }
-        },
-        "mode": {
-          "type": "string"
-        },
-        "problem_labels": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      }
-    },
-    "ContestRegistrationItem": {
-      "type": "object",
-      "required": [
-        "id",
-        "user_id",
-        "username",
-        "nickname",
-        "created_at"
-      ],
-      "properties": {
-        "created_at": {
-          "type": "string"
-        },
-        "id": {
-          "type": "string"
-        },
-        "nickname": {
-          "type": "string"
-        },
-        "user_id": {
-          "type": "string"
-        },
-        "username": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestRegistrationPageReq": {
-      "type": "object"
-    },
-    "ContestRegistrationPageResp": {
-      "type": "object",
-      "required": [
-        "items",
-        "page",
-        "page_size",
-        "total"
-      ],
-      "properties": {
-        "items": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ContestRegistrationItem"
-          }
-        },
-        "page": {
-          "type": "string"
-        },
-        "page_size": {
-          "type": "string"
-        },
-        "total": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestSimilarityBatchBrief": {
-      "type": "object",
-      "required": [
-        "id",
-        "problem_id",
-        "status",
-        "threshold",
-        "run_total",
-        "run_done",
-        "run_failed",
-        "pair_count",
-        "max_similarity",
-        "message",
-        "created_at"
-      ],
-      "properties": {
-        "created_at": {
-          "type": "string"
-        },
-        "id": {
-          "type": "string"
-        },
-        "max_similarity": {
-          "type": "string"
-        },
-        "message": {
-          "type": "string"
-        },
-        "pair_count": {
-          "type": "string"
-        },
-        "problem_id": {
-          "description": "0=全赛",
-          "type": "string"
-        },
-        "run_done": {
-          "type": "string"
-        },
-        "run_failed": {
-          "type": "string"
-        },
-        "run_total": {
-          "type": "string"
-        },
-        "status": {
-          "type": "string"
-        },
-        "threshold": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestSimilarityClusterItem": {
-      "type": "object",
-      "required": [
-        "problem_id",
-        "label",
-        "language",
-        "cluster_key",
-        "member_count",
-        "pair_count",
-        "max_similarity",
-        "members"
-      ],
-      "properties": {
-        "cluster_key": {
-          "description": "problem_id:language:min_member_id，拉团内对用",
-          "type": "string"
-        },
-        "label": {
-          "type": "string"
-        },
-        "language": {
-          "type": "string"
-        },
-        "max_similarity": {
-          "type": "string"
-        },
-        "member_count": {
-          "type": "string"
-        },
-        "members": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ContestSimilarityClusterMember"
-          }
-        },
-        "pair_count": {
-          "type": "string"
-        },
-        "pairs": {
-          "description": "列表不再带明细；请 group_by=cluster_pairs 分页拉",
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ContestSimilarityReportItem"
-          }
-        },
-        "problem_id": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestSimilarityClusterMember": {
-      "type": "object",
-      "required": [
-        "user_id",
-        "username",
-        "nickname"
-      ],
-      "properties": {
-        "nickname": {
-          "type": "string"
-        },
-        "user_id": {
-          "type": "string"
-        },
-        "username": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestSimilarityHistBucket": {
-      "type": "object",
-      "required": [
-        "from",
-        "to",
-        "count"
-      ],
-      "properties": {
-        "count": {
-          "type": "string"
-        },
-        "from": {
-          "type": "string"
-        },
-        "to": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestSimilarityMatchSpan": {
-      "type": "object",
-      "required": [
-        "a_start_line",
-        "a_end_line",
-        "b_start_line",
-        "b_end_line",
-        "length"
-      ],
-      "properties": {
-        "a_end_line": {
-          "type": "string"
-        },
-        "a_start_line": {
-          "type": "string"
-        },
-        "b_end_line": {
-          "type": "string"
-        },
-        "b_start_line": {
-          "type": "string"
-        },
-        "length": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestSimilarityPairDetailReq": {
-      "type": "object"
-    },
-    "ContestSimilarityPairDetailResp": {
-      "type": "object",
-      "required": [
-        "problem_id",
-        "label",
-        "language",
-        "similarity",
-        "user_a_id",
-        "user_a_username",
-        "user_a_nickname",
-        "user_b_id",
-        "user_b_username",
-        "user_b_nickname",
-        "source_a",
-        "source_b",
-        "matches"
-      ],
-      "properties": {
-        "label": {
-          "type": "string"
-        },
-        "language": {
-          "type": "string"
-        },
-        "matches": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ContestSimilarityMatchSpan"
-          }
-        },
-        "problem_id": {
-          "type": "string"
-        },
-        "similarity": {
-          "type": "string"
-        },
-        "source_a": {
-          "type": "string"
-        },
-        "source_b": {
-          "type": "string"
-        },
-        "user_a_id": {
-          "type": "string"
-        },
-        "user_a_nickname": {
-          "type": "string"
-        },
-        "user_a_username": {
-          "type": "string"
-        },
-        "user_b_id": {
-          "type": "string"
-        },
-        "user_b_nickname": {
-          "type": "string"
-        },
-        "user_b_username": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestSimilarityProblemStat": {
-      "type": "object",
-      "required": [
-        "problem_id",
-        "label",
-        "pair_count",
-        "user_count",
-        "max_similarity"
-      ],
-      "properties": {
-        "label": {
-          "type": "string"
-        },
-        "max_similarity": {
-          "type": "string"
-        },
-        "pair_count": {
-          "type": "string"
-        },
-        "problem_id": {
-          "type": "string"
-        },
-        "user_count": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestSimilarityReportItem": {
-      "type": "object",
-      "required": [
-        "problem_id",
-        "label",
-        "language",
-        "similarity",
-        "user_a_id",
-        "user_a_username",
-        "user_a_nickname",
-        "user_b_id",
-        "user_b_username",
-        "user_b_nickname",
-        "submission_a_id",
-        "submission_b_id"
-      ],
-      "properties": {
-        "label": {
-          "type": "string"
-        },
-        "language": {
-          "type": "string"
-        },
-        "problem_id": {
-          "type": "string"
-        },
-        "similarity": {
-          "type": "string"
-        },
-        "submission_a_id": {
-          "type": "string"
-        },
-        "submission_b_id": {
-          "type": "string"
-        },
-        "user_a_id": {
-          "type": "string"
-        },
-        "user_a_nickname": {
-          "type": "string"
-        },
-        "user_a_username": {
-          "type": "string"
-        },
-        "user_b_id": {
-          "type": "string"
-        },
-        "user_b_nickname": {
-          "type": "string"
-        },
-        "user_b_username": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestSimilarityReportPageReq": {
-      "type": "object"
-    },
-    "ContestSimilarityReportPageResp": {
-      "type": "object",
-      "required": [
-        "page",
-        "page_size",
-        "total"
-      ],
-      "properties": {
-        "clusters": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ContestSimilarityClusterItem"
-          }
-        },
-        "items": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ContestSimilarityReportItem"
-          }
-        },
-        "page": {
-          "type": "string"
-        },
-        "page_size": {
-          "type": "string"
-        },
-        "stats": {
-          "type": "object",
-          "required": [
-            "pair_count",
-            "cluster_count",
-            "max_similarity",
-            "hist_buckets",
-            "problem_stats",
-            "size_buckets"
-          ],
-          "properties": {
-            "cluster_count": {
-              "type": "string"
-            },
-            "hist_buckets": {
-              "type": "array",
-              "items": {
-                "$ref": "#/definitions/ContestSimilarityHistBucket"
-              }
-            },
-            "max_similarity": {
-              "type": "string"
-            },
-            "pair_count": {
-              "type": "string"
-            },
-            "problem_stats": {
-              "type": "array",
-              "items": {
-                "$ref": "#/definitions/ContestSimilarityProblemStat"
-              }
-            },
-            "size_buckets": {
-              "type": "array",
-              "items": {
-                "$ref": "#/definitions/ContestSimilaritySizeBucket"
-              }
-            }
-          },
-          "$ref": "#/definitions/ContestSimilarityStats"
-        },
-        "total": {
-          "type": "string"
-        }
-      }
-    },
-    "ContestSimilarityRunReq": {
-      "type": "object",
-      "required": [
-        "contest_id"
-      ],
-      "properties": {
-        "contest_id": {
-          "type": "string"
-        },
-        "problem_id": {
-          "description": "空=全赛",
-          "type": "string"
-        },
-        "threshold": {
-          "description": "引擎阈值，空则用默认 0.3",
-          "type": "string"
-        }
-      }
-    },
-    "ContestSimilarityRunResp": {
-      "type": "object",
-      "required": [
-        "batch_id",
-        "status"
-      ],
-      "properties": {
-        "batch_id": {
-          "type": "string"
-        },
-        "status": {
-          "description": "pending|running|done|failed",
-          "type": "string"
-        }
-      }
-    },
-    "ContestSimilaritySizeBucket": {
-      "type": "object",
-      "required": [
-        "label",
-        "count"
-      ],
-      "properties": {
-        "count": {
-          "type": "string"
-        },
-        "label": {
-          "description": "2|3-5|6+",
-          "type": "string"
-        }
-      }
-    },
-    "ContestSimilarityStats": {
-      "type": "object",
-      "required": [
-        "pair_count",
-        "cluster_count",
-        "max_similarity",
-        "hist_buckets",
-        "problem_stats",
-        "size_buckets"
-      ],
-      "properties": {
-        "cluster_count": {
-          "type": "string"
-        },
-        "hist_buckets": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ContestSimilarityHistBucket"
-          }
-        },
-        "max_similarity": {
-          "type": "string"
-        },
-        "pair_count": {
-          "type": "string"
-        },
-        "problem_stats": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ContestSimilarityProblemStat"
-          }
-        },
-        "size_buckets": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ContestSimilaritySizeBucket"
-          }
-        }
-      }
-    },
-    "ContestSimilarityStatusReq": {
-      "type": "object"
-    },
-    "ContestSimilarityStatusResp": {
-      "type": "object",
-      "required": [
-        "batch",
-        "batches"
-      ],
-      "properties": {
-        "batch": {
-          "type": "object",
-          "required": [
-            "id",
-            "problem_id",
-            "status",
-            "threshold",
-            "run_total",
-            "run_done",
-            "run_failed",
-            "pair_count",
-            "max_similarity",
-            "message",
-            "created_at"
-          ],
-          "properties": {
-            "created_at": {
-              "type": "string"
-            },
-            "id": {
-              "type": "string"
-            },
-            "max_similarity": {
-              "type": "string"
-            },
-            "message": {
-              "type": "string"
-            },
-            "pair_count": {
-              "type": "string"
-            },
-            "problem_id": {
-              "description": "0=全赛",
-              "type": "string"
-            },
-            "run_done": {
-              "type": "string"
-            },
-            "run_failed": {
-              "type": "string"
-            },
-            "run_total": {
-              "type": "string"
-            },
-            "status": {
-              "type": "string"
-            },
-            "threshold": {
-              "type": "string"
-            }
-          },
-          "$ref": "#/definitions/ContestSimilarityBatchBrief"
-        },
-        "batches": {
-          "description": "近期批次，供历史切换",
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ContestSimilarityBatchBrief"
-          }
-        }
-      }
-    },
-    "ContestUpdateReq": {
-      "type": "object",
-      "required": [
-        "id"
-      ],
-      "properties": {
-        "description": {
-          "type": "string"
-        },
-        "end_at": {
-          "type": "string"
-        },
-        "freeze_minutes": {
-          "type": "string"
-        },
-        "id": {
-          "type": "string"
-        },
-        "mode": {
-          "type": "string"
-        },
-        "oi_score_policy": {
-          "type": "string"
-        },
-        "penalty_minutes": {
-          "type": "string"
-        },
-        "portal_show_rank": {
-          "description": "0否 1是",
-          "type": "string"
-        },
-        "portal_show_submission": {
-          "description": "0否 1是",
-          "type": "string"
-        },
-        "register_password": {
-          "type": "string"
-        },
-        "register_type": {
-          "type": "string"
-        },
-        "start_at": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "visibility": {
-          "description": "0公开 1私有",
-          "type": "string"
         }
       }
     },
@@ -10181,6 +8984,2897 @@
         }
       }
     },
+    "OjCategoryCreateReq": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "sort": {
+          "type": "string"
+        }
+      }
+    },
+    "OjCategoryInfo": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "sort",
+        "ref_count",
+        "created_at",
+        "updated_at"
+      ],
+      "properties": {
+        "created_at": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "ref_count": {
+          "type": "string"
+        },
+        "sort": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        }
+      }
+    },
+    "OjCategoryOption": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "OjCategoryOptionsResp": {
+      "type": "object",
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjCategoryOption"
+          }
+        }
+      }
+    },
+    "OjCategoryPageReq": {
+      "type": "object"
+    },
+    "OjCategoryPageResp": {
+      "type": "object",
+      "required": [
+        "records",
+        "current",
+        "size",
+        "total",
+        "pages"
+      ],
+      "properties": {
+        "current": {
+          "type": "integer"
+        },
+        "pages": {
+          "type": "integer"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjCategoryInfo"
+          }
+        },
+        "size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      }
+    },
+    "OjCategoryUpdateReq": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "sort": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestAnnouncementCreateReq": {
+      "type": "object",
+      "required": [
+        "contest_id",
+        "title"
+      ],
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "contest_id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestAnnouncementIdReq": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestAnnouncementItem": {
+      "type": "object",
+      "required": [
+        "id",
+        "contest_id",
+        "title",
+        "content",
+        "status",
+        "publish_at",
+        "created_at",
+        "updated_at"
+      ],
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "contest_id": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "publish_at": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestAnnouncementPageReq": {
+      "type": "object"
+    },
+    "OjContestAnnouncementPageResp": {
+      "type": "object",
+      "required": [
+        "records",
+        "current",
+        "size",
+        "total",
+        "pages"
+      ],
+      "properties": {
+        "current": {
+          "type": "integer"
+        },
+        "pages": {
+          "type": "integer"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestAnnouncementItem"
+          }
+        },
+        "size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      }
+    },
+    "OjContestAnnouncementUpdateReq": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestCreateReq": {
+      "type": "object",
+      "required": [
+        "title",
+        "start_at",
+        "end_at"
+      ],
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "end_at": {
+          "type": "string"
+        },
+        "freeze_minutes": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "oi_score_policy": {
+          "type": "string"
+        },
+        "penalty_minutes": {
+          "type": "string"
+        },
+        "portal_show_rank": {
+          "description": "0否 1是，默认1",
+          "type": "string"
+        },
+        "portal_show_submission": {
+          "description": "0否 1是，默认1",
+          "type": "string"
+        },
+        "register_password": {
+          "type": "string"
+        },
+        "register_type": {
+          "type": "string"
+        },
+        "start_at": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "visibility": {
+          "description": "0公开 1私有",
+          "type": "string"
+        }
+      }
+    },
+    "OjContestDetailReq": {
+      "type": "object"
+    },
+    "OjContestForceUnregisterReq": {
+      "type": "object",
+      "required": [
+        "contest_id",
+        "user_id"
+      ],
+      "properties": {
+        "contest_id": {
+          "type": "string"
+        },
+        "user_id": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestIdReq": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestInfo": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "mode",
+        "description",
+        "start_at",
+        "end_at",
+        "register_type",
+        "visibility",
+        "freeze_minutes",
+        "penalty_minutes",
+        "oi_score_policy",
+        "portal_show_rank",
+        "portal_show_submission",
+        "status",
+        "phase",
+        "problem_count",
+        "register_count",
+        "created_at",
+        "updated_at"
+      ],
+      "properties": {
+        "created_at": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "end_at": {
+          "type": "string"
+        },
+        "freeze_minutes": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "oi_score_policy": {
+          "type": "string"
+        },
+        "penalty_minutes": {
+          "type": "string"
+        },
+        "phase": {
+          "description": "draft|upcoming|running|ended",
+          "type": "string"
+        },
+        "portal_show_rank": {
+          "description": "0否 1是",
+          "type": "string"
+        },
+        "portal_show_submission": {
+          "description": "0否 1是",
+          "type": "string"
+        },
+        "problem_count": {
+          "type": "string"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestProblemItem"
+          }
+        },
+        "register_count": {
+          "type": "string"
+        },
+        "register_password": {
+          "type": "string"
+        },
+        "register_type": {
+          "type": "string"
+        },
+        "start_at": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        },
+        "visibility": {
+          "description": "0公开 1私有",
+          "type": "string"
+        }
+      }
+    },
+    "OjContestInviteReq": {
+      "type": "object",
+      "required": [
+        "contest_id",
+        "user_ids"
+      ],
+      "properties": {
+        "contest_id": {
+          "type": "string"
+        },
+        "user_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "OjContestInviteResp": {
+      "type": "object",
+      "required": [
+        "invited"
+      ],
+      "properties": {
+        "invited": {
+          "description": "新写入报名数",
+          "type": "string"
+        }
+      }
+    },
+    "OjContestPageReq": {
+      "type": "object"
+    },
+    "OjContestPageResp": {
+      "type": "object",
+      "required": [
+        "records",
+        "current",
+        "size",
+        "total",
+        "pages"
+      ],
+      "properties": {
+        "current": {
+          "type": "integer"
+        },
+        "pages": {
+          "type": "integer"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestInfo"
+          }
+        },
+        "size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      }
+    },
+    "OjContestProblemBindItem": {
+      "type": "object",
+      "required": [
+        "problem_id",
+        "label"
+      ],
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "problem_id": {
+          "type": "string"
+        },
+        "score": {
+          "type": "string"
+        },
+        "sort": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestProblemBindReq": {
+      "type": "object",
+      "required": [
+        "contest_id",
+        "problems"
+      ],
+      "properties": {
+        "contest_id": {
+          "type": "string"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestProblemBindItem"
+          }
+        }
+      }
+    },
+    "OjContestProblemItem": {
+      "type": "object",
+      "required": [
+        "id",
+        "problem_id",
+        "problem_key",
+        "problem_title",
+        "label",
+        "score",
+        "sort"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "problem_id": {
+          "type": "string"
+        },
+        "problem_key": {
+          "type": "string"
+        },
+        "problem_title": {
+          "type": "string"
+        },
+        "score": {
+          "type": "string"
+        },
+        "sort": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestQuestionItem": {
+      "type": "object",
+      "required": [
+        "id",
+        "contest_id",
+        "user_id",
+        "username",
+        "nickname",
+        "title",
+        "content",
+        "reply_content",
+        "replied_by",
+        "replied_at",
+        "status",
+        "is_public",
+        "created_at",
+        "updated_at"
+      ],
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "contest_id": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "is_public": {
+          "type": "string"
+        },
+        "nickname": {
+          "type": "string"
+        },
+        "replied_at": {
+          "type": "string"
+        },
+        "replied_by": {
+          "type": "string"
+        },
+        "reply_content": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        },
+        "user_id": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestQuestionPageReq": {
+      "type": "object"
+    },
+    "OjContestQuestionPageResp": {
+      "type": "object",
+      "required": [
+        "records",
+        "current",
+        "size",
+        "total",
+        "pages"
+      ],
+      "properties": {
+        "current": {
+          "type": "integer"
+        },
+        "pages": {
+          "type": "integer"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestQuestionItem"
+          }
+        },
+        "size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      }
+    },
+    "OjContestQuestionReplyReq": {
+      "type": "object",
+      "required": [
+        "id",
+        "reply_content"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "is_public": {
+          "type": "string"
+        },
+        "reply_content": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestRankCell": {
+      "type": "object",
+      "required": [
+        "label",
+        "score",
+        "attempts",
+        "penalty",
+        "accepted_at",
+        "verdict",
+        "first_blood"
+      ],
+      "properties": {
+        "accepted_at": {
+          "type": "string"
+        },
+        "attempts": {
+          "type": "string"
+        },
+        "first_blood": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "penalty": {
+          "type": "string"
+        },
+        "score": {
+          "type": "string"
+        },
+        "verdict": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestRankReq": {
+      "type": "object"
+    },
+    "OjContestRankResp": {
+      "type": "object",
+      "required": [
+        "records",
+        "current",
+        "size",
+        "total",
+        "pages",
+        "frozen",
+        "freeze_at",
+        "mode",
+        "problem_labels"
+      ],
+      "properties": {
+        "current": {
+          "type": "integer"
+        },
+        "freeze_at": {
+          "type": "string"
+        },
+        "frozen": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "pages": {
+          "type": "integer"
+        },
+        "problem_labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestRankRow"
+          }
+        },
+        "size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      }
+    },
+    "OjContestRankRow": {
+      "type": "object",
+      "required": [
+        "rank",
+        "user_id",
+        "username",
+        "nickname",
+        "solved",
+        "penalty",
+        "score",
+        "cells"
+      ],
+      "properties": {
+        "cells": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestRankCell"
+          }
+        },
+        "nickname": {
+          "type": "string"
+        },
+        "penalty": {
+          "type": "string"
+        },
+        "rank": {
+          "type": "string"
+        },
+        "score": {
+          "type": "string"
+        },
+        "solved": {
+          "type": "string"
+        },
+        "user_id": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestRankScrollEvent": {
+      "type": "object",
+      "required": [
+        "user_id",
+        "nickname",
+        "label",
+        "accepted_at"
+      ],
+      "properties": {
+        "accepted_at": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "nickname": {
+          "type": "string"
+        },
+        "user_id": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestRankScrollReq": {
+      "type": "object"
+    },
+    "OjContestRankScrollResp": {
+      "type": "object",
+      "required": [
+        "problem_labels",
+        "freeze_at",
+        "mode",
+        "frozen_items",
+        "final_items",
+        "events"
+      ],
+      "properties": {
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestRankScrollEvent"
+          }
+        },
+        "final_items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestRankRow"
+          }
+        },
+        "freeze_at": {
+          "type": "string"
+        },
+        "frozen_items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestRankRow"
+          }
+        },
+        "mode": {
+          "type": "string"
+        },
+        "problem_labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "OjContestRegistrationItem": {
+      "type": "object",
+      "required": [
+        "id",
+        "user_id",
+        "username",
+        "nickname",
+        "created_at"
+      ],
+      "properties": {
+        "created_at": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "nickname": {
+          "type": "string"
+        },
+        "user_id": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestRegistrationPageReq": {
+      "type": "object"
+    },
+    "OjContestRegistrationPageResp": {
+      "type": "object",
+      "required": [
+        "records",
+        "current",
+        "size",
+        "total",
+        "pages"
+      ],
+      "properties": {
+        "current": {
+          "type": "integer"
+        },
+        "pages": {
+          "type": "integer"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestRegistrationItem"
+          }
+        },
+        "size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      }
+    },
+    "OjContestSimilarityBatchBrief": {
+      "type": "object",
+      "required": [
+        "id",
+        "problem_id",
+        "status",
+        "threshold",
+        "run_total",
+        "run_done",
+        "run_failed",
+        "pair_count",
+        "max_similarity",
+        "message",
+        "created_at"
+      ],
+      "properties": {
+        "created_at": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "max_similarity": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "pair_count": {
+          "type": "string"
+        },
+        "problem_id": {
+          "description": "0=全赛",
+          "type": "string"
+        },
+        "run_done": {
+          "type": "string"
+        },
+        "run_failed": {
+          "type": "string"
+        },
+        "run_total": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "threshold": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestSimilarityClusterItem": {
+      "type": "object",
+      "required": [
+        "problem_id",
+        "label",
+        "language",
+        "cluster_key",
+        "member_count",
+        "pair_count",
+        "max_similarity",
+        "members"
+      ],
+      "properties": {
+        "cluster_key": {
+          "description": "problem_id:language:min_member_id，拉团内对用",
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "max_similarity": {
+          "type": "string"
+        },
+        "member_count": {
+          "type": "string"
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestSimilarityClusterMember"
+          }
+        },
+        "pair_count": {
+          "type": "string"
+        },
+        "pairs": {
+          "description": "列表不再带明细；请 group_by=cluster_pairs 分页拉",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestSimilarityReportItem"
+          }
+        },
+        "problem_id": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestSimilarityClusterMember": {
+      "type": "object",
+      "required": [
+        "user_id",
+        "username",
+        "nickname"
+      ],
+      "properties": {
+        "nickname": {
+          "type": "string"
+        },
+        "user_id": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestSimilarityDeadLetter": {
+      "type": "object",
+      "required": [
+        "job_id",
+        "problem_id",
+        "language",
+        "attempts"
+      ],
+      "properties": {
+        "attempts": {
+          "type": "integer"
+        },
+        "job_id": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "problem_id": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestSimilarityHistBucket": {
+      "type": "object",
+      "required": [
+        "from",
+        "to",
+        "count"
+      ],
+      "properties": {
+        "count": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestSimilarityMatchSpan": {
+      "type": "object",
+      "required": [
+        "a_start_line",
+        "a_end_line",
+        "b_start_line",
+        "b_end_line",
+        "length"
+      ],
+      "properties": {
+        "a_end_line": {
+          "type": "string"
+        },
+        "a_start_line": {
+          "type": "string"
+        },
+        "b_end_line": {
+          "type": "string"
+        },
+        "b_start_line": {
+          "type": "string"
+        },
+        "length": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestSimilarityPairDetailReq": {
+      "type": "object"
+    },
+    "OjContestSimilarityPairDetailResp": {
+      "type": "object",
+      "required": [
+        "problem_id",
+        "label",
+        "language",
+        "similarity",
+        "user_a_id",
+        "user_a_username",
+        "user_a_nickname",
+        "user_b_id",
+        "user_b_username",
+        "user_b_nickname",
+        "source_a",
+        "source_b",
+        "matches"
+      ],
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "matches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestSimilarityMatchSpan"
+          }
+        },
+        "problem_id": {
+          "type": "string"
+        },
+        "similarity": {
+          "type": "string"
+        },
+        "source_a": {
+          "type": "string"
+        },
+        "source_b": {
+          "type": "string"
+        },
+        "user_a_id": {
+          "type": "string"
+        },
+        "user_a_nickname": {
+          "type": "string"
+        },
+        "user_a_username": {
+          "type": "string"
+        },
+        "user_b_id": {
+          "type": "string"
+        },
+        "user_b_nickname": {
+          "type": "string"
+        },
+        "user_b_username": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestSimilarityProblemStat": {
+      "type": "object",
+      "required": [
+        "problem_id",
+        "label",
+        "pair_count",
+        "user_count",
+        "max_similarity"
+      ],
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "max_similarity": {
+          "type": "string"
+        },
+        "pair_count": {
+          "type": "string"
+        },
+        "problem_id": {
+          "type": "string"
+        },
+        "user_count": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestSimilarityReportItem": {
+      "type": "object",
+      "required": [
+        "problem_id",
+        "label",
+        "language",
+        "similarity",
+        "user_a_id",
+        "user_a_username",
+        "user_a_nickname",
+        "user_b_id",
+        "user_b_username",
+        "user_b_nickname",
+        "submission_a_id",
+        "submission_b_id"
+      ],
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "problem_id": {
+          "type": "string"
+        },
+        "similarity": {
+          "type": "string"
+        },
+        "submission_a_id": {
+          "type": "string"
+        },
+        "submission_b_id": {
+          "type": "string"
+        },
+        "user_a_id": {
+          "type": "string"
+        },
+        "user_a_nickname": {
+          "type": "string"
+        },
+        "user_a_username": {
+          "type": "string"
+        },
+        "user_b_id": {
+          "type": "string"
+        },
+        "user_b_nickname": {
+          "type": "string"
+        },
+        "user_b_username": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestSimilarityReportPageReq": {
+      "type": "object"
+    },
+    "OjContestSimilarityReportPageResp": {
+      "type": "object",
+      "required": [
+        "current",
+        "size",
+        "total",
+        "pages"
+      ],
+      "properties": {
+        "clusters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestSimilarityClusterItem"
+          }
+        },
+        "current": {
+          "type": "integer"
+        },
+        "pages": {
+          "type": "integer"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestSimilarityReportItem"
+          }
+        },
+        "size": {
+          "type": "integer"
+        },
+        "stats": {
+          "type": "object",
+          "required": [
+            "pair_count",
+            "cluster_count",
+            "max_similarity",
+            "hist_buckets",
+            "problem_stats",
+            "size_buckets"
+          ],
+          "properties": {
+            "cluster_count": {
+              "type": "string"
+            },
+            "hist_buckets": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/OjContestSimilarityHistBucket"
+              }
+            },
+            "max_similarity": {
+              "type": "string"
+            },
+            "pair_count": {
+              "type": "string"
+            },
+            "problem_stats": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/OjContestSimilarityProblemStat"
+              }
+            },
+            "size_buckets": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/OjContestSimilaritySizeBucket"
+              }
+            }
+          },
+          "$ref": "#/definitions/OjContestSimilarityStats"
+        },
+        "total": {
+          "type": "integer"
+        }
+      }
+    },
+    "OjContestSimilarityRunReq": {
+      "type": "object",
+      "required": [
+        "contest_id"
+      ],
+      "properties": {
+        "contest_id": {
+          "type": "string"
+        },
+        "problem_id": {
+          "description": "空=全赛",
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "retry_job_id": {
+          "type": "string"
+        },
+        "threshold": {
+          "description": "引擎阈值，空则用默认 0.3",
+          "type": "string"
+        }
+      }
+    },
+    "OjContestSimilarityRunResp": {
+      "type": "object",
+      "required": [
+        "batch_id",
+        "status"
+      ],
+      "properties": {
+        "batch_id": {
+          "type": "string"
+        },
+        "status": {
+          "description": "pending|running|done|failed",
+          "type": "string"
+        }
+      }
+    },
+    "OjContestSimilaritySizeBucket": {
+      "type": "object",
+      "required": [
+        "label",
+        "count"
+      ],
+      "properties": {
+        "count": {
+          "type": "string"
+        },
+        "label": {
+          "description": "2|3-5|6+",
+          "type": "string"
+        }
+      }
+    },
+    "OjContestSimilarityStats": {
+      "type": "object",
+      "required": [
+        "pair_count",
+        "cluster_count",
+        "max_similarity",
+        "hist_buckets",
+        "problem_stats",
+        "size_buckets"
+      ],
+      "properties": {
+        "cluster_count": {
+          "type": "string"
+        },
+        "hist_buckets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestSimilarityHistBucket"
+          }
+        },
+        "max_similarity": {
+          "type": "string"
+        },
+        "pair_count": {
+          "type": "string"
+        },
+        "problem_stats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestSimilarityProblemStat"
+          }
+        },
+        "size_buckets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestSimilaritySizeBucket"
+          }
+        }
+      }
+    },
+    "OjContestSimilarityStatusReq": {
+      "type": "object"
+    },
+    "OjContestSimilarityStatusResp": {
+      "type": "object",
+      "required": [
+        "dead_letters",
+        "batch",
+        "batches"
+      ],
+      "properties": {
+        "batch": {
+          "type": "object",
+          "required": [
+            "id",
+            "problem_id",
+            "status",
+            "threshold",
+            "run_total",
+            "run_done",
+            "run_failed",
+            "pair_count",
+            "max_similarity",
+            "message",
+            "created_at"
+          ],
+          "properties": {
+            "created_at": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "max_similarity": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "pair_count": {
+              "type": "string"
+            },
+            "problem_id": {
+              "description": "0=全赛",
+              "type": "string"
+            },
+            "run_done": {
+              "type": "string"
+            },
+            "run_failed": {
+              "type": "string"
+            },
+            "run_total": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            },
+            "threshold": {
+              "type": "string"
+            }
+          },
+          "$ref": "#/definitions/OjContestSimilarityBatchBrief"
+        },
+        "batches": {
+          "description": "近期批次，供历史切换",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestSimilarityBatchBrief"
+          }
+        },
+        "dead_letters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestSimilarityDeadLetter"
+          }
+        }
+      }
+    },
+    "OjContestUpdateReq": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "end_at": {
+          "type": "string"
+        },
+        "freeze_minutes": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "oi_score_policy": {
+          "type": "string"
+        },
+        "penalty_minutes": {
+          "type": "string"
+        },
+        "portal_show_rank": {
+          "description": "0否 1是",
+          "type": "string"
+        },
+        "portal_show_submission": {
+          "description": "0否 1是",
+          "type": "string"
+        },
+        "register_password": {
+          "type": "string"
+        },
+        "register_type": {
+          "type": "string"
+        },
+        "start_at": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "visibility": {
+          "description": "0公开 1私有",
+          "type": "string"
+        }
+      }
+    },
+    "OjProblemCreateReq": {
+      "type": "object",
+      "required": [
+        "title"
+      ],
+      "properties": {
+        "category_id": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "difficulty": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "input_desc": {
+          "type": "string"
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "memory_limit_mb": {
+          "type": "string"
+        },
+        "output_desc": {
+          "type": "string"
+        },
+        "output_limit_kb": {
+          "type": "string"
+        },
+        "problem_key": {
+          "type": "string"
+        },
+        "samples": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjProblemSampleItem"
+          }
+        },
+        "source": {
+          "type": "string"
+        },
+        "statement_format": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "time_limit_ms": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "visibility": {
+          "description": "0公开 1私有",
+          "type": "string"
+        }
+      }
+    },
+    "OjProblemDebugResultReq": {
+      "type": "object"
+    },
+    "OjProblemDebugSubmitReq": {
+      "type": "object",
+      "required": [
+        "problem_id",
+        "language",
+        "source_code"
+      ],
+      "properties": {
+        "language": {
+          "type": "string"
+        },
+        "problem_id": {
+          "type": "string"
+        },
+        "source_code": {
+          "type": "string"
+        },
+        "submit_kind": {
+          "type": "string"
+        }
+      }
+    },
+    "OjProblemDetailReq": {
+      "type": "object"
+    },
+    "OjProblemImportReq": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "description": "auto|fps|hydro",
+          "type": "string"
+        }
+      }
+    },
+    "OjProblemImportResp": {
+      "type": "object",
+      "required": [
+        "job_id",
+        "success_count",
+        "fail_count",
+        "message"
+      ],
+      "properties": {
+        "fail_count": {
+          "type": "string"
+        },
+        "job_id": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "success_count": {
+          "type": "string"
+        }
+      }
+    },
+    "OjProblemInfo": {
+      "type": "object",
+      "required": [
+        "id",
+        "problem_key",
+        "title",
+        "statement_format",
+        "description",
+        "input_desc",
+        "output_desc",
+        "hint",
+        "time_limit_ms",
+        "memory_limit_mb",
+        "output_limit_kb",
+        "difficulty",
+        "source",
+        "category_id",
+        "category_name",
+        "languages",
+        "status",
+        "visibility",
+        "spj_mode",
+        "sync_version",
+        "synced_at",
+        "testcase_count",
+        "submit_count",
+        "accept_count",
+        "tags",
+        "samples",
+        "created_at",
+        "updated_at"
+      ],
+      "properties": {
+        "accept_count": {
+          "type": "string"
+        },
+        "category_id": {
+          "type": "string"
+        },
+        "category_name": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "difficulty": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "input_desc": {
+          "type": "string"
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "memory_limit_mb": {
+          "type": "string"
+        },
+        "output_desc": {
+          "type": "string"
+        },
+        "output_limit_kb": {
+          "type": "string"
+        },
+        "problem_key": {
+          "type": "string"
+        },
+        "samples": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjProblemSampleItem"
+          }
+        },
+        "source": {
+          "type": "string"
+        },
+        "spj_mode": {
+          "type": "string"
+        },
+        "statement_format": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "submit_count": {
+          "type": "string"
+        },
+        "sync_version": {
+          "type": "string"
+        },
+        "synced_at": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "testcase_count": {
+          "type": "string"
+        },
+        "time_limit_ms": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        },
+        "visibility": {
+          "description": "0公开 1私有",
+          "type": "string"
+        }
+      }
+    },
+    "OjProblemPageReq": {
+      "type": "object"
+    },
+    "OjProblemPageResp": {
+      "type": "object",
+      "required": [
+        "records",
+        "current",
+        "size",
+        "total",
+        "pages"
+      ],
+      "properties": {
+        "current": {
+          "type": "integer"
+        },
+        "pages": {
+          "type": "integer"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjProblemInfo"
+          }
+        },
+        "size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      }
+    },
+    "OjProblemSampleItem": {
+      "type": "object",
+      "required": [
+        "input_text",
+        "output_text"
+      ],
+      "properties": {
+        "input_text": {
+          "type": "string"
+        },
+        "output_text": {
+          "type": "string"
+        },
+        "sort": {
+          "type": "string"
+        }
+      }
+    },
+    "OjProblemUpdateReq": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "category_id": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "difficulty": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "input_desc": {
+          "type": "string"
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "memory_limit_mb": {
+          "type": "string"
+        },
+        "output_desc": {
+          "type": "string"
+        },
+        "output_limit_kb": {
+          "type": "string"
+        },
+        "problem_key": {
+          "type": "string"
+        },
+        "samples": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjProblemSampleItem"
+          }
+        },
+        "source": {
+          "type": "string"
+        },
+        "statement_format": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "time_limit_ms": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "visibility": {
+          "description": "0公开 1私有",
+          "type": "string"
+        }
+      }
+    },
+    "OjSubmissionCaseInfo": {
+      "type": "object",
+      "required": [
+        "case_key",
+        "verdict",
+        "time_ms",
+        "memory_kb",
+        "message"
+      ],
+      "properties": {
+        "case_key": {
+          "type": "string"
+        },
+        "memory_kb": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "time_ms": {
+          "type": "string"
+        },
+        "verdict": {
+          "type": "string"
+        }
+      }
+    },
+    "OjSubmissionDetailReq": {
+      "type": "object"
+    },
+    "OjSubmissionDetailResp": {
+      "type": "object",
+      "required": [
+        "submission",
+        "cases"
+      ],
+      "properties": {
+        "cases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjSubmissionCaseInfo"
+          }
+        },
+        "submission": {
+          "type": "object",
+          "required": [
+            "id",
+            "user_id",
+            "username",
+            "nickname",
+            "problem_id",
+            "problem_key",
+            "problem_title",
+            "source",
+            "contest_id",
+            "contest_title",
+            "language",
+            "submit_kind",
+            "status",
+            "verdict",
+            "time_ms",
+            "memory_kb",
+            "pass_count",
+            "total_count",
+            "judge_message",
+            "created_at",
+            "updated_at"
+          ],
+          "properties": {
+            "contest_id": {
+              "type": "string"
+            },
+            "contest_title": {
+              "type": "string"
+            },
+            "created_at": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "judge_message": {
+              "type": "string"
+            },
+            "language": {
+              "type": "string"
+            },
+            "memory_kb": {
+              "type": "string"
+            },
+            "nickname": {
+              "type": "string"
+            },
+            "pass_count": {
+              "type": "string"
+            },
+            "problem_id": {
+              "type": "string"
+            },
+            "problem_key": {
+              "type": "string"
+            },
+            "problem_title": {
+              "type": "string"
+            },
+            "source": {
+              "description": "problem|contest",
+              "type": "string"
+            },
+            "source_code": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            },
+            "submit_kind": {
+              "type": "string"
+            },
+            "time_ms": {
+              "type": "string"
+            },
+            "total_count": {
+              "type": "string"
+            },
+            "updated_at": {
+              "type": "string"
+            },
+            "user_id": {
+              "type": "string"
+            },
+            "username": {
+              "type": "string"
+            },
+            "verdict": {
+              "type": "string"
+            }
+          },
+          "$ref": "#/definitions/OjSubmissionInfo"
+        }
+      }
+    },
+    "OjSubmissionInfo": {
+      "type": "object",
+      "required": [
+        "id",
+        "user_id",
+        "username",
+        "nickname",
+        "problem_id",
+        "problem_key",
+        "problem_title",
+        "source",
+        "contest_id",
+        "contest_title",
+        "language",
+        "submit_kind",
+        "status",
+        "verdict",
+        "time_ms",
+        "memory_kb",
+        "pass_count",
+        "total_count",
+        "judge_message",
+        "created_at",
+        "updated_at"
+      ],
+      "properties": {
+        "contest_id": {
+          "type": "string"
+        },
+        "contest_title": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "judge_message": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "memory_kb": {
+          "type": "string"
+        },
+        "nickname": {
+          "type": "string"
+        },
+        "pass_count": {
+          "type": "string"
+        },
+        "problem_id": {
+          "type": "string"
+        },
+        "problem_key": {
+          "type": "string"
+        },
+        "problem_title": {
+          "type": "string"
+        },
+        "source": {
+          "description": "problem|contest",
+          "type": "string"
+        },
+        "source_code": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "submit_kind": {
+          "type": "string"
+        },
+        "time_ms": {
+          "type": "string"
+        },
+        "total_count": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        },
+        "user_id": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        },
+        "verdict": {
+          "type": "string"
+        }
+      }
+    },
+    "OjSubmissionPageReq": {
+      "type": "object"
+    },
+    "OjSubmissionPageResp": {
+      "type": "object",
+      "required": [
+        "records",
+        "current",
+        "size",
+        "total",
+        "pages"
+      ],
+      "properties": {
+        "current": {
+          "type": "integer"
+        },
+        "pages": {
+          "type": "integer"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjSubmissionInfo"
+          }
+        },
+        "size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      }
+    },
+    "OjTagCreateReq": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "OjTagInfo": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "ref_count",
+        "created_at"
+      ],
+      "properties": {
+        "created_at": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "ref_count": {
+          "type": "string"
+        }
+      }
+    },
+    "OjTagOption": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "OjTagOptionsResp": {
+      "type": "object",
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjTagOption"
+          }
+        }
+      }
+    },
+    "OjTagPageReq": {
+      "type": "object"
+    },
+    "OjTagPageResp": {
+      "type": "object",
+      "required": [
+        "records",
+        "current",
+        "size",
+        "total",
+        "pages"
+      ],
+      "properties": {
+        "current": {
+          "type": "integer"
+        },
+        "pages": {
+          "type": "integer"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjTagInfo"
+          }
+        },
+        "size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      }
+    },
+    "OjTagUpdateReq": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "OjTestcaseDeleteReq": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      }
+    },
+    "OjTestcaseDetail": {
+      "type": "object",
+      "required": [
+        "id",
+        "problem_id",
+        "case_key",
+        "sort",
+        "score",
+        "enabled",
+        "input",
+        "output",
+        "truncated"
+      ],
+      "properties": {
+        "case_key": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "input": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string"
+        },
+        "problem_id": {
+          "type": "string"
+        },
+        "score": {
+          "type": "string"
+        },
+        "sort": {
+          "type": "string"
+        },
+        "truncated": {
+          "description": "1=内容超限被截断",
+          "type": "string"
+        }
+      }
+    },
+    "OjTestcaseDetailReq": {
+      "type": "object"
+    },
+    "OjTestcaseInfo": {
+      "type": "object",
+      "required": [
+        "id",
+        "problem_id",
+        "case_key",
+        "sort",
+        "score",
+        "enabled",
+        "input_size",
+        "output_size",
+        "input_sha256",
+        "output_sha256",
+        "updated_at"
+      ],
+      "properties": {
+        "case_key": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "input_sha256": {
+          "type": "string"
+        },
+        "input_size": {
+          "type": "string"
+        },
+        "output_sha256": {
+          "type": "string"
+        },
+        "output_size": {
+          "type": "string"
+        },
+        "problem_id": {
+          "type": "string"
+        },
+        "score": {
+          "type": "string"
+        },
+        "sort": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        }
+      }
+    },
+    "OjTestcasePageReq": {
+      "type": "object"
+    },
+    "OjTestcasePageResp": {
+      "type": "object",
+      "required": [
+        "records",
+        "current",
+        "size",
+        "total",
+        "pages"
+      ],
+      "properties": {
+        "current": {
+          "type": "integer"
+        },
+        "pages": {
+          "type": "integer"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjTestcaseInfo"
+          }
+        },
+        "size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      }
+    },
+    "OjTestcaseSyncReq": {
+      "type": "object",
+      "required": [
+        "problem_id"
+      ],
+      "properties": {
+        "problem_id": {
+          "type": "string"
+        }
+      }
+    },
+    "OjTestcaseUpdateReq": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "case_key": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "input": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string"
+        },
+        "score": {
+          "type": "string"
+        },
+        "sort": {
+          "type": "string"
+        }
+      }
+    },
+    "OjTestcaseUploadReq": {
+      "type": "object",
+      "required": [
+        "problem_id",
+        "input",
+        "output"
+      ],
+      "properties": {
+        "case_key": {
+          "type": "string"
+        },
+        "input": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string"
+        },
+        "problem_id": {
+          "type": "string"
+        },
+        "score": {
+          "type": "string"
+        },
+        "sort": {
+          "type": "string"
+        }
+      }
+    },
+    "OjTestcaseZipUploadResp": {
+      "type": "object",
+      "required": [
+        "success_count",
+        "skip_count",
+        "message"
+      ],
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "skip_count": {
+          "type": "string"
+        },
+        "success_count": {
+          "type": "string"
+        }
+      }
+    },
+    "OpsAlertItem": {
+      "type": "object",
+      "required": [
+        "id",
+        "time",
+        "level",
+        "service",
+        "rule",
+        "message",
+        "acked"
+      ],
+      "properties": {
+        "acked": {
+          "description": "0否 1是",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "level": {
+          "description": "info|warn|critical",
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "service": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string"
+        }
+      }
+    },
+    "OpsHealthItem": {
+      "type": "object",
+      "required": [
+        "name",
+        "kind",
+        "status",
+        "latency_ms",
+        "error_rate",
+        "capacity"
+      ],
+      "properties": {
+        "capacity": {
+          "description": "展示用字符串",
+          "type": "string"
+        },
+        "error_rate": {
+          "description": "0~1",
+          "type": "string"
+        },
+        "kind": {
+          "description": "app|infra",
+          "type": "string"
+        },
+        "latency_ms": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "status": {
+          "description": "ok|down",
+          "type": "string"
+        }
+      }
+    },
+    "OpsNode": {
+      "type": "object",
+      "required": [
+        "node_id",
+        "http_addr",
+        "grpc_addr",
+        "capabilities",
+        "in_flight",
+        "max_concurrent",
+        "healthy",
+        "started_at",
+        "last_seen_at"
+      ],
+      "properties": {
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "grpc_addr": {
+          "type": "string"
+        },
+        "healthy": {
+          "description": "0否 1是",
+          "type": "string"
+        },
+        "http_addr": {
+          "type": "string"
+        },
+        "in_flight": {
+          "type": "string"
+        },
+        "last_seen_at": {
+          "type": "string"
+        },
+        "max_concurrent": {
+          "type": "string"
+        },
+        "node_id": {
+          "type": "string"
+        },
+        "started_at": {
+          "type": "string"
+        }
+      }
+    },
+    "OpsQueueItem": {
+      "type": "object",
+      "required": [
+        "name",
+        "pending"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "pending": {
+          "type": "string"
+        }
+      }
+    },
+    "OpsSandboxNodesResp": {
+      "type": "object",
+      "required": [
+        "items",
+        "online",
+        "total"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OpsNode"
+          }
+        },
+        "online": {
+          "type": "string"
+        },
+        "total": {
+          "type": "string"
+        }
+      }
+    },
+    "OpsSandboxOverviewResp": {
+      "type": "object",
+      "required": [
+        "online",
+        "total",
+        "in_flight",
+        "max_concurrent",
+        "queue_pending"
+      ],
+      "properties": {
+        "in_flight": {
+          "type": "string"
+        },
+        "max_concurrent": {
+          "type": "string"
+        },
+        "online": {
+          "type": "string"
+        },
+        "queue_pending": {
+          "type": "string"
+        },
+        "total": {
+          "type": "string"
+        }
+      }
+    },
+    "OpsSandboxQueueResp": {
+      "type": "object",
+      "required": [
+        "items",
+        "sampled_at"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OpsQueueItem"
+          }
+        },
+        "sampled_at": {
+          "type": "string"
+        }
+      }
+    },
+    "OpsSimilarityMetricResp": {
+      "type": "object",
+      "required": [
+        "done",
+        "failed",
+        "failure_rate",
+        "window_start_at"
+      ],
+      "properties": {
+        "done": {
+          "type": "string"
+        },
+        "failed": {
+          "type": "string"
+        },
+        "failure_rate": {
+          "type": "string"
+        },
+        "window_start_at": {
+          "type": "string"
+        }
+      }
+    },
+    "OpsSimilarityNodesResp": {
+      "type": "object",
+      "required": [
+        "items",
+        "online",
+        "total"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OpsNode"
+          }
+        },
+        "online": {
+          "type": "string"
+        },
+        "total": {
+          "type": "string"
+        }
+      }
+    },
+    "OpsSimilarityQueueResp": {
+      "type": "object",
+      "required": [
+        "items",
+        "sampled_at"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OpsQueueItem"
+          }
+        },
+        "sampled_at": {
+          "type": "string"
+        }
+      }
+    },
+    "OpsSystemAlertAckReq": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      }
+    },
+    "OpsSystemAlertPageReq": {
+      "type": "object"
+    },
+    "OpsSystemAlertPageResp": {
+      "type": "object",
+      "required": [
+        "records",
+        "current",
+        "size",
+        "total",
+        "pages"
+      ],
+      "properties": {
+        "current": {
+          "type": "integer"
+        },
+        "pages": {
+          "type": "integer"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OpsAlertItem"
+          }
+        },
+        "size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      }
+    },
+    "OpsSystemOverviewResp": {
+      "type": "object",
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OpsHealthItem"
+          }
+        }
+      }
+    },
     "OrgCreateReq": {
       "type": "object",
       "required": [
@@ -10381,389 +12075,6 @@
           "type": "string"
         },
         "status": {
-          "type": "string"
-        }
-      }
-    },
-    "ProblemCreateReq": {
-      "type": "object",
-      "required": [
-        "title"
-      ],
-      "properties": {
-        "category_id": {
-          "type": "string"
-        },
-        "description": {
-          "type": "string"
-        },
-        "difficulty": {
-          "type": "string"
-        },
-        "hint": {
-          "type": "string"
-        },
-        "input_desc": {
-          "type": "string"
-        },
-        "languages": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "memory_limit_mb": {
-          "type": "string"
-        },
-        "output_desc": {
-          "type": "string"
-        },
-        "output_limit_kb": {
-          "type": "string"
-        },
-        "problem_key": {
-          "type": "string"
-        },
-        "samples": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ProblemSampleItem"
-          }
-        },
-        "source": {
-          "type": "string"
-        },
-        "statement_format": {
-          "type": "string"
-        },
-        "status": {
-          "type": "string"
-        },
-        "tags": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "time_limit_ms": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "visibility": {
-          "description": "0公开 1私有",
-          "type": "string"
-        }
-      }
-    },
-    "ProblemDebugResultReq": {
-      "type": "object"
-    },
-    "ProblemDebugSubmitReq": {
-      "type": "object",
-      "required": [
-        "problem_id",
-        "language",
-        "source_code"
-      ],
-      "properties": {
-        "language": {
-          "type": "string"
-        },
-        "problem_id": {
-          "type": "string"
-        },
-        "source_code": {
-          "type": "string"
-        },
-        "submit_kind": {
-          "type": "string"
-        }
-      }
-    },
-    "ProblemDetailReq": {
-      "type": "object"
-    },
-    "ProblemImportReq": {
-      "type": "object",
-      "properties": {
-        "format": {
-          "description": "auto|fps|hydro",
-          "type": "string"
-        }
-      }
-    },
-    "ProblemImportResp": {
-      "type": "object",
-      "required": [
-        "job_id",
-        "success_count",
-        "fail_count",
-        "message"
-      ],
-      "properties": {
-        "fail_count": {
-          "type": "string"
-        },
-        "job_id": {
-          "type": "string"
-        },
-        "message": {
-          "type": "string"
-        },
-        "success_count": {
-          "type": "string"
-        }
-      }
-    },
-    "ProblemInfo": {
-      "type": "object",
-      "required": [
-        "id",
-        "problem_key",
-        "title",
-        "statement_format",
-        "description",
-        "input_desc",
-        "output_desc",
-        "hint",
-        "time_limit_ms",
-        "memory_limit_mb",
-        "output_limit_kb",
-        "difficulty",
-        "source",
-        "category_id",
-        "category_name",
-        "languages",
-        "status",
-        "visibility",
-        "spj_mode",
-        "sync_version",
-        "synced_at",
-        "testcase_count",
-        "submit_count",
-        "accept_count",
-        "tags",
-        "samples",
-        "created_at",
-        "updated_at"
-      ],
-      "properties": {
-        "accept_count": {
-          "type": "string"
-        },
-        "category_id": {
-          "type": "string"
-        },
-        "category_name": {
-          "type": "string"
-        },
-        "created_at": {
-          "type": "string"
-        },
-        "description": {
-          "type": "string"
-        },
-        "difficulty": {
-          "type": "string"
-        },
-        "hint": {
-          "type": "string"
-        },
-        "id": {
-          "type": "string"
-        },
-        "input_desc": {
-          "type": "string"
-        },
-        "languages": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "memory_limit_mb": {
-          "type": "string"
-        },
-        "output_desc": {
-          "type": "string"
-        },
-        "output_limit_kb": {
-          "type": "string"
-        },
-        "problem_key": {
-          "type": "string"
-        },
-        "samples": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ProblemSampleItem"
-          }
-        },
-        "source": {
-          "type": "string"
-        },
-        "spj_mode": {
-          "type": "string"
-        },
-        "statement_format": {
-          "type": "string"
-        },
-        "status": {
-          "type": "string"
-        },
-        "submit_count": {
-          "type": "string"
-        },
-        "sync_version": {
-          "type": "string"
-        },
-        "synced_at": {
-          "type": "string"
-        },
-        "tags": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "testcase_count": {
-          "type": "string"
-        },
-        "time_limit_ms": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "updated_at": {
-          "type": "string"
-        },
-        "visibility": {
-          "description": "0公开 1私有",
-          "type": "string"
-        }
-      }
-    },
-    "ProblemPageReq": {
-      "type": "object"
-    },
-    "ProblemPageResp": {
-      "type": "object",
-      "required": [
-        "items",
-        "page",
-        "page_size",
-        "total"
-      ],
-      "properties": {
-        "items": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ProblemInfo"
-          }
-        },
-        "page": {
-          "type": "string"
-        },
-        "page_size": {
-          "type": "string"
-        },
-        "total": {
-          "type": "string"
-        }
-      }
-    },
-    "ProblemSampleItem": {
-      "type": "object",
-      "required": [
-        "input_text",
-        "output_text"
-      ],
-      "properties": {
-        "input_text": {
-          "type": "string"
-        },
-        "output_text": {
-          "type": "string"
-        },
-        "sort": {
-          "type": "string"
-        }
-      }
-    },
-    "ProblemUpdateReq": {
-      "type": "object",
-      "required": [
-        "id"
-      ],
-      "properties": {
-        "category_id": {
-          "type": "string"
-        },
-        "description": {
-          "type": "string"
-        },
-        "difficulty": {
-          "type": "string"
-        },
-        "hint": {
-          "type": "string"
-        },
-        "id": {
-          "type": "string"
-        },
-        "input_desc": {
-          "type": "string"
-        },
-        "languages": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "memory_limit_mb": {
-          "type": "string"
-        },
-        "output_desc": {
-          "type": "string"
-        },
-        "output_limit_kb": {
-          "type": "string"
-        },
-        "problem_key": {
-          "type": "string"
-        },
-        "samples": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ProblemSampleItem"
-          }
-        },
-        "source": {
-          "type": "string"
-        },
-        "statement_format": {
-          "type": "string"
-        },
-        "status": {
-          "type": "string"
-        },
-        "tags": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "time_limit_ms": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "visibility": {
-          "description": "0公开 1私有",
           "type": "string"
         }
       }
@@ -11733,587 +13044,6 @@
         }
       }
     },
-    "SubmissionCaseInfo": {
-      "type": "object",
-      "required": [
-        "case_key",
-        "verdict",
-        "time_ms",
-        "memory_kb",
-        "message"
-      ],
-      "properties": {
-        "case_key": {
-          "type": "string"
-        },
-        "memory_kb": {
-          "type": "string"
-        },
-        "message": {
-          "type": "string"
-        },
-        "time_ms": {
-          "type": "string"
-        },
-        "verdict": {
-          "type": "string"
-        }
-      }
-    },
-    "SubmissionDetailReq": {
-      "type": "object"
-    },
-    "SubmissionDetailResp": {
-      "type": "object",
-      "required": [
-        "submission",
-        "cases"
-      ],
-      "properties": {
-        "cases": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/SubmissionCaseInfo"
-          }
-        },
-        "submission": {
-          "type": "object",
-          "required": [
-            "id",
-            "user_id",
-            "problem_id",
-            "problem_key",
-            "problem_title",
-            "source",
-            "contest_id",
-            "contest_title",
-            "language",
-            "submit_kind",
-            "status",
-            "verdict",
-            "time_ms",
-            "memory_kb",
-            "pass_count",
-            "total_count",
-            "judge_message",
-            "created_at",
-            "updated_at"
-          ],
-          "properties": {
-            "contest_id": {
-              "type": "string"
-            },
-            "contest_title": {
-              "type": "string"
-            },
-            "created_at": {
-              "type": "string"
-            },
-            "id": {
-              "type": "string"
-            },
-            "judge_message": {
-              "type": "string"
-            },
-            "language": {
-              "type": "string"
-            },
-            "memory_kb": {
-              "type": "string"
-            },
-            "pass_count": {
-              "type": "string"
-            },
-            "problem_id": {
-              "type": "string"
-            },
-            "problem_key": {
-              "type": "string"
-            },
-            "problem_title": {
-              "type": "string"
-            },
-            "source": {
-              "description": "problem|contest",
-              "type": "string"
-            },
-            "source_code": {
-              "type": "string"
-            },
-            "status": {
-              "type": "string"
-            },
-            "submit_kind": {
-              "type": "string"
-            },
-            "time_ms": {
-              "type": "string"
-            },
-            "total_count": {
-              "type": "string"
-            },
-            "updated_at": {
-              "type": "string"
-            },
-            "user_id": {
-              "type": "string"
-            },
-            "verdict": {
-              "type": "string"
-            }
-          },
-          "$ref": "#/definitions/SubmissionInfo"
-        }
-      }
-    },
-    "SubmissionInfo": {
-      "type": "object",
-      "required": [
-        "id",
-        "user_id",
-        "problem_id",
-        "problem_key",
-        "problem_title",
-        "source",
-        "contest_id",
-        "contest_title",
-        "language",
-        "submit_kind",
-        "status",
-        "verdict",
-        "time_ms",
-        "memory_kb",
-        "pass_count",
-        "total_count",
-        "judge_message",
-        "created_at",
-        "updated_at"
-      ],
-      "properties": {
-        "contest_id": {
-          "type": "string"
-        },
-        "contest_title": {
-          "type": "string"
-        },
-        "created_at": {
-          "type": "string"
-        },
-        "id": {
-          "type": "string"
-        },
-        "judge_message": {
-          "type": "string"
-        },
-        "language": {
-          "type": "string"
-        },
-        "memory_kb": {
-          "type": "string"
-        },
-        "pass_count": {
-          "type": "string"
-        },
-        "problem_id": {
-          "type": "string"
-        },
-        "problem_key": {
-          "type": "string"
-        },
-        "problem_title": {
-          "type": "string"
-        },
-        "source": {
-          "description": "problem|contest",
-          "type": "string"
-        },
-        "source_code": {
-          "type": "string"
-        },
-        "status": {
-          "type": "string"
-        },
-        "submit_kind": {
-          "type": "string"
-        },
-        "time_ms": {
-          "type": "string"
-        },
-        "total_count": {
-          "type": "string"
-        },
-        "updated_at": {
-          "type": "string"
-        },
-        "user_id": {
-          "type": "string"
-        },
-        "verdict": {
-          "type": "string"
-        }
-      }
-    },
-    "SubmissionPageReq": {
-      "type": "object"
-    },
-    "SubmissionPageResp": {
-      "type": "object",
-      "required": [
-        "items",
-        "page",
-        "page_size",
-        "total"
-      ],
-      "properties": {
-        "items": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/SubmissionInfo"
-          }
-        },
-        "page": {
-          "type": "string"
-        },
-        "page_size": {
-          "type": "string"
-        },
-        "total": {
-          "type": "string"
-        }
-      }
-    },
-    "TagCreateReq": {
-      "type": "object",
-      "required": [
-        "name"
-      ],
-      "properties": {
-        "name": {
-          "type": "string"
-        }
-      }
-    },
-    "TagInfo": {
-      "type": "object",
-      "required": [
-        "id",
-        "name",
-        "ref_count",
-        "created_at"
-      ],
-      "properties": {
-        "created_at": {
-          "type": "string"
-        },
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "ref_count": {
-          "type": "string"
-        }
-      }
-    },
-    "TagOption": {
-      "type": "object",
-      "required": [
-        "id",
-        "name"
-      ],
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        }
-      }
-    },
-    "TagOptionsResp": {
-      "type": "object",
-      "required": [
-        "items"
-      ],
-      "properties": {
-        "items": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/TagOption"
-          }
-        }
-      }
-    },
-    "TagPageReq": {
-      "type": "object"
-    },
-    "TagPageResp": {
-      "type": "object",
-      "required": [
-        "items",
-        "page",
-        "page_size",
-        "total"
-      ],
-      "properties": {
-        "items": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/TagInfo"
-          }
-        },
-        "page": {
-          "type": "string"
-        },
-        "page_size": {
-          "type": "string"
-        },
-        "total": {
-          "type": "string"
-        }
-      }
-    },
-    "TagUpdateReq": {
-      "type": "object",
-      "required": [
-        "id",
-        "name"
-      ],
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        }
-      }
-    },
-    "TestcaseDeleteReq": {
-      "type": "object",
-      "required": [
-        "id"
-      ],
-      "properties": {
-        "id": {
-          "type": "string"
-        }
-      }
-    },
-    "TestcaseDetail": {
-      "type": "object",
-      "required": [
-        "id",
-        "problem_id",
-        "case_key",
-        "sort",
-        "score",
-        "enabled",
-        "input",
-        "output",
-        "truncated"
-      ],
-      "properties": {
-        "case_key": {
-          "type": "string"
-        },
-        "enabled": {
-          "type": "string"
-        },
-        "id": {
-          "type": "string"
-        },
-        "input": {
-          "type": "string"
-        },
-        "output": {
-          "type": "string"
-        },
-        "problem_id": {
-          "type": "string"
-        },
-        "score": {
-          "type": "string"
-        },
-        "sort": {
-          "type": "string"
-        },
-        "truncated": {
-          "description": "1=内容超限被截断",
-          "type": "string"
-        }
-      }
-    },
-    "TestcaseDetailReq": {
-      "type": "object"
-    },
-    "TestcaseInfo": {
-      "type": "object",
-      "required": [
-        "id",
-        "problem_id",
-        "case_key",
-        "sort",
-        "score",
-        "enabled",
-        "input_size",
-        "output_size",
-        "input_sha256",
-        "output_sha256",
-        "updated_at"
-      ],
-      "properties": {
-        "case_key": {
-          "type": "string"
-        },
-        "enabled": {
-          "type": "string"
-        },
-        "id": {
-          "type": "string"
-        },
-        "input_sha256": {
-          "type": "string"
-        },
-        "input_size": {
-          "type": "string"
-        },
-        "output_sha256": {
-          "type": "string"
-        },
-        "output_size": {
-          "type": "string"
-        },
-        "problem_id": {
-          "type": "string"
-        },
-        "score": {
-          "type": "string"
-        },
-        "sort": {
-          "type": "string"
-        },
-        "updated_at": {
-          "type": "string"
-        }
-      }
-    },
-    "TestcasePageReq": {
-      "type": "object"
-    },
-    "TestcasePageResp": {
-      "type": "object",
-      "required": [
-        "items",
-        "page",
-        "page_size",
-        "total"
-      ],
-      "properties": {
-        "items": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/TestcaseInfo"
-          }
-        },
-        "page": {
-          "type": "string"
-        },
-        "page_size": {
-          "type": "string"
-        },
-        "total": {
-          "type": "string"
-        }
-      }
-    },
-    "TestcaseSyncReq": {
-      "type": "object",
-      "required": [
-        "problem_id"
-      ],
-      "properties": {
-        "problem_id": {
-          "type": "string"
-        }
-      }
-    },
-    "TestcaseUpdateReq": {
-      "type": "object",
-      "required": [
-        "id"
-      ],
-      "properties": {
-        "case_key": {
-          "type": "string"
-        },
-        "enabled": {
-          "type": "string"
-        },
-        "id": {
-          "type": "string"
-        },
-        "input": {
-          "type": "string"
-        },
-        "output": {
-          "type": "string"
-        },
-        "score": {
-          "type": "string"
-        },
-        "sort": {
-          "type": "string"
-        }
-      }
-    },
-    "TestcaseUploadReq": {
-      "type": "object",
-      "required": [
-        "problem_id",
-        "input",
-        "output"
-      ],
-      "properties": {
-        "case_key": {
-          "type": "string"
-        },
-        "input": {
-          "type": "string"
-        },
-        "output": {
-          "type": "string"
-        },
-        "problem_id": {
-          "type": "string"
-        },
-        "score": {
-          "type": "string"
-        },
-        "sort": {
-          "type": "string"
-        }
-      }
-    },
-    "TestcaseZipUploadResp": {
-      "type": "object",
-      "required": [
-        "success_count",
-        "skip_count",
-        "message"
-      ],
-      "properties": {
-        "message": {
-          "type": "string"
-        },
-        "skip_count": {
-          "type": "string"
-        },
-        "success_count": {
-          "type": "string"
-        }
-      }
-    },
     "UserAvatarGetReq": {
       "type": "object"
     },
@@ -12536,7 +13266,7 @@
       "in": "header"
     }
   },
-  "x-date": "2026-12-06 22:14:38",
+  "x-date": "2027-01-01 08:21:31",
   "x-description": "This is a goctl generated swagger file.",
   "x-github": "https://github.com/zeromicro/go-zero",
   "x-go-zero-doc": "https://go-zero.dev/",

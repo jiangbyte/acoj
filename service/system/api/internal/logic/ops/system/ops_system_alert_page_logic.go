@@ -5,8 +5,8 @@ package system
 
 import (
 	"context"
-	"strconv"
 
+	"github.com/jiangbyte/acoj/common/paging"
 	"github.com/jiangbyte/acoj/common/reqctx"
 	"github.com/jiangbyte/acoj/service/system/api/internal/perm"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
@@ -30,16 +30,10 @@ func (l *OpsSystemAlertPageLogic) OpsSystemAlertPage(req *types.OpsSystemAlertPa
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OpsSystemAlertPage); err != nil {
 		return nil, err
 	}
-	// 2. 解析分页参数并兜底
-	page, pageSize := 1, 20
-	if v, err := strconv.Atoi(req.Page); err == nil && v > 0 {
-		page = v
-	}
-	if v, err := strconv.Atoi(req.PageSize); err == nil && v > 0 {
-		pageSize = v
-	}
-	if pageSize > 100 {
-		pageSize = 100
+	// 2. 解析分页参数
+	page, pageSize, err := paging.Resolve(req.Current, req.Size)
+	if err != nil {
+		return nil, err
 	}
 	// 3. 读取告警事件
 	items, total, err := l.svcCtx.Ops.AlertPage(page, pageSize)
@@ -47,6 +41,6 @@ func (l *OpsSystemAlertPageLogic) OpsSystemAlertPage(req *types.OpsSystemAlertPa
 		return nil, err
 	}
 	return &types.OpsSystemAlertPageResp{
-		Items: items, Page: strconv.Itoa(page), PageSize: strconv.Itoa(pageSize), Total: strconv.Itoa(total),
+		Records: items, Current: int64(page), Size: int64(pageSize), Total: int64(total), Pages: paging.Pages(int64(total), pageSize),
 	}, nil
 }

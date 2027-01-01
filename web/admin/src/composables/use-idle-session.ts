@@ -2,14 +2,15 @@ import { Modal, message } from 'antdv-next'
 import { onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { fetchPublicConfig } from '@/api/system/config'
 import { listShortcut } from '@/api/system/shortcut'
+import { loadPublicConfigItems, subscribePublicConfig } from '@/composables/use-public-policy'
+import { parseAuthPublicPolicy } from '@/lib/auth/policy'
 import { resetDynamicRoutes } from '@/router/guard'
 import { useUserStore } from '@/stores/user'
 
-const IDLE_KEY = 'auth.idle_timeout_seconds'
 const WARN_BEFORE_MS = 60_000
 const CHECK_EVERY_MS = 5_000
+const POLICY_REFRESH_MS = 15_000
 const ACTIVITY_EVENTS = [
   'mousemove',
   'mousedown',
@@ -29,6 +30,8 @@ export function useIdleSession() {
   let idleMs = 0
   let lastActive = Date.now()
   let timer: ReturnType<typeof setInterval> | null = null
+  let policyTimer: ReturnType<typeof setInterval> | null = null
+  let stopSubscribe: (() => void) | null = null
   let warning = false
   let disposed = false
 
@@ -38,19 +41,8 @@ export function useIdleSession() {
 
   async function loadIdlePolicy() {
     try {
-      const data = await fetchPublicConfig()
-      const items = (data?.items ?? data?.Items ?? []) as Array<{
-        config_key?: string
-        config_value?: string
-      }>
-      for (const it of items) {
-        if (it?.config_key === IDLE_KEY) {
-          const sec = Number(it.config_value)
-          idleMs = Number.isFinite(sec) && sec > 0 ? sec * 1000 : 0
-          return
-        }
-      }
-      idleMs = 1800 * 1000
+      const policy = parseAuthPublicPolicy(await loadPublicConfigItems())
+      idleMs = policy.idleTimeoutSeconds > 0 ? policy.idleTimeoutSeconds * 1000 : 0
     } catch {
       idleMs = 1800 * 1000
     }
@@ -110,12 +102,22 @@ export function useIdleSession() {
       window.addEventListener(ev, markActive, { passive: true })
     }
     timer = setInterval(tick, CHECK_EVERY_MS)
+    policyTimer = setInterval(() => {
+      void loadIdlePolicy().then(() => {
+        if (!userStore.isLogin) return
+        if (idleMs <= 0) stop()
+      })
+    }, POLICY_REFRESH_MS)
   }
 
   function stop() {
     if (timer) {
       clearInterval(timer)
       timer = null
+    }
+    if (policyTimer) {
+      clearInterval(policyTimer)
+      policyTimer = null
     }
     for (const ev of ACTIVITY_EVENTS) {
       window.removeEventListener(ev, markActive)
@@ -125,6 +127,12 @@ export function useIdleSession() {
 
   onMounted(async () => {
     await loadIdlePolicy()
+    stopSubscribe = subscribePublicConfig(() => {
+      void loadIdlePolicy().then(() => {
+        if (userStore.isLogin && idleMs > 0) start()
+        if (idleMs <= 0) stop()
+      })
+    })
     if (userStore.isLogin && idleMs > 0) start()
   })
 
@@ -140,6 +148,7 @@ export function useIdleSession() {
 
   onUnmounted(() => {
     disposed = true
+    stopSubscribe?.()
     stop()
   })
 }

@@ -3,7 +3,6 @@ package contest
 import (
 	"context"
 	"github.com/jiangbyte/acoj/common/convert"
-	"strconv"
 
 	"github.com/jiangbyte/acoj/common/errorx"
 	"github.com/jiangbyte/acoj/common/paging"
@@ -33,7 +32,7 @@ func (l *ContestPageLogic) ContestPage(req *types.OjContestPageReq) (resp *types
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjContestPage); err != nil {
 		return nil, err
 	}
-	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Resolve(req.Current, req.Size)
 	if err != nil {
 		return nil, errorx.New(400, err.Error())
 	}
@@ -70,9 +69,10 @@ func (l *ContestPageLogic) ContestPage(req *types.OjContestPageReq) (resp *types
 		items = append(items, toContestInfo(&rows[i], pc[rows[i].Id], rc[rows[i].Id], nil))
 	}
 	return &types.OjContestPageResp{
-		Items:    items,
-		Page:     strconv.Itoa(page),
-		PageSize: strconv.Itoa(pageSize),
-		Total:    strconv.FormatInt(total, 10),
+		Records: items,
+		Current: int64(page),
+		Size:    int64(pageSize),
+		Pages:   paging.Pages(int64(total), pageSize),
+		Total:   total,
 	}, nil
 }

@@ -1,22 +1,19 @@
 <script setup lang="ts">
 /**
  * 个人中心-修改密码：旧密 + 新密 + 确认，提交前经公钥 SM2 加密。
- * 复杂度提示取自安全配置接口；改密成功后后端吊销全部会话，前端直接回登录页。
+ * 复杂度提示取自公开配置接口；改密成功后后端吊销全部会话，前端直接回登录页。
  */
 import { message } from 'antdv-next'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { changePassword, fetchPublicKey } from '@/api/system/auth'
-import { pageSecurityConfig } from '@/api/system/security-config'
+import { usePublicAuthPolicy } from '@/composables/use-public-policy'
 import {
-  DEFAULT_AUTH_PUBLIC_POLICY,
   formatPasswordPolicyHint,
-  parseAuthPublicPolicy,
   validateNewPassword,
 } from '@/lib/auth/policy'
 import { encryptPassword } from '@/lib/auth/sm2'
-import { fetchAllPages } from '@/lib/ui/fetch-all-pages'
 import { resetDynamicRoutes } from '@/router/guard'
 import router from '@/router'
 import { useUserStore } from '@/stores/user'
@@ -33,23 +30,12 @@ const formState = reactive({
   confirm_password: '',
 })
 
-/** 密码策略：默认与后端一致，安全配置页接口覆盖 */
-const policy = reactive({ ...DEFAULT_AUTH_PUBLIC_POLICY })
+const { policy, refresh: loadPolicy } = usePublicAuthPolicy()
 
 const policyHint = computed(() => formatPasswordPolicyHint(policy))
 
-async function loadPolicy() {
-  try {
-    const items = await fetchAllPages((current, size) =>
-      pageSecurityConfig({ current, size }),
-    )
-    Object.assign(policy, parseAuthPublicPolicy(items))
-  } catch {
-    // 策略拉取失败不阻断改密，按默认提示展示
-  }
-}
-
 async function onSubmit() {
+  await loadPolicy()
   await formRef.value?.validate()
   submitting.value = true
   try {
@@ -96,7 +82,6 @@ const rules = computed(() => ({
   ],
 }))
 
-onMounted(loadPolicy)
 </script>
 
 <template>

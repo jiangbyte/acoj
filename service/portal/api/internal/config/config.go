@@ -22,6 +22,7 @@ type Config struct {
 	Storage struct {
 		AllowInsecurePublicURL bool `json:",optional"`
 	} `json:",optional"`
+	// Mail 仅兼容旧 yaml/环境变量；运行时通道以 sys_config 的 mail.* 为准。
 	Mail struct {
 		Host     string `json:",optional,env=PORTAL_MAIL_HOST"`
 		Port     int    `json:",default=465"`

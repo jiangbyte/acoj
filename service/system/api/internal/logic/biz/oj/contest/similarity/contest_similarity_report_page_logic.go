@@ -39,7 +39,7 @@ func NewContestSimilarityReportPageLogic(ctx context.Context, svcCtx *svc.Servic
 
 /**
  * 可疑对报告：group_by=pair|cluster|cluster_pairs|stats。
- * pair/cluster/cluster_pairs 强制分页（page_size 上限 100）；stats 流式聚合，不走分页参数。
+ * pair/cluster/cluster_pairs 强制分页（size 上限 100）；stats 流式聚合，不走分页参数。
  */
 func (l *ContestSimilarityReportPageLogic) ContestSimilarityReportPage(req *types.OjContestSimilarityReportPageReq) (*types.OjContestSimilarityReportPageResp, error) {
 	// 1. 权限与竞赛
@@ -63,15 +63,12 @@ func (l *ContestSimilarityReportPageLogic) ContestSimilarityReportPage(req *type
 		return nil, errorx.New(400, "group_by 仅支持 pair|cluster|cluster_pairs|stats")
 	}
 
-	// 2. pair/cluster/cluster_pairs 必须分页；stats 禁止用大 page 当 list，忽略分页参数
+	// 2. pair/cluster/cluster_pairs 必须分页；stats 禁止用大页当 list，忽略分页参数
 	page, pageSize := 1, 0
 	if groupBy != "stats" {
-		page, pageSize, err = paging.Parse(
-			fallbackPage(req.Page, "1"),
-			fallbackPage(req.PageSize, "20"),
-		)
+		page, pageSize, err = paging.Resolve(req.Current, req.Size)
 		if err != nil {
-			return nil, errorx.New(400, "分页参数无效")
+			return nil, err
 		}
 	}
 
@@ -81,11 +78,12 @@ func (l *ContestSimilarityReportPageLogic) ContestSimilarityReportPage(req *type
 		return nil, err
 	}
 	empty := &types.OjContestSimilarityReportPageResp{
-		Items:    []types.OjContestSimilarityReportItem{},
+		Records:  []types.OjContestSimilarityReportItem{},
 		Clusters: []types.OjContestSimilarityClusterItem{},
-		Page:     strconv.Itoa(page),
-		PageSize: strconv.Itoa(pageSize),
-		Total:    "0",
+		Current:  int64(page),
+		Size:     int64(pageSize),
+		Total:    0,
+		Pages:    0,
 		Stats:    emptySimilarityStats(),
 	}
 	if batch == nil {
@@ -121,13 +119,15 @@ func (l *ContestSimilarityReportPageLogic) ContestSimilarityReportPage(req *type
 		if err != nil {
 			return nil, err
 		}
+		pairTotal, _ := strconv.ParseInt(stats.PairCount, 10, 64)
 		return &types.OjContestSimilarityReportPageResp{
-			Items:    []types.OjContestSimilarityReportItem{},
+			Records:  []types.OjContestSimilarityReportItem{},
 			Clusters: []types.OjContestSimilarityClusterItem{},
 			Stats:    stats,
-			Page:     "1",
-			PageSize: "0",
-			Total:    stats.PairCount,
+			Current:  1,
+			Size:     0,
+			Total:    pairTotal,
+			Pages:    0,
 		}, nil
 	case "cluster":
 		// 4b. 按团分页；列表不带对明细
@@ -213,13 +213,6 @@ func paginatePairs(pairs []reportPairRow, page, pageSize int) (pageRows []report
 	return pairs[start:end], total
 }
 
-func fallbackPage(raw, def string) string {
-	if strings.TrimSpace(raw) == "" {
-		return def
-	}
-	return raw
-}
-
 func emptySimilarityStats() types.OjContestSimilarityStats {
 	return types.OjContestSimilarityStats{
 		PairCount:     "0",
@@ -258,7 +251,7 @@ func sortReportPairs(pairs []reportPairRow, simOrder string) {
 	})
 }
 
-// 对视图分页：扫边 → 补用户 → 按检索过滤 → 排序分页（page_size≤100）。
+// 对视图分页：扫边 → 补用户 → 按检索过滤 → 排序分页（size≤100）。
 func (l *ContestSimilarityReportPageLogic) pageSimilarityPairs(
 	batch *ojmodel.OjContestSimilarityBatch,
 	problemFilter uint64,
@@ -293,11 +286,12 @@ func (l *ContestSimilarityReportPageLogic) pageSimilarityPairs(
 		items = append(items, toReportItem(p, umapAll))
 	}
 	return &types.OjContestSimilarityReportPageResp{
-		Items:    items,
+		Records:  items,
 		Clusters: []types.OjContestSimilarityClusterItem{},
-		Page:     strconv.Itoa(page),
-		PageSize: strconv.Itoa(pageSize),
-		Total:    strconv.Itoa(total),
+		Current:  int64(page),
+		Size:     int64(pageSize),
+		Pages:    paging.Pages(int64(total), pageSize),
+		Total:    int64(total),
 	}, nil
 }
 
@@ -340,11 +334,12 @@ func (l *ContestSimilarityReportPageLogic) pageSimilarityClusters(
 		clusters = append(clusters, toClusterItemSummary(cl, umap))
 	}
 	return &types.OjContestSimilarityReportPageResp{
-		Items:    []types.OjContestSimilarityReportItem{},
+		Records:  []types.OjContestSimilarityReportItem{},
 		Clusters: clusters,
-		Page:     strconv.Itoa(page),
-		PageSize: strconv.Itoa(pageSize),
-		Total:    strconv.Itoa(total),
+		Current:  int64(page),
+		Size:     int64(pageSize),
+		Pages:    paging.Pages(int64(total), pageSize),
+		Total:    int64(total),
 	}, nil
 }
 
@@ -380,11 +375,12 @@ func (l *ContestSimilarityReportPageLogic) pageSimilarityClusterPairs(
 	}
 	if target == nil {
 		return &types.OjContestSimilarityReportPageResp{
-			Items:    []types.OjContestSimilarityReportItem{},
+			Records:  []types.OjContestSimilarityReportItem{},
 			Clusters: []types.OjContestSimilarityClusterItem{},
-			Page:     strconv.Itoa(page),
-			PageSize: strconv.Itoa(pageSize),
-			Total:    "0",
+			Current:  int64(page),
+			Size:     int64(pageSize),
+			Total:    0,
+			Pages:    0,
 		}, nil
 	}
 
@@ -405,11 +401,12 @@ func (l *ContestSimilarityReportPageLogic) pageSimilarityClusterPairs(
 		items = append(items, toReportItem(p, umap))
 	}
 	return &types.OjContestSimilarityReportPageResp{
-		Items:    items,
+		Records:  items,
 		Clusters: []types.OjContestSimilarityClusterItem{},
-		Page:     strconv.Itoa(page),
-		PageSize: strconv.Itoa(pageSize),
-		Total:    strconv.Itoa(total),
+		Current:  int64(page),
+		Size:     int64(pageSize),
+		Pages:    paging.Pages(int64(total), pageSize),
+		Total:    int64(total),
 	}, nil
 }
 

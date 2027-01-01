@@ -52,8 +52,8 @@ type OjSubmissionDetailResp {
 
 // 门户提交分页：公开正式提交列表；mine=1 且已登录时仅本人；可按 user_id 筛用户主页。
 type OjSubmissionPageReq {
-	Page      string `form:"page"`
-	PageSize  string `form:"page_size"`
+	Current *int64 `form:"current,optional"`
+	Size *int64 `form:"size,optional"`
 	ProblemId string `form:"problem_id,optional"`
 	UserId    string `form:"user_id,optional"`
 	Language  string `form:"language,optional"`
@@ -62,10 +62,11 @@ type OjSubmissionPageReq {
 }
 
 type OjSubmissionPageResp {
-	Items    []OjSubmissionInfo `json:"items"`
-	Page     string                 `json:"page"`
-	PageSize string                 `json:"page_size"`
-	Total    string                 `json:"total"`
+	Records    []OjSubmissionInfo `json:"records"`
+	Current int64 `json:"current"`
+	Size int64 `json:"size"`
+	Total int64 `json:"total"`
+	Pages int64 `json:"pages"`
 }
 
 type OjSubmissionDetailReq {
@@ -95,15 +96,16 @@ type OjWorkbenchHistoryItem {
 type OjWorkbenchHistoryReq {
 	ProblemId string `form:"problem_id"`
 	ContestId string `form:"contest_id,optional"` // 有值则仅该竞赛；无值则仅练习
-	Page      string `form:"page"`
-	PageSize  string `form:"page_size"`
+	Current *int64 `form:"current,optional"`
+	Size *int64 `form:"size,optional"`
 }
 
 type OjWorkbenchHistoryResp {
-	Items    []OjWorkbenchHistoryItem `json:"items"`
-	Page     string                       `json:"page"`
-	PageSize string                       `json:"page_size"`
-	Total    string                       `json:"total"`
+	Records    []OjWorkbenchHistoryItem `json:"records"`
+	Current int64 `json:"current"`
+	Size int64 `json:"size"`
+	Total int64 `json:"total"`
+	Pages int64 `json:"pages"`
 }
 
 // 测点 verdict 聚合，不返回逐测点明细。

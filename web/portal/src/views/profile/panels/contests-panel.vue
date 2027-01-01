@@ -41,10 +41,10 @@ async function loadData() {
   loading.value = true
   try {
     const resp = await pageMineContest({
-      page: String(pageNum.value),
-      page_size: String(pageSize.value),
+      current: pageNum.value,
+      size: pageSize.value,
     })
-    items.value = (resp.items || []).map((it: any) => ({
+    items.value = (resp.records || []).map((it: any) => ({
       ...it,
       time_range: `${it.start_at || ''} ~ ${it.end_at || ''}`,
     }))

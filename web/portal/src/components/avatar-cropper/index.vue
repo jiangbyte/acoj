@@ -7,6 +7,9 @@ import Cropper from 'cropperjs'
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import 'cropperjs/dist/cropper.css'
 
+import { loadPublicConfigItems } from '@/composables/use-public-policy'
+import { parseStoragePublicPolicy } from '@/lib/file/policy'
+
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ confirm: [blob: Blob] }>()
 
@@ -40,7 +43,7 @@ onBeforeUnmount(() => {
   revokePreview()
 })
 
-function onPickFile(ev: Event) {
+async function onPickFile(ev: Event) {
   const input = ev.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
@@ -48,6 +51,15 @@ function onPickFile(ev: Event) {
   if (!file.type.startsWith('image/')) {
     message.warning('请选择图片文件')
     return
+  }
+  try {
+    const storage = parseStoragePublicPolicy(await loadPublicConfigItems())
+    if (file.size > storage.maxObject) {
+      message.warning('图片超过当前上传大小上限')
+      return
+    }
+  } catch {
+    // 公开配置失败时仍走后端校验
   }
   destroyCropper()
   revokePreview()

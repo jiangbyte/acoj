@@ -44,6 +44,9 @@ func (l *LogoutLogic) Logout() error {
 }
 
 func (l *LogoutLogic) writeLogoutLog(userId, username string) {
+	if !auditkit.LoginEnabled(l.ctx, l.svcCtx.AppConfig) {
+		return
+	}
 	uid, _ := convert.ParseID(userId)
 	row := &audit.LoginLog{
 		UserId: uid, Username: username,

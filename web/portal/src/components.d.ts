@@ -75,6 +75,7 @@ declare module 'vue' {
     IconParkTrophy: typeof import('~icons/icon-park-outline/trophy')['default']
     IconParkUser: typeof import('~icons/icon-park-outline/user')['default']
     IconParkVolumeNotice: typeof import('~icons/icon-park-outline/volume-notice')['default']
+    PageLoading: typeof import('./components/page-loading/index.vue')['default']
     PracticeCalendar: typeof import('./components/biz/oj/practice-calendar/index.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']

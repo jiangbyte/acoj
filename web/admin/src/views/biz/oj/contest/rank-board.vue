@@ -47,11 +47,11 @@ async function loadRank() {
   try {
     const resp = await pageContestRank({
       contest_id: contestId.value,
-      page: '1',
-      page_size: '100',
+      current: 1,
+      size: 100,
     })
     labels.value = resp.problem_labels || []
-    rows.value = resp.items || []
+    rows.value = resp.records || []
     meta.value = {
       mode: resp.mode || mode.value,
       frozen: resp.frozen || '0',

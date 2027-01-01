@@ -59,6 +59,10 @@ func (s *statusRecorder) WriteHeader(code int) {
 // Handle 记录写操作审计；GET 跳过以控制日志量。
 func (m *OperLogMiddleware) Handle(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if !auditkit.OperEnabled(r.Context(), m.appCfg) {
+			next(w, r)
+			return
+		}
 		if r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodOptions {
 			if !m.auditSensitiveRead(r.Context(), r.URL.Path) {
 				next(w, r)
@@ -66,7 +70,10 @@ func (m *OperLogMiddleware) Handle(next http.HandlerFunc) http.HandlerFunc {
 			}
 		}
 		start := time.Now()
-		bodyPreview := auditkit.ReadBodyPreview(r)
+		bodyPreview := ""
+		if auditkit.ParamsEnabled(r.Context(), m.appCfg) {
+			bodyPreview = auditkit.ReadBodyPreviewMax(r, auditkit.ParamMaxLength(r.Context(), m.appCfg))
+		}
 		ctx := auditkit.WithHolder(r.Context())
 		ctx, respResult := response.WithHolder(ctx)
 		r = r.WithContext(ctx)

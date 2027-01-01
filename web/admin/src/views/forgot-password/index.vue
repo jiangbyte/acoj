@@ -7,12 +7,10 @@ import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { fetchCaptcha, fetchPublicKey, forgotReset, forgotSendCode } from '@/api/system/auth'
-import { fetchPublicConfig } from '@/api/system/config'
+import { usePublicAuthPolicy } from '@/composables/use-public-policy'
 import { encryptPassword } from '@/lib/auth/sm2'
 import {
-  DEFAULT_AUTH_PUBLIC_POLICY,
   formatPasswordPolicyHint,
-  parseAuthPublicPolicy,
   validateCaptchaCode,
   validateEmail,
   validateNewPassword,
@@ -28,7 +26,7 @@ const captchaImage = ref('')
 const cooldown = ref(0)
 const redirectSec = ref(0)
 const done = ref(false)
-const policy = reactive({ ...DEFAULT_AUTH_PUBLIC_POLICY })
+const { policy, refresh: loadPolicy } = usePublicAuthPolicy()
 const form = reactive({
   email: '',
   captcha_code: '',
@@ -82,15 +80,6 @@ const resetRules = computed(() => ({
   ],
 }))
 
-async function loadPolicy() {
-  try {
-    const data = await fetchPublicConfig()
-    Object.assign(policy, parseAuthPublicPolicy(data?.items ?? data?.Items ?? []))
-  } catch {
-    // ignore
-  }
-}
-
 async function loadCaptcha() {
   try {
     const data = await fetchCaptcha()
@@ -102,7 +91,7 @@ async function loadCaptcha() {
   }
 }
 
-function startCooldown(sec = 60) {
+function startCooldown(sec = policy.otpSendInterval) {
   cooldown.value = sec
   window.clearInterval(cooldownTimer)
   cooldownTimer = window.setInterval(() => {
@@ -127,6 +116,7 @@ function startRedirect(sec = 3) {
 }
 
 async function onSendLink() {
+  await loadPolicy()
   try {
     await formRef.value?.validate()
   } catch {
@@ -160,6 +150,7 @@ async function onReset() {
     message.error('重置链接无效')
     return
   }
+  await loadPolicy()
   try {
     await formRef.value?.validate()
   } catch {
@@ -184,7 +175,6 @@ async function onReset() {
 }
 
 onMounted(() => {
-  loadPolicy()
   if (!isResetStep.value) {
     loadCaptcha()
   }

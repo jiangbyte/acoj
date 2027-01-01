@@ -113,16 +113,15 @@ func (l *UserUpdateLogic) UserUpdate(req *types.UserUpdateReq) error {
 		if err := password.ValidateComplexity(plainPwd, minLen, complexityOn); err != nil {
 			return err
 		}
-		histN := l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyPasswordHistoryCount, appcfg.DefaultPasswordHistoryCount)
-		if histN <= 0 {
-			histN = appcfg.DefaultPasswordHistoryCount
-		}
-		hashes, err := l.svcCtx.Repo.User.ListRecentPasswordHashes(l.ctx, user.Id, histN)
-		if err != nil {
-			return err
-		}
-		if password.InHistory(plainPwd, append([]string{user.PasswordHash}, hashes...)) {
-			return errorx.New(400, "不能使用最近用过的密码")
+		histN := password.HistoryCount(l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyPasswordHistoryCount, appcfg.DefaultPasswordHistoryCount))
+		if histN > 0 {
+			hashes, err := l.svcCtx.Repo.User.ListRecentPasswordHashes(l.ctx, user.Id, histN)
+			if err != nil {
+				return err
+			}
+			if password.InHistory(plainPwd, append([]string{user.PasswordHash}, hashes...)) {
+				return errorx.New(400, "不能使用最近用过的密码")
+			}
 		}
 		newHash, err = password.Hash(plainPwd)
 		if err != nil {
@@ -149,10 +148,7 @@ func (l *UserUpdateLogic) UserUpdate(req *types.UserUpdateReq) error {
 
 	// 2. 落库（改密时带历史）
 	if passwordChanged {
-		histN := l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyPasswordHistoryCount, appcfg.DefaultPasswordHistoryCount)
-		if histN <= 0 {
-			histN = appcfg.DefaultPasswordHistoryCount
-		}
+		histN := password.HistoryCount(l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyPasswordHistoryCount, appcfg.DefaultPasswordHistoryCount))
 		if err := l.svcCtx.Repo.Transaction(l.ctx, func(tx *model.Repo) error {
 			fresh, err := tx.User.FindByIdForUpdate(l.ctx, user.Id)
 			if err != nil {

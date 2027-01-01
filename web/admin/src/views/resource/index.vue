@@ -577,7 +577,7 @@ usePageReload(loadData)
           </ACol>
           <ACol :xs="24" :md="12">
             <AFormItem label="路由地址" name="path">
-              <AInput v-model:value="formState.path" placeholder="如 /system/org" />
+              <AInput v-model:value="formState.path" placeholder="如 /access/org" />
             </AFormItem>
           </ACol>
 

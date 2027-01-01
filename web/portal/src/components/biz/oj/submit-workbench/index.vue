@@ -304,12 +304,12 @@ async function loadHistory() {
   historyLoading.value = true
   try {
     const resp = await pageWorkbenchHistory({
-      page: String(historyPage.value),
-      page_size: String(historyPageSize.value),
+      current: historyPage.value,
+      size: historyPageSize.value,
       problem_id: id.value,
       contest_id: contestId.value || undefined,
     })
-    historyItems.value = resp.items ?? []
+    historyItems.value = resp.records ?? []
     historyTotal.value = Number(resp.total || 0)
   } catch (e: unknown) {
     const err = e as { message?: string }

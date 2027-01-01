@@ -339,8 +339,8 @@ async function loadReport() {
   try {
     const params: any = {
       ...reportBaseParams(),
-      page: String(pageNum.value),
-      page_size: String(pageSize.value),
+      current: pageNum.value,
+      size: pageSize.value,
       group_by: viewMode.value === 'cluster' ? 'cluster' : 'pair',
     }
     if (viewMode.value === 'pair') {
@@ -361,7 +361,7 @@ async function loadReport() {
         resetClusterSelection()
       }
     } else {
-      rows.value = res?.items || []
+      rows.value = res?.records || []
       clusters.value = []
       resetClusterSelection()
     }
@@ -391,10 +391,10 @@ async function loadClusterPairs() {
       ...search,
       group_by: 'cluster_pairs',
       cluster_key: key,
-      page: String(clusterPairPage.value),
-      page_size: String(clusterPairPageSize.value),
+      current: clusterPairPage.value,
+      size: clusterPairPageSize.value,
     })
-    clusterPairs.value = res?.items || []
+    clusterPairs.value = res?.records || []
     clusterPairTotal.value = Number(res?.total || 0)
   } catch (e: unknown) {
     const err = e as { message?: string }

@@ -15,15 +15,16 @@ type OjContestItem {
 }
 
 type OjContestMinePageReq {
-	Page     string `form:"page"`
-	PageSize string `form:"page_size"`
+	Current *int64 `form:"current,optional"`
+	Size *int64 `form:"size,optional"`
 }
 
 type OjContestMinePageResp {
-	Items    []OjContestItem `json:"items"`
-	Page     string              `json:"page"`
-	PageSize string              `json:"page_size"`
-	Total    string              `json:"total"`
+	Records    []OjContestItem `json:"records"`
+	Current int64 `json:"current"`
+	Size int64 `json:"size"`
+	Total int64 `json:"total"`
+	Pages int64 `json:"pages"`
 }
 
 type OjContestUserRecentReq {
@@ -36,16 +37,17 @@ type OjContestUserRecentResp {
 }
 
 type OjContestPageReq {
-	Page     string `form:"page"`
-	PageSize string `form:"page_size"`
+	Current *int64 `form:"current,optional"`
+	Size *int64 `form:"size,optional"`
 	Phase    string `form:"phase,optional"` // upcoming|running|ended|all
 }
 
 type OjContestPageResp {
-	Items    []OjContestItem `json:"items"`
-	Page     string              `json:"page"`
-	PageSize string              `json:"page_size"`
-	Total    string              `json:"total"`
+	Records    []OjContestItem `json:"records"`
+	Current int64 `json:"current"`
+	Size int64 `json:"size"`
+	Total int64 `json:"total"`
+	Pages int64 `json:"pages"`
 }
 
 type OjContestDetailReq {
@@ -96,8 +98,8 @@ type OjContestUnregisterReq {
 
 type OjContestRankReq {
 	ContestId string `form:"contest_id"`
-	Page      string `form:"page"`
-	PageSize  string `form:"page_size"`
+	Current *int64 `form:"current,optional"`
+	Size *int64 `form:"size,optional"`
 }
 
 type OjContestRankCell {
@@ -122,10 +124,11 @@ type OjContestRankRow {
 }
 
 type OjContestRankResp {
-	Items         []OjContestRankRow `json:"items"`
-	Page          string                 `json:"page"`
-	PageSize      string                 `json:"page_size"`
-	Total         string                 `json:"total"`
+	Records         []OjContestRankRow `json:"records"`
+	Current int64 `json:"current"`
+	Size int64 `json:"size"`
+	Total int64 `json:"total"`
+	Pages int64 `json:"pages"`
 	Frozen        string                 `json:"frozen"`
 	FreezeAt      string                 `json:"freeze_at"`
 	Mode          string                 `json:"mode"`
@@ -149,8 +152,8 @@ type OjContestAnnouncementListResp {
 
 type OjContestQuestionPageReq {
 	ContestId string `form:"contest_id"`
-	Page      string `form:"page"`
-	PageSize  string `form:"page_size"`
+	Current *int64 `form:"current,optional"`
+	Size *int64 `form:"size,optional"`
 	MineOnly  string `form:"mine_only,optional"` // 1=只看我的提问
 }
 
@@ -169,10 +172,11 @@ type OjContestQuestionItem {
 }
 
 type OjContestQuestionPageResp {
-	Items    []OjContestQuestionItem `json:"items"`
-	Page     string                      `json:"page"`
-	PageSize string                      `json:"page_size"`
-	Total    string                      `json:"total"`
+	Records    []OjContestQuestionItem `json:"records"`
+	Current int64 `json:"current"`
+	Size int64 `json:"size"`
+	Total int64 `json:"total"`
+	Pages int64 `json:"pages"`
 }
 
 type OjContestQuestionCreateReq {

@@ -9,6 +9,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/jiangbyte/acoj/common/appcfg"
+	auditkit "github.com/jiangbyte/acoj/common/audit"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
 	"github.com/jiangbyte/acoj/common/otp"
@@ -67,18 +68,17 @@ func (l *ForgotResetLogic) ForgotReset(req *types.ForgotResetReq) error {
 		return errorx.New(400, "重置链接无效或已过期")
 	}
 
-	// 4. 历史密码校验
-	histN := l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyPasswordHistoryCount, appcfg.DefaultPasswordHistoryCount)
-	if histN <= 0 {
-		histN = appcfg.DefaultPasswordHistoryCount
-	}
-	hashes, err := l.svcCtx.BizUser.ListRecentPasswordHashes(l.ctx, user.Id, histN)
-	if err != nil {
-		return err
-	}
-	check := append([]string{user.PasswordHash}, hashes...)
-	if password.InHistory(plain, check) {
-		return errorx.New(400, "不能使用最近用过的密码")
+	// 4. 历史密码校验；0 表示不限制
+	histN := password.HistoryCount(l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyPasswordHistoryCount, appcfg.DefaultPasswordHistoryCount))
+	if histN > 0 {
+		hashes, err := l.svcCtx.BizUser.ListRecentPasswordHashes(l.ctx, user.Id, histN)
+		if err != nil {
+			return err
+		}
+		check := append([]string{user.PasswordHash}, hashes...)
+		if password.InHistory(plain, check) {
+			return errorx.New(400, "不能使用最近用过的密码")
+		}
 	}
 	newHash, err := password.Hash(plain)
 	if err != nil {
@@ -108,14 +108,18 @@ func (l *ForgotResetLogic) ForgotReset(req *types.ForgotResetReq) error {
 
 	// 6. 强退全部会话 + 审计
 	_ = l.svcCtx.SessionStore.DeleteAllByUser(l.ctx, convert.FormatID(user.Id))
-	_ = l.svcCtx.Audit.CreateLoginLog(l.ctx, &audit.LoginLog{
-		UserId: user.Id, Username: user.Username, Ip: ip, UserAgent: ua,
-		Result: "success", Message: "找回密码重置成功",
-	})
-	_ = l.svcCtx.Audit.CreateOperLog(l.ctx, &audit.OperLog{
-		UserId: user.Id, Username: user.Username, Module: "auth", Action: "forgot_reset",
-		Method: "POST", Path: "/api/v1/auth/password/forgot/reset", Ip: ip,
-		Result: "success", Message: "找回密码重置成功",
-	})
+	if auditkit.LoginEnabled(l.ctx, l.svcCtx.AppConfig) {
+		_ = l.svcCtx.Audit.CreateLoginLog(l.ctx, &audit.LoginLog{
+			UserId: user.Id, Username: user.Username, Ip: ip, UserAgent: ua,
+			Result: "success", Message: "找回密码重置成功",
+		})
+	}
+	if auditkit.OperEnabled(l.ctx, l.svcCtx.AppConfig) {
+		_ = l.svcCtx.Audit.CreateOperLog(l.ctx, &audit.OperLog{
+			UserId: user.Id, Username: user.Username, Module: "auth", Action: "forgot_reset",
+			Method: "POST", Path: "/api/v1/auth/password/forgot/reset", Ip: ip,
+			Result: "success", Message: "找回密码重置成功",
+		})
+	}
 	return nil
 }

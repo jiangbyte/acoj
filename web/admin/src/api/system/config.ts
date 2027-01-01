@@ -2,9 +2,12 @@ import type { PageParams, PageResult } from '@/types/paging'
 import { http } from '@/lib/http'
 import { ensureReauthTicket, reauthHeaders } from '@/lib/reauth'
 
-/** 公开安全策略白名单（含空闲超时等） */
+/** 公开配置白名单；每次请求绕过浏览器缓存，拿到刚保存的值。 */
 export function fetchPublicConfig() {
-  return http.get('/api/v1/config/public') as Promise<any>
+  return http.get('/api/v1/config/public', {
+    params: { _t: Date.now() },
+    headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
+  }) as Promise<any>
 }
 
 export function pageConfig<T = any>(params: PageParams & Record<string, any> = {}) {

@@ -69,18 +69,17 @@ func (l *ChangePasswordLogic) ChangePassword(req *types.ChangePasswordReq) error
 		return errorx.New(400, "旧密码不正确")
 	}
 
-	// 4. 历史密码（含当前）
-	histN := l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyPasswordHistoryCount, appcfg.DefaultPasswordHistoryCount)
-	if histN <= 0 {
-		histN = appcfg.DefaultPasswordHistoryCount
-	}
-	hashes, err := l.svcCtx.BizUser.ListRecentPasswordHashes(l.ctx, uid, histN)
-	if err != nil {
-		return err
-	}
-	check := append([]string{user.PasswordHash}, hashes...)
-	if password.InHistory(newPlain, check) {
-		return errorx.New(400, "不能使用最近用过的密码")
+	// 4. 历史密码（含当前）；0 表示不限制
+	histN := password.HistoryCount(l.svcCtx.AppConfig.GetInt(l.ctx, appcfg.KeyPasswordHistoryCount, appcfg.DefaultPasswordHistoryCount))
+	if histN > 0 {
+		hashes, err := l.svcCtx.BizUser.ListRecentPasswordHashes(l.ctx, uid, histN)
+		if err != nil {
+			return err
+		}
+		check := append([]string{user.PasswordHash}, hashes...)
+		if password.InHistory(newPlain, check) {
+			return errorx.New(400, "不能使用最近用过的密码")
+		}
 	}
 
 	newHash, err := password.Hash(newPlain)

@@ -7,12 +7,10 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { fetchCaptcha } from '@/api/auth'
-import { fetchPublicConfig } from '@/api/config'
+import { usePublicAuthPolicy } from '@/composables/use-public-policy'
 import {
-  DEFAULT_AUTH_PUBLIC_POLICY,
   USERNAME_MAX_LEN,
   formatPasswordPolicyHint,
-  parseAuthPublicPolicy,
   validateCaptchaCode,
   validateNewPassword,
   validateUsername,
@@ -26,7 +24,7 @@ const formRef = ref()
 const loading = ref(false)
 const captchaId = ref('')
 const captchaImage = ref('')
-const policy = reactive({ ...DEFAULT_AUTH_PUBLIC_POLICY })
+const { policy, refresh: loadPolicy } = usePublicAuthPolicy()
 
 const form = reactive({
   username: '',
@@ -86,20 +84,10 @@ async function loadCaptcha() {
   }
 }
 
-/** 拉取公开密码/验证码策略。 */
-async function loadPolicy() {
-  try {
-    const data = await fetchPublicConfig()
-    const items = data?.items ?? data?.Items ?? []
-    Object.assign(policy, parseAuthPublicPolicy(items))
-  } catch {
-    // 策略拉取失败不阻断注册
-  }
-}
-
 /** 提交注册。 */
 async function onSubmit() {
   if (loading.value) return
+  await loadPolicy()
   try {
     await formRef.value?.validate()
   } catch {
@@ -127,7 +115,6 @@ async function onSubmit() {
 
 onMounted(() => {
   loadCaptcha()
-  loadPolicy()
 })
 </script>
 

@@ -4,7 +4,7 @@ package config
 var SecurityConfigGroups = []string{"auth", "captcha", "otp", "audit", "ratelimit"}
 
 // GeneralNamedConfigGroups 通用配置页允许按 group_name 点名拉取的非安全分组。
-var GeneralNamedConfigGroups = []string{"storage"}
+var GeneralNamedConfigGroups = []string{"storage", "mail"}
 
 // ManagedConfigGroups 已有硬编码 KEY 管理页的分组，通用「系统配置」列表不再展示。
 var ManagedConfigGroups = append(append([]string{}, GeneralNamedConfigGroups...), SecurityConfigGroups...)

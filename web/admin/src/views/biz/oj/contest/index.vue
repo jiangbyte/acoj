@@ -85,13 +85,13 @@ async function loadData() {
   tableLoading.value = true
   try {
     const resp = await pageContest({
-      page: String(pageNum.value),
-      page_size: String(pageSize.value),
+      current: pageNum.value,
+      size: pageSize.value,
       title: queryForm.title || undefined,
       mode: queryForm.mode || undefined,
       status: queryForm.status || undefined,
     })
-    tableData.value = (resp.items ?? []).map((it: any) => ({
+    tableData.value = (resp.records ?? []).map((it: any) => ({
       ...it,
       time_range: `${it.start_at || ''} ~ ${it.end_at || ''}`,
     }))

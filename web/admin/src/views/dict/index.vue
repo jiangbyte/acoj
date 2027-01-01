@@ -56,7 +56,7 @@ async function loadData() {
     const kw = queryForm.keywords.trim()
     const resp = await pageDictType({
       current: pageNum.value,
-      size: itemPageSize.value,
+      size: pageSize.value,
       dict_code: kw.includes('_') || /^[A-Za-z0-9_]+$/.test(kw) ? kw || undefined : undefined,
       label: kw && !/^[A-Za-z0-9_]+$/.test(kw) ? kw : undefined,
       status: queryForm.status,
@@ -65,7 +65,7 @@ async function loadData() {
     if (kw && (resp.records?.length ?? 0) === 0 && /^[A-Za-z0-9_]+$/.test(kw)) {
       const byLabel = await pageDictType({
         current: pageNum.value,
-        size: itemPageSize.value,
+        size: pageSize.value,
         label: kw,
         status: queryForm.status,
       })

@@ -10,6 +10,7 @@ import (
 var secretConfigKeys = map[string]struct{}{
 	appcfg.KeyStorageS3AccessKey: {},
 	appcfg.KeyStorageS3SecretKey: {},
+	appcfg.KeyMailPassword:       {},
 }
 
 // IsSecretConfigKey 是否密钥类配置（读脱敏、写空=保持）。
@@ -23,6 +24,17 @@ func NeedsStorageSecurityReauth(keys []string) bool {
 	for _, key := range keys {
 		switch key {
 		case appcfg.KeyStorageAccessMode, appcfg.KeyStorageAllowedExtensions, appcfg.KeyStoragePublicBaseURL:
+			return true
+		}
+	}
+	return false
+}
+
+// NeedsMailSecurityReauth 变更邮件通道、密码或 SSL 时须二次确认。
+func NeedsMailSecurityReauth(keys []string) bool {
+	for _, key := range keys {
+		switch key {
+		case appcfg.KeyMailMode, appcfg.KeyMailPassword, appcfg.KeyMailSSL:
 			return true
 		}
 	}

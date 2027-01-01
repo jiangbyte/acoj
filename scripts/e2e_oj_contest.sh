@@ -74,7 +74,7 @@ assert_write() {
   assert_ok "$name" "$body"
 }
 
-# 校验 JSON 路径类型：path 相对 data；type=str|list|dict|digit_str|bool_str01|phase|mode|datetime
+# 校验 JSON 路径类型：path 相对 data；type=str|list|dict|digit_str|bool_str01|phase|mode|datetime|int
 assert_shape() {
   local name="$1" body="$2"
   shift 2
@@ -111,6 +111,8 @@ for spec in specs:
         ok = cur in ("acm", "oi", "ioi", "homework")
     elif typ == "datetime":
         ok = isinstance(cur, str) and len(cur) >= 19
+    elif typ == "int":
+        ok = isinstance(cur, int) and not isinstance(cur, bool)
     else:
         ok = False
     if not ok:
@@ -175,14 +177,14 @@ login_sys
 
 # ---------- system contest ----------
 echo "== 1. system contest page =="
-PAGE="$(curl -sS "${AUTH[@]}" "$SYS/oj/contest/page?page=1&page_size=10")"
+PAGE="$(curl -sS "${AUTH[@]}" "$SYS/oj/contest/page?current=1&size=10")"
 assert_ok "contest_page" "$PAGE"
 assert_shape "contest_page" "$PAGE" \
-  items=list page=digit_str page_size=digit_str total=digit_str
+  records=list current=int size=int total=int pages=int
 
-PAGE_F="$(curl -sS "${AUTH[@]}" "$SYS/oj/contest/page?page=1&page_size=5&title=Demo&mode=acm&status=1")"
+PAGE_F="$(curl -sS "${AUTH[@]}" "$SYS/oj/contest/page?current=1&size=5&title=Demo&mode=acm&status=1")"
 assert_ok "contest_page_filter" "$PAGE_F"
-assert_shape "contest_page_filter" "$PAGE_F" items=list total=digit_str
+assert_shape "contest_page_filter" "$PAGE_F" records=list total=int
 
 echo "== 2. system contest create =="
 START="$(date -d '+2 days' '+%Y-%m-%d 09:00:00' 2>/dev/null || date -v+2d '+%Y-%m-%d 09:00:00')"
@@ -318,15 +320,15 @@ print('OK   contest_publish.values phase='+d['phase'])
 "
 
 echo "== 7. system contest registration/page + rank =="
-REGP="$(curl -sS "${AUTH[@]}" "$SYS/oj/contest/registration/page?contest_id=$CID&page=1&page_size=10")"
+REGP="$(curl -sS "${AUTH[@]}" "$SYS/oj/contest/registration/page?contest_id=$CID&current=1&size=10")"
 assert_ok "contest_registration_page" "$REGP"
 assert_shape "contest_registration_page" "$REGP" \
-  items=list page=digit_str page_size=digit_str total=digit_str
+  records=list current=int size=int total=int pages=int
 
-RANK="$(curl -sS "${AUTH[@]}" "$SYS/oj/contest/rank?contest_id=$CID&page=1&page_size=20")"
+RANK="$(curl -sS "${AUTH[@]}" "$SYS/oj/contest/rank?contest_id=$CID&current=1&size=20")"
 assert_ok "contest_rank" "$RANK"
 assert_shape "contest_rank" "$RANK" \
-  items=list page=digit_str page_size=digit_str total=digit_str \
+  records=list current=int size=int total=int pages=int \
   frozen=bool_str01 freeze_at=str mode=mode problem_labels=list
 printf '%s' "$RANK" | python3 -c "
 import sys,json
@@ -349,28 +351,28 @@ pg_cli -c " UPDATE biz_user SET must_change_password=0, fail_count=0, locked_unt
 
 # 探测 portal captcha redis key
 echo "== 9. portal contest anonymous page/detail/rank =="
-PPAGE="$(curl -sS "$POR/oj/contest/page?page=1&page_size=10")"
+PPAGE="$(curl -sS "$POR/oj/contest/page?current=1&size=10")"
 assert_ok "portal_contest_page" "$PPAGE"
 assert_shape "portal_contest_page" "$PPAGE" \
-  items=list page=digit_str page_size=digit_str total=digit_str
+  records=list current=int size=int total=int pages=int
 printf '%s' "$PPAGE" | python3 -c "
 import sys,json
 d=json.load(sys.stdin)['data']
 assert int(d['total'])>=1
-for it in d['items']:
+for it in d['records']:
   for k in ('id','title','mode','start_at','end_at','phase','visibility','register_type','problem_count','register_count','registered'):
     assert k in it and isinstance(it[k], str), it
   assert it['phase'] in ('upcoming','running','ended')
   assert it['registered'] in ('0','1')
   assert it['visibility'] in ('0','1')
 # 草稿不应出现
-assert all(it['id']!='$CID' or True for it in d['items'])
+assert all(it['id']!='$CID' or True for it in d['records'])
 # 已发布的 E2E 应在列表
-assert any(it['id']=='$CID' for it in d['items']), d
+assert any(it['id']=='$CID' for it in d['records']), d
 print('OK   portal_contest_page.values')
 "
 
-PPAGE_PH="$(curl -sS "$POR/oj/contest/page?page=1&page_size=10&phase=upcoming")"
+PPAGE_PH="$(curl -sS "$POR/oj/contest/page?current=1&size=10&phase=upcoming")"
 assert_ok "portal_contest_page_phase" "$PPAGE_PH"
 
 PDETAIL="$(curl -sS "$POR/oj/contest/detail?id=$CID")"
@@ -391,21 +393,21 @@ assert d['visibility']=='0'
 print('OK   portal_contest_detail.public')
 "
 
-PRANK="$(curl -sS "$POR/oj/contest/rank?contest_id=$CID&page=1&page_size=20")"
+PRANK="$(curl -sS "$POR/oj/contest/rank?contest_id=$CID&current=1&size=20")"
 assert_ok "portal_contest_rank" "$PRANK"
 assert_shape "portal_contest_rank" "$PRANK" \
-  items=list page=digit_str page_size=digit_str total=digit_str \
+  records=list current=int size=int total=int pages=int \
   frozen=bool_str01 freeze_at=str mode=mode problem_labels=list
 
 echo "== 9b. public password contest still visible =="
 # 公开+密码：列表/详情仍可见；need_password=1 仅表报名需密码；榜单可读
 http_post "$SYS/oj/contest/update" "{\"id\":\"$CID\",\"visibility\":\"0\",\"register_type\":\"1\",\"register_password\":\"secret-e2e\"}" "${AUTH[@]}" >/dev/null
-PPAGE_PWD="$(curl -sS "$POR/oj/contest/page?page=1&page_size=50")"
+PPAGE_PWD="$(curl -sS "$POR/oj/contest/page?current=1&size=50")"
 assert_ok "portal_page_after_password" "$PPAGE_PWD"
 printf '%s' "$PPAGE_PWD" | python3 -c "
 import sys,json
 d=json.load(sys.stdin)['data']
-assert any(it['id']=='$CID' for it in d['items']), d
+assert any(it['id']=='$CID' for it in d['records']), d
 print('OK   password_contest_visible_in_list')
 "
 PDETAIL_PWD="$(curl -sS "$POR/oj/contest/detail?id=$CID")"
@@ -419,7 +421,7 @@ assert d['visibility']=='0'
 assert d['register_type']=='1'
 print('OK   password_contest_detail_visible')
 "
-assert_ok "portal_rank_public_password" "$(curl -sS "$POR/oj/contest/rank?contest_id=$CID&page=1&page_size=20")"
+assert_ok "portal_rank_public_password" "$(curl -sS "$POR/oj/contest/rank?contest_id=$CID&current=1&size=20")"
 
 echo "== 10. portal login + password register + private invite =="
 # 找 captcha key
@@ -461,16 +463,16 @@ UNREG_RAW="$(http_post "$SYS/oj/contest/registration/unregister" "{\"contest_id\
 assert_write "contest_force_unregister_before_private" "$(printf '%s' "$UNREG_RAW" | head -n1)" "$(printf '%s' "$UNREG_RAW" | tail -n +2)"
 http_post "$SYS/oj/contest/update" "{\"id\":\"$CID\",\"visibility\":\"1\",\"register_type\":\"0\",\"register_password\":\"\"}" "${AUTH[@]}" >/dev/null
 
-PPAGE_PRIV="$(curl -sS "$POR/oj/contest/page?page=1&page_size=50")"
+PPAGE_PRIV="$(curl -sS "$POR/oj/contest/page?current=1&size=50")"
 assert_ok "portal_page_private_hidden" "$PPAGE_PRIV"
 printf '%s' "$PPAGE_PRIV" | python3 -c "
 import sys,json
 d=json.load(sys.stdin)['data']
-assert all(it['id']!='$CID' for it in d['items']), d
+assert all(it['id']!='$CID' for it in d['records']), d
 print('OK   private_contest_hidden_in_list')
 "
 assert_code "portal_detail_private_404" "404" "$(curl -sS "$POR/oj/contest/detail?id=$CID")"
-assert_code "portal_rank_private_404" "404" "$(curl -sS "$POR/oj/contest/rank?contest_id=$CID&page=1&page_size=20")"
+assert_code "portal_rank_private_404" "404" "$(curl -sS "$POR/oj/contest/rank?contest_id=$CID&current=1&size=20")"
 assert_code "portal_register_private_forbidden" "403" "$(curl -sS -X POST "${PAUTH[@]}" "$POR/oj/contest/register" -d "{\"contest_id\":\"$CID\"}")"
 
 INVITE_RAW="$(http_post "$SYS/oj/contest/registration/invite" "{\"contest_id\":\"$CID\",\"user_ids\":[\"$BUID\"]}" "${AUTH[@]}")"
@@ -485,12 +487,12 @@ assert int(d['data']['invited'])>=1, d
 print('OK   contest_invite.values')
 "
 
-PPAGE_INV="$(curl -sS "${PAUTH[@]}" "$POR/oj/contest/page?page=1&page_size=50")"
+PPAGE_INV="$(curl -sS "${PAUTH[@]}" "$POR/oj/contest/page?current=1&size=50")"
 assert_ok "portal_page_after_invite" "$PPAGE_INV"
 printf '%s' "$PPAGE_INV" | python3 -c "
 import sys,json
 d=json.load(sys.stdin)['data']
-assert any(it['id']=='$CID' for it in d['items']), d
+assert any(it['id']=='$CID' for it in d['records']), d
 print('OK   private_contest_visible_after_invite')
 "
 PDETAIL2="$(curl -sS "${PAUTH[@]}" "$POR/oj/contest/detail?id=$CID")"
@@ -504,27 +506,27 @@ print('OK   portal_invite.values')
 "
 
 # 管理端报名列表应有该用户
-REGP2="$(curl -sS "${AUTH[@]}" "$SYS/oj/contest/registration/page?contest_id=$CID&page=1&page_size=10")"
+REGP2="$(curl -sS "${AUTH[@]}" "$SYS/oj/contest/registration/page?contest_id=$CID&current=1&size=10")"
 assert_ok "contest_registration_after" "$REGP2"
 printf '%s' "$REGP2" | python3 -c "
 import sys,json
 d=json.load(sys.stdin)['data']
 assert int(d['total'])>=1
-u=d['items'][0]
+u=d['records'][0]
 for k in ('id','user_id','username','nickname','created_at'):
   assert k in u and isinstance(u[k], str), u
-assert any(i['user_id']=='$BUID' or i['username']=='$BU_NAME' for i in d['items'])
+assert any(i['user_id']=='$BUID' or i['username']=='$BU_NAME' for i in d['records'])
 print('OK   registration_page.values')
 "
 
 echo "== 11. force unregister =="
 UNREG_RAW="$(http_post "$SYS/oj/contest/registration/unregister" "{\"contest_id\":\"$CID\",\"user_id\":\"$BUID\"}" "${AUTH[@]}")"
 assert_write "contest_force_unregister" "$(printf '%s' "$UNREG_RAW" | head -n1)" "$(printf '%s' "$UNREG_RAW" | tail -n +2)"
-REGP3="$(curl -sS "${AUTH[@]}" "$SYS/oj/contest/registration/page?contest_id=$CID&page=1&page_size=10")"
+REGP3="$(curl -sS "${AUTH[@]}" "$SYS/oj/contest/registration/page?contest_id=$CID&current=1&size=10")"
 printf '%s' "$REGP3" | python3 -c "
 import sys,json
 d=json.load(sys.stdin)['data']
-assert all(i['user_id']!='$BUID' for i in d['items'])
+assert all(i['user_id']!='$BUID' for i in d['records'])
 print('OK   force_unregister.values')
 "
 
@@ -575,7 +577,7 @@ if [[ "${TEST_SIMILARITY_WORK:-0}" == 1 ]]; then
   restore_report_dir() { pg_cli -c "UPDATE oj_contest_similarity_run SET result_dir='$old_dir' WHERE batch_id=$BID" >/dev/null; }
   trap restore_report_dir EXIT
   pg_cli -c "UPDATE oj_contest_similarity_run SET result_dir='/missing-test-replica-cache/$BID' WHERE batch_id=$BID" >/dev/null
-  REPORT="$(curl -fsS "${AUTH[@]}" "$SYS/oj/contest/similarity/report/page?contest_id=$CID&batch_id=$BID&page=1&page_size=10")"
+  REPORT="$(curl -fsS "${AUTH[@]}" "$SYS/oj/contest/similarity/report/page?contest_id=$CID&batch_id=$BID&current=1&size=10")"
   assert_ok "similarity_report_without_local_cache" "$REPORT"
   [[ "$(printf '%s' "$REPORT" | json_get "['data']['total']")" -ge 1 ]]
   pg_cli -c "UPDATE oj_contest_similarity_run SET result_dir='$old_dir' WHERE batch_id=$BID" >/dev/null

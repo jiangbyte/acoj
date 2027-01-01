@@ -78,8 +78,8 @@ func (l *ConfigUpdateLogic) ConfigUpdate(req *types.ConfigUpdateReq) error {
 		}
 	}
 
-	// 2.1 存储安全字段变更须二次确认
-	if configlogic.NeedsStorageSecurityReauth(keys) {
+	// 2.1 存储/邮件安全字段变更须二次确认
+	if configlogic.NeedsStorageSecurityReauth(keys) || configlogic.NeedsMailSecurityReauth(keys) {
 		if err := reauth.Require(l.ctx, l.svcCtx.ReauthStore, reqctx.ReauthTicket(l.ctx)); err != nil {
 			return err
 		}
@@ -118,6 +118,12 @@ func (l *ConfigUpdateLogic) ConfigUpdate(req *types.ConfigUpdateReq) error {
 		return err
 	}
 	if err := configlogic.ValidateStorageProviderSecrets(l.ctx, l.svcCtx, valueByKey); err != nil {
+		return err
+	}
+	if err := configlogic.ValidateStorageSizeLimits(l.ctx, l.svcCtx, valueByKey); err != nil {
+		return err
+	}
+	if err := configlogic.ValidateMailSMTP(l.ctx, l.svcCtx, valueByKey); err != nil {
 		return err
 	}
 

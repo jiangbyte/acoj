@@ -140,9 +140,9 @@ INSERT INTO sys_user (username,nickname,password_hash,org_id,status,fail_count,m
 SELECT 'mlps_rbac','权测','\$2a\$10\$h82iSyCZiOwJV9EbIq5awOd3zdB6WGMR8MHfgtzQoBTIpxymvz6zK',1,1,0,0,CURRENT_TIMESTAMP(3),0,0
  WHERE NOT EXISTS (SELECT 1 FROM sys_user WHERE username='mlps_rbac');
 UPDATE sys_user SET status=1, fail_count=0, locked_until=NULL, must_change_password=0 WHERE username='mlps_rbac';
-SET @uid=(SELECT id FROM sys_user WHERE username='mlps_rbac');
-DELETE FROM rel_user_role WHERE user_id=@uid;
-INSERT INTO rel_user_role (user_id, role_id, created_by) VALUES (@uid, $RID, 0);
+DELETE FROM rel_user_role WHERE user_id=(SELECT id FROM sys_user WHERE username='mlps_rbac');
+INSERT INTO rel_user_role (user_id, role_id, created_by)
+SELECT id, $RID, 0 FROM sys_user WHERE username='mlps_rbac';
 " >/dev/null
 # 清 rbac 缓存
 redis_cli --scan --pattern 'rbac:*' | while read -r k; do [[ -n "$k" ]] && redis_cli DEL "$k" >/dev/null; done || true
@@ -257,5 +257,6 @@ DELETE FROM biz_user WHERE username LIKE 'mlps_p_%';
 UPDATE sys_config SET config_value='1800' WHERE config_key='auth.idle_timeout_seconds';
 UPDATE sys_config SET config_value='5' WHERE config_key='auth.max_concurrent_sessions';
 " >/dev/null
+redis_cli INCR config:app:gen >/dev/null
 
 echo "ALL MLPS L2 E2E PASSED"

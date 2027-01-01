@@ -14,24 +14,22 @@ INSERT INTO sys_role (id, name, code, data_scope, remark, status, created_by, up
 INSERT INTO sys_resources
 (id, parent_id, name, type, perm_code, path, component_path, redirect, route_name, icon, hidden, keep_alive, affix, sort, status, created_by, updated_by)
 VALUES
-(10, 0, '系统管理', 'directory', NULL, '/system', '', '/system/org', 'System', 'setting-two', 0, 0, 0, 1, 1, 0, 0),
-(11, 0, '网络安全', 'directory', NULL, '/security', '', '/security/config', 'Security', 'protect', 0, 0, 0, 2, 1, 0, 0),
-(15, 10, '组织管理', 'menu', NULL, 'org', 'org/index', '', 'SystemOrg', 'building-one', 0, 1, 0, 1, 1, 0, 0),
-(16, 10, '用户管理', 'menu', NULL, 'user', 'user/index', '', 'SystemUser', 'user', 0, 1, 0, 2, 1, 0, 0),
-(17, 10, '门户用户', 'menu', NULL, 'biz/user', 'biz/user/index', '', 'BizUser', 'peoples', 0, 1, 0, 3, 1, 0, 0),
-(18, 10, '角色管理', 'menu', NULL, 'role', 'role/index', '', 'SystemRole', 'peoples', 0, 1, 0, 4, 1, 0, 0),
-(19, 10, '资源管理', 'menu', NULL, 'resource', 'resource/index', '', 'SystemResource', 'building-one', 0, 1, 0, 5, 1, 0, 0),
-(62, 10, '系统配置', 'menu', NULL, 'config', 'config/index', '', 'SystemConfig', 'tool', 0, 1, 0, 6, 1, 0, 0),
-(66, 10, '字典管理', 'menu', NULL, 'dict', 'dict/index', '', 'SystemDict', 'book-open', 0, 1, 0, 7, 1, 0, 0),
-(72, 10, '通知公告', 'menu', NULL, 'notice', 'notice/index', '', 'SystemNotice', 'volume-notice', 0, 1, 0, 8, 1, 0, 0),
-(200, 10, '存储配置', 'menu', NULL, 'storage', 'config/storage/index', '', 'SystemStorageConfig', 'cloud-server', 0, 1, 0, 9, 1, 0, 0),
-(230, 10, '文件管理', 'menu', NULL, 'file', 'file/index', '', 'SystemFile', 'folder-open', 0, 1, 0, 10, 1, 0, 0),
-(12, 11, '安全配置', 'menu', NULL, 'config', 'security/config/index', '', 'SecurityConfig', 'protect', 0, 1, 0, 1, 1, 0, 0),
-(57, 11, '会话管理', 'menu', NULL, 'session', 'security/session/index', '', 'SecuritySession', 'connection', 0, 1, 0, 2, 1, 0, 0),
-(53, 11, '登录日志', 'menu', NULL, 'login-log', 'audit/login/index', '', 'SecurityLoginLog', 'file-search', 0, 1, 0, 3, 1, 0, 0),
-(56, 11, '操作日志', 'menu', NULL, 'oper-log', 'audit/oper/index', '', 'SecurityOperLog', 'file-search', 0, 1, 0, 4, 1, 0, 0),
-(13, 12, '安全配置分页', 'button', 'system:security_config:page', '', '', '', '', '', 1, 0, 0, 1, 1, 0, 0),
-(14, 12, '安全配置更新', 'button', 'system:security_config:update', '', '', '', '', '', 1, 0, 0, 2, 1, 0, 0),
+(9, 0, '组织权限', 'directory', NULL, '/access', '', '/access/org', 'Access', 'permissions', 0, 0, 0, 1, 1, 0, 0),
+(10, 0, '系统管理', 'directory', NULL, '/system', '', '/system/config', 'System', 'setting-two', 0, 0, 0, 2, 1, 0, 0),
+(11, 0, '安全审计', 'directory', NULL, '/security', '', '/security/session', 'Security', 'protect', 0, 0, 0, 5, 1, 0, 0),
+(15, 9, '组织管理', 'menu', NULL, 'org', 'org/index', '', 'SystemOrg', 'building-one', 0, 1, 0, 1, 1, 0, 0),
+(16, 9, '用户管理', 'menu', NULL, 'user', 'user/index', '', 'SystemUser', 'user', 0, 1, 0, 2, 1, 0, 0),
+(17, 9, '门户用户', 'menu', NULL, 'biz/user', 'biz/user/index', '', 'BizUser', 'peoples', 0, 1, 0, 3, 1, 0, 0),
+(18, 9, '角色管理', 'menu', NULL, 'role', 'role/index', '', 'SystemRole', 'peoples', 0, 1, 0, 4, 1, 0, 0),
+(19, 9, '资源管理', 'menu', NULL, 'resource', 'resource/index', '', 'SystemResource', 'building-one', 0, 1, 0, 5, 1, 0, 0),
+(62, 10, '系统配置', 'menu', NULL, 'config', 'config/index', '', 'SystemConfig', 'tool', 0, 1, 0, 1, 1, 0, 0),
+(66, 10, '字典管理', 'menu', NULL, 'dict', 'dict/index', '', 'SystemDict', 'book-open', 0, 1, 0, 2, 1, 0, 0),
+(72, 10, '通知公告', 'menu', NULL, 'notice', 'notice/index', '', 'SystemNotice', 'volume-notice', 0, 1, 0, 3, 1, 0, 0),
+(57, 11, '会话管理', 'menu', NULL, 'session', 'security/session/index', '', 'SecuritySession', 'connection', 0, 1, 0, 1, 1, 0, 0),
+(53, 11, '登录日志', 'menu', NULL, 'login-log', 'audit/login/index', '', 'SecurityLoginLog', 'file-search', 0, 1, 0, 2, 1, 0, 0),
+(56, 11, '操作日志', 'menu', NULL, 'oper-log', 'audit/oper/index', '', 'SecurityOperLog', 'file-search', 0, 1, 0, 3, 1, 0, 0),
+(13, 62, '安全配置分页', 'button', 'system:security_config:page', '', '', '', '', '', 1, 0, 0, 4, 1, 0, 0),
+(14, 62, '安全配置更新', 'button', 'system:security_config:update', '', '', '', '', '', 1, 0, 0, 5, 1, 0, 0),
 (58, 57, '会话分页', 'button', 'system:session:page', '', '', '', '', '', 1, 0, 0, 1, 1, 0, 0),
 (59, 57, '会话统计', 'button', 'system:session:stats', '', '', '', '', '', 1, 0, 0, 2, 1, 0, 0),
 (60, 57, '会话令牌', 'button', 'system:session:tokens', '', '', '', '', '', 1, 0, 0, 3, 1, 0, 0),
@@ -87,58 +85,7 @@ VALUES
 (74,  72, '公告更新', 'button', 'system:notice:update', '', '', '', '', '', 1, 0, 0, 2, 1, 0, 0),
 (75,  72, '公告删除', 'button', 'system:notice:delete', '', '', '', '', '', 1, 0, 0, 3, 1, 0, 0),
 (76, 72, '公告详情', 'button', 'system:notice:detail', '', '', '', '', '', 1, 0, 0, 4, 1, 0, 0),
-(77,  72, '公告分页', 'button', 'system:notice:page', '', '', '', '', '', 1, 0, 0, 5, 1, 0, 0),
-(231, 230, '文件上传', 'button', 'system:file:upload', '', '', '', '', '', 1, 0, 0, 1, 1, 0, 0),
-(232, 230, '文件分页', 'button', 'system:file:page', '', '', '', '', '', 1, 0, 0, 2, 1, 0, 0),
-(233, 230, '文件详情', 'button', 'system:file:detail', '', '', '', '', '', 1, 0, 0, 3, 1, 0, 0),
-(234, 230, '文件删除', 'button', 'system:file:delete', '', '', '', '', '', 1, 0, 0, 4, 1, 0, 0),
-(235, 230, '文件下载链接', 'button', 'system:file:download_url', '', '', '', '', '', 1, 0, 0, 5, 1, 0, 0);
-
-INSERT INTO sys_notice (id, title, content, type, status, sort, publish_at, remark, created_by, updated_by) VALUES
-(78, '欢迎使用 acoj', '本系统已内置组织、用户、角色、资源、字典、配置与通知公告等基础能力，可按业务继续扩展。', 2, 1, 1, CURRENT_TIMESTAMP(3), '', 0, 0),
-(79, '系统维护通知', '计划于业务低峰期进行例行维护，届时可能短暂中断服务，请提前做好安排。', 1, 1, 2, CURRENT_TIMESTAMP(3), '', 0, 0);
-
-INSERT INTO sys_config (id, config_key, config_value, value_type, group_name, remark, status, created_by, updated_by) VALUES
-(80, 'auth.token_ttl_seconds', '86400', 'int', 'auth', '会话 Token 有效期（秒）', 1, 0, 0),
-(89, 'auth.idle_timeout_seconds', '1800', 'int', 'auth', '会话空闲超时（秒），0 表示关闭', 1, 0, 0),
-(90, 'auth.max_concurrent_sessions', '5', 'int', 'auth', '单账号最大并发会话数，0 表示不限制', 1, 0, 0),
-(81, 'auth.max_fail_attempts', '5', 'int', 'auth', '连续登录失败锁定阈值', 1, 0, 0),
-(82, 'auth.lock_minutes', '30', 'int', 'auth', '账号锁定时长（分钟）', 1, 0, 0),
-(83, 'auth.password_min_len', '8', 'int', 'auth', '密码最小长度', 1, 0, 0),
-(88, 'auth.password_complexity_enabled', 'true', 'bool', 'auth', '是否开启密码复杂度（大小写+数字+特殊字符）', 1, 0, 0),
-(84, 'auth.password_expire_days', '90', 'int', 'auth', '密码过期天数，0 表示不过期', 1, 0, 0),
-(85, 'auth.password_history_count', '5', 'int', 'auth', '禁止复用的历史密码条数', 1, 0, 0),
-(86, 'captcha.ttl_seconds', '120', 'int', 'captcha', '验证码有效期（秒）', 1, 0, 0),
-(87, 'captcha.length', '4', 'int', 'captcha', '验证码位数', 1, 0, 0),
-(91, 'otp.email_ttl_seconds', '300', 'int', 'otp', '邮件验证码有效期（秒）', 1, 0, 0),
-(92, 'otp.email_length', '6', 'int', 'otp', '邮件验证码位数', 1, 0, 0),
-(93, 'otp.send_interval_seconds', '60', 'int', 'otp', '同一目标发码最小间隔（秒）', 1, 0, 0),
-(94, 'auth.session_bind_ip', 'true', 'bool', 'auth', '会话是否绑定登录 IP', 1, 0, 0),
-(95, 'auth.session_bind_ua', 'false', 'bool', 'auth', '会话是否绑定 User-Agent', 1, 0, 0),
-(96, 'audit.read_enabled', 'true', 'bool', 'audit', '是否记录敏感只读操作审计', 1, 0, 0),
-(201, 'ratelimit.period_seconds', '60', 'int', 'ratelimit', '公开接口限流周期（秒）', 1, 0, 0),
-(202, 'ratelimit.b.login_quota', '20', 'int', 'ratelimit', 'B端登录/发码/找回周期配额', 1, 0, 0),
-(203, 'ratelimit.b.captcha_quota', '60', 'int', 'ratelimit', 'B端图形验证码周期配额', 1, 0, 0),
-(204, 'ratelimit.b.public_key_quota', '60', 'int', 'ratelimit', 'B端公钥周期配额', 1, 0, 0),
-(205, 'ratelimit.c.login_quota', '20', 'int', 'ratelimit', 'C端登录/注册/发码/找回周期配额', 1, 0, 0),
-(206, 'ratelimit.c.captcha_quota', '60', 'int', 'ratelimit', 'C端图形验证码周期配额', 1, 0, 0),
-(207, 'ratelimit.c.public_key_quota', '60', 'int', 'ratelimit', 'C端公钥周期配额', 1, 0, 0),
-(208, 'storage.provider', 'local', 'string', 'storage', '对象存储驱动：local|s3', 1, 0, 0),
-(209, 'storage.access_mode', 'private', 'string', 'storage', '访问模式：private|public', 1, 0, 0),
-(210, 'storage.public_base_url', '', 'string', 'storage', '公开访问基址（AccessMode=public 时必填 https）', 1, 0, 0),
-(211, 'storage.chunk_size_bytes', '8388608', 'int', 'storage', '分片大小（字节）', 1, 0, 0),
-(212, 'storage.max_object_bytes', '34359738368', 'int', 'storage', '单对象大小上限（字节）', 1, 0, 0),
-(213, 'storage.upload_expire_seconds', '86400', 'int', 'storage', '上传会话过期（秒）', 1, 0, 0),
-(214, 'storage.integrity.full_content_hash', 'false', 'bool', 'storage', '是否计算整文件 content SHA-256', 1, 0, 0),
-(220, 'storage.local.root', './data/storage', 'string', 'storage', '本地存储根目录', 1, 0, 0),
-(215, 'storage.s3.endpoint', '', 'string', 'storage', 'S3 兼容 Endpoint', 1, 0, 0),
-(216, 'storage.s3.region', 'us-east-1', 'string', 'storage', 'S3 Region', 1, 0, 0),
-(217, 'storage.s3.bucket', 'acoj', 'string', 'storage', 'S3 Bucket', 1, 0, 0),
-(221, 'storage.s3.access_key', '', 'string', 'storage', 'S3 AccessKey', 1, 0, 0),
-(222, 'storage.s3.secret_key', '', 'string', 'storage', 'S3 SecretKey', 1, 0, 0),
-(218, 'storage.s3.force_path_style', 'true', 'bool', 'storage', 'S3 是否强制 path-style', 1, 0, 0),
-(219, 'storage.s3.presign_expire_seconds', '900', 'int', 'storage', 'S3 预签名过期（秒）', 1, 0, 0),
-(223, 'storage.allowed_extensions', 'jpg,jpeg,png,gif,webp,bmp,pdf,txt,csv,doc,docx,xls,xlsx,ppt,pptx,zip,7z,mp3,mp4', 'string', 'storage', '允许上传的文件扩展名（逗号分隔；* 表示不限制扩展名）', 1, 0, 0);
+(77,  72, '公告分页', 'button', 'system:notice:page', '', '', '', '', '', 1, 0, 0, 5, 1, 0, 0);
 
 INSERT INTO sys_resources
 (id, parent_id, name, type, perm_code, path, component_path, redirect, route_name, icon, hidden, keep_alive, affix, sort, status, created_by, updated_by)
@@ -184,10 +131,16 @@ VALUES
 INSERT INTO sys_resources
 (id, parent_id, name, type, perm_code, path, component_path, redirect, route_name, icon, hidden, keep_alive, affix, sort, status, created_by, updated_by)
 VALUES
-(400, 0, '运营', 'directory', NULL, '/ops', '', '/ops/system', 'Ops', 'dashboard', 0, 0, 0, 4, 1, 0, 0),
-(401, 400, '沙箱节点', 'menu', NULL, 'sandbox', 'ops/sandbox/index', '', 'OpsSandbox', 'cpu', 0, 1, 0, 1, 1, 0, 0),
-(402, 400, '相似节点', 'menu', NULL, 'similarity', 'ops/similarity/index', '', 'OpsSimilarity', 'copy', 0, 1, 0, 2, 1, 0, 0),
-(403, 400, '系统运营', 'menu', NULL, 'system', 'ops/system/index', '', 'OpsSystem', 'monitor', 0, 1, 0, 3, 1, 0, 0),
+(400, 0, '运维管理', 'directory', NULL, '/ops', '', '/ops/file', 'Ops', 'server', 0, 0, 0, 4, 1, 0, 0),
+(230, 400, '文件管理', 'menu', NULL, 'file', 'file/index', '', 'SystemFile', 'folder-open', 0, 1, 0, 1, 1, 0, 0),
+(401, 400, '沙箱节点', 'menu', NULL, 'sandbox', 'ops/sandbox/index', '', 'OpsSandbox', 'cpu', 0, 1, 0, 2, 1, 0, 0),
+(402, 400, '相似节点', 'menu', NULL, 'similarity', 'ops/similarity/index', '', 'OpsSimilarity', 'copy', 0, 1, 0, 3, 1, 0, 0),
+(403, 400, '系统运营', 'menu', NULL, 'system', 'ops/system/index', '', 'OpsSystem', 'monitor', 0, 1, 0, 4, 1, 0, 0),
+(231, 230, '文件上传', 'button', 'system:file:upload', '', '', '', '', '', 1, 0, 0, 1, 1, 0, 0),
+(232, 230, '文件分页', 'button', 'system:file:page', '', '', '', '', '', 1, 0, 0, 2, 1, 0, 0),
+(233, 230, '文件详情', 'button', 'system:file:detail', '', '', '', '', '', 1, 0, 0, 3, 1, 0, 0),
+(234, 230, '文件删除', 'button', 'system:file:delete', '', '', '', '', '', 1, 0, 0, 4, 1, 0, 0),
+(235, 230, '文件下载链接', 'button', 'system:file:download_url', '', '', '', '', '', 1, 0, 0, 5, 1, 0, 0),
 (410, 401, '沙箱节点查看', 'button', 'ops:sandbox:nodes', '', '', '', '', '', 1, 0, 0, 1, 1, 0, 0),
 (411, 401, '沙箱队列查看', 'button', 'ops:sandbox:queue', '', '', '', '', '', 1, 0, 0, 2, 1, 0, 0),
 (412, 401, '沙箱概览查看', 'button', 'ops:sandbox:overview', '', '', '', '', '', 1, 0, 0, 3, 1, 0, 0),
@@ -197,6 +150,63 @@ VALUES
 (416, 403, '跨服务健康查看', 'button', 'ops:system:overview', '', '', '', '', '', 1, 0, 0, 1, 1, 0, 0),
 (417, 403, '告警分页查看', 'button', 'ops:system:alert_page', '', '', '', '', '', 1, 0, 0, 2, 1, 0, 0),
 (418, 403, '告警确认', 'button', 'ops:system:alert_ack', '', '', '', '', '', 1, 0, 0, 3, 1, 0, 0);
+
+INSERT INTO sys_notice (id, title, content, type, status, sort, publish_at, remark, created_by, updated_by) VALUES
+(78, '欢迎使用 acoj', '本系统已内置组织、用户、角色、资源、字典、配置与通知公告等基础能力，可按业务继续扩展。', 2, 1, 1, CURRENT_TIMESTAMP(3), '', 0, 0),
+(79, '系统维护通知', '计划于业务低峰期进行例行维护，届时可能短暂中断服务，请提前做好安排。', 1, 1, 2, CURRENT_TIMESTAMP(3), '', 0, 0);
+
+INSERT INTO sys_config (id, config_key, config_value, value_type, group_name, remark, status, created_by, updated_by) VALUES
+(80, 'auth.token_ttl_seconds', '86400', 'int', 'auth', '会话 Token 有效期（秒）', 1, 0, 0),
+(89, 'auth.idle_timeout_seconds', '1800', 'int', 'auth', '会话空闲超时（秒），0 表示关闭', 1, 0, 0),
+(90, 'auth.max_concurrent_sessions', '5', 'int', 'auth', '单账号最大并发会话数，0 表示不限制', 1, 0, 0),
+(81, 'auth.max_fail_attempts', '5', 'int', 'auth', '连续登录失败锁定阈值', 1, 0, 0),
+(82, 'auth.lock_minutes', '30', 'int', 'auth', '账号锁定时长（分钟）', 1, 0, 0),
+(83, 'auth.password_min_len', '8', 'int', 'auth', '密码最小长度', 1, 0, 0),
+(88, 'auth.password_complexity_enabled', 'true', 'bool', 'auth', '是否开启密码复杂度（大小写+数字+特殊字符）', 1, 0, 0),
+(84, 'auth.password_expire_days', '90', 'int', 'auth', '密码过期天数，0 表示不过期', 1, 0, 0),
+(85, 'auth.password_history_count', '5', 'int', 'auth', '禁止复用的历史密码条数', 1, 0, 0),
+(86, 'captcha.ttl_seconds', '120', 'int', 'captcha', '验证码有效期（秒）', 1, 0, 0),
+(87, 'captcha.length', '4', 'int', 'captcha', '验证码位数', 1, 0, 0),
+(91, 'otp.email_ttl_seconds', '300', 'int', 'otp', '邮件验证码有效期（秒）', 1, 0, 0),
+(92, 'otp.email_length', '6', 'int', 'otp', '邮件验证码位数', 1, 0, 0),
+(93, 'otp.send_interval_seconds', '60', 'int', 'otp', '同一目标发码最小间隔（秒）', 1, 0, 0),
+(94, 'auth.session_bind_ip', 'true', 'bool', 'auth', '会话是否绑定登录 IP', 1, 0, 0),
+(95, 'auth.session_bind_ua', 'false', 'bool', 'auth', '会话是否绑定 User-Agent', 1, 0, 0),
+(96, 'audit.read_enabled', 'true', 'bool', 'audit', '是否记录敏感只读操作审计', 1, 0, 0),
+(231, 'audit.enabled', 'true', 'bool', 'audit', '是否记录操作审计', 1, 0, 0),
+(232, 'audit.login.enabled', 'true', 'bool', 'audit', '是否记录登录与退出审计', 1, 0, 0),
+(233, 'audit.params.enabled', 'true', 'bool', 'audit', '是否记录脱敏后的请求参数', 1, 0, 0),
+(234, 'audit.param.max_length', '2000', 'int', 'audit', '审计请求参数最大长度', 1, 0, 0),
+(201, 'ratelimit.period_seconds', '60', 'int', 'ratelimit', '公开接口限流周期（秒）', 1, 0, 0),
+(202, 'ratelimit.b.login_quota', '20', 'int', 'ratelimit', 'B端登录/发码/找回周期配额', 1, 0, 0),
+(203, 'ratelimit.b.captcha_quota', '60', 'int', 'ratelimit', 'B端图形验证码周期配额', 1, 0, 0),
+(204, 'ratelimit.b.public_key_quota', '60', 'int', 'ratelimit', 'B端公钥周期配额', 1, 0, 0),
+(205, 'ratelimit.c.login_quota', '20', 'int', 'ratelimit', 'C端登录/注册/发码/找回周期配额', 1, 0, 0),
+(206, 'ratelimit.c.captcha_quota', '60', 'int', 'ratelimit', 'C端图形验证码周期配额', 1, 0, 0),
+(207, 'ratelimit.c.public_key_quota', '60', 'int', 'ratelimit', 'C端公钥周期配额', 1, 0, 0),
+(208, 'storage.provider', 'local', 'string', 'storage', '对象存储驱动：local|s3', 1, 0, 0),
+(209, 'storage.access_mode', 'private', 'string', 'storage', '访问模式：private|public', 1, 0, 0),
+(210, 'storage.public_base_url', '', 'string', 'storage', '公开访问基址（AccessMode=public 时必填 https）', 1, 0, 0),
+(211, 'storage.chunk_size_bytes', '8388608', 'int', 'storage', '分片大小（字节）', 1, 0, 0),
+(212, 'storage.max_object_bytes', '34359738368', 'int', 'storage', '单对象大小上限（字节）', 1, 0, 0),
+(213, 'storage.upload_expire_seconds', '86400', 'int', 'storage', '上传会话过期（秒）', 1, 0, 0),
+(214, 'storage.integrity.full_content_hash', 'false', 'bool', 'storage', '是否计算整文件 content SHA-256', 1, 0, 0),
+(220, 'storage.local.root', './data/storage', 'string', 'storage', '本地存储根目录', 1, 0, 0),
+(215, 'storage.s3.endpoint', '', 'string', 'storage', 'S3 兼容 Endpoint', 1, 0, 0),
+(216, 'storage.s3.region', 'us-east-1', 'string', 'storage', 'S3 Region', 1, 0, 0),
+(217, 'storage.s3.bucket', 'acoj', 'string', 'storage', 'S3 Bucket', 1, 0, 0),
+(221, 'storage.s3.access_key', '', 'string', 'storage', 'S3 AccessKey', 1, 0, 0),
+(222, 'storage.s3.secret_key', '', 'string', 'storage', 'S3 SecretKey', 1, 0, 0),
+(218, 'storage.s3.force_path_style', 'true', 'bool', 'storage', 'S3 是否强制 path-style', 1, 0, 0),
+(219, 'storage.s3.presign_expire_seconds', '900', 'int', 'storage', 'S3 预签名过期（秒）', 1, 0, 0),
+(223, 'storage.allowed_extensions', 'jpg,jpeg,png,gif,webp,bmp,pdf,txt,csv,doc,docx,xls,xlsx,ppt,pptx,zip,7z,mp3,mp4', 'string', 'storage', '允许上传的文件扩展名（逗号分隔；* 表示不限制扩展名）', 1, 0, 0),
+(224, 'mail.mode', 'stub', 'string', 'mail', '邮件通道：stub|smtp', 1, 0, 0),
+(225, 'mail.host', '', 'string', 'mail', 'SMTP 主机', 1, 0, 0),
+(226, 'mail.port', '465', 'int', 'mail', 'SMTP 端口', 1, 0, 0),
+(227, 'mail.username', '', 'string', 'mail', 'SMTP 用户名', 1, 0, 0),
+(228, 'mail.password', '', 'string', 'mail', 'SMTP 密码', 1, 0, 0),
+(229, 'mail.from', '', 'string', 'mail', '发件人地址', 1, 0, 0),
+(230, 'mail.ssl', 'true', 'bool', 'mail', '是否启用 SMTP SSL', 1, 0, 0);
 
 INSERT INTO rel_user_role (id, user_id, role_id, created_by) VALUES (89, 1, 1, 0);
 
@@ -220,7 +230,6 @@ WHERE (
     OR perm_code LIKE 'system:session:%'
     OR perm_code = 'system:user:unlock'
     OR perm_code LIKE 'system:config:%'
-    OR component_path = 'config/storage/index'
 );
 
 INSERT INTO rel_role_resources (role_id, resource_id, resource_type, created_by)

@@ -38,7 +38,7 @@ func (l *CategoryPageLogic) CategoryPage(req *types.OjCategoryPageReq) (resp *ty
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OjCategoryPage); err != nil {
 		return nil, err
 	}
-	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Resolve(req.Current, req.Size)
 	if err != nil {
 		return nil, err
 	}
@@ -58,6 +58,6 @@ func (l *CategoryPageLogic) CategoryPage(req *types.OjCategoryPageReq) (resp *ty
 		})
 	}
 	return &types.OjCategoryPageResp{
-		Items: items, Page: strconv.Itoa(page), PageSize: strconv.Itoa(pageSize), Total: strconv.FormatInt(total, 10),
+		Records: items, Current: int64(page), Size: int64(pageSize), Total: total, Pages: paging.Pages(total, pageSize),
 	}, nil
 }

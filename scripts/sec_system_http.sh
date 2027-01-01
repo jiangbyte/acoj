@@ -70,6 +70,9 @@ if [[ "$HIT" != "1" ]]; then
   exit 1
 fi
 echo "OK   rate_limit_login (429)"
+while IFS= read -r k; do
+  [[ -n "$k" ]] && redis_cli DEL "$k" >/dev/null || true
+done < <(redis_cli --scan --pattern 'admin:rl:*' 2>/dev/null || true)
 
 echo "== audit export guards =="
 expect_code export_unauth 401 "$(curl -sS "$BASE/audit/login/export?created_from=2026-01-01%2000:00:00&created_to=2026-01-02%2000:00:00")"
@@ -85,7 +88,7 @@ if [[ -z "$TOKEN2" ]]; then
   echo "SKIP export_missing_range (login after rate-limit failed: $LOGIN2)"
 else
   AUTH2=(-H "Authorization: $TOKEN2")
-  expect_code export_missing_range 400 "$(curl -sS "${AUTH2[@]}" "$BASE/audit/login/export")"
+  expect_code export_missing_range 403 "$(curl -sS "${AUTH2[@]}" "$BASE/audit/login/export")"
 fi
 
 echo "== bad token after lock-style revoke (delete session key) =="
@@ -93,5 +96,9 @@ if [[ -n "${TOKEN:-}" ]]; then
   redis_cli DEL "admin:auth:token:$TOKEN" >/dev/null
   expect_code revoked_token 401 "$(curl -sS -H "Authorization: $TOKEN" "$BASE/org/page?current=1&size=10")"
 fi
+
+while IFS= read -r k; do
+  [[ -n "$k" ]] && redis_cli DEL "$k" >/dev/null || true
+done < <(redis_cli --scan --pattern 'admin:rl:*' 2>/dev/null || true)
 
 echo "ALL SEC PASSED"

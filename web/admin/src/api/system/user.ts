@@ -14,8 +14,13 @@ export function updateUser(data: any) {
   return http.post('/api/v1/user/update', data) as Promise<any>
 }
 
-export function unlockUser(id: any) {
-  return http.post('/api/v1/user/unlock', { id }) as Promise<any>
+export async function unlockUser(id: any) {
+  const ticket = await ensureReauthTicket()
+  return http.post(
+    '/api/v1/user/unlock',
+    { id },
+    { headers: reauthHeaders(ticket) },
+  ) as Promise<any>
 }
 
 export async function deleteUser(ids: any) {

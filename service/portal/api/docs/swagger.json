@@ -537,12 +537,7 @@
               "type": "file"
             }
           }
-        },
-        "security": [
-          {
-            "Bearer": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/file/download/url": {
@@ -817,12 +812,7 @@
               }
             }
           }
-        },
-        "security": [
-          {
-            "Bearer": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/file/upload/part/url": {
@@ -930,6 +920,1142 @@
             "Bearer": []
           }
         ]
+      }
+    },
+    "/api/v1/oj/category/list": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "PortalCategoryList",
+        "operationId": "biz/Oj/CategoryPortalCategoryList",
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OjCategoryListResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oj/contest/announcement/list": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "PortalContestAnnouncementList",
+        "operationId": "biz/Oj/Contest/AnnouncementPortalContestAnnouncementList",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "contest_id",
+            "in": "query",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OjContestAnnouncementListResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oj/contest/detail": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "PortalContestDetail",
+        "operationId": "biz/Oj/ContestPortalContestDetail",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "id",
+            "in": "query",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OjContestDetail"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oj/contest/mine/page": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "PortalContestMinePage",
+        "operationId": "biz/Oj/Contest/RegistrationPortalContestMinePage",
+        "parameters": [
+          {
+            "type": "integer",
+            "name": "current",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "integer",
+            "name": "size",
+            "in": "query",
+            "allowEmptyValue": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OjContestMinePageResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oj/contest/page": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "PortalContestPage",
+        "operationId": "biz/Oj/ContestPortalContestPage",
+        "parameters": [
+          {
+            "type": "integer",
+            "name": "current",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "integer",
+            "name": "size",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "string",
+            "description": "upcoming|running|ended|all",
+            "name": "phase",
+            "in": "query",
+            "allowEmptyValue": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OjContestPageResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oj/contest/problem/detail": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "PortalContestProblemDetail",
+        "operationId": "biz/Oj/ContestPortalContestProblemDetail",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "contest_id",
+            "in": "query",
+            "required": true
+          },
+          {
+            "type": "string",
+            "name": "problem_id",
+            "in": "query",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OjContestProblemDetail"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oj/contest/question/create": {
+      "post": {
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "PortalContestQuestionCreate",
+        "operationId": "biz/Oj/Contest/QuestionPortalContestQuestionCreate",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/OjContestQuestionCreateReq"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/IdResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oj/contest/question/page": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "PortalContestQuestionPage",
+        "operationId": "biz/Oj/Contest/QuestionPortalContestQuestionPage",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "contest_id",
+            "in": "query",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "name": "current",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "integer",
+            "name": "size",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "string",
+            "description": "1=只看我的提问",
+            "name": "mine_only",
+            "in": "query",
+            "allowEmptyValue": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OjContestQuestionPageResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oj/contest/rank": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "PortalContestRank",
+        "operationId": "biz/Oj/Contest/RankPortalContestRank",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "contest_id",
+            "in": "query",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "name": "current",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "integer",
+            "name": "size",
+            "in": "query",
+            "allowEmptyValue": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OjContestRankResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oj/contest/rank/scroll": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "PortalContestRankScroll",
+        "operationId": "biz/Oj/Contest/RankPortalContestRankScroll",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "contest_id",
+            "in": "query",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OjContestRankScrollResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oj/contest/register": {
+      "post": {
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "PortalContestRegister",
+        "operationId": "biz/Oj/Contest/RegistrationPortalContestRegister",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/OjContestRegisterReq"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+          }
+        }
+      }
+    },
+    "/api/v1/oj/contest/unregister": {
+      "post": {
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "PortalContestUnregister",
+        "operationId": "biz/Oj/Contest/RegistrationPortalContestUnregister",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/OjContestUnregisterReq"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。"
+          }
+        }
+      }
+    },
+    "/api/v1/oj/contest/user/recent": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "PortalContestUserRecent",
+        "operationId": "biz/Oj/ContestPortalContestUserRecent",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "user_id",
+            "in": "query",
+            "required": true
+          },
+          {
+            "type": "string",
+            "name": "limit",
+            "in": "query",
+            "allowEmptyValue": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OjContestUserRecentResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oj/problem/detail": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "PortalProblemDetail",
+        "operationId": "biz/Oj/ProblemPortalProblemDetail",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "id",
+            "in": "query",
+            "required": true
+          },
+          {
+            "type": "string",
+            "description": "竞赛场景可读私有赛题",
+            "name": "contest_id",
+            "in": "query",
+            "allowEmptyValue": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OjProblemInfo"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oj/problem/mine/page": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "PortalProblemMinePage",
+        "operationId": "biz/Oj/ProblemPortalProblemMinePage",
+        "parameters": [
+          {
+            "type": "integer",
+            "name": "current",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "integer",
+            "name": "size",
+            "in": "query",
+            "allowEmptyValue": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OjProblemMinePageResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oj/problem/page": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "PortalProblemPage",
+        "operationId": "biz/Oj/ProblemPortalProblemPage",
+        "parameters": [
+          {
+            "type": "integer",
+            "name": "current",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "integer",
+            "name": "size",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "string",
+            "name": "title",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "string",
+            "name": "problem_key",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "string",
+            "name": "difficulty",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "string",
+            "name": "category_id",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "string",
+            "name": "tag",
+            "in": "query",
+            "allowEmptyValue": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OjProblemPageResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oj/submission/calendar": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "PortalSubmissionCalendar",
+        "operationId": "biz/Oj/SubmissionPortalSubmissionCalendar",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "from",
+            "in": "query",
+            "required": true
+          },
+          {
+            "type": "string",
+            "name": "to",
+            "in": "query",
+            "required": true
+          },
+          {
+            "type": "string",
+            "name": "user_id",
+            "in": "query",
+            "allowEmptyValue": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OjSubmissionCalendarResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oj/submission/create": {
+      "post": {
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "PortalSubmit",
+        "operationId": "biz/Oj/SubmissionPortalSubmit",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/OjSubmitReq"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/IdResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oj/submission/detail": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "PortalSubmissionDetail",
+        "operationId": "biz/Oj/SubmissionPortalSubmissionDetail",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "id",
+            "in": "query",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OjSubmissionDetailResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oj/submission/page": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "PortalSubmissionPage",
+        "operationId": "biz/Oj/SubmissionPortalSubmissionPage",
+        "parameters": [
+          {
+            "type": "integer",
+            "name": "current",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "integer",
+            "name": "size",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "string",
+            "name": "problem_id",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "string",
+            "name": "user_id",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "string",
+            "name": "language",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "string",
+            "name": "verdict",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "string",
+            "description": "1=仅当前登录用户",
+            "name": "mine",
+            "in": "query",
+            "allowEmptyValue": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OjSubmissionPageResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oj/tag/list": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "PortalTagList",
+        "operationId": "biz/Oj/TagPortalTagList",
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OjTagListResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oj/workbench/submission/history": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "PortalWorkbenchHistory",
+        "operationId": "biz/Oj/Submission/WorkbenchPortalWorkbenchHistory",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "problem_id",
+            "in": "query",
+            "required": true
+          },
+          {
+            "type": "string",
+            "description": "有值则仅该竞赛；无值则仅练习",
+            "name": "contest_id",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "integer",
+            "name": "current",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "integer",
+            "name": "size",
+            "in": "query",
+            "allowEmptyValue": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OjWorkbenchHistoryResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oj/workbench/submission/result": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "PortalWorkbenchResult",
+        "operationId": "biz/Oj/Submission/WorkbenchPortalWorkbenchResult",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "id",
+            "in": "query",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/OjWorkbenchResultResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/profile/avatar": {
@@ -1068,6 +2194,49 @@
             "Bearer": []
           }
         ]
+      }
+    },
+    "/api/v1/user/public": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "PortalUserPublic",
+        "operationId": "userPortalUserPublic",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "id",
+            "in": "query",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应包络：成功为 {code:200, message:\"成功\", data:<业务体>}；业务/鉴权错误仍 HTTP 200，{code:非200, message:..., data:null}；code/message/data 三字段常驻，失败时 data 为 null 而非省略。",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "200-成功<br>400-请求参数无效<br>401-未登录或登录已失效<br>403-无权限或需二次确认<br>-1-系统内部错误",
+                  "type": "integer",
+                  "example": 200
+                },
+                "data": {
+                  "$ref": "#/definitions/PortalUserPublicResp"
+                },
+                "message": {
+                  "description": "业务提示文案",
+                  "type": "string",
+                  "example": "成功"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -1674,6 +2843,1670 @@
         }
       }
     },
+    "OjCategoryItem": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "sort"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "sort": {
+          "type": "string"
+        }
+      }
+    },
+    "OjCategoryListResp": {
+      "type": "object",
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjCategoryItem"
+          }
+        }
+      }
+    },
+    "OjContestAnnouncementItem": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "content",
+        "publish_at"
+      ],
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "publish_at": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestAnnouncementListReq": {
+      "type": "object"
+    },
+    "OjContestAnnouncementListResp": {
+      "type": "object",
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestAnnouncementItem"
+          }
+        }
+      }
+    },
+    "OjContestDetail": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "mode",
+        "description",
+        "start_at",
+        "end_at",
+        "phase",
+        "visibility",
+        "register_type",
+        "need_password",
+        "freeze_minutes",
+        "penalty_minutes",
+        "oi_score_policy",
+        "portal_show_rank",
+        "portal_show_submission",
+        "registered",
+        "problem_count",
+        "register_count",
+        "problems"
+      ],
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "end_at": {
+          "type": "string"
+        },
+        "freeze_minutes": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "need_password": {
+          "description": "1=报名需密码",
+          "type": "string"
+        },
+        "oi_score_policy": {
+          "type": "string"
+        },
+        "penalty_minutes": {
+          "type": "string"
+        },
+        "phase": {
+          "type": "string"
+        },
+        "portal_show_rank": {
+          "description": "0否 1是",
+          "type": "string"
+        },
+        "portal_show_submission": {
+          "description": "0否 1是",
+          "type": "string"
+        },
+        "problem_count": {
+          "type": "string"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestProblemItem"
+          }
+        },
+        "register_count": {
+          "type": "string"
+        },
+        "register_type": {
+          "type": "string"
+        },
+        "registered": {
+          "type": "string"
+        },
+        "start_at": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "visibility": {
+          "description": "0公开 1私有",
+          "type": "string"
+        }
+      }
+    },
+    "OjContestDetailReq": {
+      "type": "object"
+    },
+    "OjContestItem": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "mode",
+        "start_at",
+        "end_at",
+        "phase",
+        "visibility",
+        "register_type",
+        "problem_count",
+        "register_count",
+        "registered"
+      ],
+      "properties": {
+        "end_at": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "phase": {
+          "type": "string"
+        },
+        "problem_count": {
+          "type": "string"
+        },
+        "register_count": {
+          "type": "string"
+        },
+        "register_type": {
+          "description": "0公开报名 1密码报名",
+          "type": "string"
+        },
+        "registered": {
+          "description": "1=已报名",
+          "type": "string"
+        },
+        "start_at": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "visibility": {
+          "description": "0公开 1私有",
+          "type": "string"
+        }
+      }
+    },
+    "OjContestMinePageReq": {
+      "type": "object"
+    },
+    "OjContestMinePageResp": {
+      "type": "object",
+      "required": [
+        "records",
+        "current",
+        "size",
+        "total",
+        "pages"
+      ],
+      "properties": {
+        "current": {
+          "type": "integer"
+        },
+        "pages": {
+          "type": "integer"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestItem"
+          }
+        },
+        "size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      }
+    },
+    "OjContestPageReq": {
+      "type": "object"
+    },
+    "OjContestPageResp": {
+      "type": "object",
+      "required": [
+        "records",
+        "current",
+        "size",
+        "total",
+        "pages"
+      ],
+      "properties": {
+        "current": {
+          "type": "integer"
+        },
+        "pages": {
+          "type": "integer"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestItem"
+          }
+        },
+        "size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      }
+    },
+    "OjContestProblemDetail": {
+      "type": "object",
+      "required": [
+        "id",
+        "problem_key",
+        "title",
+        "label",
+        "score",
+        "statement_format",
+        "description",
+        "input_desc",
+        "output_desc",
+        "hint",
+        "time_limit_ms",
+        "memory_limit_mb",
+        "difficulty",
+        "languages",
+        "tags",
+        "samples"
+      ],
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "difficulty": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "input_desc": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "memory_limit_mb": {
+          "type": "string"
+        },
+        "output_desc": {
+          "type": "string"
+        },
+        "problem_key": {
+          "type": "string"
+        },
+        "samples": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestProblemSample"
+          }
+        },
+        "score": {
+          "type": "string"
+        },
+        "statement_format": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "time_limit_ms": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestProblemDetailReq": {
+      "type": "object"
+    },
+    "OjContestProblemItem": {
+      "type": "object",
+      "required": [
+        "id",
+        "problem_id",
+        "problem_key",
+        "problem_title",
+        "label",
+        "score"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "my_score": {
+          "type": "string"
+        },
+        "my_verdict": {
+          "type": "string"
+        },
+        "problem_id": {
+          "type": "string"
+        },
+        "problem_key": {
+          "type": "string"
+        },
+        "problem_title": {
+          "type": "string"
+        },
+        "score": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestProblemSample": {
+      "type": "object",
+      "required": [
+        "input_text",
+        "output_text"
+      ],
+      "properties": {
+        "input_text": {
+          "type": "string"
+        },
+        "output_text": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestQuestionCreateReq": {
+      "type": "object",
+      "required": [
+        "contest_id",
+        "title"
+      ],
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "contest_id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestQuestionItem": {
+      "type": "object",
+      "required": [
+        "id",
+        "user_id",
+        "nickname",
+        "title",
+        "content",
+        "reply_content",
+        "replied_at",
+        "status",
+        "is_public",
+        "mine",
+        "created_at"
+      ],
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "is_public": {
+          "type": "string"
+        },
+        "mine": {
+          "type": "string"
+        },
+        "nickname": {
+          "type": "string"
+        },
+        "replied_at": {
+          "type": "string"
+        },
+        "reply_content": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "user_id": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestQuestionPageReq": {
+      "type": "object"
+    },
+    "OjContestQuestionPageResp": {
+      "type": "object",
+      "required": [
+        "records",
+        "current",
+        "size",
+        "total",
+        "pages"
+      ],
+      "properties": {
+        "current": {
+          "type": "integer"
+        },
+        "pages": {
+          "type": "integer"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestQuestionItem"
+          }
+        },
+        "size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      }
+    },
+    "OjContestRankCell": {
+      "type": "object",
+      "required": [
+        "label",
+        "score",
+        "attempts",
+        "penalty",
+        "accepted_at",
+        "verdict",
+        "first_blood"
+      ],
+      "properties": {
+        "accepted_at": {
+          "type": "string"
+        },
+        "attempts": {
+          "type": "string"
+        },
+        "first_blood": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "penalty": {
+          "type": "string"
+        },
+        "score": {
+          "type": "string"
+        },
+        "verdict": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestRankReq": {
+      "type": "object"
+    },
+    "OjContestRankResp": {
+      "type": "object",
+      "required": [
+        "records",
+        "current",
+        "size",
+        "total",
+        "pages",
+        "frozen",
+        "freeze_at",
+        "mode",
+        "problem_labels"
+      ],
+      "properties": {
+        "current": {
+          "type": "integer"
+        },
+        "freeze_at": {
+          "type": "string"
+        },
+        "frozen": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "pages": {
+          "type": "integer"
+        },
+        "problem_labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestRankRow"
+          }
+        },
+        "size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      }
+    },
+    "OjContestRankRow": {
+      "type": "object",
+      "required": [
+        "rank",
+        "user_id",
+        "username",
+        "nickname",
+        "solved",
+        "penalty",
+        "score",
+        "cells"
+      ],
+      "properties": {
+        "cells": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestRankCell"
+          }
+        },
+        "nickname": {
+          "type": "string"
+        },
+        "penalty": {
+          "type": "string"
+        },
+        "rank": {
+          "type": "string"
+        },
+        "score": {
+          "type": "string"
+        },
+        "solved": {
+          "type": "string"
+        },
+        "user_id": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestRankScrollEvent": {
+      "type": "object",
+      "required": [
+        "user_id",
+        "nickname",
+        "label",
+        "accepted_at"
+      ],
+      "properties": {
+        "accepted_at": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "nickname": {
+          "type": "string"
+        },
+        "user_id": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestRankScrollReq": {
+      "type": "object"
+    },
+    "OjContestRankScrollResp": {
+      "type": "object",
+      "required": [
+        "problem_labels",
+        "freeze_at",
+        "mode",
+        "frozen_items",
+        "final_items",
+        "events"
+      ],
+      "properties": {
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestRankScrollEvent"
+          }
+        },
+        "final_items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestRankRow"
+          }
+        },
+        "freeze_at": {
+          "type": "string"
+        },
+        "frozen_items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestRankRow"
+          }
+        },
+        "mode": {
+          "type": "string"
+        },
+        "problem_labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "OjContestRegisterReq": {
+      "type": "object",
+      "required": [
+        "contest_id"
+      ],
+      "properties": {
+        "contest_id": {
+          "type": "string"
+        },
+        "password": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestUnregisterReq": {
+      "type": "object",
+      "required": [
+        "contest_id"
+      ],
+      "properties": {
+        "contest_id": {
+          "type": "string"
+        }
+      }
+    },
+    "OjContestUserRecentReq": {
+      "type": "object"
+    },
+    "OjContestUserRecentResp": {
+      "type": "object",
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjContestItem"
+          }
+        }
+      }
+    },
+    "OjProblemDetailReq": {
+      "type": "object"
+    },
+    "OjProblemInfo": {
+      "type": "object",
+      "required": [
+        "id",
+        "problem_key",
+        "title",
+        "statement_format",
+        "description",
+        "input_desc",
+        "output_desc",
+        "hint",
+        "time_limit_ms",
+        "memory_limit_mb",
+        "difficulty",
+        "source",
+        "category_id",
+        "category_name",
+        "languages",
+        "tags",
+        "samples",
+        "submit_count",
+        "accept_count",
+        "solved"
+      ],
+      "properties": {
+        "accept_count": {
+          "type": "string"
+        },
+        "category_id": {
+          "type": "string"
+        },
+        "category_name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "difficulty": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "input_desc": {
+          "type": "string"
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "memory_limit_mb": {
+          "type": "string"
+        },
+        "output_desc": {
+          "type": "string"
+        },
+        "problem_key": {
+          "type": "string"
+        },
+        "samples": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjProblemSample"
+          }
+        },
+        "solved": {
+          "description": "1=本人已正式AC 0=未通过 空=未登录",
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "statement_format": {
+          "type": "string"
+        },
+        "submit_count": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "time_limit_ms": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      }
+    },
+    "OjProblemMineItem": {
+      "type": "object",
+      "required": [
+        "problem_id",
+        "problem_key",
+        "title",
+        "difficulty",
+        "accepted"
+      ],
+      "properties": {
+        "accepted": {
+          "description": "1=曾 AC；0=做过未 AC",
+          "type": "string"
+        },
+        "difficulty": {
+          "type": "string"
+        },
+        "problem_id": {
+          "type": "string"
+        },
+        "problem_key": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      }
+    },
+    "OjProblemMinePageReq": {
+      "type": "object"
+    },
+    "OjProblemMinePageResp": {
+      "type": "object",
+      "required": [
+        "records",
+        "current",
+        "size",
+        "total",
+        "pages"
+      ],
+      "properties": {
+        "current": {
+          "type": "integer"
+        },
+        "pages": {
+          "type": "integer"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjProblemMineItem"
+          }
+        },
+        "size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      }
+    },
+    "OjProblemPageReq": {
+      "type": "object"
+    },
+    "OjProblemPageResp": {
+      "type": "object",
+      "required": [
+        "records",
+        "current",
+        "size",
+        "total",
+        "pages"
+      ],
+      "properties": {
+        "current": {
+          "type": "integer"
+        },
+        "pages": {
+          "type": "integer"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjProblemInfo"
+          }
+        },
+        "size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      }
+    },
+    "OjProblemSample": {
+      "type": "object",
+      "required": [
+        "input_text",
+        "output_text"
+      ],
+      "properties": {
+        "input_text": {
+          "type": "string"
+        },
+        "output_text": {
+          "type": "string"
+        }
+      }
+    },
+    "OjSubmissionCalendarItem": {
+      "type": "object",
+      "required": [
+        "date",
+        "count"
+      ],
+      "properties": {
+        "count": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        }
+      }
+    },
+    "OjSubmissionCalendarReq": {
+      "type": "object"
+    },
+    "OjSubmissionCalendarResp": {
+      "type": "object",
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjSubmissionCalendarItem"
+          }
+        }
+      }
+    },
+    "OjSubmissionCase": {
+      "type": "object",
+      "required": [
+        "case_key",
+        "verdict",
+        "time_ms",
+        "memory_kb",
+        "message"
+      ],
+      "properties": {
+        "case_key": {
+          "type": "string"
+        },
+        "memory_kb": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "time_ms": {
+          "type": "string"
+        },
+        "verdict": {
+          "type": "string"
+        }
+      }
+    },
+    "OjSubmissionDetailReq": {
+      "type": "object"
+    },
+    "OjSubmissionDetailResp": {
+      "type": "object",
+      "required": [
+        "submission",
+        "cases"
+      ],
+      "properties": {
+        "cases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjSubmissionCase"
+          }
+        },
+        "submission": {
+          "type": "object",
+          "required": [
+            "id",
+            "user_id",
+            "nickname",
+            "problem_id",
+            "problem_key",
+            "problem_title",
+            "source",
+            "contest_id",
+            "contest_title",
+            "language",
+            "submit_kind",
+            "status",
+            "verdict",
+            "time_ms",
+            "memory_kb",
+            "pass_count",
+            "total_count",
+            "judge_message",
+            "source_public",
+            "created_at"
+          ],
+          "properties": {
+            "contest_id": {
+              "type": "string"
+            },
+            "contest_title": {
+              "type": "string"
+            },
+            "created_at": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "judge_message": {
+              "type": "string"
+            },
+            "language": {
+              "type": "string"
+            },
+            "memory_kb": {
+              "type": "string"
+            },
+            "nickname": {
+              "type": "string"
+            },
+            "pass_count": {
+              "type": "string"
+            },
+            "problem_id": {
+              "type": "string"
+            },
+            "problem_key": {
+              "type": "string"
+            },
+            "problem_title": {
+              "type": "string"
+            },
+            "source": {
+              "description": "problem|contest",
+              "type": "string"
+            },
+            "source_code": {
+              "type": "string"
+            },
+            "source_public": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            },
+            "submit_kind": {
+              "type": "string"
+            },
+            "time_ms": {
+              "type": "string"
+            },
+            "total_count": {
+              "type": "string"
+            },
+            "user_id": {
+              "type": "string"
+            },
+            "verdict": {
+              "type": "string"
+            }
+          },
+          "$ref": "#/definitions/OjSubmissionInfo"
+        }
+      }
+    },
+    "OjSubmissionInfo": {
+      "type": "object",
+      "required": [
+        "id",
+        "user_id",
+        "nickname",
+        "problem_id",
+        "problem_key",
+        "problem_title",
+        "source",
+        "contest_id",
+        "contest_title",
+        "language",
+        "submit_kind",
+        "status",
+        "verdict",
+        "time_ms",
+        "memory_kb",
+        "pass_count",
+        "total_count",
+        "judge_message",
+        "source_public",
+        "created_at"
+      ],
+      "properties": {
+        "contest_id": {
+          "type": "string"
+        },
+        "contest_title": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "judge_message": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "memory_kb": {
+          "type": "string"
+        },
+        "nickname": {
+          "type": "string"
+        },
+        "pass_count": {
+          "type": "string"
+        },
+        "problem_id": {
+          "type": "string"
+        },
+        "problem_key": {
+          "type": "string"
+        },
+        "problem_title": {
+          "type": "string"
+        },
+        "source": {
+          "description": "problem|contest",
+          "type": "string"
+        },
+        "source_code": {
+          "type": "string"
+        },
+        "source_public": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "submit_kind": {
+          "type": "string"
+        },
+        "time_ms": {
+          "type": "string"
+        },
+        "total_count": {
+          "type": "string"
+        },
+        "user_id": {
+          "type": "string"
+        },
+        "verdict": {
+          "type": "string"
+        }
+      }
+    },
+    "OjSubmissionPageReq": {
+      "type": "object"
+    },
+    "OjSubmissionPageResp": {
+      "type": "object",
+      "required": [
+        "records",
+        "current",
+        "size",
+        "total",
+        "pages"
+      ],
+      "properties": {
+        "current": {
+          "type": "integer"
+        },
+        "pages": {
+          "type": "integer"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjSubmissionInfo"
+          }
+        },
+        "size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      }
+    },
+    "OjSubmitReq": {
+      "type": "object",
+      "required": [
+        "problem_id",
+        "language",
+        "source_code"
+      ],
+      "properties": {
+        "contest_id": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "problem_id": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "source_code": {
+          "type": "string"
+        },
+        "source_public": {
+          "type": "string"
+        },
+        "submit_kind": {
+          "type": "string"
+        }
+      }
+    },
+    "OjTagItem": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "OjTagListResp": {
+      "type": "object",
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjTagItem"
+          }
+        }
+      }
+    },
+    "OjWorkbenchCaseStat": {
+      "type": "object",
+      "required": [
+        "verdict",
+        "count"
+      ],
+      "properties": {
+        "count": {
+          "type": "string"
+        },
+        "verdict": {
+          "type": "string"
+        }
+      }
+    },
+    "OjWorkbenchHistoryItem": {
+      "type": "object",
+      "required": [
+        "id",
+        "source",
+        "contest_id",
+        "contest_title",
+        "language",
+        "submit_kind",
+        "status",
+        "verdict",
+        "time_ms",
+        "memory_kb",
+        "pass_count",
+        "total_count",
+        "source_public",
+        "created_at"
+      ],
+      "properties": {
+        "contest_id": {
+          "type": "string"
+        },
+        "contest_title": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "memory_kb": {
+          "type": "string"
+        },
+        "pass_count": {
+          "type": "string"
+        },
+        "source": {
+          "description": "problem|contest",
+          "type": "string"
+        },
+        "source_public": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "submit_kind": {
+          "type": "string"
+        },
+        "time_ms": {
+          "type": "string"
+        },
+        "total_count": {
+          "type": "string"
+        },
+        "verdict": {
+          "type": "string"
+        }
+      }
+    },
+    "OjWorkbenchHistoryReq": {
+      "type": "object"
+    },
+    "OjWorkbenchHistoryResp": {
+      "type": "object",
+      "required": [
+        "records",
+        "current",
+        "size",
+        "total",
+        "pages"
+      ],
+      "properties": {
+        "current": {
+          "type": "integer"
+        },
+        "pages": {
+          "type": "integer"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjWorkbenchHistoryItem"
+          }
+        },
+        "size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      }
+    },
+    "OjWorkbenchResult": {
+      "type": "object",
+      "required": [
+        "id",
+        "source",
+        "contest_id",
+        "contest_title",
+        "language",
+        "submit_kind",
+        "status",
+        "verdict",
+        "time_ms",
+        "memory_kb",
+        "pass_count",
+        "total_count",
+        "judge_message",
+        "source_code",
+        "source_public",
+        "created_at"
+      ],
+      "properties": {
+        "contest_id": {
+          "type": "string"
+        },
+        "contest_title": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "judge_message": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "memory_kb": {
+          "type": "string"
+        },
+        "pass_count": {
+          "type": "string"
+        },
+        "source": {
+          "description": "problem|contest",
+          "type": "string"
+        },
+        "source_code": {
+          "type": "string"
+        },
+        "source_public": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "submit_kind": {
+          "type": "string"
+        },
+        "time_ms": {
+          "type": "string"
+        },
+        "total_count": {
+          "type": "string"
+        },
+        "verdict": {
+          "type": "string"
+        }
+      }
+    },
+    "OjWorkbenchResultReq": {
+      "type": "object"
+    },
+    "OjWorkbenchResultResp": {
+      "type": "object",
+      "required": [
+        "result",
+        "case_stats"
+      ],
+      "properties": {
+        "case_stats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OjWorkbenchCaseStat"
+          }
+        },
+        "result": {
+          "type": "object",
+          "required": [
+            "id",
+            "source",
+            "contest_id",
+            "contest_title",
+            "language",
+            "submit_kind",
+            "status",
+            "verdict",
+            "time_ms",
+            "memory_kb",
+            "pass_count",
+            "total_count",
+            "judge_message",
+            "source_code",
+            "source_public",
+            "created_at"
+          ],
+          "properties": {
+            "contest_id": {
+              "type": "string"
+            },
+            "contest_title": {
+              "type": "string"
+            },
+            "created_at": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "judge_message": {
+              "type": "string"
+            },
+            "language": {
+              "type": "string"
+            },
+            "memory_kb": {
+              "type": "string"
+            },
+            "pass_count": {
+              "type": "string"
+            },
+            "source": {
+              "description": "problem|contest",
+              "type": "string"
+            },
+            "source_code": {
+              "type": "string"
+            },
+            "source_public": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            },
+            "submit_kind": {
+              "type": "string"
+            },
+            "time_ms": {
+              "type": "string"
+            },
+            "total_count": {
+              "type": "string"
+            },
+            "verdict": {
+              "type": "string"
+            }
+          },
+          "$ref": "#/definitions/OjWorkbenchResult"
+        }
+      }
+    },
+    "PortalUserAcceptedItem": {
+      "type": "object",
+      "required": [
+        "problem_id",
+        "problem_key",
+        "problem_title",
+        "language"
+      ],
+      "properties": {
+        "language": {
+          "type": "string"
+        },
+        "problem_id": {
+          "type": "string"
+        },
+        "problem_key": {
+          "type": "string"
+        },
+        "problem_title": {
+          "type": "string"
+        }
+      }
+    },
+    "PortalUserPublicReq": {
+      "type": "object"
+    },
+    "PortalUserPublicResp": {
+      "type": "object",
+      "required": [
+        "id",
+        "nickname",
+        "avatar",
+        "created_at",
+        "submit_count",
+        "accept_count",
+        "accepted_items"
+      ],
+      "properties": {
+        "accept_count": {
+          "type": "string"
+        },
+        "accepted_items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PortalUserAcceptedItem"
+          }
+        },
+        "avatar": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "nickname": {
+          "type": "string"
+        },
+        "submit_count": {
+          "type": "string"
+        }
+      }
+    },
     "ProfileAvatarGetReq": {
       "type": "object"
     },
@@ -1792,7 +4625,7 @@
       "in": "header"
     }
   },
-  "x-date": "2026-12-06 22:14:38",
+  "x-date": "2027-01-01 08:21:32",
   "x-description": "This is a goctl generated swagger file.",
   "x-github": "https://github.com/zeromicro/go-zero",
   "x-go-zero-doc": "https://go-zero.dev/",

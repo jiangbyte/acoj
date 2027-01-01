@@ -195,16 +195,17 @@ type OjCategoryOptionsResp struct {
 }
 
 type OjCategoryPageReq struct {
-	Page     string `form:"page"`
-	PageSize string `form:"page_size"`
-	Name     string `form:"name,optional"`
+	Current *int64 `form:"current,optional"`
+	Size    *int64 `form:"size,optional"`
+	Name    string `form:"name,optional"`
 }
 
 type OjCategoryPageResp struct {
-	Items    []OjCategoryInfo `json:"items"`
-	Page     string           `json:"page"`
-	PageSize string           `json:"page_size"`
-	Total    string           `json:"total"`
+	Records []OjCategoryInfo `json:"records"`
+	Current int64            `json:"current"`
+	Size    int64            `json:"size"`
+	Total   int64            `json:"total"`
+	Pages   int64            `json:"pages"`
 }
 
 type OjCategoryUpdateReq struct {
@@ -296,16 +297,17 @@ type OjContestAnnouncementItem struct {
 
 type OjContestAnnouncementPageReq struct {
 	ContestId string `form:"contest_id"`
-	Page      string `form:"page"`
-	PageSize  string `form:"page_size"`
+	Current   *int64 `form:"current,optional"`
+	Size      *int64 `form:"size,optional"`
 	Status    string `form:"status,optional"`
 }
 
 type OjContestAnnouncementPageResp struct {
-	Items    []OjContestAnnouncementItem `json:"items"`
-	Page     string                      `json:"page"`
-	PageSize string                      `json:"page_size"`
-	Total    string                      `json:"total"`
+	Records []OjContestAnnouncementItem `json:"records"`
+	Current int64                       `json:"current"`
+	Size    int64                       `json:"size"`
+	Total   int64                       `json:"total"`
+	Pages   int64                       `json:"pages"`
 }
 
 type OjContestAnnouncementUpdateReq struct {
@@ -377,18 +379,19 @@ type OjContestInviteResp struct {
 }
 
 type OjContestPageReq struct {
-	Page     string `form:"page"`
-	PageSize string `form:"page_size"`
-	Title    string `form:"title,optional"`
-	Mode     string `form:"mode,optional"`
-	Status   string `form:"status,optional"`
+	Current *int64 `form:"current,optional"`
+	Size    *int64 `form:"size,optional"`
+	Title   string `form:"title,optional"`
+	Mode    string `form:"mode,optional"`
+	Status  string `form:"status,optional"`
 }
 
 type OjContestPageResp struct {
-	Items    []OjContestInfo `json:"items"`
-	Page     string          `json:"page"`
-	PageSize string          `json:"page_size"`
-	Total    string          `json:"total"`
+	Records []OjContestInfo `json:"records"`
+	Current int64           `json:"current"`
+	Size    int64           `json:"size"`
+	Total   int64           `json:"total"`
+	Pages   int64           `json:"pages"`
 }
 
 type OjContestProblemBindItem struct {
@@ -432,16 +435,17 @@ type OjContestQuestionItem struct {
 
 type OjContestQuestionPageReq struct {
 	ContestId string `form:"contest_id"`
-	Page      string `form:"page"`
-	PageSize  string `form:"page_size"`
+	Current   *int64 `form:"current,optional"`
+	Size      *int64 `form:"size,optional"`
 	Status    string `form:"status,optional"`
 }
 
 type OjContestQuestionPageResp struct {
-	Items    []OjContestQuestionItem `json:"items"`
-	Page     string                  `json:"page"`
-	PageSize string                  `json:"page_size"`
-	Total    string                  `json:"total"`
+	Records []OjContestQuestionItem `json:"records"`
+	Current int64                   `json:"current"`
+	Size    int64                   `json:"size"`
+	Total   int64                   `json:"total"`
+	Pages   int64                   `json:"pages"`
 }
 
 type OjContestQuestionReplyReq struct {
@@ -462,15 +466,16 @@ type OjContestRankCell struct {
 
 type OjContestRankReq struct {
 	ContestId string `form:"contest_id"`
-	Page      string `form:"page"`
-	PageSize  string `form:"page_size"`
+	Current   *int64 `form:"current,optional"`
+	Size      *int64 `form:"size,optional"`
 }
 
 type OjContestRankResp struct {
-	Items         []OjContestRankRow `json:"items"`
-	Page          string             `json:"page"`
-	PageSize      string             `json:"page_size"`
-	Total         string             `json:"total"`
+	Records       []OjContestRankRow `json:"records"`
+	Current       int64              `json:"current"`
+	Size          int64              `json:"size"`
+	Total         int64              `json:"total"`
+	Pages         int64              `json:"pages"`
 	Frozen        string             `json:"frozen"`
 	FreezeAt      string             `json:"freeze_at"`
 	Mode          string             `json:"mode"`
@@ -518,15 +523,16 @@ type OjContestRegistrationItem struct {
 
 type OjContestRegistrationPageReq struct {
 	ContestId string `form:"contest_id"`
-	Page      string `form:"page"`
-	PageSize  string `form:"page_size"`
+	Current   *int64 `form:"current,optional"`
+	Size      *int64 `form:"size,optional"`
 }
 
 type OjContestRegistrationPageResp struct {
-	Items    []OjContestRegistrationItem `json:"items"`
-	Page     string                      `json:"page"`
-	PageSize string                      `json:"page_size"`
-	Total    string                      `json:"total"`
+	Records []OjContestRegistrationItem `json:"records"`
+	Current int64                       `json:"current"`
+	Size    int64                       `json:"size"`
+	Total   int64                       `json:"total"`
+	Pages   int64                       `json:"pages"`
 }
 
 type OjContestSimilarityBatchBrief struct {
@@ -634,17 +640,18 @@ type OjContestSimilarityReportPageReq struct {
 	UserB         string `form:"user_b,optional"`      // 用户 B：用户名/昵称/ID 模糊
 	Language      string `form:"language,optional"`    // 语言精确匹配（pair 明细用）
 	SimOrder      string `form:"sim_order,optional"`   // 相似度排序：desc|asc，默认 desc；对全量过滤结果排序后再分页
-	Page          string `form:"page,optional"`        // pair/cluster/cluster_pairs；stats 忽略
-	PageSize      string `form:"page_size,optional"`   // 默认 20、上限 100；stats 忽略
+	Current       *int64 `form:"current,optional"`     // pair/cluster/cluster_pairs；stats 忽略
+	Size          *int64 `form:"size,optional"`        // 默认 20、上限 100；stats 忽略
 }
 
 type OjContestSimilarityReportPageResp struct {
-	Items    []OjContestSimilarityReportItem  `json:"items,optional"`
+	Records  []OjContestSimilarityReportItem  `json:"records,optional"`
 	Clusters []OjContestSimilarityClusterItem `json:"clusters,optional"`
 	Stats    OjContestSimilarityStats         `json:"stats,optional"`
-	Page     string                           `json:"page"`
-	PageSize string                           `json:"page_size"`
-	Total    string                           `json:"total"`
+	Current  int64                            `json:"current"`
+	Size     int64                            `json:"size"`
+	Total    int64                            `json:"total"`
+	Pages    int64                            `json:"pages"`
 }
 
 type OjContestSimilarityRunReq struct {
@@ -1229,8 +1236,8 @@ type OjProblemInfo struct {
 }
 
 type OjProblemPageReq struct {
-	Page       string `form:"page"`
-	PageSize   string `form:"page_size"`
+	Current    *int64 `form:"current,optional"`
+	Size       *int64 `form:"size,optional"`
 	Title      string `form:"title,optional"`
 	ProblemKey string `form:"problem_key,optional"`
 	Status     string `form:"status,optional"`
@@ -1241,10 +1248,11 @@ type OjProblemPageReq struct {
 }
 
 type OjProblemPageResp struct {
-	Items    []OjProblemInfo `json:"items"`
-	Page     string          `json:"page"`
-	PageSize string          `json:"page_size"`
-	Total    string          `json:"total"`
+	Records []OjProblemInfo `json:"records"`
+	Current int64           `json:"current"`
+	Size    int64           `json:"size"`
+	Total   int64           `json:"total"`
+	Pages   int64           `json:"pages"`
 }
 
 type OjProblemSampleItem struct {
@@ -1645,8 +1653,8 @@ type OjSubmissionInfo struct {
 }
 
 type OjSubmissionPageReq struct {
-	Page       string `form:"page"`
-	PageSize   string `form:"page_size"`
+	Current    *int64 `form:"current,optional"`
+	Size       *int64 `form:"size,optional"`
 	UserId     string `form:"user_id,optional"`
 	ProblemId  string `form:"problem_id,optional"`
 	Language   string `form:"language,optional"`
@@ -1657,10 +1665,11 @@ type OjSubmissionPageReq struct {
 }
 
 type OjSubmissionPageResp struct {
-	Items    []OjSubmissionInfo `json:"items"`
-	Page     string             `json:"page"`
-	PageSize string             `json:"page_size"`
-	Total    string             `json:"total"`
+	Records []OjSubmissionInfo `json:"records"`
+	Current int64              `json:"current"`
+	Size    int64              `json:"size"`
+	Total   int64              `json:"total"`
+	Pages   int64              `json:"pages"`
 }
 
 type OjTagCreateReq struct {
@@ -1684,16 +1693,17 @@ type OjTagOptionsResp struct {
 }
 
 type OjTagPageReq struct {
-	Page     string `form:"page"`
-	PageSize string `form:"page_size"`
-	Name     string `form:"name,optional"`
+	Current *int64 `form:"current,optional"`
+	Size    *int64 `form:"size,optional"`
+	Name    string `form:"name,optional"`
 }
 
 type OjTagPageResp struct {
-	Items    []OjTagInfo `json:"items"`
-	Page     string      `json:"page"`
-	PageSize string      `json:"page_size"`
-	Total    string      `json:"total"`
+	Records []OjTagInfo `json:"records"`
+	Current int64       `json:"current"`
+	Size    int64       `json:"size"`
+	Total   int64       `json:"total"`
+	Pages   int64       `json:"pages"`
 }
 
 type OjTagUpdateReq struct {
@@ -1737,15 +1747,16 @@ type OjTestcaseInfo struct {
 
 type OjTestcasePageReq struct {
 	ProblemId string `form:"problem_id"`
-	Page      string `form:"page"`
-	PageSize  string `form:"page_size"`
+	Current   *int64 `form:"current,optional"`
+	Size      *int64 `form:"size,optional"`
 }
 
 type OjTestcasePageResp struct {
-	Items    []OjTestcaseInfo `json:"items"`
-	Page     string           `json:"page"`
-	PageSize string           `json:"page_size"`
-	Total    string           `json:"total"`
+	Records []OjTestcaseInfo `json:"records"`
+	Current int64            `json:"current"`
+	Size    int64            `json:"size"`
+	Total   int64            `json:"total"`
+	Pages   int64            `json:"pages"`
 }
 
 type OjTestcaseSyncReq struct {
@@ -1933,15 +1944,16 @@ type OpsSystemAlertAckReq struct {
 }
 
 type OpsSystemAlertPageReq struct {
-	Page     string `form:"page,optional"`
-	PageSize string `form:"page_size,optional"`
+	Current *int64 `form:"current,optional"`
+	Size    *int64 `form:"size,optional"`
 }
 
 type OpsSystemAlertPageResp struct {
-	Items    []OpsAlertItem `json:"items"`
-	Page     string         `json:"page"`
-	PageSize string         `json:"page_size"`
-	Total    string         `json:"total"`
+	Records []OpsAlertItem `json:"records"`
+	Current int64          `json:"current"`
+	Size    int64          `json:"size"`
+	Total   int64          `json:"total"`
+	Pages   int64          `json:"pages"`
 }
 
 type OpsSystemOverviewResp struct {

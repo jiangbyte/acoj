@@ -58,11 +58,11 @@ async function loadData() {
   loading.value = true
   try {
     const resp = await pageContest({
-      page: String(pageNum.value),
-      page_size: String(pageSize.value),
+      current: pageNum.value,
+      size: pageSize.value,
       phase: phase.value || undefined,
     })
-    items.value = (resp.items || []).map((it: any) => ({
+    items.value = (resp.records || []).map((it: any) => ({
       ...it,
       time_range: `${it.start_at || ''} ~ ${it.end_at || ''}`,
     }))
@@ -82,8 +82,8 @@ async function loadMine() {
   }
   mineLoading.value = true
   try {
-    const resp = await pageMineContest({ page: '1', page_size: '8' })
-    mineItems.value = resp.items || []
+    const resp = await pageMineContest({ current: 1, size: 8 })
+    mineItems.value = resp.records || []
   } catch (e: unknown) {
     const err = e as { message?: string }
     message.error(err.message || '加载我的竞赛失败')

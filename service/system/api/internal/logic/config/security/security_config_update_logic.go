@@ -30,7 +30,7 @@ func NewSecurityConfigUpdateLogic(ctx context.Context, svcCtx *svc.ServiceContex
 	return &SecurityConfigUpdateLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-// SecurityConfigUpdate 仅允许更新 auth/captcha 分组配置。
+// SecurityConfigUpdate 仅允许更新安全分组配置（auth/captcha/otp/audit/ratelimit）。
 func (l *SecurityConfigUpdateLogic) SecurityConfigUpdate(req *types.ConfigUpdateReq) error {
 	// 1. 校验权限、二次确认与 items
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemSecurityConfigUpdate); err != nil {

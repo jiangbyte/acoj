@@ -26,6 +26,7 @@ run_one() {
 
 run_one "admin_full" "$ROOT/scripts/e2e_admin_full.sh"
 run_one "portal_full" "$ROOT/scripts/e2e_portal_full.sh"
+run_one "runtime_config" "$ROOT/scripts/e2e_runtime_config.sh"
 run_one "security_full" "$ROOT/scripts/e2e_security_full.sh"
 
 if [[ "${E2E_SKIP_MLPS:-0}" != "1" ]]; then

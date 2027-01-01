@@ -182,7 +182,7 @@ printf '%s' "$SPG" | python3 -c "
 import sys, json
 d=json.load(sys.stdin)
 assert d.get('code')==200, d
-items=(d.get('data') or {}).get('items') or []
+items=(d.get('data') or {}).get('records') or []
 ids={i.get('user_id') for i in items}
 me='$SCOPE_UID'
 assert me in ids or len(items)==0 or all(i.get('user_id')==me for i in items), (ids, me)
@@ -216,7 +216,7 @@ printf '%s' "$FP" | python3 -c "
 import sys, json
 d=json.load(sys.stdin)
 assert d.get('code')==200, d
-items=(d.get('data') or {}).get('items') or []
+items=(d.get('data') or {}).get('records') or []
 assert all(i.get('id')!='$FID' for i in items), items
 " || { echo "FAIL file_scope leaked fid=$FID body=$FP" >&2; exit 1; }
 echo "OK   file_scope_owner_only"

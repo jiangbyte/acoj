@@ -80,14 +80,14 @@ async function loadData() {
   loading.value = true
   try {
     const resp = await pageProblem({
-      page: String(pageNum.value),
-      page_size: String(pageSize.value),
+      current: pageNum.value,
+      size: pageSize.value,
       title: query.title || undefined,
       difficulty: query.difficulty,
       category_id: query.category_id,
       tag: query.tag,
     })
-    items.value = resp.items ?? []
+    items.value = resp.records ?? []
     total.value = Number(resp.total || 0)
   } catch (e: unknown) {
     const err = e as { message?: string }

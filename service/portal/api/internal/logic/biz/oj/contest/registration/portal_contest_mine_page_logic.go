@@ -35,7 +35,7 @@ func (l *PortalContestMinePageLogic) PortalContestMinePage(req *types.OjContestM
 	if err != nil || uid == 0 {
 		return nil, errorx.New(401, "请先登录")
 	}
-	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Resolve(req.Current, req.Size)
 	if err != nil {
 		return nil, errorx.New(400, err.Error())
 	}
@@ -77,9 +77,10 @@ func (l *PortalContestMinePageLogic) PortalContestMinePage(req *types.OjContestM
 		})
 	}
 	return &types.OjContestMinePageResp{
-		Items:    items,
-		Page:     strconv.Itoa(page),
-		PageSize: strconv.Itoa(pageSize),
-		Total:    strconv.FormatInt(total, 10),
+		Records: items,
+		Current: int64(page),
+		Size:    int64(pageSize),
+		Pages:   paging.Pages(int64(total), pageSize),
+		Total:   total,
 	}, nil
 }

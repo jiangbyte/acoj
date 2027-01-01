@@ -40,7 +40,7 @@ TrustedProxyCIDRs: []
 # 门户前端根地址（密码重置邮件链接）；生产用 PORTAL_FRONTEND_BASE_URL 覆盖
 FrontendBaseURL: http://127.0.0.1:8082
 
-# 限流配额见 sys_config（ratelimit.c.*）；生产请用环境变量覆盖密钥与连接
+# 限流配额与邮件通道见 sys_config；写后推进代际，读侧立即回源最新值。生产请用环境变量覆盖密钥与连接
 # 生产请用环境变量 PORTAL_PWD_PRIVATE_KEY / PORTAL_POSTGRES_DATASOURCE / PORTAL_REDIS_PASS 覆盖
 PwdCipher:
   PrivateKey: c351ebb6ad36d77acffaa929e770d040033d67d454b3aacc543fc957524e5925

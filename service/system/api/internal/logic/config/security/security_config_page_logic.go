@@ -24,7 +24,7 @@ func NewSecurityConfigPageLogic(ctx context.Context, svcCtx *svc.ServiceContext)
 	return &SecurityConfigPageLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-// SecurityConfigPage 分页查询网络安全相关配置（auth/captcha）。
+// SecurityConfigPage 分页查询网络安全相关配置（auth/captcha/otp/audit/ratelimit）。
 func (l *SecurityConfigPageLogic) SecurityConfigPage(req *types.SecurityConfigPageReq) (*types.ConfigPageResp, error) {
 	// 1. 校验安全配置查看权限
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.SystemSecurityConfigPage); err != nil {

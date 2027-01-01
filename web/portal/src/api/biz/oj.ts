@@ -81,8 +81,8 @@ export function listContestAnnouncements(contestId: string) {
 
 export function pageContestQuestion(params: {
   contest_id: string
-  page: string
-  page_size: string
+  current: number
+  size: number
   mine_only?: string
 }) {
   return http.get('/api/v1/oj/contest/question/page', { params }) as Promise<any>
@@ -117,8 +117,8 @@ export function getSubmissionDetail(id: string) {
 /** 工作台：本题提交历史（精简字段，强制本人）。 */
 export function pageWorkbenchHistory(params: {
   problem_id: string
-  page: string
-  page_size: string
+  current: number
+  size: number
   contest_id?: string
 }) {
   return http.get('/api/v1/oj/workbench/submission/history', { params }) as Promise<any>

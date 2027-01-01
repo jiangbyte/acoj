@@ -19,6 +19,10 @@ const (
 	KeyOtpEmailLength            = "otp.email_length"
 	KeyOtpSendIntervalSeconds    = "otp.send_interval_seconds"
 	KeyAuditReadEnabled          = "audit.read_enabled"
+	KeyAuditEnabled              = "audit.enabled"
+	KeyAuditLoginEnabled         = "audit.login.enabled"
+	KeyAuditParamsEnabled        = "audit.params.enabled"
+	KeyAuditParamMaxLength       = "audit.param.max_length"
 
 	KeyRateLimitPeriodSeconds   = "ratelimit.period_seconds"
 	KeyRateLimitBLoginQuota     = "ratelimit.b.login_quota"
@@ -45,6 +49,14 @@ const (
 	KeyStorageS3PresignExpireSeconds = "storage.s3.presign_expire_seconds"
 	// 允许上传的扩展名，逗号分隔；空则回退默认白名单；* 表示不限制扩展名
 	KeyStorageAllowedExtensions = "storage.allowed_extensions"
+
+	KeyMailMode     = "mail.mode"
+	KeyMailHost     = "mail.host"
+	KeyMailPort     = "mail.port"
+	KeyMailUsername = "mail.username"
+	KeyMailPassword = "mail.password"
+	KeyMailFrom     = "mail.from"
+	KeyMailSSL      = "mail.ssl"
 )
 
 const (
@@ -65,6 +77,10 @@ const (
 	DefaultOtpEmailLength            = 6
 	DefaultOtpSendIntervalSeconds    = 60
 	DefaultAuditReadEnabled          = true
+	DefaultAuditEnabled              = true
+	DefaultAuditLoginEnabled         = true
+	DefaultAuditParamsEnabled        = true
+	DefaultAuditParamMaxLength       = 2000
 
 	DefaultRateLimitPeriodSeconds  = 60
 	DefaultRateLimitLoginQuota     = 20
@@ -83,14 +99,11 @@ const (
 	DefaultStorageS3ForcePathStyle    = true
 	DefaultStorageS3PresignExpireSec  = 900
 	DefaultStorageAllowedExtensions   = "jpg,jpeg,png,gif,webp,bmp,pdf,txt,csv,doc,docx,xls,xlsx,ppt,pptx,zip,7z,mp3,mp4"
+
+	DefaultMailMode = "stub"
+	DefaultMailPort = 465
+	DefaultMailSSL  = true
 )
 
-// PublicKeys 前端公开接口允许返回的配置键（硬编码白名单）。
-var PublicKeys = []string{
-	KeyPasswordMinLen,
-	KeyPasswordComplexityEnabled,
-	KeyPasswordExpireDays,
-	KeyCaptchaLength,
-	KeyIdleTimeoutSeconds,
-	KeyOtpEmailLength,
-}
+// PublicKeys 由 public.go 按白名单规格填充，供公开接口与测试使用。
+var PublicKeys []string

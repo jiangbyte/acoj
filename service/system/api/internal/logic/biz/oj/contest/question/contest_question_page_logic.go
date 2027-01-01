@@ -37,7 +37,7 @@ func (l *ContestQuestionPageLogic) ContestQuestionPage(req *types.OjContestQuest
 	if err != nil || cid == 0 {
 		return nil, errorx.New(400, "竞赛 ID 无效")
 	}
-	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Resolve(req.Current, req.Size)
 	if err != nil {
 		return nil, errorx.New(400, err.Error())
 	}
@@ -93,9 +93,10 @@ func (l *ContestQuestionPageLogic) ContestQuestionPage(req *types.OjContestQuest
 		items = append(items, it)
 	}
 	return &types.OjContestQuestionPageResp{
-		Items:    items,
-		Page:     strconv.Itoa(page),
-		PageSize: strconv.Itoa(pageSize),
-		Total:    strconv.FormatInt(total, 10),
+		Records: items,
+		Current: int64(page),
+		Size:    int64(pageSize),
+		Pages:   paging.Pages(int64(total), pageSize),
+		Total:   total,
 	}, nil
 }

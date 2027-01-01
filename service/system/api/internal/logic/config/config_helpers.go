@@ -131,6 +131,14 @@ func ValidateConfigBounds(key, valueType, value string) error {
 		if n < 60 || n > 86400 {
 			return errorx.New(400, "预签名过期须在 60～86400 秒")
 		}
+	case appcfg.KeyMailPort:
+		if n < 1 || n > 65535 {
+			return errorx.New(400, "邮件端口须在 1～65535")
+		}
+	case appcfg.KeyAuditParamMaxLength:
+		if n < 0 || n > 10000 {
+			return errorx.New(400, "审计参数长度须在 0～10000")
+		}
 	}
 	return nil
 }
@@ -150,6 +158,45 @@ func ValidateConfigEnums(key, value string) error {
 		if err := storage.ValidateAllowedExtensionsConfig(value); err != nil {
 			return err
 		}
+	case appcfg.KeyMailMode:
+		if value != "stub" && value != "smtp" {
+			return errorx.New(400, "mail.mode 须为 stub 或 smtp")
+		}
+	}
+	return nil
+}
+
+func touchesMailConfig(valueByKey map[string]string) bool {
+	for _, key := range []string{
+		appcfg.KeyMailMode, appcfg.KeyMailHost, appcfg.KeyMailPort, appcfg.KeyMailUsername,
+		appcfg.KeyMailPassword, appcfg.KeyMailFrom, appcfg.KeyMailSSL,
+	} {
+		if _, ok := valueByKey[key]; ok {
+			return true
+		}
+	}
+	return false
+}
+
+// ValidateMailSMTP smtp 通道须配齐主机与发件人（本次提交优先，缺省读库）。
+func ValidateMailSMTP(ctx context.Context, svcCtx *svc.ServiceContext, valueByKey map[string]string) error {
+	if !touchesMailConfig(valueByKey) {
+		return nil
+	}
+	mode := svcCtx.AppConfig.GetString(ctx, appcfg.KeyMailMode, appcfg.DefaultMailMode)
+	host := svcCtx.AppConfig.GetString(ctx, appcfg.KeyMailHost, "")
+	from := svcCtx.AppConfig.GetString(ctx, appcfg.KeyMailFrom, "")
+	if v, ok := valueByKey[appcfg.KeyMailMode]; ok {
+		mode = v
+	}
+	if v, ok := valueByKey[appcfg.KeyMailHost]; ok {
+		host = v
+	}
+	if v, ok := valueByKey[appcfg.KeyMailFrom]; ok {
+		from = v
+	}
+	if mode == "smtp" && (strings.TrimSpace(host) == "" || strings.TrimSpace(from) == "") {
+		return errorx.New(400, "SMTP 通道须配齐主机与发件人")
 	}
 	return nil
 }
@@ -203,6 +250,35 @@ func ValidateStorageProviderSecrets(ctx context.Context, svcCtx *svc.ServiceCont
 		if strings.TrimSpace(ak) == "" || strings.TrimSpace(sk) == "" {
 			return errorx.New(400, "provider=s3 时须填写 access_key 与 secret_key")
 		}
+	}
+	return nil
+}
+
+// ValidateStorageSizeLimits 保证分片大小不超过单对象上限，避免热更新重建存储失败后继续沿用旧限额。
+func ValidateStorageSizeLimits(ctx context.Context, svcCtx *svc.ServiceContext, valueByKey map[string]string) error {
+	_, chunkTouched := valueByKey[appcfg.KeyStorageChunkSizeBytes]
+	_, maxTouched := valueByKey[appcfg.KeyStorageMaxObjectBytes]
+	if !chunkTouched && !maxTouched {
+		return nil
+	}
+	chunk := svcCtx.AppConfig.GetInt(ctx, appcfg.KeyStorageChunkSizeBytes, appcfg.DefaultStorageChunkSizeBytes)
+	maxObj := svcCtx.AppConfig.GetInt(ctx, appcfg.KeyStorageMaxObjectBytes, int(appcfg.DefaultStorageMaxObjectBytes))
+	if v, ok := valueByKey[appcfg.KeyStorageChunkSizeBytes]; ok {
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			return errorx.New(400, "配置值须为整数")
+		}
+		chunk = n
+	}
+	if v, ok := valueByKey[appcfg.KeyStorageMaxObjectBytes]; ok {
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			return errorx.New(400, "配置值须为整数")
+		}
+		maxObj = n
+	}
+	if chunk > maxObj {
+		return errorx.New(400, "分片大小不能大于单对象上限")
 	}
 	return nil
 }

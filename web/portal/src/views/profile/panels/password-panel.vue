@@ -4,15 +4,13 @@
  * 策略提示取自 /config/public；改密成功后回登录页。
  */
 import { message } from 'antdv-next'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { changePassword, fetchPublicKey } from '@/api/auth'
-import { fetchPublicConfig } from '@/api/config'
+import { usePublicAuthPolicy } from '@/composables/use-public-policy'
 import {
-  DEFAULT_AUTH_PUBLIC_POLICY,
   formatPasswordPolicyHint,
-  parseAuthPublicPolicy,
   validateNewPassword,
 } from '@/lib/auth/policy'
 import { encryptPassword } from '@/lib/auth/sm2'
@@ -30,21 +28,12 @@ const formState = reactive({
   confirm_password: '',
 })
 
-const policy = reactive({ ...DEFAULT_AUTH_PUBLIC_POLICY })
+const { policy, refresh: loadPolicy } = usePublicAuthPolicy()
 
 const policyHint = computed(() => formatPasswordPolicyHint(policy))
 
-async function loadPolicy() {
-  try {
-    const data = await fetchPublicConfig()
-    const items = data?.items ?? data?.Items ?? []
-    Object.assign(policy, parseAuthPublicPolicy(items))
-  } catch {
-    // 策略拉取失败不阻断改密
-  }
-}
-
 async function onSubmit() {
+  await loadPolicy()
   await formRef.value?.validate()
   submitting.value = true
   try {
@@ -89,7 +78,6 @@ const rules = computed(() => ({
   ],
 }))
 
-onMounted(loadPolicy)
 </script>
 
 <template>

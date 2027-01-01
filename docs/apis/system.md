@@ -1522,7 +1522,7 @@ type ConfigItem struct {
 
 ### 54. GET `/api/v1/config/public`
 
-- **说明**：配置-公开访问
+- **说明**：配置-公开访问。返回前端即时校验所需的非敏感白名单（密码、验证码、OTP、空闲超时、上传限制）。响应禁止缓存；配置保存后立即回源。
 - **鉴权**：公开
 - **Request 类型**：`-`
 - **Response 类型**：`ConfigPublicResp`

@@ -29,7 +29,7 @@ func NewPortalProblemPageLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
  * 门户题库分页：仅已发布，支持分类/标签/难度筛选。
  */
 func (l *PortalProblemPageLogic) PortalProblemPage(req *types.OjProblemPageReq) (resp *types.OjProblemPageResp, err error) {
-	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Resolve(req.Current, req.Size)
 	if err != nil {
 		return nil, err
 	}
@@ -96,6 +96,6 @@ func (l *PortalProblemPageLogic) PortalProblemPage(req *types.OjProblemPageReq) 
 		items = append(items, info)
 	}
 	return &types.OjProblemPageResp{
-		Items: items, Page: strconv.Itoa(page), PageSize: strconv.Itoa(pageSize), Total: strconv.FormatInt(total, 10),
+		Records: items, Current: int64(page), Size: int64(pageSize), Total: total, Pages: paging.Pages(total, pageSize),
 	}, nil
 }

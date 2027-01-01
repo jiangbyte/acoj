@@ -19,6 +19,8 @@ import EllipsisText from '@/components/ellipsis-text/index.vue'
 import PageSearch from '@/components/page-search/index.vue'
 import PageTable from '@/components/page-table/index.vue'
 import { usePageReload } from '@/composables/use-page-reload'
+import { usePublicStoragePolicy } from '@/composables/use-public-policy'
+import { extensionAllowed, fileAcceptFromExtensions } from '@/lib/file/policy'
 import { sha256Hex } from '@/lib/file/upload'
 import { withEllipsisColumns } from '@/lib/ui/table'
 
@@ -48,6 +50,8 @@ const tableLoading = ref(false)
 const selectedKeys = ref<string[]>([])
 const uploading = ref(false)
 const fileInputRef = ref<HTMLInputElement | null>(null)
+const { policy: storagePolicy, refresh: refreshStoragePolicy } = usePublicStoragePolicy()
+const fileAccept = computed(() => fileAcceptFromExtensions(storagePolicy.allowedExtensions))
 
 const columns = withEllipsisColumns([
   { title: '来源', dataIndex: 'source', width: 100 },
@@ -196,6 +200,16 @@ async function onFileSelected(ev: Event) {
   const file = input.files?.[0]
   input.value = ''
   if (!file) return
+
+  await refreshStoragePolicy()
+  if (!extensionAllowed(file.name, storagePolicy.allowedExtensions)) {
+    message.error('文件类型不在允许上传的扩展名范围内')
+    return
+  }
+  if (file.size > storagePolicy.maxObject) {
+    message.error(`文件过大，超过上限 ${formatSize(storagePolicy.maxObject)}`)
+    return
+  }
 
   uploading.value = true
   let objectKey = ''
@@ -357,7 +371,13 @@ usePageReload(loadData)
           </template>
           上传
         </AButton>
-        <input ref="fileInputRef" type="file" class="hidden-file-input" @change="onFileSelected" />
+        <input
+          ref="fileInputRef"
+          type="file"
+          class="hidden-file-input"
+          :accept="fileAccept || undefined"
+          @change="onFileSelected"
+        />
       </template>
       <template #toolbarRight>
         <AButton type="text" :disabled="uploading" @click="loadData">

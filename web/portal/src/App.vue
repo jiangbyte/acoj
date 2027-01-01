@@ -5,9 +5,15 @@
 import { ConfigProvider, theme } from 'antdv-next'
 import zhCN from 'antdv-next/locale/zh_CN'
 import { computed, watchEffect } from 'vue'
+import { useRoute } from 'vue-router'
+
+import { appBooting, routeLoading } from '@/lib/ui/route-loading'
 
 const colorPrimary = '#1677ff'
 const borderRadius = 6
+const route = useRoute()
+const inLayout = computed(() => route.matched.some((item) => item.name === 'RootLayout'))
+const showAppLoading = computed(() => appBooting.value || (routeLoading.value && !inLayout.value))
 
 const themeConfig = computed(() => ({
   algorithm: theme.defaultAlgorithm,
@@ -32,5 +38,6 @@ watchEffect(() => {
 <template>
   <AConfigProvider :locale="zhCN" :theme="themeConfig">
     <router-view />
+    <PageLoading v-if="showAppLoading" fullscreen />
   </AConfigProvider>
 </template>

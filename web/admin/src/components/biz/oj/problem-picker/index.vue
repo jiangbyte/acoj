@@ -109,13 +109,13 @@ async function loadData() {
     // 1. 组装分页与搜索条件
     // 组题仅可选已发布（公开/私有均可），排除草稿与下线
     const resp = await pageProblem({
-      page: String(pageNum.value),
-      page_size: String(pageSize.value),
+      current: pageNum.value,
+      size: pageSize.value,
       status: '1',
       ...buildSearchParams(keyword.value.trim()),
     })
     // 2. 直接展示本页；已组入行在操作列禁用，避免破坏分页 total
-    rows.value = resp.items || []
+    rows.value = resp.records || []
     total.value = Number(resp.total || 0)
   } catch (e: unknown) {
     const err = e as { message?: string }

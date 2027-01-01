@@ -63,6 +63,8 @@ func (m *RateLimitMiddleware) pick(path string) (string, bool) {
 	switch {
 	case strings.HasSuffix(path, "/auth/login"),
 		strings.HasSuffix(path, "/auth/email/send/code"),
+		strings.HasSuffix(path, "/auth/email/bind/send/code"),
+		strings.HasSuffix(path, "/auth/email/bind/confirm"),
 		strings.HasSuffix(path, "/auth/password/forgot/send/code"),
 		strings.HasSuffix(path, "/auth/password/forgot/reset"),
 		strings.HasSuffix(path, "/auth/reauth"),

@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import { message } from 'antdv-next'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { fetchCaptcha, sendEmailLoginCode } from '@/api/auth'
-import { fetchPublicConfig } from '@/api/config'
+import { usePublicAuthPolicy } from '@/composables/use-public-policy'
 import {
-  DEFAULT_AUTH_PUBLIC_POLICY,
-  parseAuthPublicPolicy,
   validateCaptchaCode,
   validateEmail,
   validateLoginPassword,
@@ -29,7 +27,7 @@ const captchaId = ref('')
 const captchaImage = ref('')
 const loginMode = ref<'password' | 'email'>('password')
 const cooldown = ref(0)
-const policy = reactive({ ...DEFAULT_AUTH_PUBLIC_POLICY })
+const { policy, refresh: loadPolicy } = usePublicAuthPolicy()
 
 const form = reactive({
   username: getRememberUsername() || '',
@@ -40,6 +38,7 @@ const form = reactive({
 })
 
 let cooldownTimer: number | undefined
+let captchaTimer: number | undefined
 
 const rules = computed(() => {
   // 分支字段集合不同，断言为 Rules 映射避免联合类型带 optional undefined
@@ -91,16 +90,6 @@ const rules = computed(() => {
   } as any
 })
 
-async function loadPolicy() {
-  try {
-    const data = await fetchPublicConfig()
-    const items = data?.items ?? data?.Items ?? []
-    Object.assign(policy, parseAuthPublicPolicy(items))
-  } catch {
-    // 策略失败沿用默认
-  }
-}
-
 async function loadCaptcha() {
   try {
     const data = await fetchCaptcha()
@@ -113,7 +102,16 @@ async function loadCaptcha() {
   }
 }
 
-function startCooldown(sec = 60) {
+function scheduleCaptchaRefresh() {
+  window.clearTimeout(captchaTimer)
+  const ttl = Math.max(30, policy.captchaTtl || 120)
+  captchaTimer = window.setTimeout(async () => {
+    await loadCaptcha()
+    scheduleCaptchaRefresh()
+  }, ttl * 1000)
+}
+
+function startCooldown(sec = policy.otpSendInterval) {
   cooldown.value = sec
   window.clearInterval(cooldownTimer)
   cooldownTimer = window.setInterval(() => {
@@ -126,6 +124,7 @@ function startCooldown(sec = 60) {
 }
 
 async function onSendCode() {
+  await loadPolicy()
   const err = validateEmail(form.email)
   if (err) {
     message.error(err)
@@ -161,6 +160,7 @@ async function onSendCode() {
 
 async function onSubmit() {
   if (loading.value) return
+  await loadPolicy()
   try {
     await formRef.value?.validate()
   } catch {
@@ -207,9 +207,19 @@ function onModeChange(mode: string | number) {
   loadCaptcha()
 }
 
+watch(
+  () => policy.captchaTtl,
+  () => scheduleCaptchaRefresh(),
+)
+
 onMounted(() => {
-  loadPolicy()
   loadCaptcha()
+  scheduleCaptchaRefresh()
+})
+
+onUnmounted(() => {
+  window.clearTimeout(captchaTimer)
+  window.clearInterval(cooldownTimer)
 })
 </script>
 

@@ -26,6 +26,9 @@ e2e-admin-full: ## 管理端接口全量 E2E（需已启动 system + PostgreSQL/
 e2e-portal-full: ## 门户接口全量 E2E（需已启动 system+portal + PostgreSQL/Redis）
 	bash $(ROOT)/scripts/e2e_portal_full.sh
 
+e2e-runtime-config: ## 运行时配置热更新 E2E（需 system+portal+Mailpit；结束后恢复配置）
+	bash $(ROOT)/scripts/e2e_runtime_config.sh
+
 init-sql: ## 启动 System 并应用数据库迁移
 	$(DEV_COMPOSE) --profile full up -d --wait system
 
@@ -79,7 +82,7 @@ DEV_COMPOSE := docker compose -f $(ROOT)/docker-compose.yml $(if $(wildcard $(RO
 
 compose-up: ## 默认启动全栈
 	$(call ensure_images,sandbox similarity system portal web-admin web-portal)
-	$(DEV_COMPOSE) --profile full up -d --wait $(if $(wildcard $(ROOT)/data/acoj/dev-binaries/similarity),silo postgres redis etcd nats system portal web-admin web-portal acoj-sandbox acoj-similarity)
+	$(DEV_COMPOSE) --profile full up -d --wait $(if $(wildcard $(ROOT)/data/acoj/dev-binaries/similarity),silo postgres redis etcd nats mailpit system portal web-admin web-portal acoj-sandbox acoj-similarity)
 
 compose-dev-up: ## 仅启动基础设施、沙箱与查重
 	$(call ensure_images,sandbox similarity)

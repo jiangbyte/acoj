@@ -205,7 +205,7 @@ func (r *Repo) ListRecentPasswordHashes(ctx context.Context, userId uint64, limi
 
 // TrimPasswordHistory 仅保留最近 keep 条密码历史。
 func (r *Repo) TrimPasswordHistory(ctx context.Context, userId uint64, keep int) error {
-	if userId == 0 || keep < 0 {
+	if userId == 0 || keep <= 0 {
 		return nil
 	}
 	// 1. 取出应保留的最近 keep 条 id

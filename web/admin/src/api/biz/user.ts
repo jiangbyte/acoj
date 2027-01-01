@@ -1,5 +1,6 @@
 import type { PageParams, PageResult } from '@/types/paging'
 import { http } from '@/lib/http'
+import { ensureReauthTicket, reauthHeaders } from '@/lib/reauth'
 
 export function createBizUser(data: any) {
   return http.post('/api/v1/biz/user/create', data) as Promise<any>
@@ -9,8 +10,13 @@ export function updateBizUser(data: any) {
   return http.post('/api/v1/biz/user/update', data) as Promise<any>
 }
 
-export function unlockBizUser(id: any) {
-  return http.post('/api/v1/biz/user/unlock', { id }) as Promise<any>
+export async function unlockBizUser(id: any) {
+  const ticket = await ensureReauthTicket()
+  return http.post(
+    '/api/v1/biz/user/unlock',
+    { id },
+    { headers: reauthHeaders(ticket) },
+  ) as Promise<any>
 }
 
 export function deleteBizUser(ids: any) {

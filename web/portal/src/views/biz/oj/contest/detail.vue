@@ -135,11 +135,11 @@ async function loadQuestions() {
   try {
     const resp = await pageContestQuestion({
       contest_id: id.value,
-      page: String(qaPage.value),
-      page_size: String(qaSize.value),
+      current: qaPage.value,
+      size: qaSize.value,
       mine_only: qaMineOnly.value ? '1' : undefined,
     })
-    questions.value = resp.items || []
+    questions.value = resp.records || []
     qaTotal.value = Number(resp.total || 0)
   } catch (e: unknown) {
     const err = e as { message?: string }
@@ -244,12 +244,12 @@ async function loadRank() {
   try {
     const resp = await pageContestRank({
       contest_id: id.value,
-      page: String(rankPage.value),
-      page_size: String(rankSize.value),
+      current: rankPage.value,
+      size: rankSize.value,
     })
     const mode = String(resp.mode || detail.value?.mode || 'acm')
     rankLabels.value = resp.problem_labels || []
-    rankRows.value = resp.items || []
+    rankRows.value = resp.records || []
     rankTotal.value = Number(resp.total || 0)
     rankMeta.value = {
       frozen: resp.frozen || '0',

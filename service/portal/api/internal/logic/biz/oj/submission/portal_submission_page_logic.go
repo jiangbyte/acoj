@@ -31,7 +31,7 @@ func NewPortalSubmissionPageLogic(ctx context.Context, svcCtx *svc.ServiceContex
  */
 func (l *PortalSubmissionPageLogic) PortalSubmissionPage(req *types.OjSubmissionPageReq) (resp *types.OjSubmissionPageResp, err error) {
 	// 1. 分页参数
-	page, pageSize, err := paging.Parse(req.Page, req.PageSize)
+	page, pageSize, err := paging.Resolve(req.Current, req.Size)
 	if err != nil {
 		return nil, err
 	}
@@ -125,6 +125,6 @@ func (l *PortalSubmissionPageLogic) PortalSubmissionPage(req *types.OjSubmission
 		items = append(items, item)
 	}
 	return &types.OjSubmissionPageResp{
-		Items: items, Page: strconv.Itoa(page), PageSize: strconv.Itoa(pageSize), Total: strconv.FormatInt(total, 10),
+		Records: items, Current: int64(page), Size: int64(pageSize), Total: total, Pages: paging.Pages(total, pageSize),
 	}, nil
 }

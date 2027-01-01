@@ -42,3 +42,39 @@ func TestReadBodyPreviewPreservesLargeBody(t *testing.T) {
 		t.Fatalf("body truncated: got %d want %d", len(raw), len(big))
 	}
 }
+
+func TestReadBodyPreviewMaxTruncatesAndZeroKeepsBody(t *testing.T) {
+	body := `{"username":"alice","note":"abcdefghijklmnopqrstuvwxyz"}`
+	req := httptest.NewRequest(http.MethodPost, "/x", bytes.NewReader([]byte(body)))
+	got := ReadBodyPreviewMax(req, 8)
+	if utf8Len(got) > 8 {
+		t.Fatalf("preview too long: %q", got)
+	}
+	raw, err := io.ReadAll(req.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(raw) != body {
+		t.Fatalf("body not restored: %q", raw)
+	}
+
+	req2 := httptest.NewRequest(http.MethodPost, "/x", bytes.NewReader([]byte(body)))
+	if got := ReadBodyPreviewMax(req2, 0); got != "" {
+		t.Fatalf("maxLen 0 should drop preview, got %q", got)
+	}
+	raw, err = io.ReadAll(req2.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(raw) != body {
+		t.Fatalf("body not restored after zero max: %q", raw)
+	}
+}
+
+func utf8Len(s string) int {
+	n := 0
+	for range s {
+		n++
+	}
+	return n
+}

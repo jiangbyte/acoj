@@ -86,8 +86,8 @@ async function loadData() {
   tableLoading.value = true
   try {
     const resp = await pageSubmission({
-      page: String(pageNum.value),
-      page_size: String(pageSize.value),
+      current: pageNum.value,
+      size: pageSize.value,
       contest_id: props.contestId || undefined,
       user_id: queryForm.user_id || undefined,
       problem_id: queryForm.problem_id || undefined,
@@ -95,7 +95,7 @@ async function loadData() {
       verdict: queryForm.verdict,
       submit_kind: queryForm.submit_kind,
     })
-    tableData.value = resp.items ?? []
+    tableData.value = resp.records ?? []
     total.value = Number(resp.total || 0)
     selectedKeys.value = []
   } catch (e: unknown) {

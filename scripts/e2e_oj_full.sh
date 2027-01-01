@@ -105,6 +105,8 @@ for spec in specs:
         ok = cur in ("acm", "oi", "ioi", "homework")
     elif typ == "datetime":
         ok = isinstance(cur, str) and len(cur) >= 19
+    elif typ == "int":
+        ok = isinstance(cur, int) and not isinstance(cur, bool)
     else:
         ok = False
     if not ok:
@@ -117,7 +119,7 @@ print(f"OK   {name}.shape")
 assert_page() {
   local name="$1" body="$2"
   assert_ok "$name" "$body"
-  assert_shape "$name" "$body" items=list page=digit_str page_size=digit_str total=digit_str
+  assert_shape "$name" "$body" records=list current=int size=int total=int pages=int
 }
 
 login_sys() {
@@ -194,7 +196,7 @@ login_sys
 
 # ---------- category / tag ----------
 echo "== 1. system category CRUD =="
-assert_page "category_page" "$(curl -sS "${AUTH[@]}" "$SYS/oj/category/page?page=1&page_size=10")"
+assert_page "category_page" "$(curl -sS "${AUTH[@]}" "$SYS/oj/category/page?current=1&size=10")"
 CAT_CREATE="$(curl -sS -X POST "${AUTH[@]}" "$SYS/oj/category/create" -d "{\"name\":\"E2E分类_${TS}\",\"sort\":\"10\"}")"
 assert_ok "category_create" "$CAT_CREATE"
 CAT_ID="$(printf '%s' "$CAT_CREATE" | json_get "['data']['id']")"
@@ -210,7 +212,7 @@ print('OK   category_options.contains')
 "
 
 echo "== 2. system tag CRUD =="
-assert_page "tag_page" "$(curl -sS "${AUTH[@]}" "$SYS/oj/tag/page?page=1&page_size=10")"
+assert_page "tag_page" "$(curl -sS "${AUTH[@]}" "$SYS/oj/tag/page?current=1&size=10")"
 TAG_CREATE="$(curl -sS -X POST "${AUTH[@]}" "$SYS/oj/tag/create" -d "{\"name\":\"e2e-tag-${TS}\"}")"
 assert_ok "tag_create" "$TAG_CREATE"
 TAG_ID="$(printf '%s' "$TAG_CREATE" | json_get "['data']['id']")"
@@ -266,11 +268,11 @@ assert_ok "problem_update" "$(curl -sS -X POST "${AUTH[@]}" "$SYS/oj/problem/upd
   \"title\":\"[E2E] A+B 改\",
   \"difficulty\":\"2\"
 }")"
-PPAGE="$(curl -sS "${AUTH[@]}" "$SYS/oj/problem/page?page=1&page_size=10&problem_key=$PKEY")"
+PPAGE="$(curl -sS "${AUTH[@]}" "$SYS/oj/problem/page?current=1&size=10&problem_key=$PKEY")"
 assert_page "problem_page" "$PPAGE"
 printf '%s' "$PPAGE" | python3 -c "
 import sys,json
-items=json.load(sys.stdin)['data']['items']
+items=json.load(sys.stdin)['data']['records']
 assert any(i.get('id')=='$PID' for i in items), items
 print('OK   problem_page.contains')
 "
@@ -288,11 +290,11 @@ TC_UP="$(curl -sS -X POST "${AUTH[@]}" "$SYS/oj/testcase/upload" -d "{
 assert_ok "testcase_upload" "$TC_UP"
 TC_ID="$(printf '%s' "$TC_UP" | json_get "['data']['id']")"
 
-TCPAGE="$(curl -sS "${AUTH[@]}" "$SYS/oj/testcase/page?problem_id=$PID&page=1&page_size=20")"
+TCPAGE="$(curl -sS "${AUTH[@]}" "$SYS/oj/testcase/page?problem_id=$PID&current=1&size=20")"
 assert_page "testcase_page" "$TCPAGE"
 printf '%s' "$TCPAGE" | python3 -c "
 import sys,json
-items=json.load(sys.stdin)['data']['items']
+items=json.load(sys.stdin)['data']['records']
 assert any(i.get('id')=='$TC_ID' for i in items), items
 for it in items:
   for k in ('id','problem_id','case_key','sort','score','enabled','input_size','output_size'):
@@ -314,11 +316,11 @@ assert_ok "testcase_sync" "$SYNC"
 echo "== 5. portal category/tag/problem public =="
 assert_ok "portal_category_list" "$(curl -sS "$POR/oj/category/list")"
 assert_ok "portal_tag_list" "$(curl -sS "$POR/oj/tag/list")"
-PPAGE_P="$(curl -sS "$POR/oj/problem/page?page=1&page_size=10&problem_key=$PKEY")"
+PPAGE_P="$(curl -sS "$POR/oj/problem/page?current=1&size=10&problem_key=$PKEY")"
 assert_page "portal_problem_page" "$PPAGE_P"
 printf '%s' "$PPAGE_P" | python3 -c "
 import sys,json
-items=json.load(sys.stdin)['data']['items']
+items=json.load(sys.stdin)['data']['records']
 assert any(i.get('id')=='$PID' for i in items), items
 print('OK   portal_problem_page.contains')
 "
@@ -423,11 +425,11 @@ if [[ "${TEST_WORKER_FAILOVER:-0}" == 1 ]]; then
   trap - EXIT
 fi
 
-SPAGE="$(curl -sS "${PAUTH[@]}" "$POR/oj/submission/page?page=1&page_size=10&mine=1")"
+SPAGE="$(curl -sS "${PAUTH[@]}" "$POR/oj/submission/page?current=1&size=10&mine=1")"
 assert_page "portal_submission_page" "$SPAGE"
 printf '%s' "$SPAGE" | python3 -c "
 import sys,json
-items=json.load(sys.stdin)['data']['items']
+items=json.load(sys.stdin)['data']['records']
 assert any(i.get('id')=='$SID' for i in items), items
 print('OK   portal_submission_page.contains')
 "
@@ -438,18 +440,18 @@ CAL="$(curl -sS "${PAUTH[@]}" "$POR/oj/submission/calendar?from=$FROM&to=$TO")"
 assert_ok "portal_submission_calendar" "$CAL"
 assert_shape "portal_submission_calendar" "$CAL" items=list
 
-assert_page "portal_problem_mine" "$(curl -sS "${PAUTH[@]}" "$POR/oj/problem/mine/page?page=1&page_size=10")"
-assert_page "portal_contest_mine" "$(curl -sS "${PAUTH[@]}" "$POR/oj/contest/mine/page?page=1&page_size=10")"
+assert_page "portal_problem_mine" "$(curl -sS "${PAUTH[@]}" "$POR/oj/problem/mine/page?current=1&size=10")"
+assert_page "portal_contest_mine" "$(curl -sS "${PAUTH[@]}" "$POR/oj/contest/mine/page?current=1&size=10")"
 assert_ok "portal_contest_recent" "$(curl -sS "${PAUTH[@]}" "$POR/oj/contest/user/recent?user_id=$BUID&limit=5")"
 
-WH="$(curl -sS "${PAUTH[@]}" "$POR/oj/workbench/submission/history?problem_id=$PID&page=1&page_size=10")"
+WH="$(curl -sS "${PAUTH[@]}" "$POR/oj/workbench/submission/history?problem_id=$PID&current=1&size=10")"
 assert_page "portal_workbench_history" "$WH"
 WR="$(curl -sS "${PAUTH[@]}" "$POR/oj/workbench/submission/result?id=$SID")"
 assert_ok "portal_workbench_result" "$WR"
 assert_shape "portal_workbench_result" "$WR" result=dict case_stats=list
 
 echo "== 7. system submission page/detail/rejudge =="
-SSPAGE="$(curl -sS "${AUTH[@]}" "$SYS/oj/submission/page?page=1&page_size=10&problem_id=$PID")"
+SSPAGE="$(curl -sS "${AUTH[@]}" "$SYS/oj/submission/page?current=1&size=10&problem_id=$PID")"
 assert_page "system_submission_page" "$SSPAGE"
 SSDET="$(curl -sS "${AUTH[@]}" "$SYS/oj/submission/detail?id=$SID")"
 assert_ok "system_submission_detail" "$SSDET"
@@ -487,7 +489,7 @@ ANN_ID="$(printf '%s' "$ANN_C" | json_get "['data']['id']")"
 assert_ok "announcement_update" "$(curl -sS -X POST "${AUTH[@]}" "$SYS/oj/contest/announcement/update" -d "{
   \"id\":\"$ANN_ID\",\"title\":\"开赛通知改\",\"content\":\"内容更新\"
 }")"
-ANNPAGE="$(curl -sS "${AUTH[@]}" "$SYS/oj/contest/announcement/page?contest_id=$CID&page=1&page_size=10")"
+ANNPAGE="$(curl -sS "${AUTH[@]}" "$SYS/oj/contest/announcement/page?contest_id=$CID&current=1&size=10")"
 assert_page "announcement_page" "$ANNPAGE"
 PUBA_RAW="$(http_post "$SYS/oj/contest/announcement/publish" "{\"id\":\"$ANN_ID\"}" "${AUTH[@]}")"
 assert_write "announcement_publish" "$(printf '%s' "$PUBA_RAW" | head -n1)" "$(printf '%s' "$PUBA_RAW" | tail -n +2)"
@@ -512,18 +514,18 @@ QCREATE="$(curl -sS -X POST "${PAUTH[@]}" "$POR/oj/contest/question/create" -d "
 assert_ok "portal_question_create" "$QCREATE"
 QID="$(printf '%s' "$QCREATE" | json_get "['data']['id']")"
 
-QPAGE_P="$(curl -sS "${PAUTH[@]}" "$POR/oj/contest/question/page?contest_id=$CID&page=1&page_size=10")"
+QPAGE_P="$(curl -sS "${PAUTH[@]}" "$POR/oj/contest/question/page?contest_id=$CID&current=1&size=10")"
 assert_page "portal_question_page" "$QPAGE_P"
-QPAGE_MINE="$(curl -sS "${PAUTH[@]}" "$POR/oj/contest/question/page?contest_id=$CID&page=1&page_size=10&mine_only=1")"
+QPAGE_MINE="$(curl -sS "${PAUTH[@]}" "$POR/oj/contest/question/page?contest_id=$CID&current=1&size=10&mine_only=1")"
 assert_page "portal_question_page_mine" "$QPAGE_MINE"
 printf '%s' "$QPAGE_MINE" | python3 -c "
 import sys,json
-items=json.load(sys.stdin)['data']['items']
+items=json.load(sys.stdin)['data']['records']
 assert any(i.get('id')=='$QID' for i in items), items
 print('OK   portal_question_page_mine.contains')
 "
 
-QPAGE_S="$(curl -sS "${AUTH[@]}" "$SYS/oj/contest/question/page?contest_id=$CID&page=1&page_size=10")"
+QPAGE_S="$(curl -sS "${AUTH[@]}" "$SYS/oj/contest/question/page?contest_id=$CID&current=1&size=10")"
 assert_page "system_question_page" "$QPAGE_S"
 assert_ok "system_question_reply" "$(curl -sS -X POST "${AUTH[@]}" "$SYS/oj/contest/question/reply" -d "{
   \"id\":\"$QID\",\"reply_content\":\"样例第三行是 5\",\"is_public\":\"1\"
@@ -548,7 +550,7 @@ echo "== 9. negatives =="
 assert_code "category_create_empty" 400 "$(curl -sS -X POST "${AUTH[@]}" "$SYS/oj/category/create" -d '{"name":""}')"
 assert_code "tag_create_empty" 400 "$(curl -sS -X POST "${AUTH[@]}" "$SYS/oj/tag/create" -d '{"name":""}')"
 assert_code "problem_create_empty_title" 400 "$(curl -sS -X POST "${AUTH[@]}" "$SYS/oj/problem/create" -d '{"title":""}')"
-assert_code "announcement_page_missing_contest" 400 "$(curl -sS "${AUTH[@]}" "$SYS/oj/contest/announcement/page?page=1&page_size=10")"
+assert_code "announcement_page_missing_contest" 400 "$(curl -sS "${AUTH[@]}" "$SYS/oj/contest/announcement/page?current=1&size=10")"
 assert_code "portal_scroll_missing_contest" 400 "$(curl -sS "${PAUTH[@]}" "$POR/oj/contest/rank/scroll")"
 
 # ---------- cleanup explicit order ----------

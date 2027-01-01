@@ -9,6 +9,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/jiangbyte/acoj/common/appcfg"
+	auditkit "github.com/jiangbyte/acoj/common/audit"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/common/errorx"
 	"github.com/jiangbyte/acoj/common/otp"
@@ -184,6 +185,9 @@ func (l *LoginLogic) onAuthFail(user *bizuser.BizUser, now time.Time) (locked bo
 }
 
 func (l *LoginLogic) writeLoginLog(userId uint64, username, result, message, ip, ua string) {
+	if !auditkit.LoginEnabled(l.ctx, l.svcCtx.AppConfig) {
+		return
+	}
 	row := &audit.LoginLog{
 		UserId: userId, Username: username, Ip: ip, UserAgent: ua,
 		Result: result, Message: message,

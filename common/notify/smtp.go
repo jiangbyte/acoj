@@ -2,6 +2,7 @@ package notify
 
 import (
 	"context"
+	"crypto/tls"
 	"fmt"
 	"net"
 	"net/smtp"
@@ -16,6 +17,8 @@ type SMTPConfig struct {
 	Username string
 	Password string
 	From     string
+	// SSL 为 true 时走 SMTPS；为 false 时明文连接后按服务器能力升级 STARTTLS。
+	SSL bool
 	// InsecureSkipVerify 仅本地调试；生产应关闭。
 	InsecureSkipVerify bool
 }
@@ -63,9 +66,20 @@ func (s *SMTPSender) Send(ctx context.Context, msg Message) error {
 	b.WriteString("\r\n")
 	b.WriteString(body)
 
-	// 1. 带超时的 dial，避免 SMTP 卡住请求
+	tlsCfg := &tls.Config{
+		ServerName:         s.cfg.Host,
+		MinVersion:         tls.VersionTLS12,
+		InsecureSkipVerify: s.cfg.InsecureSkipVerify,
+	}
 	d := net.Dialer{Timeout: 10 * time.Second}
-	conn, err := d.DialContext(ctx, "tcp", addr)
+
+	var conn net.Conn
+	var err error
+	if s.cfg.SSL {
+		conn, err = tls.DialWithDialer(&d, "tcp", addr, tlsCfg)
+	} else {
+		conn, err = d.DialContext(ctx, "tcp", addr)
+	}
 	if err != nil {
 		return err
 	}
@@ -78,7 +92,14 @@ func (s *SMTPSender) Send(ctx context.Context, msg Message) error {
 	}
 	defer func() { _ = client.Close() }()
 
-	// 2. 可选 AUTH；无账号则跳过（内网中继）
+	if !s.cfg.SSL {
+		if ok, _ := client.Extension("STARTTLS"); ok {
+			if err := client.StartTLS(tlsCfg); err != nil {
+				return err
+			}
+		}
+	}
+
 	if s.cfg.Username != "" {
 		auth := smtp.PlainAuth("", s.cfg.Username, s.cfg.Password, s.cfg.Host)
 		if err := client.Auth(auth); err != nil {

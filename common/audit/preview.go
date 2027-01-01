@@ -17,6 +17,11 @@ const (
 
 // ReadBodyPreview 读取请求体并生成脱敏审计预览，同时把完整 body 回填给后续 handler。
 func ReadBodyPreview(r *http.Request) string {
+	return ReadBodyPreviewMax(r, 1800)
+}
+
+// ReadBodyPreviewMax 与 ReadBodyPreview 相同，并按 maxLen 截断预览；maxLen≤0 时仍回填 body 但不保留预览。
+func ReadBodyPreviewMax(r *http.Request, maxLen int) string {
 	if r.Body == nil {
 		return ""
 	}
@@ -35,7 +40,7 @@ func ReadBodyPreview(r *http.Request) string {
 	}
 	_ = r.Body.Close()
 	r.Body = io.NopCloser(bytes.NewReader(raw))
-	if len(raw) == 0 {
+	if len(raw) == 0 || maxLen <= 0 {
 		return ""
 	}
 	// 2. 审计预览只用前缀，脱敏后截断
@@ -58,9 +63,9 @@ func ReadBodyPreview(r *http.Request) string {
 		return "***"
 	}
 	s := string(preview)
-	if utf8.RuneCountInString(s) > 1800 {
+	if utf8.RuneCountInString(s) > maxLen {
 		runes := []rune(s)
-		s = string(runes[:1800])
+		s = string(runes[:maxLen])
 	}
 	return s
 }

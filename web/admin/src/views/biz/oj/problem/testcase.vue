@@ -67,10 +67,10 @@ async function loadData() {
   try {
     const resp = await pageTestcase({
       problem_id: problemId.value,
-      page: String(pageNum.value),
-      page_size: String(pageSize.value),
+      current: pageNum.value,
+      size: pageSize.value,
     })
-    tableData.value = resp.items ?? []
+    tableData.value = resp.records ?? []
     total.value = Number(resp.total || 0)
   } catch (e: unknown) {
     const err = e as { message?: string }

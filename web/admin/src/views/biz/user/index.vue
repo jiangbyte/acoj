@@ -17,8 +17,8 @@ import EllipsisText from '@/components/ellipsis-text/index.vue'
 import PageSearch from '@/components/page-search/index.vue'
 import PageTable from '@/components/page-table/index.vue'
 import { usePageReload } from '@/composables/use-page-reload'
+import { usePublicAuthPolicy } from '@/composables/use-public-policy'
 import {
-  DEFAULT_AUTH_PUBLIC_POLICY,
   USERNAME_MAX_LEN,
   validateNewPassword,
   validateUsername,
@@ -147,14 +147,16 @@ function validateUsernameRule(_r: unknown, v: string) {
   return err ? Promise.reject(err) : Promise.resolve()
 }
 
+const { policy: passwordPolicy, refresh: refreshPasswordPolicy } = usePublicAuthPolicy()
+
 function validateCreatePasswordRule(_r: unknown, v: string) {
-  const err = validateNewPassword(String(v || ''), DEFAULT_AUTH_PUBLIC_POLICY)
+  const err = validateNewPassword(String(v || ''), passwordPolicy)
   return err ? Promise.reject(err) : Promise.resolve()
 }
 
 function validateOptionalPasswordRule(_r: unknown, v: string) {
   if (!v) return Promise.resolve()
-  const err = validateNewPassword(v, DEFAULT_AUTH_PUBLIC_POLICY)
+  const err = validateNewPassword(v, passwordPolicy)
   return err ? Promise.reject(err) : Promise.resolve()
 }
 
@@ -169,6 +171,7 @@ async function encryptIfNeeded(plain: string) {
 }
 
 async function submitForm() {
+  await refreshPasswordPolicy()
   try {
     await formRef.value?.validate()
   } catch {

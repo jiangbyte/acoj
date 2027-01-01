@@ -29,8 +29,8 @@ type OjProblemInfo {
 }
 
 type OjProblemPageReq {
-	Page       string `form:"page"`
-	PageSize   string `form:"page_size"`
+	Current *int64 `form:"current,optional"`
+	Size *int64 `form:"size,optional"`
 	Title      string `form:"title,optional"`
 	ProblemKey string `form:"problem_key,optional"`
 	Difficulty string `form:"difficulty,optional"`
@@ -39,10 +39,11 @@ type OjProblemPageReq {
 }
 
 type OjProblemPageResp {
-	Items    []OjProblemInfo `json:"items"`
-	Page     string              `json:"page"`
-	PageSize string              `json:"page_size"`
-	Total    string              `json:"total"`
+	Records    []OjProblemInfo `json:"records"`
+	Current int64 `json:"current"`
+	Size int64 `json:"size"`
+	Total int64 `json:"total"`
+	Pages int64 `json:"pages"`
 }
 
 type OjProblemDetailReq {
@@ -59,15 +60,16 @@ type OjProblemMineItem {
 }
 
 type OjProblemMinePageReq {
-	Page     string `form:"page"`
-	PageSize string `form:"page_size"`
+	Current *int64 `form:"current,optional"`
+	Size *int64 `form:"size,optional"`
 }
 
 type OjProblemMinePageResp {
-	Items    []OjProblemMineItem `json:"items"`
-	Page     string                  `json:"page"`
-	PageSize string                  `json:"page_size"`
-	Total    string                  `json:"total"`
+	Records    []OjProblemMineItem `json:"records"`
+	Current int64 `json:"current"`
+	Size int64 `json:"size"`
+	Total int64 `json:"total"`
+	Pages int64 `json:"pages"`
 }
 
 @server (

@@ -42,11 +42,11 @@ async function loadData() {
   tableLoading.value = true
   try {
     const resp = await pageTag({
-      page: String(pageNum.value),
-      page_size: String(pageSize.value),
+      current: pageNum.value,
+      size: pageSize.value,
       name: queryForm.name || undefined,
     })
-    tableData.value = resp.items ?? []
+    tableData.value = resp.records ?? []
     total.value = Number(resp.total || 0)
     selectedKeys.value = []
   } catch (e: unknown) {

@@ -108,6 +108,14 @@ func Match(hash, password string) bool {
 	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil
 }
 
+// HistoryCount 规范化历史复用条数：负数回落默认 5，0 表示不限制。
+func HistoryCount(n int) int {
+	if n < 0 {
+		return 5
+	}
+	return n
+}
+
 // InHistory 新密码是否命中历史哈希。
 func InHistory(password string, historyHashes []string) bool {
 	for _, h := range historyHashes {

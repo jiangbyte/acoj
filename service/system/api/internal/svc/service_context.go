@@ -127,14 +127,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		},
 	)
 	reauthStore := reauth.NewStore(rdb, reauthKeyPrefix, reauth.DefaultTTLSec)
-	var mailSender notify.Sender = notify.NewLogSender()
-	if c.Mail.Host != "" && c.Mail.From != "" {
-		mailSender = notify.NewSMTPSender(notify.SMTPConfig{
-			Host: c.Mail.Host, Port: c.Mail.Port, Username: c.Mail.Username,
-			Password: c.Mail.Password, From: c.Mail.From,
-		})
-	}
-	notifier := notify.NewMulti(mailSender, notify.NewSMSStub())
+	notifier := notify.NewMulti(notify.NewAppSender(appCfg), notify.NewSMSStub())
 	guard := rbac.NewGuard(rdb, func(ctx context.Context, userId string) ([]string, error) {
 		uid, _ := convert.ParseID(userId)
 		return repo.Resource.ListPermCodesByUser(ctx, uid)

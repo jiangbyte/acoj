@@ -260,10 +260,10 @@ async function loadRegs() {
   try {
     const resp = await pageContestRegistration({
       contest_id: contestId.value,
-      page: String(regPage.value),
-      page_size: String(regSize.value),
+      current: regPage.value,
+      size: regSize.value,
     })
-    regRows.value = resp.items || []
+    regRows.value = resp.records || []
     regTotal.value = Number(resp.total || 0)
   } catch (e: unknown) {
     const err = e as { message?: string }
@@ -317,12 +317,12 @@ async function loadInviteUsers() {
   inviteLoading.value = true
   try {
     const resp = await pageBizUser({
-      page: String(invitePage.value),
-      page_size: String(inviteSize.value),
+      current: invitePage.value,
+      size: inviteSize.value,
       username: inviteKeyword.value.trim() || undefined,
       status: '1',
     })
-    inviteRows.value = resp.items || []
+    inviteRows.value = resp.records || []
     inviteTotal.value = Number(resp.total || 0)
   } catch (e: unknown) {
     const err = e as { message?: string }
@@ -449,12 +449,12 @@ async function loadRank() {
   try {
     const resp = await pageContestRank({
       contest_id: contestId.value,
-      page: String(rankPage.value),
-      page_size: String(rankSize.value),
+      current: rankPage.value,
+      size: rankSize.value,
     })
     const mode = String(resp.mode || form.mode || 'acm')
     rankLabels.value = resp.problem_labels || []
-    rankRows.value = resp.items || []
+    rankRows.value = resp.records || []
     rankTotal.value = Number(resp.total || 0)
     rankMeta.value = {
       mode,
@@ -480,10 +480,10 @@ async function loadAnnouncements() {
   try {
     const resp = await pageContestAnnouncement({
       contest_id: contestId.value,
-      page: String(annPage.value),
-      page_size: String(annSize.value),
+      current: annPage.value,
+      size: annSize.value,
     })
-    annRows.value = resp.items || []
+    annRows.value = resp.records || []
     annTotal.value = Number(resp.total || 0)
   } catch (e: unknown) {
     const err = e as { message?: string }
@@ -579,10 +579,10 @@ async function loadQuestions() {
   try {
     const resp = await pageContestQuestion({
       contest_id: contestId.value,
-      page: String(qaPage.value),
-      page_size: String(qaSize.value),
+      current: qaPage.value,
+      size: qaSize.value,
     })
-    qaRows.value = resp.items || []
+    qaRows.value = resp.records || []
     qaTotal.value = Number(resp.total || 0)
   } catch (e: unknown) {
     const err = e as { message?: string }

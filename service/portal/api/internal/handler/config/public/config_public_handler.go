@@ -13,6 +13,8 @@ import (
 
 func ConfigPublicHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate")
+		w.Header().Set("Pragma", "no-cache")
 		l := public.NewConfigPublicLogic(r.Context(), svcCtx)
 		resp, err := l.ConfigPublic()
 		if err != nil {

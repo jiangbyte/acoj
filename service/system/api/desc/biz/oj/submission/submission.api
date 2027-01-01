@@ -39,8 +39,8 @@ type OjSubmissionDetailResp {
 }
 
 type OjSubmissionPageReq {
-	Page       string `form:"page"`
-	PageSize   string `form:"page_size"`
+	Current *int64 `form:"current,optional"`
+	Size *int64 `form:"size,optional"`
 	UserId     string `form:"user_id,optional"`
 	ProblemId  string `form:"problem_id,optional"`
 	Language   string `form:"language,optional"`
@@ -51,10 +51,11 @@ type OjSubmissionPageReq {
 }
 
 type OjSubmissionPageResp {
-	Items    []OjSubmissionInfo `json:"items"`
-	Page     string           `json:"page"`
-	PageSize string           `json:"page_size"`
-	Total    string           `json:"total"`
+	Records    []OjSubmissionInfo `json:"records"`
+	Current int64 `json:"current"`
+	Size int64 `json:"size"`
+	Total int64 `json:"total"`
+	Pages int64 `json:"pages"`
 }
 
 type OjSubmissionDetailReq {

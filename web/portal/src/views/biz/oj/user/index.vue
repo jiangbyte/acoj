@@ -13,7 +13,7 @@ import ContributionHeatmap from '@/components/biz/oj/contribution-heatmap/index.
 
 defineOptions({ name: 'PortalUserHome' })
 
-/** 最近提交仅预览少量行；禁止用大 page_size 当全量列表 */
+/** 最近提交仅预览少量行；禁止用大 size 当全量列表 */
 const RECENT_LIMIT = 5
 
 const route = useRoute()
@@ -106,11 +106,11 @@ async function loadSubmissions() {
   tableLoading.value = true
   try {
     const resp = await pageSubmission({
-      page: '1',
-      page_size: String(RECENT_LIMIT),
+      current: 1,
+      size: RECENT_LIMIT,
       user_id: String(profile.value.id),
     })
-    recentItems.value = resp.items ?? []
+    recentItems.value = resp.records ?? []
     total.value = Number(resp.total || 0)
   } catch (e: unknown) {
     const err = e as { message?: string }

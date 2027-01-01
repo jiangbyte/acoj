@@ -5,7 +5,6 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	"github.com/jiangbyte/acoj/common/appcfg"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
 )
@@ -22,8 +21,8 @@ func NewConfigPublicLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Conf
 
 // ConfigPublic 无鉴权返回硬编码白名单配置，供前端读取。
 func (l *ConfigPublicLogic) ConfigPublic() (resp *types.ConfigPublicResp, err error) {
-	// 1. 仅按代码白名单取启用项，禁止猜 key 扩大暴露面
-	list, err := l.svcCtx.AppConfig.ListByKeys(l.ctx, appcfg.PublicKeys)
+	// 1. 仅按代码白名单取当前生效值，缺项回退默认，禁止猜 key 扩大暴露面
+	list, err := l.svcCtx.AppConfig.ListPublic(l.ctx)
 	if err != nil {
 		return nil, err
 	}

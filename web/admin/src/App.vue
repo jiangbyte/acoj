@@ -5,11 +5,16 @@
 import { ConfigProvider, theme } from 'antdv-next'
 import zhCN from 'antdv-next/locale/zh_CN'
 import { computed, watchEffect } from 'vue'
+import { useRoute } from 'vue-router'
 
 import { mixWithWhite } from '@/lib/ui/color'
+import { appBooting, routeLoading } from '@/lib/ui/route-loading'
 import { useAppConfigStore } from '@/stores/app-config'
 
 const appConfig = useAppConfigStore()
+const route = useRoute()
+const inLayout = computed(() => route.matched.some((item) => item.name === 'RootLayout'))
+const showAppLoading = computed(() => appBooting.value || (routeLoading.value && !inLayout.value))
 
 const themeConfig = computed(() => ({
   algorithm: appConfig.state.compact ? theme.compactAlgorithm : theme.defaultAlgorithm,
@@ -50,5 +55,6 @@ watchEffect(() => {
 <template>
   <AConfigProvider :locale="zhCN" :theme="themeConfig" :modal="modalConfig">
     <router-view />
+    <PageLoading v-if="showAppLoading" fullscreen />
   </AConfigProvider>
 </template>

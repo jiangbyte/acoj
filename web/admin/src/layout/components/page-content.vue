@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 
+import { routeLoading } from '@/lib/ui/route-loading'
 import { useTabsStore } from '@/stores/tabs'
 
 const route = useRoute()
@@ -20,17 +21,25 @@ const keepAliveIncludes = computed(() => {
         <component :is="Component" :key="route.name" />
       </keep-alive>
     </router-view>
+    <PageLoading v-if="routeLoading" />
   </div>
 </template>
 
 <style scoped>
 .page-host {
+  position: relative;
   display: flex;
   height: 100%;
   min-height: 0;
   flex: 1;
   flex-direction: column;
   overflow: hidden;
+}
+
+.page-host > :deep(.page-loading-host) {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
 }
 
 /*

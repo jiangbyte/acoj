@@ -120,10 +120,10 @@ async function loadAlerts() {
   try {
     // 2. 拉取告警分页
     const resp = await pageSystemAlert({
-      page: String(alertPage.value),
-      page_size: String(alertPageSize.value),
+      current: alertPage.value,
+      size: alertPageSize.value,
     })
-    alertItems.value = resp.items ?? []
+    alertItems.value = resp.records ?? []
     alertTotal.value = Number(resp.total || 0)
   } catch (e: unknown) {
     const err = e as { message?: string }
