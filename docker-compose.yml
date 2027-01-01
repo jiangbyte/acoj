@@ -201,7 +201,7 @@ services:
   # ───────────────────────── Application ─────────────────────────
   # 镜像名与 GHCR 一致；本地：docker compose up -d --build（PULL_POLICY=build 不拉远程）
   service-system:
-    image: ${SYSTEM_IMAGE:-registry.cn-beijing.aliyuncs.com/jiangbytecr/acoj-service-system:v1.0.3-java}
+    image: ${SYSTEM_IMAGE:-registry.cn-beijing.aliyuncs.com/jiangbytecr/acoj-service-system:v1.0.4-java}
     pull_policy: ${PULL_POLICY:-build}
     build:
       context: .
@@ -258,7 +258,7 @@ services:
     networks: [acoj]
 
   service-judge:
-    image: ${JUDGE_IMAGE:-registry.cn-beijing.aliyuncs.com/jiangbytecr/acoj-service-judge:v1.0.3-java}
+    image: ${JUDGE_IMAGE:-registry.cn-beijing.aliyuncs.com/jiangbytecr/acoj-service-judge:v1.0.4-java}
     pull_policy: ${PULL_POLICY:-build}
     build:
       context: ./service-judge
@@ -303,7 +303,7 @@ services:
     networks: [acoj]
 
   service-similarity:
-    image: ${SIMILARITY_IMAGE:-registry.cn-beijing.aliyuncs.com/jiangbytecr/acoj-service-similarity:v1.0.3-java}
+    image: ${SIMILARITY_IMAGE:-registry.cn-beijing.aliyuncs.com/jiangbytecr/acoj-service-similarity:v1.0.4-java}
     pull_policy: ${PULL_POLICY:-build}
     build:
       context: ./service-similarity
@@ -343,7 +343,7 @@ services:
 
   # ───────────────────────── Frontends ─────────────────────────
   pc:
-    image: ${PC_IMAGE:-registry.cn-beijing.aliyuncs.com/jiangbytecr/acoj-pc:v1.0.3-java}
+    image: ${PC_IMAGE:-registry.cn-beijing.aliyuncs.com/jiangbytecr/acoj-pc:v1.0.4-java}
     pull_policy: ${PULL_POLICY:-build}
     build:
       context: ./app-pc
@@ -366,7 +366,7 @@ services:
     networks: [acoj]
 
   admin:
-    image: ${ADMIN_IMAGE:-registry.cn-beijing.aliyuncs.com/jiangbytecr/acoj-admin:v1.0.3-java}
+    image: ${ADMIN_IMAGE:-registry.cn-beijing.aliyuncs.com/jiangbytecr/acoj-admin:v1.0.4-java}
     pull_policy: ${PULL_POLICY:-build}
     build:
       context: ./app-admin
