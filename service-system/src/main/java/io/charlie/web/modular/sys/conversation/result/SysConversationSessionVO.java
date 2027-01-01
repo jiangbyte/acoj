@@ -59,6 +59,9 @@ public class SysConversationSessionVO implements Serializable, TransPojo {
     @Trans(type = TransType.DICTIONARY, key = "YES_NO")
     private Boolean isSet;
 
+    @Schema(description = "最近绑定的提交ID")
+    private String submitId;
+
     @Schema(description = "用户ID")
     @Trans(type = TransType.SIMPLE, target = SysUser.class, fields = {"nickname", "avatar"}, refs = {"userIdName", "userAvatar"})
     private String userId;

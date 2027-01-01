@@ -35,6 +35,16 @@
             MAX(sc.problem_id) AS problemId,
             MAX(sc.set_id) AS setId,
             MAX(sc.is_set) AS isSet,
+            (
+                SELECT sc2.submit_id
+                FROM sys_conversation sc2
+                WHERE sc2.conversation_id = sc.conversation_id
+                  AND sc2.deleted = 0
+                  AND sc2.submit_id IS NOT NULL
+                  AND sc2.submit_id &lt;&gt; ''
+                ORDER BY sc2.create_time DESC
+                LIMIT 1
+            ) AS submitId,
             COUNT(*) AS messageCount,
             SUBSTRING_INDEX(
                 GROUP_CONCAT(

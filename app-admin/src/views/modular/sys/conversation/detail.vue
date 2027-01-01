@@ -296,6 +296,9 @@ defineExpose({
             <NDescriptionsItem label="Problem">
               {{ sessionMeta.problemIdName || '-' }}
             </NDescriptionsItem>
+            <NDescriptionsItem label="Submit ID">
+              {{ sessionMeta.submitId || '-' }}
+            </NDescriptionsItem>
             <NDescriptionsItem label="Messages">
               {{ sessionMeta.messageCount }}
             </NDescriptionsItem>

@@ -346,6 +346,31 @@ onUnmounted(() => {
 })
 
 const problemListRef = ref()
+const llmChatRef = ref()
+
+const aiEnabled = computed(() => {
+  if (props.moduleType === 'CONTEST' || !detailData.value) {
+    return false
+  }
+  return props.moduleType === 'SET' ? !!detailData.value.setUseAi : !!detailData.value.useAi
+})
+const aiPanelOpen = ref(true)
+const innerSplitSize = ref(0.42)
+const outerSplitSize = ref(0.74)
+
+function toggleAiPanel() {
+  aiPanelOpen.value = !aiPanelOpen.value
+}
+
+function onInnerSplitSize(size: number | string) {
+  innerSplitSize.value = Number(size)
+}
+
+function onOuterSplitSize(size: number | string) {
+  if (aiPanelOpen.value) {
+    outerSplitSize.value = Number(size)
+  }
+}
 </script>
 
 <template>
@@ -402,25 +427,6 @@ const problemListRef = ref()
               :result-task-data="resultTaskData"
             />
           </NTabPane>
-          <!--
-            Standalone problems use their own useAi setting to enable AI chat.
-            Problem sets use setUseAi instead.
-            -->
-          <NTabPane
-            v-if="props.moduleType !== 'CONTEST' && (props.moduleType === 'SET' ? detailData?.setUseAi : detailData?.useAi)"
-            name="assistant"
-            tab="AI Analysis"
-          >
-            <KeepAlive>
-              <LLMChat
-                :key="`llm-chat-${routeProblemId}`"
-                :problem-id="routeProblemId"
-                :set-id="props.moduleType === 'SET' ? String(routeSetId || '') : ''"
-                :language="submitParam.language || ''"
-                :user-code="submitParam.code"
-              />
-            </KeepAlive>
-          </NTabPane>
           <template v-if="props.moduleType !== 'PROBLEM'" #suffix>
             <n-button text @click="problemListRef.doOpen(props.moduleType, theModuleId)">
               Problem List
@@ -431,128 +437,224 @@ const problemListRef = ref()
     </NCard>
   </template>
   <template v-else>
-    <!-- Section -->
-    <NSplit
-      direction="horizontal"
-      :max="0.7"
-      :min="0.3"
-      :default-size="0.5"
-      class="max-w-full p-0 mt-18 h-[calc(100vh-72px)]"
-    >
-      <!-- Section -->
-      <template #1>
-        <NCard
-          class="h-full flex flex-col"
-          :bordered="false"
-        >
-          <NFlex
-            vertical
-            :size="16"
+    <div class="submit-desktop mt-18 h-[calc(100vh-72px)]">
+      <NSplit
+        direction="horizontal"
+        :size="aiEnabled && aiPanelOpen ? outerSplitSize : 1"
+        :min="aiEnabled && aiPanelOpen ? 0.5 : 1"
+        :max="1"
+        :disabled="!(aiEnabled && aiPanelOpen)"
+        class="h-full max-w-full p-0"
+        :class="{ 'ai-panel-collapsed': !(aiEnabled && aiPanelOpen) }"
+        @update:size="onOuterSplitSize"
+      >
+        <template #1>
+          <NSplit
+            direction="horizontal"
+            :size="innerSplitSize"
+            :min="0.25"
+            :max="0.72"
+            class="h-full"
+            @update:size="onInnerSplitSize"
           >
-            <!-- Section -->
-            <NTabs
-              v-model:value="activeTab"
-              type="line"
-              animated
-            >
-              <NTabPane
-                name="description"
-                tab="Problem Description"
+            <template #1>
+              <NCard
+                class="h-full flex flex-col"
+                :bordered="false"
               >
-                <ProblemDescription :detail-data="detailData" />
-              </NTabPane>
-              <NTabPane
-                name="submissions"
-                tab="Submission History"
-              >
-                <UserSubmitPages v-if="props.moduleType === 'PROBLEM'" :module-id="routeProblemId" :problem-id="routeProblemId" module-type="PROBLEM" />
-                <UserSubmitPages v-if="props.moduleType === 'SET'" :module-id="String(routeSetId)" :problem-id="routeProblemId" module-type="SET" />
-                <UserSubmitPages v-if="props.moduleType === 'CONTEST'" :module-id="String(routeContestId)" :problem-id="routeProblemId" module-type="CONTEST" />
-              </NTabPane>
-              <NTabPane
-                name="result"
-                tab="Judge Result"
-              >
-                <JudgeResult
-                  :is-polling="isPolling"
-                  :polling-count="pollingCount"
-                  :max-polling-count="MAX_POLLING_COUNT"
-                  :result-task-data="resultTaskData"
-                />
-              </NTabPane>
-              <NTabPane
-                v-if="props.moduleType !== 'CONTEST' && (props.moduleType === 'SET' ? detailData?.setUseAi : detailData?.useAi)"
-                name="assistant"
-                tab="AI Analysis"
-              >
-                <!-- <LLMChat
-                  :problem-id="originalId"
-                  :language="submitParam.language || ''"
-                  :user-code="submitParam.code"
-                /> -->
-                <KeepAlive>
-                  <LLMChat
-                    :key="`llm-chat-${routeProblemId}`"
-                    :problem-id="routeProblemId"
-                    :set-id="props.moduleType === 'SET' ? String(routeSetId || '') : ''"
-                    :language="submitParam.language || ''"
-                    :user-code="submitParam.code"
+                <NTabs
+                  v-model:value="activeTab"
+                  type="line"
+                  animated
+                >
+                  <NTabPane
+                    name="description"
+                    tab="Problem Description"
+                  >
+                    <ProblemDescription :detail-data="detailData" />
+                  </NTabPane>
+                  <NTabPane
+                    name="submissions"
+                    tab="Submission History"
+                  >
+                    <UserSubmitPages v-if="props.moduleType === 'PROBLEM'" :module-id="routeProblemId" :problem-id="routeProblemId" module-type="PROBLEM" />
+                    <UserSubmitPages v-if="props.moduleType === 'SET'" :module-id="String(routeSetId)" :problem-id="routeProblemId" module-type="SET" />
+                    <UserSubmitPages v-if="props.moduleType === 'CONTEST'" :module-id="String(routeContestId)" :problem-id="routeProblemId" module-type="CONTEST" />
+                  </NTabPane>
+                  <NTabPane
+                    name="result"
+                    tab="Judge Result"
+                  >
+                    <JudgeResult
+                      :is-polling="isPolling"
+                      :polling-count="pollingCount"
+                      :max-polling-count="MAX_POLLING_COUNT"
+                      :result-task-data="resultTaskData"
+                    />
+                  </NTabPane>
+                  <template v-if="props.moduleType !== 'PROBLEM'" #suffix>
+                    <n-button text @click="problemListRef.doOpen(props.moduleType, theModuleId)">
+                      Problem List
+                    </n-button>
+                  </template>
+                </NTabs>
+              </NCard>
+            </template>
+            <template #2>
+              <n-card size="small">
+                <n-space align="center" justify="space-between">
+                  <n-select
+                    v-model:value="submitParam.language"
+                    :options="languageOptions"
+                    placeholder="Select a language"
+                    class="w-50"
+                    @update:value="handleLanguageChange"
                   />
-                </KeepAlive>
-              </NTabPane>
-              <template v-if="props.moduleType !== 'PROBLEM'" #suffix>
-                <n-button text @click="problemListRef.doOpen(props.moduleType, theModuleId)">
-                  Problem List
-                </n-button>
-              </template>
-            </NTabs>
-          </NFlex>
-        </NCard>
-      </template>
-
-      <!-- Section -->
-      <template #2>
-        <n-card size="small">
-          <n-space align="center" justify="space-between">
-            <n-select
-              v-model:value="submitParam.language"
-              :options="languageOptions"
-              placeholder="Select a language"
-              class="w-50"
-              @update:value="handleLanguageChange"
-            />
-            <n-space align="center">
-              <n-button v-if="isPolling" @click="stopPollingManually">
-                Stop
-              </n-button>
-              <n-button :disabled="!submitParam.language || !submitParam.code || isPolling" @click="executeCode(false)">
-                Run
-              </n-button>
-              <n-button type="primary" :disabled="!submitParam.language || !submitParam.code || isPolling" @click="executeCode(true)">
-                Submit
-              </n-button>
-            </n-space>
-          </n-space>
-        </n-card>
-        <CodeEditor
-          v-model="submitParam.code"
-          :language="String(submitParam.language)"
-        />
-      </template>
-    </NSplit>
+                  <n-space align="center">
+                    <n-button v-if="isPolling" @click="stopPollingManually">
+                      Stop
+                    </n-button>
+                    <n-button :disabled="!submitParam.language || !submitParam.code || isPolling" @click="executeCode(false)">
+                      Run
+                    </n-button>
+                    <n-button type="primary" :disabled="!submitParam.language || !submitParam.code || isPolling" @click="executeCode(true)">
+                      Submit
+                    </n-button>
+                    <n-tooltip v-if="aiEnabled">
+                      <template #trigger>
+                        <n-button
+                          quaternary
+                          circle
+                          @click="toggleAiPanel"
+                        >
+                          <template #icon>
+                            <icon-park-outline-robot />
+                          </template>
+                        </n-button>
+                      </template>
+                      {{ aiPanelOpen ? 'Hide AI Chat' : 'Show AI Chat' }}
+                    </n-tooltip>
+                  </n-space>
+                </n-space>
+              </n-card>
+              <div class="editor-pane">
+                <CodeEditor
+                  v-model="submitParam.code"
+                  :language="String(submitParam.language)"
+                />
+              </div>
+            </template>
+          </NSplit>
+        </template>
+        <template #2>
+          <NCard
+            v-if="aiEnabled"
+            class="ai-pane h-full"
+            size="small"
+            :bordered="false"
+            title="AI Analysis"
+          >
+            <template #header-extra>
+              <n-space align="center" :size="4">
+                <n-tooltip>
+                  <template #trigger>
+                    <n-button
+                      size="small"
+                      quaternary
+                      circle
+                      @click="llmChatRef?.openHistory()"
+                    >
+                      <template #icon>
+                        <icon-park-outline-history />
+                      </template>
+                    </n-button>
+                  </template>
+                  History
+                </n-tooltip>
+                <n-tooltip>
+                  <template #trigger>
+                    <n-button
+                      size="small"
+                      quaternary
+                      circle
+                      :disabled="llmChatRef?.isLoading"
+                      @click="llmChatRef?.newChat()"
+                    >
+                      <template #icon>
+                        <icon-park-outline-plus />
+                      </template>
+                    </n-button>
+                  </template>
+                  New Chat
+                </n-tooltip>
+              </n-space>
+            </template>
+            <KeepAlive>
+              <LLMChat
+                :key="`llm-chat-${routeProblemId}`"
+                ref="llmChatRef"
+                fill
+                :show-session-bar="false"
+                :problem-id="routeProblemId"
+                :set-id="props.moduleType === 'SET' ? String(routeSetId || '') : ''"
+                :language="submitParam.language || ''"
+                :user-code="submitParam.code"
+                :submit-id="submitTaskId || ''"
+              />
+            </KeepAlive>
+          </NCard>
+        </template>
+      </NSplit>
+    </div>
   </template>
   <ProblemLists ref="problemListRef" />
 </template>
 
 <style scoped>
-:deep(.n-split-pane) {
+.submit-desktop :deep(.n-split) {
+  height: 100%;
+}
+
+:deep(.n-split-pane-1),
+:deep(.n-split-pane-2) {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  height: 100%;
 }
 
 :deep(.n-tab-pane) {
   height: calc(100vh - 72px - 60px);
   overflow: scroll;
+}
+
+.editor-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 0;
+}
+
+.editor-pane :deep(.codeEditBox) {
+  height: 100%;
+}
+
+.ai-pane {
+  display: flex;
+  flex-direction: column;
+}
+
+.ai-pane :deep(.n-card__content) {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 8px;
+}
+
+:deep(.ai-panel-collapsed > .n-split-pane-1) {
+  flex: 1 1 auto !important;
+}
+
+:deep(.ai-panel-collapsed > .n-split-pane-2),
+:deep(.ai-panel-collapsed > .n-split__resize-trigger-wrapper) {
+  display: none;
 }
 </style>

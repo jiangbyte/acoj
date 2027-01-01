@@ -59,6 +59,9 @@ public class SysConversationEditParam implements Serializable {
     @Schema(description = "代码语言")
     private String language;
 
+    @Schema(description = "绑定的提交ID")
+    private String submitId;
+
     @Schema(description = "提示Tokens")
     private Integer promptTokens;
 

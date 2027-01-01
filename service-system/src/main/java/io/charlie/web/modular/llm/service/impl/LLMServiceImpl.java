@@ -10,6 +10,7 @@ import io.charlie.web.modular.llm.config.LlmToolTraceContext;
 import io.charlie.web.modular.llm.param.ChatRequest;
 import io.charlie.web.modular.llm.result.PromptExportResult;
 import io.charlie.web.modular.llm.service.LLMService;
+import io.charlie.web.modular.llm.submit.SubmitJudgeQueryService;
 import io.charlie.web.modular.sys.conversation.constant.MessageRole;
 import io.charlie.web.modular.sys.conversation.entity.SysConversation;
 import io.charlie.web.modular.sys.conversation.service.SysConversationService;
@@ -46,6 +47,7 @@ public class LLMServiceImpl implements LLMService {
     private final SysConversationService sysConversationService;
     private final ConfigurablePromptTemplateFactory promptTemplateFactory;
     private final LLMProperties llmProperties;
+    private final SubmitJudgeQueryService submitJudgeQueryService;
 
     @Override
     public Flux<SysConversation> streamChat(ChatRequest chatRequest) {
@@ -56,7 +58,10 @@ public class LLMServiceImpl implements LLMService {
         if (userId == null || userId.isBlank()) {
             userId = StpUtil.isLogin() ? StpUtil.getLoginIdAsString() : null;
         }
-        LlmToolTraceContext.set(chatRequest.getConversationId(), userId, chatRequest.getProblemId());
+        String submitId = submitJudgeQueryService.bindOwnedSubmitId(
+                chatRequest.getSubmitId(), userId, chatRequest.getProblemId());
+        chatRequest.setSubmitId(StrUtil.blankToDefault(submitId, null));
+        LlmToolTraceContext.set(chatRequest.getConversationId(), userId, chatRequest.getProblemId(), submitId);
 
         // 2. 解析 messageType：空则回退 DailyConversation，保证普通聊天也走带上下文的 Nacos 模板
         String messageType = StrUtil.blankToDefault(chatRequest.getMessageType(), DEFAULT_MESSAGE_TYPE);
@@ -95,7 +100,8 @@ public class LLMServiceImpl implements LLMService {
         Map<String, Object> toolContext = Map.of(
                 "conversationId", chatRequest.getConversationId() == null ? "" : chatRequest.getConversationId(),
                 "userId", userId == null ? "" : userId,
-                "problemId", chatRequest.getProblemId() == null ? "" : chatRequest.getProblemId()
+                "problemId", chatRequest.getProblemId() == null ? "" : chatRequest.getProblemId(),
+                "submitId", submitId == null ? "" : submitId
         );
 
         return requestSpec
@@ -155,6 +161,7 @@ public class LLMServiceImpl implements LLMService {
         mapExcludeNull.putIfAbsent("problemSetId", StrUtil.blankToDefault(chatRequest.getSetId(), ""));
         mapExcludeNull.putIfAbsent("language", StrUtil.blankToDefault(chatRequest.getLanguage(), ""));
         mapExcludeNull.putIfAbsent("userCode", StrUtil.blankToDefault(chatRequest.getUserCode(), ""));
+        mapExcludeNull.putIfAbsent("submitId", StrUtil.blankToDefault(chatRequest.getSubmitId(), ""));
     }
 
     /**

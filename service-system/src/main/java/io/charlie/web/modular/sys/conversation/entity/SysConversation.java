@@ -97,6 +97,9 @@ public class SysConversation extends CommonEntity {
     @TableField(exist = false)
     private String languageName;
 
+    @Schema(description = "绑定的提交ID")
+    private String submitId;
+
     @Schema(description = "提示Tokens")
     private Integer promptTokens;
 

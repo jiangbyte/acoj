@@ -25,6 +25,7 @@ import org.springframework.core.env.Environment;
 @RequiredArgsConstructor
 public class DashScopeConfig {
     private final ProblemTools problemTool;
+    private final SubmitTools submitTool;
     private final Environment env;
     private final LLMProperties llmProperties;
 
@@ -65,7 +66,7 @@ public class DashScopeConfig {
                 .defaultSystem(llmProperties.getPrompts().getDefaultPrompt())
                 .defaultAdvisors(new SimpleLoggerAdvisor(), messageChatMemoryAdvisor)
                 .defaultOptions(dashScopeChatOptions)
-                .defaultTools(problemTool)
+                .defaultTools(problemTool, submitTool)
                 .build();
     }
 }

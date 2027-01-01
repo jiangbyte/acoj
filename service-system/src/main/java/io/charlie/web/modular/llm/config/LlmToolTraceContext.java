@@ -11,10 +11,15 @@ public final class LlmToolTraceContext {
     }
 
     public static void set(String conversationId, String userId, String problemId) {
+        set(conversationId, userId, problemId, null);
+    }
+
+    public static void set(String conversationId, String userId, String problemId, String submitId) {
         Holder holder = new Holder();
         holder.conversationId = conversationId;
         holder.userId = userId;
         holder.problemId = problemId;
+        holder.submitId = submitId;
         HOLDER.set(holder);
     }
 
@@ -30,5 +35,6 @@ public final class LlmToolTraceContext {
         public String conversationId;
         public String userId;
         public String problemId;
+        public String submitId;
     }
 }

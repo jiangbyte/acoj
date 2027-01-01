@@ -45,6 +45,9 @@ public class ChatRequest {
     @Schema(description = "代码语言")
     private String language;
 
+    @Schema(description = "绑定的提交ID")
+    private String submitId;
+
 //    @Schema(description = "提示Tokens")
 //    private Integer promptTokens;
 //
@@ -85,6 +88,7 @@ public class ChatRequest {
         map.put("language", this.language);
         map.put("isSet", this.isSet);
         map.put("setId", this.setId);
+        map.put("submitId", this.submitId);
         return map;
     }
 
@@ -101,6 +105,7 @@ public class ChatRequest {
         if (this.language != null) map.put("language", this.language);
         if (this.isSet != null) map.put("isSet", this.isSet);
         if (this.setId != null) map.put("setId", this.setId);
+        if (this.submitId != null) map.put("submitId", this.submitId);
         return map;
     }
 }

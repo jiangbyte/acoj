@@ -23,6 +23,21 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  /** 当前题目页最近一次提交 ID；未提交时为空 */
+  submitId: {
+    type: String,
+    default: '',
+  },
+  /** 右栏等容器内铺满剩余高度 */
+  fill: {
+    type: Boolean,
+    default: false,
+  },
+  /** 在对话区顶部显示 History / New Chat；桌面右栏改放到卡片头部时关闭 */
+  showSessionBar: {
+    type: Boolean,
+    default: true,
+  },
 })
 
 const {
@@ -39,6 +54,7 @@ const chatRequestParam = ref({
   userCode: props.userCode,
   language: props.language,
   setId: props.setId || '',
+  submitId: props.submitId || '',
 })
 
 const messages = ref<Array<any>>([])
@@ -155,6 +171,7 @@ function syncContextFromProps() {
   chatRequestParam.value.setId = props.setId || ''
   chatRequestParam.value.language = props.language
   chatRequestParam.value.userCode = props.userCode
+  chatRequestParam.value.submitId = props.submitId || ''
 }
 
 function sendMessage(messageType: string = 'DailyConversation') {
@@ -221,6 +238,7 @@ function sendMessage(messageType: string = 'DailyConversation') {
       userCode: chatRequestParam.value.userCode,
       language: chatRequestParam.value.language,
       setId: chatRequestParam.value.setId,
+      submitId: chatRequestParam.value.submitId,
     }),
     signal: controller.value.signal,
 
@@ -325,11 +343,6 @@ function stopSending() {
   }
 }
 
-const isCollapse = ref(false)
-function handleCollapse() {
-  isCollapse.value = !isCollapse.value
-}
-
 function shouldShowTyping(message: any) {
   return !message.messageContent && !message.isCompleted && !message.isStopped
 }
@@ -361,11 +374,12 @@ watch(
 )
 
 watch(
-  () => [props.userCode, props.language, props.setId] as const,
-  ([code, language, setId]) => {
+  () => [props.userCode, props.language, props.setId, props.submitId] as const,
+  ([code, language, setId, submitId]) => {
     chatRequestParam.value.userCode = code
     chatRequestParam.value.language = language
     chatRequestParam.value.setId = setId || ''
+    chatRequestParam.value.submitId = submitId || ''
   },
 )
 
@@ -391,14 +405,68 @@ function sessionTitle(session: any) {
   }
   return getMessageTypeText(session.lastMessageType) || 'Conversation'
 }
+
+defineExpose({
+  openHistory,
+  newChat,
+  isLoading,
+})
 </script>
 
 <template>
   <NFlex
     vertical
     :size="0"
+    :class="fill ? 'llm-chat-fill' : undefined"
   >
-    <n-flex ref="chatContainer" vertical class="overflow-scroll llm-chat-scroll" :class="{ 'h-112': !isCollapse, 'h-149': isCollapse }">
+    <n-flex
+      v-if="showSessionBar"
+      align="center"
+      :size="6"
+      class="llm-chat-session-bar"
+    >
+      <n-tooltip>
+        <template #trigger>
+          <span>
+            <n-button
+              size="small"
+              quaternary
+              circle
+              @click="openHistory"
+            >
+              <template #icon>
+                <icon-park-outline-history />
+              </template>
+            </n-button>
+          </span>
+        </template>
+        History
+      </n-tooltip>
+      <n-tooltip>
+        <template #trigger>
+          <span>
+            <n-button
+              size="small"
+              quaternary
+              circle
+              :disabled="isLoading"
+              @click="newChat"
+            >
+              <template #icon>
+                <icon-park-outline-plus />
+              </template>
+            </n-button>
+          </span>
+        </template>
+        New Chat
+      </n-tooltip>
+    </n-flex>
+    <n-flex
+      ref="chatContainer"
+      vertical
+      class="overflow-scroll llm-chat-scroll"
+      :class="fill ? 'llm-chat-scroll-fill' : 'h-112'"
+    >
       <div>
         <n-empty
           v-if="messages.length === 0"
@@ -462,70 +530,101 @@ function sessionTitle(session: any) {
         vertical
         :size="8"
       >
-        <n-flex justify="space-between">
-          <n-flex align="center" :wrap="true">
-            <n-button
-              size="small"
-              @click="openHistory"
-            >
-              <template #icon>
-                <icon-park-outline-history />
+        <n-flex align="center">
+          <n-flex align="center" :wrap="true" :size="6">
+            <n-tooltip>
+              <template #trigger>
+                <span>
+                  <n-button
+                    size="small"
+                    quaternary
+                    circle
+                    :disabled="isLoading"
+                    @click="handleButtonClick('ProblemSolvingIdeas')"
+                  >
+                    <template #icon>
+                      <icon-park-outline-thinking-problem />
+                    </template>
+                  </n-button>
+                </span>
               </template>
-              History
-            </n-button>
-            <n-button
-              size="small"
-              :disabled="isLoading"
-              @click="newChat"
-            >
-              New Chat
-            </n-button>
-            <n-button
-              type="primary"
-              size="small"
-              :disabled="isLoading"
-              @click="handleButtonClick('ProblemSolvingIdeas')"
-            >
               Solution Approach
-            </n-button>
-            <n-button
-              size="small"
-              :disabled="isLoading || (!props.userCode && !props.language)"
-              @click="handleButtonClick('AnalyzeComplexity')"
-            >
+            </n-tooltip>
+            <n-tooltip>
+              <template #trigger>
+                <span>
+                  <n-button
+                    size="small"
+                    quaternary
+                    circle
+                    :disabled="isLoading || (!props.userCode && !props.language)"
+                    @click="handleButtonClick('AnalyzeComplexity')"
+                  >
+                    <template #icon>
+                      <icon-park-outline-timer />
+                    </template>
+                  </n-button>
+                </span>
+              </template>
               Analyze Complexity
-            </n-button>
-            <n-button
-              size="small"
-              :disabled="isLoading || (!props.userCode && !props.language)"
-              @click="handleButtonClick('OptimizeCode')"
-            >
+            </n-tooltip>
+            <n-tooltip>
+              <template #trigger>
+                <span>
+                  <n-button
+                    size="small"
+                    quaternary
+                    circle
+                    :disabled="isLoading || (!props.userCode && !props.language)"
+                    @click="handleButtonClick('OptimizeCode')"
+                  >
+                    <template #icon>
+                      <icon-park-outline-optimize />
+                    </template>
+                  </n-button>
+                </span>
+              </template>
               Optimize Code
-            </n-button>
-            <n-button
-              size="small"
-              :disabled="isLoading"
-              @click="handleButtonClick('AnalyzeBoundary')"
-            >
+            </n-tooltip>
+            <n-tooltip>
+              <template #trigger>
+                <span>
+                  <n-button
+                    size="small"
+                    quaternary
+                    circle
+                    :disabled="isLoading"
+                    @click="handleButtonClick('AnalyzeBoundary')"
+                  >
+                    <template #icon>
+                      <icon-park-outline-caution />
+                    </template>
+                  </n-button>
+                </span>
+              </template>
               Analyze Edge Cases
-            </n-button>
-            <n-button
-              size="small"
-              :disabled="isLoading"
-              @click="clearMessages"
-            >
+            </n-tooltip>
+            <n-tooltip>
+              <template #trigger>
+                <span>
+                  <n-button
+                    size="small"
+                    quaternary
+                    circle
+                    :disabled="isLoading"
+                    @click="clearMessages"
+                  >
+                    <template #icon>
+                      <icon-park-outline-clear />
+                    </template>
+                  </n-button>
+                </span>
+              </template>
               Clear Chat
-            </n-button>
+            </n-tooltip>
           </n-flex>
-          <n-button
-            size="small"
-            @click="handleCollapse"
-          >
-            {{ isCollapse ? 'Expand' : 'Collapse' }}
-          </n-button>
         </n-flex>
         <NInput
-          v-if="!isCollapse"
           v-model:value="chatRequestParam.messageContent"
           type="textarea"
           placeholder="Need help? Ask AI a question, such as how to improve this code's time complexity."
@@ -534,7 +633,6 @@ function sessionTitle(session: any) {
           @keydown.enter.exact.prevent="sendMessage()"
         />
         <NFlex
-          v-if="!isCollapse"
           justify="end"
           align="center"
         >
@@ -636,5 +734,20 @@ function sessionTitle(session: any) {
 
 .overflow-scroll {
   overflow-y: auto;
+}
+
+.llm-chat-fill {
+  height: 100%;
+  min-height: 0;
+}
+
+.llm-chat-scroll-fill {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.llm-chat-session-bar {
+  flex: 0 0 auto;
+  padding: 4px 0 8px;
 }
 </style>

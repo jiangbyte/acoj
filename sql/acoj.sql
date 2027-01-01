@@ -830,6 +830,7 @@ CREATE TABLE `sys_conversation` (
   `message_content` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '消息内容',
   `user_code` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '用户代码',
   `language` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '代码语言',
+  `submit_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '绑定的提交ID',
   `prompt_tokens` int DEFAULT '0' COMMENT '提示Tokens',
   `completion_tokens` int DEFAULT '0' COMMENT '完成Tokens',
   `total_tokens` int DEFAULT '0' COMMENT '总Tokens',
@@ -848,7 +849,8 @@ CREATE TABLE `sys_conversation` (
   KEY `idx_conversation_id` (`conversation_id`) USING BTREE,
   KEY `idx_user_id_create_time` (`user_id`,`create_time`) USING BTREE,
   KEY `idx_problem_id` (`problem_id`) USING BTREE,
-  KEY `idx_set_id` (`set_id`) USING BTREE
+  KEY `idx_set_id` (`set_id`) USING BTREE,
+  KEY `idx_submit_id` (`submit_id`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC COMMENT='大模型对话表';
 
 -- ----------------------------

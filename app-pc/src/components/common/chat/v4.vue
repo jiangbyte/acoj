@@ -18,6 +18,10 @@ const props = defineProps({
     type: String,
     required: true,
   },
+  submitId: {
+    type: String,
+    default: '',
+  },
 })
 
 // Implementation note.
@@ -47,6 +51,7 @@ const chatRequestParam = ref({
   userCode: props.userCode,
   language: props.language,
   setId: '',
+  submitId: props.submitId || '',
 })
 
 // Implementation note.
@@ -123,6 +128,7 @@ function sendMessage(messageType: string = 'DailyConversation') {
   chatRequestParam.value.messageType = messageType
   chatRequestParam.value.userCode = props.userCode
   chatRequestParam.value.language = props.language
+  chatRequestParam.value.submitId = props.submitId || ''
 
   isLoading.value = true
 
@@ -143,6 +149,7 @@ function sendMessage(messageType: string = 'DailyConversation') {
       userCode: chatRequestParam.value.userCode,
       language: chatRequestParam.value.language,
       setId: chatRequestParam.value.setId,
+      submitId: chatRequestParam.value.submitId || props.submitId || '',
     }),
     signal: controller.value.signal,
 

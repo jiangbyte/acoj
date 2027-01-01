@@ -23,6 +23,7 @@ export function useSysConversationFetch() {
     messageContent: '',
     userCode: '',
     language: '',
+    submitId: '',
     promptTokens: 0,
     completionTokens: 0,
     totalTokens: 0,
