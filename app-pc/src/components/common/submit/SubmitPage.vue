@@ -641,12 +641,26 @@ function onOuterSplitSize(size: number | string) {
 .ai-pane {
   display: flex;
   flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
 }
 
-.ai-pane :deep(.n-card__content) {
+.ai-pane :deep(.n-card-header) {
+  flex: 0 0 auto;
+}
+
+.ai-pane :deep(.n-card-content) {
   flex: 1 1 auto;
   min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
   padding: 8px;
+}
+
+.ai-pane :deep(.llm-chat-fill) {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 :deep(.ai-panel-collapsed > .n-split-pane-1) {

@@ -525,7 +525,7 @@ defineExpose({
       </div>
     </n-flex>
 
-    <n-card size="small">
+    <n-card size="small" class="llm-chat-composer">
       <NFlex
         vertical
         :size="8"
@@ -739,15 +739,21 @@ defineExpose({
 .llm-chat-fill {
   height: 100%;
   min-height: 0;
+  overflow: hidden;
 }
 
 .llm-chat-scroll-fill {
   flex: 1 1 auto;
   min-height: 0;
+  overflow-y: auto;
 }
 
 .llm-chat-session-bar {
   flex: 0 0 auto;
   padding: 4px 0 8px;
+}
+
+.llm-chat-composer {
+  flex: 0 0 auto;
 }
 </style>
