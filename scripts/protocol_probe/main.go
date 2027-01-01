@@ -61,8 +61,8 @@ func main() {
 	flag.StringVar(&cfg.natsPass, "nats-pass", "infra123!", "NATS password")
 	flag.StringVar(&cfg.etcdUser, "etcd-user", "root", "etcd user")
 	flag.StringVar(&cfg.etcdPass, "etcd-pass", "infra123!", "etcd password")
-	flag.StringVar(&cfg.filesRoot, "files-root", "./data/acoj/files", "sandbox FilesRoot（宿主机路径，与 light-sandbox 挂载一致）")
-	flag.StringVar(&cfg.submissionRoot, "submission-root", "./data/acoj/similarity-submissions", "similarity SubmissionRoot（宿主机路径，与 light-similarity 挂载一致）")
+	flag.StringVar(&cfg.filesRoot, "files-root", "./data/acoj/files", "sandbox FilesRoot（宿主机路径，与 acoj-sandbox 挂载一致）")
+	flag.StringVar(&cfg.submissionRoot, "submission-root", "./data/acoj/similarity-submissions", "similarity SubmissionRoot（宿主机路径，与 acoj-similarity 挂载一致）")
 	flag.BoolVar(&cfg.purge, "purge", false, "purge sandbox/similarity task and result streams before running")
 	flag.BoolVar(&cfg.purgeOnly, "purge-only", false, "purge streams and durable consumers, then exit")
 	flag.Parse()
@@ -98,7 +98,7 @@ func main() {
 			EtcdEndpoints: []string{cfg.etcdEndpoint},
 			EtcdUsername:  cfg.etcdUser,
 			EtcdPassword:  cfg.etcdPass,
-			EtcdPrefix:    "/light-sandbox/nodes",
+			EtcdPrefix:    "/acoj-sandbox/nodes",
 			Timeout:       cfg.timeout,
 		})
 		if err != nil {
@@ -115,7 +115,7 @@ func main() {
 			EtcdEndpoints: []string{cfg.etcdEndpoint},
 			EtcdUsername:  cfg.etcdUser,
 			EtcdPassword:  cfg.etcdPass,
-			EtcdPrefix:    "/light-similarity/nodes",
+			EtcdPrefix:    "/acoj-similarity/nodes",
 			Timeout:       cfg.timeout,
 		})
 		if err != nil {
@@ -217,8 +217,8 @@ func purgeStreams(cfg probeConfig) error {
 		return err
 	}
 	for stream, consumer := range map[string]string{
-		"SANDBOX_TASKS_SUBMIT":    "light-sandbox-workers",
-		"SIMILARITY_TASKS_SUBMIT": "light-similarity-workers",
+		"SANDBOX_TASKS_SUBMIT":    "acoj-sandbox-workers",
+		"SIMILARITY_TASKS_SUBMIT": "acoj-similarity-workers",
 	} {
 		if err := js.DeleteConsumer(stream, consumer); err != nil {
 			fmt.Printf("DELETE consumer %s/%s skipped: %v\n", stream, consumer, err)

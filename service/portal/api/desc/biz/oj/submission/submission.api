@@ -1,6 +1,7 @@
 syntax = "v1"
 
 type OjSubmitReq {
+    RequestId string `json:"request_id,optional"`
 	ProblemId  string `json:"problem_id"`
 	Language   string `json:"language"`
 	SourceCode string `json:"source_code"`

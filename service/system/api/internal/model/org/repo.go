@@ -2,6 +2,7 @@ package org
 
 import (
 	"context"
+	"sort"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -45,18 +46,44 @@ func (r *Repo) FindByIdForShare(ctx context.Context, id uint64) (*SysOrg, error)
 	return &o, nil
 }
 
+func (r *Repo) ListByIdsForUpdate(ctx context.Context, ids []uint64) ([]SysOrg, error) {
+	ids = paging.UniqueUint64s(ids)
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	var out []SysOrg
+	if err := paging.SafeIn(ids, func(part []uint64) error {
+		var rows []SysOrg
+		if err := r.withCtx(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).
+			Where("id IN ?", part).
+			Order("id ASC").
+			Find(&rows).Error; err != nil {
+			return err
+		}
+		out = append(out, rows...)
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]SysOrg, error) {
 	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil, nil
 	}
 	var out []SysOrg
-	for _, part := range paging.Chunk(ids, paging.InSize) {
+	if err := paging.SafeIn(ids, func(part []uint64) error {
 		var rows []SysOrg
 		if err := r.withCtx(ctx).Where("id IN ?", part).Find(&rows).Error; err != nil {
-			return nil, err
+			return err
 		}
 		out = append(out, rows...)
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 	return out, nil
 }
@@ -67,12 +94,15 @@ func (r *Repo) CountChildren(ctx context.Context, parentIds []uint64) (int64, er
 		return 0, nil
 	}
 	var total int64
-	for _, part := range paging.Chunk(parentIds, paging.InSize) {
+	if err := paging.SafeIn(parentIds, func(part []uint64) error {
 		var n int64
 		if err := r.withCtx(ctx).Model(&SysOrg{}).Where("parent_id IN ?", part).Count(&n).Error; err != nil {
-			return 0, err
+			return err
 		}
 		total += n
+		return nil
+	}); err != nil {
+		return 0, err
 	}
 	return total, nil
 }
@@ -113,10 +143,10 @@ func (r *Repo) ListDescendantIds(ctx context.Context, rootIds []uint64) ([]uint6
 	var out []uint64
 	for len(frontier) > 0 {
 		var next []uint64
-		for _, part := range paging.Chunk(frontier, paging.InSize) {
+		if err := paging.SafeIn(frontier, func(part []uint64) error {
 			var children []uint64
 			if err := r.withCtx(ctx).Model(&SysOrg{}).Where("parent_id IN ?", part).Pluck("id", &children).Error; err != nil {
-				return nil, err
+				return err
 			}
 			for _, id := range children {
 				if id == 0 {
@@ -129,19 +159,22 @@ func (r *Repo) ListDescendantIds(ctx context.Context, rootIds []uint64) ([]uint6
 				out = append(out, id)
 				next = append(next, id)
 			}
+			return nil
+		}); err != nil {
+			return nil, err
 		}
 		frontier = next
 	}
 	return out, nil
 }
 
-// applyIDInFilter 对列施加多分批 IN（OR 连接），避免单 IN 超 500。
+// applyIDInFilter 对列施加 SafeIn 分批 IN（OR 连接），避免单 IN 超限。
 func applyIDInFilter(q *gorm.DB, column string, ids []uint64) *gorm.DB {
 	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return q.Where("1 = 0")
 	}
-	parts := paging.Chunk(ids, paging.InSize)
+	parts := paging.SafeInParts(ids)
 	if len(parts) == 1 {
 		return q.Where(column+" IN ?", parts[0])
 	}
@@ -219,10 +252,13 @@ func (r *Repo) Delete(ctx context.Context, ids []uint64) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	for _, part := range paging.Chunk(ids, paging.InSize) {
+	if err := paging.SafeIn(ids, func(part []uint64) error {
 		if err := r.withCtx(ctx).Where("id IN ?", part).Delete(&SysOrg{}).Error; err != nil {
 			return err
 		}
+		return nil
+	}); err != nil {
+		return err
 	}
 	return nil
 }

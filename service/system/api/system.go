@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"flag"
 	"fmt"
+	"github.com/jiangbyte/acoj/service/system/api/internal/logic/biz/oj/contest/similarity"
 	"os"
 	"os/signal"
 	"syscall"
@@ -54,6 +55,7 @@ func main() {
 	// 4. etcd 自注册（失败只告警，不阻断启动）
 	regCtx, cancelReg := context.WithCancel(context.Background())
 	defer cancelReg()
+	similarity.Start(regCtx, ctx)
 	if len(c.Etcd.Endpoints) > 0 && c.Etcd.RegisterPrefix != "" {
 		reg := registry.NewRegistrar(registry.RegisterOptions{
 			Endpoints:       c.Etcd.Endpoints,

@@ -11,8 +11,8 @@ type Config struct {
 	PwdCipher struct {
 		PrivateKey string `json:",env=SYSTEM_PWD_PRIVATE_KEY"`
 	}
-	Mysql struct {
-		DataSource string `json:",env=SYSTEM_MYSQL_DATASOURCE"`
+	Postgres struct {
+		DataSource string `json:",env=SYSTEM_POSTGRES_DATASOURCE"`
 	}
 	Redis redis.RedisConf
 	// TrustProxy 为 true 时才信任 X-Forwarded-For / X-Real-IP。
@@ -42,7 +42,7 @@ type Config struct {
 		AdvertiseHTTP   string   `json:",optional"`
 		LeaseTTLSeconds int64    `json:",default=15"`
 	} `json:",optional"`
-	// Oj 运营侧测例同步到沙箱 TestCaseRoot（判题在 portal）；Similarity 接 light-similarity（NATS + etcd 发现）。
+	// Oj 运营侧测例同步到沙箱 TestCaseRoot（判题在 portal）；Similarity 接 acoj-similarity（NATS + etcd 发现）。
 	Oj struct {
 		TestCaseRoot string `json:",optional,env=SYSTEM_OJ_TESTCASE_ROOT"`
 		Similarity   struct {
@@ -59,7 +59,7 @@ type Config struct {
 			TimeoutMs       int    `json:",default=60000,env=SYSTEM_OJ_SIMILARITY_TIMEOUT_MS"`
 		} `json:",optional"`
 	} `json:",optional"`
-	// Ops 运营监控采集：周期采样 etcd 节点 + NATS 队列 + 依赖健康，结果写 Redis（不落 MySQL）。
+	// Ops 运营监控采集：周期采样 etcd 节点 + NATS 队列 + 依赖健康，结果写 Redis（不落 PostgreSQL）。
 	// 开关 Enable 默认开启；仅在配置了 etcd Endpoints 时真正启动采集。
 	Ops struct {
 		Enable                  bool   `json:",default=true"`

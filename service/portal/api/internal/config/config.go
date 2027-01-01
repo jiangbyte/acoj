@@ -10,8 +10,8 @@ type Config struct {
 	PwdCipher struct {
 		PrivateKey string `json:",env=PORTAL_PWD_PRIVATE_KEY"`
 	}
-	Mysql struct {
-		DataSource string `json:",env=PORTAL_MYSQL_DATASOURCE"`
+	Postgres struct {
+		DataSource string `json:",env=PORTAL_POSTGRES_DATASOURCE"`
 	}
 	Redis             redis.RedisConf
 	TrustProxy        bool     `json:",optional"`
@@ -35,6 +35,7 @@ type Config struct {
 		FilesRoot      string `json:",optional,env=PORTAL_OJ_FILES_ROOT"`
 		OutputRoot     string `json:",optional,env=PORTAL_OJ_OUTPUT_ROOT"`
 		PollIntervalMs int    `json:",default=1500,env=PORTAL_OJ_POLL_INTERVAL_MS"`
+		JudgeLeaseMs   int    `json:",default=8000,env=PORTAL_OJ_JUDGE_LEASE_MS"`
 	} `json:",optional"`
 	// Etcd 服务自注册（与 light 服务节点 schema 对齐）。
 	Etcd struct {
@@ -45,7 +46,7 @@ type Config struct {
 		AdvertiseHTTP   string   `json:",optional"`
 		LeaseTTLSeconds int64    `json:",default=15"`
 	} `json:",optional"`
-	// Sandbox light-sandbox（NATS 执行 + etcd 发现）。
+	// Sandbox acoj-sandbox（NATS 执行 + etcd 发现）。
 	Sandbox struct {
 		NatsUrl         string `json:",optional,env=PORTAL_SANDBOX_NATS_URL"`
 		SubmitSubject   string `json:",optional,env=PORTAL_SANDBOX_SUBMIT_SUBJECT"`

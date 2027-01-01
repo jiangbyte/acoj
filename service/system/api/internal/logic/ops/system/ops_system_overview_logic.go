@@ -29,7 +29,7 @@ func (l *OpsSystemOverviewLogic) OpsSystemOverview() (*types.OpsSystemOverviewRe
 	if err := l.svcCtx.RbacGuard.Require(l.ctx, reqctx.UserId(l.ctx), perm.OpsSystemOverview); err != nil {
 		return nil, err
 	}
-	// 2. 跨服务健康仅展示应用节点，不展示 mysql/redis/etcd/nats 等依赖。
+	// 2. 跨服务健康仅展示应用节点，不展示 postgres/redis/etcd/nats 等依赖。
 	snapshot := l.svcCtx.Ops.Health()
 	items := make([]types.OpsHealthItem, 0, len(snapshot))
 	for _, item := range snapshot {

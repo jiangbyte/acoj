@@ -92,6 +92,8 @@ export function replyContestQuestion(data: {
 
 /** 一键开始竞赛查重 */
 export function runContestSimilarity(data: {
+  request_id?: string
+  retry_job_id?: string
   contest_id: string
   problem_id?: string
   threshold?: string

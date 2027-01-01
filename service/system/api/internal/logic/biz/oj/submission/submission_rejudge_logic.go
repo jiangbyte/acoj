@@ -42,17 +42,19 @@ func (l *SubmissionRejudgeLogic) SubmissionRejudge(req *types.IdsReq) error {
 		return errorx.New(400, "请选择提交")
 	}
 
-	// 2. 逐条重置入队（共享判题队列由 portal worker 认领）
-	okN := 0
+	// 2. 批量重置入队（共享判题队列由 portal worker 认领）
+	ids := make([]uint64, 0, len(rawIDs))
 	for _, sid := range rawIDs {
 		id, e := convert.ParseID(sid)
 		if e != nil || id == 0 {
 			continue
 		}
-		if err := l.svcCtx.OjRepo.ResetSubmissionForRejudge(l.ctx, id); err != nil {
-			return err
-		}
-		okN++
+		ids = append(ids, id)
+	}
+	ids = paging.UniqueUint64s(ids)
+	okN, err := l.svcCtx.OjRepo.ResetSubmissionsForRejudge(l.ctx, ids)
+	if err != nil {
+		return err
 	}
 	if okN == 0 {
 		return errorx.New(404, "提交不存在")

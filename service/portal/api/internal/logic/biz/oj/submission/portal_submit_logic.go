@@ -2,6 +2,10 @@ package submission
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"regexp"
 	"strings"
 	"time"
 
@@ -15,6 +19,8 @@ import (
 	"github.com/jiangbyte/acoj/service/portal/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/portal/api/internal/types"
 )
+
+var requestIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 
 type PortalSubmitLogic struct {
 	logx.Logger
@@ -35,6 +41,28 @@ func (l *PortalSubmitLogic) PortalSubmit(req *types.OjSubmitReq) (resp *types.Id
 	if err != nil || uid == 0 {
 		return nil, errorx.New(401, "请先登录")
 	}
+	var requestID *string
+	var requestDigest string
+	if req.RequestId != "" {
+		if !requestIDPattern.MatchString(req.RequestId) {
+			return nil, errorx.New(400, "请求 ID 格式无效")
+		}
+		requestID = &req.RequestId
+		payload, err := json.Marshal(req)
+		if err != nil {
+			return nil, err
+		}
+		hash := sha256.Sum256(payload)
+		requestDigest = hex.EncodeToString(hash[:])
+		previous, err := l.svcCtx.OjRepo.FindSubmissionRequest(l.ctx, uid, *requestID, requestDigest)
+		if err != nil {
+			return nil, err
+		}
+		if previous != nil {
+			return &types.IdResp{Id: convert.FormatID(previous.Id)}, nil
+		}
+	}
+
 	pid, err := convert.ParseID(req.ProblemId)
 	if err != nil || pid == 0 {
 		return nil, errorx.New(400, "题目 ID 无效")
@@ -116,17 +144,19 @@ func (l *PortalSubmitLogic) PortalSubmit(req *types.OjSubmitReq) (resp *types.Id
 		}
 	}
 
-	// 4. 落库；仅练习正式提交累计公开统计
+	// 4. 先检查判题依赖，再原子写入提交及公开统计。
+	if err := l.svcCtx.Sandbox.CheckAvailable(l.ctx, lang); err != nil {
+		l.Errorf("judge admission unavailable: %v", err)
+		return nil, errorx.New(503, "判题暂不可用，请稍后重试")
+	}
 	row := &ojmodel.OjSubmission{
 		UserId: uid, ProblemId: pid, ContestId: contestId, ContestProblemId: contestProblemId,
 		Language: lang, SubmitKind: kind, SourceCode: code, SourcePublic: sourcePublic,
 		Status: ojmodel.SubmissionPending, Verdict: ojmodel.VerdictPending,
+		RequestId: requestID, RequestDigest: requestDigest,
 	}
 	if err := l.svcCtx.OjRepo.CreateSubmission(l.ctx, row); err != nil {
 		return nil, err
-	}
-	if kind == ojmodel.SubmitKindFormal && contestId == 0 {
-		_ = l.svcCtx.OjRepo.IncrProblemStats(l.ctx, pid, false)
 	}
 	return &types.IdResp{Id: convert.FormatID(row.Id)}, nil
 }

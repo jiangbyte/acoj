@@ -2,28 +2,18 @@ package similarity
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
-	"time"
 
 	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
-	"github.com/jiangbyte/acoj/common/biz/similarity"
-	"github.com/jiangbyte/acoj/common/biz/similarity/pb"
 	"github.com/jiangbyte/acoj/common/convert"
 	"github.com/jiangbyte/acoj/service/system/api/internal/svc"
 	"github.com/jiangbyte/acoj/service/system/api/internal/types"
-	"github.com/zeromicro/go-zero/core/logx"
 )
 
 const (
 	similarityDefaultThreshold = 0.3
-	similarityPollTimeout      = 30 * time.Minute
-	similaritySubmitRetries    = 8
 )
 
 // similarityGroupKey 题目×语言分组键。
@@ -65,7 +55,7 @@ func parseSimilarityThreshold(raw string) (float64, error) {
 		return similarityDefaultThreshold, nil
 	}
 	v, err := strconv.ParseFloat(raw, 64)
-	if err != nil || v <= 0 || v > 1 {
+	if err != nil || !(v > 0 && v <= 1) {
 		return 0, fmt.Errorf("阈值无效")
 	}
 	return v, nil
@@ -92,166 +82,6 @@ func mapBatchBrief(b *ojmodel.OjContestSimilarityBatch) types.OjContestSimilarit
 		Message:       b.Message,
 		CreatedAt:     b.CreatedAt.Format("2006-01-02 15:04:05"),
 	}
-}
-
-// startSimilarityBatchWorker 后台轮询各 run、落盘并汇总批次（事务外远程 IO）。
-func startSimilarityBatchWorker(svcCtx *svc.ServiceContext, batchID uint64) {
-	go func() {
-		ctx := context.Background()
-		log := logx.WithContext(ctx)
-		batch, err := svcCtx.OjRepo.FindSimilarityBatchById(ctx, batchID)
-		if err != nil || batch == nil {
-			log.Errorf("similarity batch %d load: %v", batchID, err)
-			return
-		}
-		runs, err := svcCtx.OjRepo.ListSimilarityRunsByBatch(ctx, batchID)
-		if err != nil {
-			log.Errorf("similarity batch %d list runs: %v", batchID, err)
-			return
-		}
-		batch.Status = ojmodel.SimilarityStatusRunning
-		_ = svcCtx.OjRepo.SaveSimilarityBatch(ctx, batch)
-
-		var pairTotal int64
-		var maxSim float64
-		var done, failed int64
-		for i := range runs {
-			run := &runs[i]
-			if run.Status == ojmodel.SimilarityStatusFailed {
-				failed++
-				continue
-			}
-			if run.Status == ojmodel.SimilarityStatusDone {
-				done++
-				pairTotal += run.PairCount
-				if run.MaxSimilarity > maxSim {
-					maxSim = run.MaxSimilarity
-				}
-				continue
-			}
-			if err := pollAndPersistSimilarityRun(ctx, svcCtx, batch, run); err != nil {
-				run.Status = ojmodel.SimilarityStatusFailed
-				run.ErrorMessage = truncateMsg(err.Error(), 900)
-				_ = svcCtx.OjRepo.SaveSimilarityRun(ctx, run)
-				failed++
-				log.Errorf("similarity run %d failed: %v", run.Id, err)
-				continue
-			}
-			done++
-			pairTotal += run.PairCount
-			if run.MaxSimilarity > maxSim {
-				maxSim = run.MaxSimilarity
-			}
-		}
-		batch.RunDone = done
-		batch.RunFailed = failed
-		batch.PairCount = pairTotal
-		batch.MaxSimilarity = maxSim
-		if failed > 0 && done == 0 {
-			batch.Status = ojmodel.SimilarityStatusFailed
-			if batch.Message == "" {
-				batch.Message = "全部子任务失败"
-			}
-		} else if failed > 0 {
-			batch.Status = ojmodel.SimilarityStatusDone
-			batch.Message = strings.TrimSpace(batch.Message + fmt.Sprintf("；%d 组失败", failed))
-		} else {
-			batch.Status = ojmodel.SimilarityStatusDone
-		}
-		_ = svcCtx.OjRepo.SaveSimilarityBatch(ctx, batch)
-	}()
-}
-
-func pollAndPersistSimilarityRun(ctx context.Context, svcCtx *svc.ServiceContext, batch *ojmodel.OjContestSimilarityBatch, run *ojmodel.OjContestSimilarityRun) error {
-	client := svcCtx.SimilarityClient
-	if client == nil {
-		return errors.New("similarity 客户端未配置")
-	}
-	if strings.TrimSpace(run.JobId) == "" {
-		return errors.New("缺少 job_id")
-	}
-	run.Status = ojmodel.SimilarityStatusRunning
-	_ = svcCtx.OjRepo.SaveSimilarityRun(ctx, run)
-	res, err := client.WaitJob(ctx, run.JobId, similarityPollTimeout)
-	if err != nil {
-		return err
-	}
-	return persistSimilarityRunResult(ctx, svcCtx, batch, run, res)
-}
-
-func persistSimilarityRunResult(ctx context.Context, svcCtx *svc.ServiceContext, batch *ojmodel.OjContestSimilarityBatch, run *ojmodel.OjContestSimilarityRun, res *pb.CompareResult) error {
-	// 1. 从共享相似节点输出根读取结果文件（相对路径落盘）
-	outputRoot := svcCtx.SimilarityOutputRoot
-	if outputRoot == "" {
-		outputRoot = "./data/acoj/similarity-outputs"
-	}
-	readFile := func(rel string) ([]byte, error) {
-		if strings.TrimSpace(rel) == "" {
-			return nil, nil
-		}
-		return os.ReadFile(filepath.Join(outputRoot, filepath.FromSlash(rel)))
-	}
-	pairsRaw, err := readFile(res.PairsFile)
-	if err != nil {
-		return fmt.Errorf("读取 pairs: %w", err)
-	}
-	manifestRaw, err := readFile(res.ManifestFile)
-	if err != nil {
-		return fmt.Errorf("读取 manifest: %w", err)
-	}
-	parseErrRaw, err := readFile(res.ParseErrorsFile)
-	if err != nil {
-		return fmt.Errorf("读取 parse_errors: %w", err)
-	}
-
-	// 2. 落盘到 acoj 自留目录并解析
-	dir := ojmodel.SimilarityResultDir(svcCtx.SimilarityResultRoot, batch.ContestId, batch.Id, run.ProblemId, run.Language)
-	if err := ojmodel.WriteSimilarityResultFiles(dir, pairsRaw, manifestRaw, parseErrRaw); err != nil {
-		return fmt.Errorf("落盘: %w", err)
-	}
-	pairs, err := ojmodel.ReadSimilarityPairs(dir)
-	if err != nil {
-		return fmt.Errorf("解析 pairs: %w", err)
-	}
-	summary, _ := json.Marshal(res)
-	run.ResultDir = dir
-	run.PairCount = int64(len(pairs))
-	run.MaxSimilarity = res.MaxSimilarity
-	run.SummaryJSON = string(summary)
-	run.Status = ojmodel.SimilarityStatusDone
-	run.ErrorMessage = ""
-	return svcCtx.OjRepo.SaveSimilarityRun(ctx, run)
-}
-
-func submitSimilarityJobWithRetry(ctx context.Context, client *similarity.Client, req *pb.CompareRequest) (*similarity.JobSubmitResp, error) {
-	var last error
-	backoff := time.Second
-	for i := 0; i < similaritySubmitRetries; i++ {
-		resp, err := client.SubmitJob(ctx, req)
-		if err == nil {
-			return resp, nil
-		}
-		last = err
-		select {
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		case <-time.After(backoff):
-		}
-		if backoff < 16*time.Second {
-			backoff *= 2
-		}
-	}
-	if last == nil {
-		last = errors.New("提交失败")
-	}
-	return nil, last
-}
-
-func truncateMsg(s string, n int) string {
-	if len(s) <= n {
-		return s
-	}
-	return s[:n] + "..."
 }
 
 // reportPairRow 报告用可疑对（轻量字段，不含 matches）。
@@ -302,7 +132,11 @@ func forEachBatchReportPair(
 		}
 		label := labelByPid[run.ProblemId]
 		pid, lang := run.ProblemId, run.Language
-		if err := ojmodel.ScanSimilarityPairBriefs(run.ResultDir, func(p ojmodel.SimilarityPairBrief) error {
+		dir, cleanup, err := reportDirectory(ctx, run)
+		if err != nil {
+			return err
+		}
+		err = ojmodel.ScanSimilarityPairBriefs(dir, func(p ojmodel.SimilarityPairBrief) error {
 			if p.Similarity < minSim {
 				return nil
 			}
@@ -319,7 +153,9 @@ func forEachBatchReportPair(
 				SubmissionAId: aID,
 				SubmissionBId: bID,
 			})
-		}); err != nil {
+		})
+		cleanup()
+		if err != nil {
 			return err
 		}
 	}

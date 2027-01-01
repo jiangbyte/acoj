@@ -1,0 +1,24 @@
+services:
+  postgres:
+    image: ${ACOJ_PATRONI_IMAGE:?}
+    build:
+      context: .
+      dockerfile: patroni.Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${ACOJ_NODE_ADDRESS:?}:5432:5432"
+      - "${ACOJ_NODE_ADDRESS:?}:8008:8008"
+    environment:
+      PATRONI_NAME: ${ACOJ_NODE_NAME:?}
+      PATRONI_ETCD3_HOSTS: ${ACOJ_ETCD_HOSTS:?}
+      PATRONI_ETCD3_PROTOCOL: ${ACOJ_ETCD_PROTOCOL:-https}
+      PATRONI_ETCD3_CACERT: /certs/ca.crt
+      PATRONI_ETCD3_CERT: /certs/tls.crt
+      PATRONI_ETCD3_KEY: /certs/tls.key
+      PATRONI_RESTAPI_CONNECT_ADDRESS: ${ACOJ_NODE_ADDRESS:?}:8008
+      PATRONI_POSTGRESQL_CONNECT_ADDRESS: ${ACOJ_NODE_ADDRESS:?}:5432
+      PATRONI_SUPERUSER_PASSWORD: ${ACOJ_PG_SUPERUSER_PASSWORD:?}
+      PATRONI_REPLICATION_PASSWORD: ${ACOJ_PG_REPLICATION_PASSWORD:?}
+    volumes:
+      - "${ACOJ_PG_VOLUME:?}:/var/lib/postgresql"
+      - "${ACOJ_ETCD_TLS_DIR:?}:/certs:ro"

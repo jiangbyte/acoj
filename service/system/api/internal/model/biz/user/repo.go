@@ -76,7 +76,7 @@ func (r *Repo) BumpAuthVersion(ctx context.Context, userId uint64) error {
 		return nil
 	}
 	return r.withCtx(ctx).Model(&BizUser{}).Where("id = ?", userId).
-		UpdateColumn("auth_version", gorm.Expr("auth_version + 1")).Error
+		Updates(map[string]any{"auth_version": gorm.Expr("auth_version + 1")}).Error
 }
 
 func (r *Repo) UpdatePasswordIfCurrent(ctx context.Context, userId, updatedBy uint64, oldHash, hash string, changedAt time.Time, mustChange int64) error {
@@ -102,12 +102,15 @@ func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]BizUser, error) {
 		return nil, nil
 	}
 	var out []BizUser
-	for _, part := range paging.Chunk(ids, paging.InSize) {
+	if err := paging.SafeIn(ids, func(part []uint64) error {
 		var rows []BizUser
 		if err := r.withCtx(ctx).Where("id IN ?", part).Find(&rows).Error; err != nil {
-			return nil, err
+			return err
 		}
 		out = append(out, rows...)
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 	return out, nil
 }
@@ -119,17 +122,20 @@ func (r *Repo) MapBriefByIds(ctx context.Context, ids []uint64) (map[uint64]BizU
 	if len(ids) == 0 {
 		return out, nil
 	}
-	for _, part := range paging.Chunk(ids, paging.InSize) {
+	if err := paging.SafeIn(ids, func(part []uint64) error {
 		var rows []BizUser
 		if err := r.withCtx(ctx).
 			Select("id", "username", "nickname", "status").
 			Where("id IN ?", part).
 			Find(&rows).Error; err != nil {
-			return nil, err
+			return err
 		}
 		for _, u := range rows {
 			out[u.Id] = u
 		}
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 	return out, nil
 }
@@ -169,10 +175,13 @@ func (r *Repo) Delete(ctx context.Context, ids []uint64) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	for _, part := range paging.Chunk(ids, paging.InSize) {
+	if err := paging.SafeIn(ids, func(part []uint64) error {
 		if err := r.withCtx(ctx).Where("id IN ?", part).Delete(&BizUser{}).Error; err != nil {
 			return err
 		}
+		return nil
+	}); err != nil {
+		return err
 	}
 	return nil
 }
@@ -224,10 +233,13 @@ func (r *Repo) TrimPasswordHistory(ctx context.Context, userId uint64, keep int)
 			delIds = append(delIds, id)
 		}
 	}
-	for _, part := range paging.Chunk(delIds, paging.InSize) {
+	if err := paging.SafeIn(delIds, func(part []uint64) error {
 		if err := r.withCtx(ctx).Where("id IN ?", part).Delete(&PasswordHistory{}).Error; err != nil {
 			return err
 		}
+		return nil
+	}); err != nil {
+		return err
 	}
 	return nil
 }
@@ -237,10 +249,13 @@ func (r *Repo) DeletePasswordHistoryByUserIds(ctx context.Context, userIds []uin
 	if len(userIds) == 0 {
 		return nil
 	}
-	for _, part := range paging.Chunk(userIds, paging.InSize) {
+	if err := paging.SafeIn(userIds, func(part []uint64) error {
 		if err := r.withCtx(ctx).Where("user_id IN ?", part).Delete(&PasswordHistory{}).Error; err != nil {
 			return err
 		}
+		return nil
+	}); err != nil {
+		return err
 	}
 	return nil
 }

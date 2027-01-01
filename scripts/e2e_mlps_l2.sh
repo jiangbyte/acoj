@@ -9,12 +9,11 @@ PRIV="${PWD_PRIV:-c351ebb6ad36d77acffaa929e770d040033d67d454b3aacc543fc957524e59
 USER="${SMOKE_USER:-superadmin}"
 PASS="${SMOKE_PASS:-Admin@123456}"
 REDIS_PASS="${REDIS_PASS:-infra123!}"
-MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD:-infra123!}"
-REDIS_CONTAINER="${REDIS_CONTAINER:-acoj-redis}"
-MYSQL_CONTAINER="${MYSQL_CONTAINER:-acoj-mysql}"
+REDIS_CONTAINER="${REDIS_CONTAINER:-acoj-go-redis}"
+POSTGRES_CONTAINER="${POSTGRES_CONTAINER:-acoj-go-postgres}"
 
 redis_cli() { docker exec "$REDIS_CONTAINER" redis-cli -a "$REDIS_PASS" --no-auth-warning "$@"; }
-mysql_cli() { docker exec "$MYSQL_CONTAINER" mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 "$@"; }
+source "$(dirname "${BASH_SOURCE[0]}")/lib/postgres.sh"
 enc() { go run "$ROOT/scripts/pwdenc/main.go" "$PRIV" "$1"; }
 code_of() { python3 -c "import sys,json; print(json.load(sys.stdin).get('code',-999))"; }
 json_get() { python3 -c "import sys,json; d=json.load(sys.stdin); print(d$1)"; }
@@ -92,10 +91,10 @@ echo "OK   concurrent_sessions (alive=$ALIVE)"
 
 echo "== 2. lock kills existing sessions =="
 # 建测试用户并登录，再用错误密码打满失败次数（Go 侧写入 locked_until + 吊销会话）
-mysql_cli -e "USE acoj_gozero;
+pg_cli -c "
 INSERT INTO sys_user (username,nickname,password_hash,org_id,status,fail_count,must_change_password,password_changed_at,created_by,updated_by)
-SELECT 'mlps_lock','锁测','\$2a\$10\$h82iSyCZiOwJV9EbIq5awOd3zdB6WGMR8MHfgtzQoBTIpxymvz6zK',1,1,0,0,NOW(3),0,0
-FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_user WHERE username='mlps_lock');
+SELECT 'mlps_lock','锁测','\$2a\$10\$h82iSyCZiOwJV9EbIq5awOd3zdB6WGMR8MHfgtzQoBTIpxymvz6zK',1,1,0,0,CURRENT_TIMESTAMP(3),0,0
+ WHERE NOT EXISTS (SELECT 1 FROM sys_user WHERE username='mlps_lock');
 UPDATE sys_user SET fail_count=0, locked_until=NULL, status=1 WHERE username='mlps_lock';
 " >/dev/null
 LOCK_LOGIN="$(login_sys mlps_lock "$PASS")"
@@ -123,7 +122,7 @@ assert_ok admin_login "$ADMIN"
 ATOK="$(printf '%s' "$ADMIN" | json_get "['data']['token']")"
 AUTH=(-H "Authorization: $ATOK" -H 'Content-Type: application/json')
 # 清理上次残留
-mysql_cli -e "USE acoj_gozero;
+pg_cli -c "
 DELETE FROM rel_user_role WHERE role_id IN (SELECT id FROM sys_role WHERE code='mlps_role_tmp');
 DELETE FROM rel_role_resources WHERE role_id IN (SELECT id FROM sys_role WHERE code='mlps_role_tmp');
 DELETE FROM sys_role WHERE code='mlps_role_tmp';" >/dev/null
@@ -136,10 +135,10 @@ assert_ok reauth_bind "$BRT"
 BTKT2="$(printf '%s' "$BRT" | json_get "['data']['reauth_ticket']")"
 assert_ok role_bind "$(curl -sS -X POST -H "Authorization: $ATOK" -H "X-Reauth-Ticket: $BTKT2" -H 'Content-Type: application/json' \
   "$SYS/role/resource/bind" -d "{\"role_id\":\"$RID\",\"resource_ids\":[\"54\"]}")"
-mysql_cli -e "USE acoj_gozero;
+pg_cli -c "
 INSERT INTO sys_user (username,nickname,password_hash,org_id,status,fail_count,must_change_password,password_changed_at,created_by,updated_by)
-SELECT 'mlps_rbac','权测','\$2a\$10\$h82iSyCZiOwJV9EbIq5awOd3zdB6WGMR8MHfgtzQoBTIpxymvz6zK',1,1,0,0,NOW(3),0,0
-FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_user WHERE username='mlps_rbac');
+SELECT 'mlps_rbac','权测','\$2a\$10\$h82iSyCZiOwJV9EbIq5awOd3zdB6WGMR8MHfgtzQoBTIpxymvz6zK',1,1,0,0,CURRENT_TIMESTAMP(3),0,0
+ WHERE NOT EXISTS (SELECT 1 FROM sys_user WHERE username='mlps_rbac');
 UPDATE sys_user SET status=1, fail_count=0, locked_until=NULL, must_change_password=0 WHERE username='mlps_rbac';
 SET @uid=(SELECT id FROM sys_user WHERE username='mlps_rbac');
 DELETE FROM rel_user_role WHERE user_id=@uid;
@@ -249,7 +248,7 @@ fi
 echo "OK   portal_register_rate_limit"
 
 echo "== 7. cleanup temp =="
-mysql_cli -e "USE acoj_gozero;
+pg_cli -c "
 DELETE FROM rel_user_role WHERE user_id IN (SELECT id FROM sys_user WHERE username IN ('mlps_rbac','mlps_lock'));
 DELETE FROM sys_user WHERE username IN ('mlps_rbac','mlps_lock');
 DELETE FROM rel_role_resources WHERE role_id IN (SELECT id FROM sys_role WHERE code='mlps_role_tmp');

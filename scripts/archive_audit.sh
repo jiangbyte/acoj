@@ -3,9 +3,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT_DIR="${OUT_DIR:-$ROOT/data/audit_archive}"
-MYSQL_CONTAINER="${MYSQL_CONTAINER:-acoj-mysql}"
-MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD:-infra123!}"
-DB="${DB:-acoj_gozero}"
+POSTGRES_CONTAINER="${POSTGRES_CONTAINER:-acoj-go-postgres}"
+DB="${DB:-acoj}"
 RETAIN_DAYS="${RETAIN_DAYS:-180}"
 TS="$(date +%Y%m%d_%H%M%S)"
 CUTOFF="$(date -d "$RETAIN_DAYS days ago" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date -v-"${RETAIN_DAYS}d" '+%Y-%m-%d %H:%M:%S')"
@@ -15,11 +14,11 @@ OPER_CSV="$OUT_DIR/oper_${TS}.csv"
 MANIFEST="$OUT_DIR/manifest_${TS}.sm3"
 
 echo "archive audit before $CUTOFF (retain ${RETAIN_DAYS}d)"
-docker exec "$MYSQL_CONTAINER" mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --batch --raw -e \
-  "SELECT id,user_id,username,ip,user_agent,result,message,prev_hash,row_hash,hash_version,created_at FROM $DB.sys_login_log WHERE created_at < '$CUTOFF' ORDER BY id" \
+docker exec "$POSTGRES_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U acoj -d "$DB" --csv -c \
+  "SELECT id,user_id,username,ip,user_agent,result,message,prev_hash,row_hash,hash_version,created_at FROM sys_login_log WHERE created_at < '$CUTOFF' ORDER BY id" \
   > "$LOGIN_CSV"
-docker exec "$MYSQL_CONTAINER" mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --batch --raw -e \
-  "SELECT id,user_id,username,module,action,method,path,ip,latency_ms,result,message,prev_hash,row_hash,hash_version,created_at FROM $DB.sys_oper_log WHERE created_at < '$CUTOFF' ORDER BY id" \
+docker exec "$POSTGRES_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U acoj -d "$DB" --csv -c \
+  "SELECT id,user_id,username,module,action,method,path,ip,latency_ms,result,message,prev_hash,row_hash,hash_version,created_at FROM sys_oper_log WHERE created_at < '$CUTOFF' ORDER BY id" \
   > "$OPER_CSV"
 
 {
@@ -36,7 +35,7 @@ docker exec "$MYSQL_CONTAINER" mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --batch --r
 
 if [[ "${ARCHIVE_DELETE:-0}" == "1" ]]; then
   echo "ARCHIVE_DELETE=1: deleting archived rows from DB"
-  docker exec "$MYSQL_CONTAINER" mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e \
-    "DELETE FROM $DB.sys_login_log WHERE created_at < '$CUTOFF'; DELETE FROM $DB.sys_oper_log WHERE created_at < '$CUTOFF';"
+  docker exec "$POSTGRES_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U acoj -d "$DB" -c \
+    "DELETE FROM sys_login_log WHERE created_at < '$CUTOFF'; DELETE FROM sys_oper_log WHERE created_at < '$CUTOFF';"
 fi
 echo "done: $LOGIN_CSV $OPER_CSV $MANIFEST"

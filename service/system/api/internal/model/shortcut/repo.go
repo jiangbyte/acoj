@@ -61,16 +61,53 @@ func (r *Repo) Update(ctx context.Context, row *SysUserShortcut) error {
 	return r.withCtx(ctx).Model(row).Select("resource_id", "sort", "updated_by", "updated_at").Updates(row).Error
 }
 
+// DeleteByUserIds 删除这些用户的全部快捷入口。
+func (r *Repo) DeleteByUserIds(ctx context.Context, userIds []uint64) error {
+	userIds = paging.UniqueUint64s(userIds)
+	if len(userIds) == 0 {
+		return nil
+	}
+	if err := paging.SafeIn(userIds, func(part []uint64) error {
+		if err := r.withCtx(ctx).Where("user_id IN ?", part).Delete(&SysUserShortcut{}).Error; err != nil {
+			return err
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	return nil
+}
+
+// DeleteByResourceIds 删除指向这些资源的快捷入口。
+func (r *Repo) DeleteByResourceIds(ctx context.Context, resourceIds []uint64) error {
+	resourceIds = paging.UniqueUint64s(resourceIds)
+	if len(resourceIds) == 0 {
+		return nil
+	}
+	if err := paging.SafeIn(resourceIds, func(part []uint64) error {
+		if err := r.withCtx(ctx).Where("resource_id IN ?", part).Delete(&SysUserShortcut{}).Error; err != nil {
+			return err
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	return nil
+}
+
 // DeleteByUserAndIds 仅删除属于该用户的行，防越权。
 func (r *Repo) DeleteByUserAndIds(ctx context.Context, userId uint64, ids []uint64) error {
 	ids = paging.UniqueUint64s(ids)
 	if len(ids) == 0 {
 		return nil
 	}
-	for _, part := range paging.Chunk(ids, paging.InSize) {
+	if err := paging.SafeIn(ids, func(part []uint64) error {
 		if err := r.withCtx(ctx).Where("user_id = ? AND id IN ?", userId, part).Delete(&SysUserShortcut{}).Error; err != nil {
 			return err
 		}
+		return nil
+	}); err != nil {
+		return err
 	}
 	return nil
 }

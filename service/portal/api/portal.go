@@ -52,7 +52,7 @@ func main() {
 	// 3. Swagger（默认关；本地 Enabled=true 或 PORTAL_SWAGGER_ENABLED=true）
 	swaggerui.Register(server, c.Swagger.Enabled, swaggerDoc)
 
-	// 4. 业务侧判题 worker（对接 light-sandbox）
+	// 4. 业务侧判题 worker（对接 acoj-sandbox）
 	workerCtx, cancelWorker := context.WithCancel(context.Background())
 	defer cancelWorker()
 	judge.StartWorker(ctx, workerCtx)

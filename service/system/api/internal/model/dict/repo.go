@@ -2,6 +2,7 @@ package dict
 
 import (
 	"context"
+	"time"
 
 	"gorm.io/gorm"
 
@@ -33,12 +34,15 @@ func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]SysDict, error) {
 		return nil, nil
 	}
 	var list []SysDict
-	for _, part := range paging.Chunk(ids, paging.InSize) {
+	if err := paging.SafeIn(ids, func(part []uint64) error {
 		var chunk []SysDict
 		if err := r.withCtx(ctx).Where("id IN ?", part).Find(&chunk).Error; err != nil {
-			return nil, err
+			return err
 		}
 		list = append(list, chunk...)
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 	return list, nil
 }
@@ -59,12 +63,15 @@ func (r *Repo) CountChildren(ctx context.Context, parentIds []uint64) (int64, er
 		return 0, nil
 	}
 	var total int64
-	for _, part := range paging.Chunk(parentIds, paging.InSize) {
+	if err := paging.SafeIn(parentIds, func(part []uint64) error {
 		var n int64
 		if err := r.withCtx(ctx).Model(&SysDict{}).Where("parent_id IN ?", part).Count(&n).Error; err != nil {
-			return 0, err
+			return err
 		}
 		total += n
+		return nil
+	}); err != nil {
+		return 0, err
 	}
 	return total, nil
 }
@@ -128,7 +135,7 @@ func (r *Repo) Create(ctx context.Context, row *SysDict) error {
 	if err := db.Create(row).Error; err != nil {
 		return err
 	}
-	return db.Exec("UPDATE sys_dict SET status = ? WHERE id = ?", wantStatus, row.Id).Error
+	return db.Exec("UPDATE sys_dict SET status = ?, updated_at = ? WHERE id = ?", wantStatus, time.Now(), row.Id).Error
 }
 
 func (r *Repo) Save(ctx context.Context, row *SysDict) error {
@@ -140,10 +147,13 @@ func (r *Repo) Delete(ctx context.Context, ids []uint64) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	for _, part := range paging.Chunk(ids, paging.InSize) {
+	if err := paging.SafeIn(ids, func(part []uint64) error {
 		if err := r.withCtx(ctx).Where("id IN ?", part).Delete(&SysDict{}).Error; err != nil {
 			return err
 		}
+		return nil
+	}); err != nil {
+		return err
 	}
 	return nil
 }

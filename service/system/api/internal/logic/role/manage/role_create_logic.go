@@ -6,7 +6,7 @@ import (
 	rolelogic "github.com/jiangbyte/acoj/service/system/api/internal/logic/role"
 	"strings"
 
-	"github.com/go-sql-driver/mysql"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/zeromicro/go-zero/core/logx"
 
 	"github.com/jiangbyte/acoj/common/audit"
@@ -114,8 +114,8 @@ func (l *RoleCreateLogic) RoleCreate(req *types.RoleCreateReq) (resp *types.IdRe
 		}
 		return tx.Role.ReplaceOrgs(l.ctx, role.Id, orgRows)
 	}); err != nil {
-		var me *mysql.MySQLError
-		if errors.As(err, &me) && me.Number == 1062 {
+		var me *pgconn.PgError
+		if errors.As(err, &me) && me.Code == "23505" {
 			return nil, errorx.New(400, "角色编码已存在")
 		}
 		if strings.Contains(err.Error(), "Duplicate") {

@@ -1,38 +1,34 @@
-# acoj 独立开发编排：所有容器和网络均以 acoj-* 命名。
-# 不复用、不接管宿主机上已有的 mysql/redis/nats/etcd 容器。
-# Go 服务仍在宿主机运行；它们通过下方发布到 127.0.0.1 的专用端口接入本项目编排。
-# 运行配置统一放在 ./compose；持久化数据统一放在项目根 ./data/acoj。
-# 开发阶段不设 restart 策略，需要时手动 `docker compose up -d`。
-name: acoj
+name: acoj-go
 
 services:
-  mysql:
-    image: mysql:9.7.2
-    container_name: acoj-mysql
+  postgres:
+    image: postgres:19.0
+    command: ["postgres", "-c", "timezone=Asia/Shanghai"]
+    container_name: acoj-go-postgres
+    restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: "infra123!"
-      TZ: Asia/Shanghai
-    ports:
-      - "13306:3306"
+      POSTGRES_USER: acoj
+      POSTGRES_PASSWORD: acoj_dev
+      POSTGRES_DB: acoj
+    ports: ["127.0.0.1:15432:5432"]
     volumes:
-      - ./compose/mysql.cnf:/etc/mysql/conf.d/acoj.cnf:ro
-      - ./data/acoj/mysql:/var/lib/mysql
-      - ./deploy/sql/acoj_init_auto_increment.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+      - ./data/acoj/postgres:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p'infra123!' --silent"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "acoj", "-d", "acoj"]
       interval: 5s
-      timeout: 3s
+      timeout: 4s
       retries: 30
 
   redis:
-    image: redis:8.8.2
-    container_name: acoj-redis
+    restart: unless-stopped
+    image: redis:8.2.13
+    container_name: acoj-go-redis
     command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
     ports:
-      - "16379:6379"
+      - "127.0.0.1:16379:6379"
     volumes:
       - ./compose/redis.conf:/usr/local/etc/redis/redis.conf:ro
-      - ./data/acoj/redis:/data
+      - ./data/acoj/pg-stack/redis:/data
     healthcheck:
       test: ["CMD-SHELL", "redis-cli -a 'infra123!' --no-auth-warning ping | grep -q PONG"]
       interval: 5s
@@ -40,17 +36,18 @@ services:
       retries: 30
 
   nats:
-    image: nats:2.11
+    restart: unless-stopped
+    image: nats:2.14.11
     container_name: acoj-nats
     command: ["--config", "/etc/nats/nats-server.conf"]
     ports:
-      - "14222:4222"
-      - "18222:8222"
+      - "127.0.0.1:14222:4222"
+      - "127.0.0.1:18222:8222"
     volumes:
       - ./compose/nats-server.conf:/etc/nats/nats-server.conf:ro
-      - ./data/acoj/nats:/data
+      - ./data/acoj/pg-stack/nats:/data
 
-  # nats:2.11 是不含 shell/curl 的镜像，用本机已有 curl 镜像做一次性就绪探测。
+  # nats:2.14 是不含 shell/curl 的镜像，用本机已有 curl 镜像做一次性就绪探测。
   nats-ready:
     image: curlimages/curl:8.5.0
     container_name: acoj-nats-ready
@@ -62,14 +59,15 @@ services:
       - curl --retry 30 --retry-delay 1 --retry-connrefused -fsS http://acoj-nats:8222/healthz >/dev/null
 
   etcd:
-    image: quay.io/coreos/etcd:v3.5.15
+    restart: unless-stopped
+    image: quay.io/coreos/etcd:v3.7.5
     container_name: acoj-etcd
     command: ["/usr/local/bin/etcd", "--config-file=/etc/etcd/etcd.conf.yml"]
     ports:
-      - "12379:2379"
+      - "127.0.0.1:12379:2379"
     volumes:
       - ./compose/etcd.conf.yml:/etc/etcd/etcd.conf.yml:ro
-      - ./data/acoj/etcd:/etcd-data
+      - ./data/acoj/pg-stack/etcd:/etcd-data
 
   # etcd 镜像没有 shell；通过同一镜像的 HTTP 网关完成首次鉴权初始化。
   # 后续启动会校验 root 凭据，不会重复破坏已有鉴权状态。
@@ -88,32 +86,35 @@ services:
       - |
         curl --retry 30 --retry-delay 1 --retry-connrefused -fsS "$$ETCD_URL/health" >/dev/null
         status_code=$$(curl -sS -o /tmp/auth-status -w '%{http_code}' -X POST "$$ETCD_URL/v3/auth/status" -H 'Content-Type: application/json' -d '{}')
-        if [ "$$status_code" = "200" ]; then
-          curl -sS -o /dev/null -X POST "$$ETCD_URL/v3/auth/user/delete" \
-            -H 'Content-Type: application/json' \
-            -d "{\"name\":\"$$ETCD_USER\"}" || true
-          curl -fsS -X POST "$$ETCD_URL/v3/auth/user/add" \
-            -H 'Content-Type: application/json' \
-            -d "{\"name\":\"$$ETCD_USER\",\"password\":\"$$ETCD_PASS\"}" >/dev/null
+        if [ "$$status_code" = "200" ] && ! grep -Eq '"enabled":[[:space:]]*true' /tmp/auth-status; then
+          curl -fsS -X POST "$$ETCD_URL/v3/auth/user/list" -d '{}' > /tmp/users
+          if ! grep -q "\"$$ETCD_USER\"" /tmp/users; then
+            curl -fsS -X POST "$$ETCD_URL/v3/auth/user/add" \
+              -H 'Content-Type: application/json' \
+              -d "{\"name\":\"$$ETCD_USER\",\"password\":\"$$ETCD_PASS\"}" >/dev/null
+          fi
           curl -fsS -X POST "$$ETCD_URL/v3/auth/user/grant" \
             -H 'Content-Type: application/json' \
             -d "{\"user\":\"$$ETCD_USER\",\"role\":\"root\"}" >/dev/null
           curl -fsS -X POST "$$ETCD_URL/v3/auth/enable" \
             -H 'Content-Type: application/json' \
             -d '{}' >/dev/null
-          exit 0
         fi
-        if grep -q 'user name is empty' /tmp/auth-status; then
-          curl -fsS -X POST "$$ETCD_URL/v3/auth/authenticate" \
-            -H 'Content-Type: application/json' \
+        curl -fsS -X POST "$$ETCD_URL/v3/auth/authenticate" \
+          -H 'Content-Type: application/json' \
             -d "{\"name\":\"$$ETCD_USER\",\"password\":\"$$ETCD_PASS\"}" >/dev/null
-          exit 0
-        fi
-        cat /tmp/auth-status >&2
-        exit 1
 
-  light-sandbox:
-    image: registry.cn-beijing.aliyuncs.com/jiangbytecr/light-sandbox:v0.3.1
+
+  acoj-sandbox:
+    restart: unless-stopped
+    build: ../acoj-sandbox
+    image: ${DOCKER_REG:-registry.cn-beijing.aliyuncs.com/jiangbytecr}/acojn-sandbox:${IMAGE_TAG:-0.1.0}
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/8888; printf 'GET /api/v1/health HTTP/1.0\\r\\n\\r\\n' >&3; grep -q '^HTTP/1.[01] 200' <&3"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    pull_policy: never
     container_name: acoj-sandbox
     privileged: true
     # 沙箱需要宿主 cgroup namespace 才能创建隔离的执行单元。
@@ -124,15 +125,23 @@ services:
       nats-ready:
         condition: service_completed_successfully
     ports:
-      - "18888:8888"
+      - "127.0.0.1:18888:8888"
     volumes:
-      - ./compose/light-sandbox.yaml:/etc/light-sandbox/sandbox.yaml:ro
+      - ./compose/acoj-sandbox.yaml:/etc/acoj-sandbox/sandbox.yaml:ro
       - ./data/acoj/files:/sandbox/files
       - ./data/acoj/cases:/sandbox/cases
       - ./data/acoj/outputs:/sandbox/outputs
 
-  light-similarity:
-    image: registry.cn-beijing.aliyuncs.com/jiangbytecr/light-similarity:v0.3.1
+  acoj-similarity:
+    restart: unless-stopped
+    build: ../acoj-similarity
+    image: ${DOCKER_REG:-registry.cn-beijing.aliyuncs.com/jiangbytecr}/acojn-similarity:${IMAGE_TAG:-0.1.0}
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/8890; printf 'GET /api/v1/health HTTP/1.0\\r\\n\\r\\n' >&3; grep -q '^HTTP/1.[01] 200' <&3"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    pull_policy: never
     container_name: acoj-similarity
     depends_on:
       etcd-auth-init:
@@ -140,15 +149,23 @@ services:
       nats-ready:
         condition: service_completed_successfully
     ports:
-      - "18892:8890"
+      - "127.0.0.1:18892:8890"
     volumes:
-      - ./compose/light-similarity.yaml:/etc/light-similarity/similarity.yaml:ro
-      - ./data/acoj/similarity-submissions:/var/tmp/light-similarity/submissions
-      - ./data/acoj/similarity-outputs:/var/tmp/light-similarity/outputs
+      - ./compose/acoj-similarity.yaml:/etc/acoj-similarity/similarity.yaml:ro
+      - ./data/acoj/similarity-submissions:/var/tmp/acoj-similarity/submissions
+      - ./data/acoj/similarity-outputs:/var/tmp/acoj-similarity/outputs
 
-  light-sandbox-worker-2:
+  acoj-sandbox-worker-2:
+    restart: unless-stopped
     profiles: ["multi-worker"]
-    image: registry.cn-beijing.aliyuncs.com/jiangbytecr/light-sandbox:v0.3.1
+    build: ../acoj-sandbox
+    image: ${DOCKER_REG:-registry.cn-beijing.aliyuncs.com/jiangbytecr}/acojn-sandbox:${IMAGE_TAG:-0.1.0}
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/8888; printf 'GET /api/v1/health HTTP/1.0\\r\\n\\r\\n' >&3; grep -q '^HTTP/1.[01] 200' <&3"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    pull_policy: never
     container_name: acoj-sandbox-worker-2
     privileged: true
     cgroup: host
@@ -158,14 +175,22 @@ services:
       nats-ready:
         condition: service_completed_successfully
     volumes:
-      - ./compose/light-sandbox.yaml:/etc/light-sandbox/sandbox.yaml:ro
+      - ./compose/acoj-sandbox.yaml:/etc/acoj-sandbox/sandbox.yaml:ro
       - ./data/acoj/files:/sandbox/files
       - ./data/acoj/cases:/sandbox/cases
       - ./data/acoj/outputs:/sandbox/outputs
 
-  light-similarity-worker-2:
+  acoj-similarity-worker-2:
+    restart: unless-stopped
     profiles: ["multi-worker"]
-    image: registry.cn-beijing.aliyuncs.com/jiangbytecr/light-similarity:v0.3.1
+    build: ../acoj-similarity
+    image: ${DOCKER_REG:-registry.cn-beijing.aliyuncs.com/jiangbytecr}/acojn-similarity:${IMAGE_TAG:-0.1.0}
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/8890; printf 'GET /api/v1/health HTTP/1.0\\r\\n\\r\\n' >&3; grep -q '^HTTP/1.[01] 200' <&3"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    pull_policy: never
     container_name: acoj-similarity-worker-2
     depends_on:
       etcd-auth-init:
@@ -173,10 +198,107 @@ services:
       nats-ready:
         condition: service_completed_successfully
     volumes:
-      - ./compose/light-similarity.yaml:/etc/light-similarity/similarity.yaml:ro
-      - ./data/acoj/similarity-submissions:/var/tmp/light-similarity/submissions
-      - ./data/acoj/similarity-outputs:/var/tmp/light-similarity/outputs
+      - ./compose/acoj-similarity.yaml:/etc/acoj-similarity/similarity.yaml:ro
+      - ./data/acoj/similarity-submissions:/var/tmp/acoj-similarity/submissions
+      - ./data/acoj/similarity-outputs:/var/tmp/acoj-similarity/outputs
+
+
+  system:
+    image: ${DOCKER_REG:-registry.cn-beijing.aliyuncs.com/jiangbytecr}/acojn-system:${IMAGE_TAG:-0.1.0}
+    pull_policy: never
+    profiles: [full]
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: compose/api.Dockerfile
+      args: {API: system}
+    ports: ["127.0.0.1:8888:8888"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      etcd-auth-init: {condition: service_completed_successfully}
+      nats-ready: {condition: service_completed_successfully}
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./data/storage:/app/data/storage
+      - ./data/acoj/files:/app/data/acoj/files
+      - ./data/acoj/cases:/app/data/acoj/cases
+      - ./data/acoj/outputs:/app/data/acoj/outputs
+      - ./data/acoj/similarity:/app/data/acoj/similarity
+      - ./data/acoj/similarity-submissions:/app/data/acoj/similarity-submissions
+      - ./data/acoj/similarity-outputs:/app/data/acoj/similarity-outputs
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/8888"]
+      interval: 5s
+      retries: 20
+
+  web-admin:
+    image: ${DOCKER_REG:-registry.cn-beijing.aliyuncs.com/jiangbytecr}/acojn-web-admin:${IMAGE_TAG:-0.1.0}
+    pull_policy: never
+    profiles: [full]
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: compose/web.Dockerfile
+      args: {WEB: admin}
+    environment:
+      BACKEND: system:8888
+    ports: ["127.0.0.1:8081:80"]
+    depends_on:
+      system: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 5s
+      retries: 20
+
+  portal:
+    image: ${DOCKER_REG:-registry.cn-beijing.aliyuncs.com/jiangbytecr}/acojn-portal:${IMAGE_TAG:-0.1.0}
+    pull_policy: never
+    profiles: [full]
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: compose/api.Dockerfile
+      args: {API: portal}
+    ports: ["127.0.0.1:8890:8890"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      etcd-auth-init: {condition: service_completed_successfully}
+      nats-ready: {condition: service_completed_successfully}
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./data/storage:/app/data/storage
+      - ./data/acoj/files:/app/data/acoj/files
+      - ./data/acoj/cases:/app/data/acoj/cases
+      - ./data/acoj/outputs:/app/data/acoj/outputs
+      - ./data/acoj/similarity:/app/data/acoj/similarity
+      - ./data/acoj/similarity-submissions:/app/data/acoj/similarity-submissions
+      - ./data/acoj/similarity-outputs:/app/data/acoj/similarity-outputs
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/8890"]
+      interval: 5s
+      retries: 20
+
+  web-portal:
+    image: ${DOCKER_REG:-registry.cn-beijing.aliyuncs.com/jiangbytecr}/acojn-web-portal:${IMAGE_TAG:-0.1.0}
+    pull_policy: never
+    profiles: [full]
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: compose/web.Dockerfile
+      args: {WEB: portal}
+    environment:
+      BACKEND: portal:8890
+    ports: ["127.0.0.1:8082:80"]
+    depends_on:
+      portal: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 5s
+      retries: 20
 
 networks:
   default:
-    name: acoj-network
+    name: acoj-go-network

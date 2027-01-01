@@ -59,29 +59,30 @@ func (l *PortalProblemPageLogic) PortalProblemPage(req *types.OjProblemPageReq) 
 	}
 
 	uid, _ := convert.ParseID(reqctx.UserId(l.ctx))
+	problemIds := make([]uint64, 0, len(rows))
+	catIds := make([]uint64, 0, len(rows))
+	for _, r := range rows {
+		problemIds = append(problemIds, r.Id)
+		if r.CategoryId > 0 {
+			catIds = append(catIds, r.CategoryId)
+		}
+	}
 	acceptedMap := map[uint64]bool{}
 	if uid > 0 {
-		problemIds := make([]uint64, 0, len(rows))
-		for _, r := range rows {
-			problemIds = append(problemIds, r.Id)
-		}
 		acceptedMap, err = l.svcCtx.OjRepo.MapUserAcceptedProblemIds(l.ctx, uid, problemIds)
 		if err != nil {
 			return nil, err
 		}
 	}
-	catIds := make([]uint64, 0, len(rows))
-	for _, r := range rows {
-		if r.CategoryId > 0 {
-			catIds = append(catIds, r.CategoryId)
-		}
-	}
 	catNames, _ := l.svcCtx.OjRepo.MapCategoryNamesByIds(l.ctx, catIds)
+	tagMap, err := l.svcCtx.OjRepo.MapTagNamesByProblemIds(l.ctx, problemIds)
+	if err != nil {
+		return nil, err
+	}
 
 	items := make([]types.OjProblemInfo, 0, len(rows))
 	for i := range rows {
-		tags, _ := l.svcCtx.OjRepo.ListTagNames(l.ctx, rows[i].Id)
-		info := toPortalProblem(&rows[i], tags, nil, catNames[rows[i].CategoryId])
+		info := toPortalProblem(&rows[i], tagMap[rows[i].Id], nil, catNames[rows[i].CategoryId])
 		info.Description = ""
 		info.InputDesc = ""
 		info.OutputDesc = ""

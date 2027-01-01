@@ -10,8 +10,12 @@ import (
 	"github.com/jiangbyte/acoj/common/biz/similarity/pb"
 )
 
-// 对接本地 light-similarity（NATS + etcd）；未启动则跳过。
+// 对接本地 acoj-similarity（NATS + etcd）；未启动则跳过。
 func TestClientSubmitAndWait(t *testing.T) {
+	subRoot := os.Getenv("SIMILARITY_SUBMISSION_ROOT")
+	if subRoot == "" {
+		t.Skip("set SIMILARITY_SUBMISSION_ROOT to the mount shared with the integration worker")
+	}
 	natsURL := os.Getenv("SIMILARITY_NATS_URL")
 	if natsURL == "" {
 		natsURL = "nats://127.0.0.1:14222"
@@ -39,7 +43,7 @@ func TestClientSubmitAndWait(t *testing.T) {
 	c, err := NewClient(Config{
 		NatsUrl:       natsURL,
 		EtcdEndpoints: []string{etcdEp},
-		EtcdPrefix:    "/light-similarity/nodes",
+		EtcdPrefix:    "/acoj-similarity/nodes",
 		Username:      natsUser,
 		Password:      natsPass,
 		EtcdUsername:  etcdUser,
@@ -47,7 +51,7 @@ func TestClientSubmitAndWait(t *testing.T) {
 		Timeout:       30 * time.Second,
 	})
 	if err != nil {
-		t.Skipf("light-similarity 不可用: %v", err)
+		t.Fatalf("acoj-similarity 不可用: %v", err)
 	}
 	defer c.Close()
 
@@ -59,11 +63,7 @@ func main() { x := 1; y := 2; z := x + y; println(z) }
 	clone := `package main
 func main() { a := 1; b := 2; c := a + b; println(c) }
 `
-	// 源码走 NFS：写入 SubmissionRoot 下唯一目录，消息只传相对 source_dir
-	subRoot := os.Getenv("SIMILARITY_SUBMISSION_ROOT")
-	if subRoot == "" {
-		subRoot = "./data/acoj/similarity-submissions"
-	}
+	// The integration worker must see the same submission directory.
 	if err := os.MkdirAll(subRoot, 0o755); err != nil {
 		t.Fatalf("准备 SubmissionRoot: %v", err)
 	}

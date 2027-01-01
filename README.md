@@ -9,7 +9,7 @@
 
 [![Go](https://img.shields.io/badge/Go-1.27+-00ADD8?logo=go&logoColor=white)](https://go.dev/)
 [![go-zero](https://img.shields.io/badge/go--zero-1.9.2-blue)](https://go-zero.dev/)
-[![GORM](https://img.shields.io/badge/GORM-MySQL-red)](https://gorm.io/)
+[![GORM](https://img.shields.io/badge/GORM-PostgreSQL-red)](https://gorm.io/)
 [![Redis](https://img.shields.io/badge/Redis-Session-DC382D?logo=redis&logoColor=white)](https://redis.io/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
 
@@ -140,7 +140,7 @@
   - [x] 分片上传、断点查询和 SHA-256 校验
   - [x] 登录与操作审计、CSV 导出和完整性巡检
   - [x] 入口限流、请求体限制、超时、熔断和负载卸载
-  - [x] `light-sandbox`、`light-similarity`、MySQL 和 Redis
+  - [x] `acoj-sandbox`、`acoj-similarity`、PostgreSQL 和 Redis
 
 ## TODO / 路线图
 
@@ -173,22 +173,22 @@
 - 数据传输：敏感字段国密（SM2）密文传输；TLS 由前置网关终止（`TrustProxy` 按部署开启）
 - 访问防护：公开鉴权/发码/找回限流、请求体积/超时/熔断/卸载、批量上限
 
-部署侧：数据库统一由 `deploy/sql/acoj_init_auto_increment.sql` 初始化和重置；已有数据库升级提交源码公开能力时执行 `deploy/sql/migrate_oj_submission_source_public.sql`。备份、审计归档及等保脚本见 `scripts/`。商用密码产品证书、国密 TLS、主机加固、集中告警等由环境另行满足。
+部署侧：PostgreSQL 首次建库由 System 或 Portal 启动时通过 GORM AutoMigrate 完成。备份、审计归档及等保脚本见 `scripts/`。商用密码产品证书、国密 TLS、主机加固、集中告警等由环境另行满足。
 
-初始化脚本会删除并重建业务表，包含最终表结构、索引、三员角色、菜单权限和配置种子，仅用于新环境或明确重置环境。本地对象存储使用版本目录布局；生产文件存储优先使用 S3。
+启动迁移按业务模型为新库创建业务表、索引、角色、菜单权限和基础配置，并为已有库补齐缺失列和索引。库中不使用外键和触发器，关联清理由业务代码完成。本地对象存储使用版本目录布局；生产文件存储优先使用 S3。
 
 文件分片上传强制校验 SHA-256；S3 完成上传时会以服务端 `ListParts` 结果交叉验证客户端分片大小、ETag 和摘要。`TrustProxy` 仅在来源命中 `TrustedProxyCIDRs` 时解析转发头。
 
 ## 技术选型
 
-- 后端：Go 1.27 · [go-zero](https://github.com/zeromicro/go-zero) · GORM / MySQL · Redis · BIGINT 自增主键
+- 后端：Go 1.27 · [go-zero](https://github.com/zeromicro/go-zero) · GORM / PostgreSQL · Redis · BIGINT 自增主键
 - 前端：Vue 3 · TypeScript · Vite · Pinia · [antdv-next](https://antdv-next.com/)（管理端 + 门户端，pnpm workspace）
 - 约定：`.api` → goctl → logic（参考 [ai-context](https://github.com/zeromicro/ai-context)）
 
 ```text
 .
 ├── common/              跨服务公共能力（含 oj / sandbox / 竞赛计分）
-├── deploy/sql/          acoj_gozero 唯一初始化库表与种子数据
+├── deploy/sql/          GORM 启动迁移、初始化种子与演示数据
 ├── web/
 │   ├── admin/           管理端（题目 / 测例 / 竞赛 / 提交 / 运营监控 / 系统管理）
 │   ├── portal/          门户端（题库 / 竞赛 / 评测 / 个人中心）
@@ -199,35 +199,27 @@
 
 ## 本地体验
 
-本机需要 Go、Docker Compose 和 Node（pnpm）。开发基础设施全部由本项目的 `acoj-*` 容器提供，不复用宿主机已有容器。
+使用 Linux 和 Docker Compose v2。沙箱需要特权容器与宿主机 cgroup 命名空间，仅在可信开发机运行。三个仓库放在同一父目录，Compose 从相邻目录构建两个工作服务。
 
 ```bash
-git clone git@github.com:jiangbyte/acoj.git
-cd acoj
-git submodule update --init --recursive
-
-# 独立基础设施：MySQL :13306、Redis :16379、NATS :14222、etcd :12379
-# data/acoj/mysql 为空时首次启动会自动执行初始化 SQL
+git clone git@github.com:jiangbyte/acoj.git acoj-main
+git clone git@github.com:jiangfolio/acoj-sandbox.git
+git clone git@github.com:jiangfolio/acoj-similarity.git
+cd acoj-main
 make compose-up
-
-# 运营管理端
-make init-sql          # 可选：重置本项目 acoj-mysql 并重新导入初始化数据
-make run-system        # system :8888
-make web-dev           # 管理端 :8081
-
-# 用户业务侧（portal 内含 OJ 判题 worker）
-make run-portal        # portal :8890
-make portal-web-dev    # 门户 :8082
-
-# 判题与查重服务已包含在 compose 中
-# light-sandbox :18888，light-similarity :18892
-
-# 可选：追加第二个 sandbox/similarity worker 验证多 worker 消费
-make compose-workers-up
-
-# 并发协议探针（NATS JetStream + etcd）
-go run ./scripts/protocol_probe -kind both -tasks 12
 ```
+
+应用镜像使用 `registry.cn-beijing.aliyuncs.com/jiangbytecr/acojn-<服务名>:0.1.0`，服务名为 `system`、`portal`、`web-admin`、`web-portal`、`sandbox`、`similarity`。默认复用本地同版本镜像，缺失时从源码构建。可通过 `DOCKER_REG` 和 `IMAGE_TAG` 覆盖仓库及版本。修改代码或 API 配置后执行 `make compose-build && make compose-up`。全栈包含管理端和门户、两个 Go 后端、两个工作服务、PostgreSQL、Redis、NATS 和 etcd。容器端口仅发布到回环地址。
+
+- `make compose-down` 停止全栈和额外工作实例，保留数据。
+- 本地调试时先停止全栈，再运行 `make compose-dev-up`。安装 Go、Node 和 pnpm 后，分别在四个终端运行 `make run-system`、`make run-portal`、`make web-dev`、`make portal-web-dev`。切回全栈前停止宿主机进程。
+- PostgreSQL 19 使用独立目录 `data/acoj/postgres`，宿主机地址为 `127.0.0.1:15432`，库和用户均为 `acoj`。开发凭据见 Compose。全新建库不导入旧业务记录。
+- System 和 Portal 启动时通过 GORM AutoMigrate 创建或补齐库表，空库会写入管理员、菜单和基础配置。升级旧版调度前先停止旧 Worker 和 Portal，再启动新版。可通过 `PORTAL_OJ_JUDGE_LEASE_MS` 调整判题租约，默认 8000 毫秒。
+- 本机开发使用 `make compose-dev-deploy` 部署当前 Go 源码，使用 `make compose-dev-web` 部署网页构建产物。开发栈会启动 Silo，Sandbox 和查重工作文件均可通过本机 S3 API 传输。
+- `make test-all` 运行回归测试。跨主机拓扑和自动切换验证见 [部署说明](deploy/ha/README.md)。
+- 可选演示数据按 problems、contests、rank 的顺序，分别通过 `docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U acoj -d acoj < deploy/sql/seed_oj_demo_problems.sql` 等命令导入。仅在开发库操作，脚本会重建演示记录。
+- `make compose-workers-up` 启动第二组工作实例，`make compose-workers-down` 停止它们。`make compose-check` 在全栈运行时验证前端、API、判题与查重，需要宿主机 Go 和 curl。检查会生成测试任务及文件。
+- 沙箱 HTTP 端口为 18888，查重为 18892。通过 `docker compose --profile full --profile multi-worker ps -a` 查看状态。一次性初始化服务成功后退出。
 
 - 管理端 http://127.0.0.1:8081 ，演示账号 `superadmin` / `Admin@123456`  
   菜单「OJ」→ 题目管理 / 竞赛管理 / 提交记录；「运营」→ 沙箱节点 / 相似节点 / 系统运营
@@ -239,10 +231,10 @@ go run ./scripts/protocol_probe -kind both -tasks 12
 - 对象存储源：`oj/testdata/{problem_id}/{case_key}.in|.out`
 - 运行副本：`TestCaseRoot/p/{problem_id}/`（`*.in` + `info.json`；`*.out` 供 portal 比对，沙箱忽略）
 - 判题请求传 `test_case_dir: "p/{id}"`；多测结果读共享 `OutputRoot/{output_dir}/cases.jsonl` + `*.stdout`
-- 运行配置统一放在 `./compose/`，持久化数据统一放在 `./data/acoj/{mysql,redis,nats,etcd,files,cases,outputs,similarity-submissions,similarity-outputs}`
+- 运行配置统一放在 `./compose/`，持久化数据统一放在 `./data/acoj/{postgres,pg-stack,files,cases,outputs,similarity-submissions,similarity-outputs}`
 - 单机默认共享 `./data/acoj/{files,cases,outputs}`（system/portal yaml 与沙箱容器一致）；查重源码走 `./data/acoj/similarity-submissions`
-- compose 基础设施均开启鉴权：MySQL root 密码、Redis 密码、NATS 用户密码、etcd root 用户；etcd 首次启动会自动完成鉴权初始化
-- `make compose-down` 只停止 `acoj-*` 容器并保留 `data/acoj`；下次 `make compose-up` 可继续使用
+- compose 基础设施均开启鉴权：PostgreSQL 开发账号、Redis 密码、NATS 用户密码、etcd root 用户；etcd 首次启动会自动完成鉴权初始化
+- `make compose-down` 只停止 `acoj-*` 容器并保留 `data/acoj`；上传文件位于 `data/storage`，下次启动继续使用
 
 仓库内密钥仅供本地演示。更多命令见 `make help`。
 

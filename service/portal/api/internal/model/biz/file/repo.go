@@ -48,10 +48,13 @@ func (r *Repo) DeleteByIds(ctx context.Context, ids []uint64) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	for _, part := range paging.Chunk(ids, paging.InSize) {
+	if err := paging.SafeIn(ids, func(part []uint64) error {
 		if err := r.withCtx(ctx).Where("id IN ?", part).Delete(&BizFile{}).Error; err != nil {
 			return err
 		}
+		return nil
+	}); err != nil {
+		return err
 	}
 	return nil
 }

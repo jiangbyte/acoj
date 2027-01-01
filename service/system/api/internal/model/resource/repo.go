@@ -32,12 +32,15 @@ func (r *Repo) CountChildren(ctx context.Context, parentIds []uint64) (int64, er
 		return 0, nil
 	}
 	var total int64
-	for _, part := range paging.Chunk(parentIds, paging.InSize) {
+	if err := paging.SafeIn(parentIds, func(part []uint64) error {
 		var n int64
 		if err := r.withCtx(ctx).Model(&SysResource{}).Where("parent_id IN ?", part).Count(&n).Error; err != nil {
-			return 0, err
+			return err
 		}
 		total += n
+		return nil
+	}); err != nil {
+		return 0, err
 	}
 	return total, nil
 }
@@ -111,12 +114,15 @@ func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]SysResource, erro
 		return nil, nil
 	}
 	var list []SysResource
-	for _, part := range paging.Chunk(ids, paging.InSize) {
+	if err := paging.SafeIn(ids, func(part []uint64) error {
 		var chunk []SysResource
 		if err := r.withCtx(ctx).Where("id IN ?", part).Find(&chunk).Error; err != nil {
-			return nil, err
+			return err
 		}
 		list = append(list, chunk...)
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 	return list, nil
 }
@@ -149,7 +155,7 @@ func (r *Repo) ListPermCodesByRoleIds(ctx context.Context, roleIds []uint64) (ma
 		RoleId   uint64 `gorm:"column:role_id"`
 		PermCode string `gorm:"column:perm_code"`
 	}
-	for _, part := range paging.Chunk(roleIds, paging.InSize) {
+	if err := paging.SafeIn(roleIds, func(part []uint64) error {
 		var rows []row
 		err := r.withCtx(ctx).Raw(`
 select rr.role_id, r.perm_code
@@ -161,11 +167,14 @@ where rr.role_id in ?
   and r.perm_code is not null
   and r.perm_code <> ''`, part).Scan(&rows).Error
 		if err != nil {
-			return nil, err
+			return err
 		}
 		for _, it := range rows {
 			out[it.RoleId] = append(out[it.RoleId], it.PermCode)
 		}
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 	return out, nil
 }
@@ -180,10 +189,10 @@ func (r *Repo) ListDescendantIds(ctx context.Context, rootIds []uint64) ([]uint6
 	var out []uint64
 	for len(frontier) > 0 {
 		var next []uint64
-		for _, part := range paging.Chunk(frontier, paging.InSize) {
+		if err := paging.SafeIn(frontier, func(part []uint64) error {
 			var children []uint64
 			if err := r.withCtx(ctx).Model(&SysResource{}).Where("parent_id IN ?", part).Pluck("id", &children).Error; err != nil {
-				return nil, err
+				return err
 			}
 			for _, id := range children {
 				if id == 0 {
@@ -196,6 +205,9 @@ func (r *Repo) ListDescendantIds(ctx context.Context, rootIds []uint64) ([]uint6
 				out = append(out, id)
 				next = append(next, id)
 			}
+			return nil
+		}); err != nil {
+			return nil, err
 		}
 		frontier = next
 	}
@@ -296,10 +308,13 @@ func (r *Repo) Delete(ctx context.Context, ids []uint64) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	for _, part := range paging.Chunk(ids, paging.InSize) {
+	if err := paging.SafeIn(ids, func(part []uint64) error {
 		if err := r.withCtx(ctx).Where("id IN ?", part).Delete(&SysResource{}).Error; err != nil {
 			return err
 		}
+		return nil
+	}); err != nil {
+		return err
 	}
 	return nil
 }

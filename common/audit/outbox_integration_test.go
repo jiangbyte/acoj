@@ -9,20 +9,17 @@ import (
 	"testing"
 	"time"
 
-	"gorm.io/driver/mysql"
+	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
 
 func TestClaimFinalizeAndRetry(t *testing.T) {
-	dsn := os.Getenv("TEST_MYSQL_DSN")
+	dsn := os.Getenv("TEST_POSTGRES_DSN")
 	if dsn == "" {
-		t.Skip("TEST_MYSQL_DSN not set")
+		t.Skip("TEST_POSTGRES_DSN not set")
 	}
-	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
+	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
 	if err != nil {
-		t.Fatal(err)
-	}
-	if err := db.AutoMigrate(&Event{}); err != nil {
 		t.Fatal(err)
 	}
 	store := New(db)

@@ -63,6 +63,9 @@ func (l *ResourceDeleteLogic) ResourceDelete(req *types.IdsReq) error {
 		if err := tx.Role.DeleteRelationsByResourceIds(l.ctx, idInts); err != nil {
 			return err
 		}
+		if err := tx.Shortcut.DeleteByResourceIds(l.ctx, idInts); err != nil {
+			return err
+		}
 		return tx.Resource.Delete(l.ctx, idInts)
 	}); err != nil {
 		return err

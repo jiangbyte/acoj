@@ -91,16 +91,17 @@ jobs:
     needs: [go, web]
     runs-on: ubuntu-latest
     services:
-      mysql:
-        image: mysql:8
+      postgres:
+        image: postgres:19.0
         env:
-          MYSQL_ROOT_PASSWORD: infra123!
-          MYSQL_DATABASE: acoj_gozero
+          POSTGRES_USER: acoj
+          POSTGRES_PASSWORD: acoj_dev
+          POSTGRES_DB: acoj
         ports:
-          - 3306:3306
+          - 15432:5432
         options: >-
-          --health-cmd="mysqladmin ping -uroot -pinfra123! --silent"
-          --health-interval=10s
+          --health-cmd="pg_isready -U acoj"
+          --health-interval=5s
           --health-timeout=5s
           --health-retries=15
     steps:
@@ -114,14 +115,14 @@ jobs:
       - name: Install clients
         run: |
           sudo apt-get update
-          sudo apt-get install -y mysql-client redis-tools
+          sudo apt-get install -y postgresql-client redis-tools
 
       # 官方 redis 镜像需 command 设 requirepass；用 docker run 与本地密码一致
       - name: Start Redis
         run: |
-          docker run -d --name redis -p 6379:6379 redis:7 redis-server --requirepass 'infra123!'
+          docker run -d --name redis -p 16379:6379 redis:7 redis-server --requirepass 'infra123!'
           for i in $(seq 1 30); do
-            if redis-cli -h 127.0.0.1 -a 'infra123!' --no-auth-warning ping | grep -q PONG; then
+            if redis-cli -p 16379 -h 127.0.0.1 -a 'infra123!' --no-auth-warning ping | grep -q PONG; then
               echo "redis ready"
               exit 0
             fi
@@ -130,37 +131,24 @@ jobs:
           echo "redis not ready" >&2
           exit 1
 
-      - name: Wait for MySQL
-        run: |
-          for i in $(seq 1 30); do
-            if mysqladmin ping -h 127.0.0.1 -uroot -p'infra123!' --silent 2>/dev/null; then
-              echo "mysql ready"
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "mysql not ready" >&2
-          exit 1
-
-      - name: Init SQL
-        run: |
-          mysql -h 127.0.0.1 -uroot -p'infra123!' --default-character-set=utf8mb4 < deploy/sql/acoj_init_auto_increment.sql
-          # 唯一初始化脚本必须可重复执行并回到同一最终状态
-          mysql -h 127.0.0.1 -uroot -p'infra123!' --default-character-set=utf8mb4 < deploy/sql/acoj_init_auto_increment.sql
+      - name: Initialize PostgreSQL
+        env:
+          POSTGRES_DSN: postgres://acoj:acoj_dev@127.0.0.1:15432/acoj?sslmode=disable
+        run: go run ./scripts/migrate
 
       - name: Integration tests
         env:
-          TEST_MYSQL_DSN: root:infra123!@tcp(127.0.0.1:3306)/acoj_gozero?charset=utf8mb4&parseTime=true&loc=Local
+          TEST_POSTGRES_DSN: postgres://acoj:acoj_dev@127.0.0.1:15432/acoj?sslmode=disable
         run: go test -tags=integration ./common/audit ./service/system/api/internal/model/user
 
       - name: Build system API
-        run: go build -o /tmp/light-system ./service/system/api
+        run: go build -o /tmp/acoj-system ./service/system/api
 
       - name: Start system API
         env:
-          SYSTEM_MYSQL_DATASOURCE: root:infra123!@tcp(127.0.0.1:3306)/acoj_gozero?charset=utf8mb4&parseTime=true&loc=Local
+          SYSTEM_POSTGRES_DATASOURCE: postgres://acoj:acoj_dev@127.0.0.1:15432/acoj?sslmode=disable
         run: |
-          /tmp/light-system -f service/system/api/etc/system.yaml > /tmp/system.log 2>&1 &
+          /tmp/acoj-system -f service/system/api/etc/system.yaml > /tmp/system.log 2>&1 &
           echo $! > /tmp/system.pid
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:8888/api/v1/auth/captcha >/dev/null 2>&1; then
@@ -176,8 +164,9 @@ jobs:
       - name: Smoke system HTTP
         env:
           REDIS_HOST: 127.0.0.1
-          MYSQL_HOST: 127.0.0.1
-          MYSQL_ROOT_PASSWORD: infra123!
+          REDIS_PORT: 16379
+          POSTGRES_HOST: 127.0.0.1
+          POSTGRES_PASSWORD: acoj_dev
           REDIS_PASS: infra123!
         run: bash scripts/smoke_system_http.sh
 

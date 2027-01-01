@@ -79,6 +79,9 @@ func (l *UserDeleteLogic) UserDelete(req *types.IdsReq) error {
 		if err := tx.User.DeletePasswordHistoryByUserIds(l.ctx, idInts); err != nil {
 			return err
 		}
+		if err := tx.Shortcut.DeleteByUserIds(l.ctx, idInts); err != nil {
+			return err
+		}
 		return tx.User.Delete(l.ctx, idInts)
 	}); err != nil {
 		return err

@@ -10,7 +10,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+	"github.com/jiangbyte/acoj/common/storage/workobjects"
 	"github.com/zeromicro/go-zero/core/logx"
+	"google.golang.org/protobuf/proto"
 
 	ojmodel "github.com/jiangbyte/acoj/common/biz/oj"
 	"github.com/jiangbyte/acoj/common/biz/oj/judgecmp"
@@ -37,6 +40,7 @@ func StartWorker(svcCtx *svc.ServiceContext, workerCtx context.Context) {
 
 // Start 后台循环。
 func (w *Worker) Start(ctx context.Context) {
+	go w.replayResults(ctx)
 	interval := time.Duration(w.svc.Config.Oj.PollIntervalMs) * time.Millisecond
 	if interval <= 0 {
 		interval = 1500 * time.Millisecond
@@ -58,14 +62,54 @@ func (w *Worker) Start(ctx context.Context) {
 }
 
 func (w *Worker) tick(ctx context.Context) error {
-	sub, err := w.svc.OjRepo.ClaimPendingSubmission(ctx)
+	timeout := time.Duration(w.svc.Config.Sandbox.TimeoutMs) * time.Millisecond
+	if timeout <= 0 {
+		timeout = 2 * time.Minute
+	}
+	lease := time.Duration(w.svc.Config.Oj.JudgeLeaseMs) * time.Millisecond
+	if lease < time.Second {
+		lease = 8 * time.Second
+	}
+	attemptCtx, cancel := context.WithTimeout(ctx, timeout+30*time.Second)
+	defer cancel()
+	sub, err := w.svc.OjRepo.ClaimPendingSubmission(attemptCtx, lease)
 	if err != nil || sub == nil {
 		return err
 	}
-	return w.judgeOne(ctx, sub)
+	go w.keepLease(attemptCtx, cancel, sub, lease)
+	return w.judgeOne(attemptCtx, sub)
+}
+
+func (w *Worker) keepLease(ctx context.Context, cancel context.CancelFunc, sub *ojmodel.OjSubmission, lease time.Duration) {
+	ticker := time.NewTicker(lease / 3)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			renewCtx, stop := context.WithTimeout(ctx, lease/3)
+			renewed, err := w.svc.OjRepo.RenewSubmissionLease(renewCtx, sub, lease)
+			stop()
+			if err != nil || !renewed {
+				if err != nil && ctx.Err() == nil {
+					logx.WithContext(ctx).Errorf("renew judge lease %d/%d: %v", sub.Id, sub.JudgeAttempt, err)
+				}
+				cancel()
+				return
+			}
+		}
+	}
 }
 
 func (w *Worker) judgeOne(ctx context.Context, sub *ojmodel.OjSubmission) error {
+	if sub.SandboxJobId != nil {
+		var request pb.RunRequest
+		if err := proto.Unmarshal(sub.SandboxRequest, &request); err != nil {
+			return w.fail(ctx, sub, err.Error())
+		}
+		return w.runPersisted(ctx, sub, &request)
+	}
 	// 1. 校验题目与语言
 	p, err := w.svc.OjRepo.FindProblemById(ctx, sub.ProblemId)
 	if err != nil || p == nil {
@@ -83,8 +127,6 @@ func (w *Worker) judgeOne(ctx context.Context, sub *ojmodel.OjSubmission) error 
 
 	// 2. 准备测例目录：正式=同步对象存储；样例=落盘临时目录
 	var testCaseDir string
-	var expectedOutDir string
-	var cleanup func()
 	if sub.SubmitKind == ojmodel.SubmitKindSample {
 		samples, err := w.svc.OjRepo.ListSamples(ctx, sub.ProblemId)
 		if err != nil {
@@ -93,12 +135,11 @@ func (w *Worker) judgeOne(ctx context.Context, sub *ojmodel.OjSubmission) error 
 		if len(samples) == 0 {
 			return w.fail(ctx, sub, "题目无样例")
 		}
-		rel, abs, err := materializeSamples(caseRoot, sub.Id, samples)
+		rel, _, err := materializeSamples(caseRoot, sub.Id, sub.JudgeAttempt, samples)
 		if err != nil {
 			return w.fail(ctx, sub, "准备样例测例失败: "+err.Error())
 		}
-		testCaseDir, expectedOutDir = rel, abs
-		cleanup = func() { _ = os.RemoveAll(abs) }
+		testCaseDir = rel
 	} else {
 		// formal / debug：均跑正式测例目录
 		cases, err := w.svc.OjRepo.ListTestcases(ctx, sub.ProblemId, true)
@@ -108,14 +149,11 @@ func (w *Worker) judgeOne(ctx context.Context, sub *ojmodel.OjSubmission) error 
 		if len(cases) == 0 {
 			return w.fail(ctx, sub, "题目无正式测例")
 		}
-		if err := w.svc.CaseSyncer.SyncProblem(ctx, sub.ProblemId); err != nil {
-			return w.fail(ctx, sub, "同步测例失败: "+err.Error())
+		testCaseDir = fmt.Sprintf("%s/attempt-%d", ojmodel.SampleCaseDirRel(sub.Id), sub.JudgeAttempt)
+		_, err = w.svc.CaseSyncer.PrepareAttempt(ctx, cases, testCaseDir)
+		if err != nil {
+			return w.fail(ctx, sub, "准备正式测例失败: "+err.Error())
 		}
-		testCaseDir = ojmodel.CaseDirRel(sub.ProblemId)
-		expectedOutDir = filepath.Join(caseRoot, filepath.FromSlash(testCaseDir))
-	}
-	if cleanup != nil {
-		defer cleanup()
 	}
 
 	// 3. 写源码到 FilesRoot（与沙箱容器挂载一致），再调沙箱同步 run（files_dir + test_case_dir）
@@ -126,7 +164,7 @@ func (w *Worker) judgeOne(ctx context.Context, sub *ojmodel.OjSubmission) error 
 	if filesRoot == "" {
 		filesRoot = "./data/acoj/files"
 	}
-	filesDir := ojmodel.SourceDirRel(sub.Id)
+	filesDir := fmt.Sprintf("%s/attempt-%d", ojmodel.SourceDirRel(sub.Id), sub.JudgeAttempt)
 	srcAbs := filepath.Join(filesRoot, filepath.FromSlash(filesDir), srcPath)
 	if err := os.MkdirAll(filepath.Dir(srcAbs), 0o755); err != nil {
 		return w.fail(ctx, sub, "准备源码目录失败: "+err.Error())
@@ -146,22 +184,65 @@ func (w *Worker) judgeOne(ctx context.Context, sub *ojmodel.OjSubmission) error 
 			MemoryKb: p.MemoryLimitMb * 1024, OutputKb: p.OutputLimitKb, Proc: 64,
 		},
 	}
-	result, err := w.svc.Sandbox.Run(ctx, req)
-	if err != nil {
-		return w.fail(ctx, sub, "沙箱调用失败: "+err.Error())
+	job := uuid.NewString()
+	if store := workobjects.FromEnv(); store != nil {
+		if err := store.EnsureBucket(ctx); err != nil {
+			return w.fail(ctx, sub, err.Error())
+		}
+		prefix := "s3/judge/input/" + job + "/"
+		if err := store.Upload(ctx, prefix+"source.zip", filepath.Join(filesRoot, filesDir), "."); err != nil {
+			return w.fail(ctx, sub, err.Error())
+		}
+		if err := store.Upload(ctx, prefix+"cases.zip", filepath.Join(caseRoot, testCaseDir), "."); err != nil {
+			return w.fail(ctx, sub, err.Error())
+		}
+		req.FilesDir, req.TestCaseDir = prefix+"source.zip", prefix+"cases.zip"
 	}
+	data, err := proto.Marshal(req)
+	if err != nil {
+		return err
+	}
+	saved, err := w.svc.OjRepo.SaveSandboxRequest(ctx, sub, job, data)
+	if err != nil || !saved {
+		return err
+	}
+	sub.SandboxJobId = &job
+	return w.runPersisted(ctx, sub, req)
+}
 
+func (w *Worker) runPersisted(ctx context.Context, sub *ojmodel.OjSubmission, req *pb.RunRequest) error {
+	result, err := w.waitPersisted(ctx, sub, req)
+	if err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		return w.fail(ctx, sub, err.Error())
+	}
+	caseRoot := w.svc.Config.Oj.TestCaseRoot
+	if caseRoot == "" {
+		caseRoot = "./data/acoj/cases"
+	}
+	expectedOutDir := filepath.Join(caseRoot, filepath.FromSlash(req.TestCaseDir))
 	// 4. 编译失败直接 CE
 	if len(result.Steps) > 0 && result.Steps[0].Name == "compile" && result.Steps[0].Status != "Accepted" {
 		sub.Status = ojmodel.SubmissionDone
 		sub.Verdict = ojmodel.VerdictCE
 		sub.JudgeMessage = truncate(result.Steps[0].Stderr+" "+result.Steps[0].Message, 500)
-		return w.svc.OjRepo.SaveSubmission(ctx, sub)
+		return w.svc.OjRepo.CompleteSubmissionAttempt(ctx, sub, nil)
 	}
 
 	outputRoot := w.svc.Config.Oj.OutputRoot
 	if outputRoot == "" {
 		outputRoot = "./data/acoj/outputs"
+	}
+
+	if strings.HasPrefix(req.FilesDir, "s3/judge/input/") && result.CasesFile != "" {
+		expectedDir, receivedDir, cleanup, err := readJudgeObjects(ctx, *sub.SandboxJobId, req, result)
+		if err != nil {
+			return w.fail(ctx, sub, err.Error())
+		}
+		defer cleanup()
+		expectedOutDir, outputRoot = expectedDir, receivedDir
 	}
 
 	var caseRows []ojmodel.OjSubmissionCase
@@ -207,31 +288,23 @@ func (w *Worker) judgeOne(ctx context.Context, sub *ojmodel.OjSubmission) error 
 	sub.TotalCount = int64(total)
 	sub.TimeMs = maxTime
 	sub.MemoryKb = maxMem
-	if err := w.svc.OjRepo.SaveSubmission(ctx, sub); err != nil {
-		return err
-	}
-	_ = w.svc.OjRepo.ReplaceSubmissionCases(ctx, sub.Id, caseRows)
-	// 仅门户正式提交 AC 计入通过数；debug/sample 不计公开统计
-	// 竞赛提交不计入题库公开 AC 统计
-	if final == ojmodel.VerdictAC && sub.SubmitKind == ojmodel.SubmitKindFormal && sub.ContestId == 0 {
-		_ = w.svc.OjRepo.IncrAcceptCount(ctx, sub.ProblemId)
-	}
-	return nil
+	return w.svc.OjRepo.CompleteSubmissionAttempt(ctx, sub, caseRows)
 }
 
 func (w *Worker) fail(ctx context.Context, sub *ojmodel.OjSubmission, msg string) error {
-	sub.Status = ojmodel.SubmissionDone
-	sub.Verdict = ojmodel.VerdictSE
-	sub.JudgeMessage = truncate(msg, 500)
-	return w.svc.OjRepo.SaveSubmission(ctx, sub)
+	dead, err := w.svc.OjRepo.RetrySandboxAttempt(ctx, sub, truncate(msg, 500))
+	if dead {
+		logx.Errorf("sandbox dead letter submission=%d attempt=%d: %s", sub.Id, sub.JudgeAttempt, msg)
+	}
+	return err
 }
 
 /**
  * 把题面样例写成沙箱可用的临时测例目录（info.json + *.in/*.out）。
  */
-func materializeSamples(caseRoot string, submissionId uint64, samples []ojmodel.OjSample) (rel string, abs string, err error) {
+func materializeSamples(caseRoot string, submissionId uint64, attempt int64, samples []ojmodel.OjSample) (rel string, abs string, err error) {
 	// 1. 按提交隔离目录，避免并发互相覆盖
-	rel = ojmodel.SampleCaseDirRel(submissionId)
+	rel = fmt.Sprintf("%s/attempt-%d", ojmodel.SampleCaseDirRel(submissionId), attempt)
 	abs = filepath.Join(caseRoot, filepath.FromSlash(rel))
 	if err := os.RemoveAll(abs); err != nil {
 		return "", "", err

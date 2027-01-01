@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Portal 接口全量 E2E：公开/鉴权/字典/资料/文件；请求与响应字段校验；自清理。
-# 前置：system :8888、portal :8890、MySQL、Redis。
+# 前置：system :8888、portal :8890、PostgreSQL、Redis。
 # 用法：bash scripts/e2e_portal_full.sh
 set -euo pipefail
 
@@ -70,7 +70,7 @@ cleanup() {
     [[ -n "$DID" ]] && curl -sS -X POST "${SA[@]}" "$SYS/dict/type/delete" -d "{\"ids\":[\"$DID\"]}" >/dev/null
     [[ -n "$BUID" ]] && curl -sS -X POST "${SA[@]}" "$SYS/biz/user/delete" -d "{\"ids\":[\"$BUID\"]}" >/dev/null
   fi
-  mysql_cli -e "USE acoj_gozero;
+  pg_cli -c "
     DELETE FROM biz_user WHERE username='${PU_NAME}';
     DELETE FROM sys_dict WHERE dict_code='${DICT_CODE}';
   " >/dev/null 2>&1 || true

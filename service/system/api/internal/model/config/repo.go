@@ -67,12 +67,15 @@ func (r *Repo) ListByKeys(ctx context.Context, keys []string) ([]SysConfig, erro
 		return nil, nil
 	}
 	var list []SysConfig
-	for _, part := range paging.Chunk(keys, paging.InSize) {
+	if err := paging.SafeIn(keys, func(part []string) error {
 		var chunk []SysConfig
 		if err := r.withCtx(ctx).Where("config_key IN ?", part).Find(&chunk).Error; err != nil {
-			return nil, err
+			return err
 		}
 		list = append(list, chunk...)
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 	return list, nil
 }
@@ -83,7 +86,7 @@ func (r *Repo) Page(ctx context.Context, groupName, configKey string, status int
 		q = q.Where("group_name = ?", groupName)
 	}
 	if len(excludeGroups) > 0 {
-		q = q.Where("group_name NOT IN ?", excludeGroups)
+		q = applyGroupNotInFilter(q, excludeGroups)
 	}
 	if configKey != "" {
 		q = q.Where("config_key LIKE ?", "%"+configKey+"%")
@@ -104,7 +107,7 @@ func (r *Repo) Page(ctx context.Context, groupName, configKey string, status int
 func (r *Repo) PageByGroups(ctx context.Context, groups []string, configKey string, status int64, hasStatus bool, offset, limit int) ([]SysConfig, int64, error) {
 	q := r.withCtx(ctx).Model(&SysConfig{})
 	if len(groups) > 0 {
-		q = q.Where("group_name IN ?", groups)
+		q = applyGroupInFilter(q, groups)
 	}
 	if configKey != "" {
 		q = q.Where("config_key LIKE ?", "%"+configKey+"%")
@@ -119,6 +122,35 @@ func (r *Repo) PageByGroups(ctx context.Context, groups []string, configKey stri
 	var list []SysConfig
 	err := q.Order("group_name asc, config_key asc").Offset(offset).Limit(limit).Find(&list).Error
 	return list, total, err
+}
+
+func applyGroupInFilter(q *gorm.DB, groups []string) *gorm.DB {
+	groups = paging.UniqueStrings(groups)
+	if len(groups) == 0 {
+		return q.Where("1 = 0")
+	}
+	parts := paging.SafeInParts(groups)
+	if len(parts) == 1 {
+		return q.Where("group_name IN ?", parts[0])
+	}
+	return q.Where(func(db *gorm.DB) *gorm.DB {
+		for i, part := range parts {
+			if i == 0 {
+				db = db.Where("group_name IN ?", part)
+			} else {
+				db = db.Or("group_name IN ?", part)
+			}
+		}
+		return db
+	})
+}
+
+func applyGroupNotInFilter(q *gorm.DB, groups []string) *gorm.DB {
+	groups = paging.UniqueStrings(groups)
+	for _, part := range paging.SafeInParts(groups) {
+		q = q.Where("group_name NOT IN ?", part)
+	}
+	return q
 }
 
 func (r *Repo) Save(ctx context.Context, row *SysConfig) error {

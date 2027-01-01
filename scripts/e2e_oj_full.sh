@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # OJ 模块完整联调：system + portal（分类/标签/题目/用例/提交/竞赛公告答疑滚榜/练习工作台）。
-# 前置：system :8888、portal :8890、MySQL、Redis；判题 sandbox 可选（提交只断言受理与状态字段）。
+# 前置：system :8888、portal :8890、PostgreSQL、Redis；判题 sandbox 可选（提交只断言受理与状态字段）。
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -10,13 +10,12 @@ PRIV="${PWD_PRIV:-c351ebb6ad36d77acffaa929e770d040033d67d454b3aacc543fc957524e59
 ADMIN_USER="${SMOKE_USER:-superadmin}"
 ADMIN_PASS="${SMOKE_PASS:-Admin@123456}"
 REDIS_PASS="${REDIS_PASS:-infra123!}"
-MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD:-infra123!}"
-REDIS_CONTAINER="${REDIS_CONTAINER:-acoj-redis}"
-MYSQL_CONTAINER="${MYSQL_CONTAINER:-acoj-mysql}"
+REDIS_CONTAINER="${REDIS_CONTAINER:-acoj-go-redis}"
+POSTGRES_CONTAINER="${POSTGRES_CONTAINER:-acoj-go-postgres}"
 TS="$(date +%s)"
 
 redis_cli() { docker exec "$REDIS_CONTAINER" redis-cli -a "$REDIS_PASS" --no-auth-warning "$@"; }
-mysql_cli() { docker exec "$MYSQL_CONTAINER" mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 "$@"; }
+source "$(dirname "${BASH_SOURCE[0]}")/lib/postgres.sh"
 enc() { go run "$ROOT/scripts/pwdenc/main.go" "$PRIV" "$1"; }
 
 json_get() { python3 -c "import sys,json; d=json.load(sys.stdin); print(d$1)"; }
@@ -166,7 +165,7 @@ cleanup_submissions() {
     sub_filter="${sub_filter}user_id=$BUID"
   fi
   if [[ -n "$sub_filter" ]]; then
-    mysql_cli -e "USE acoj_gozero;
+    pg_cli -c "
       DELETE FROM oj_submission_case WHERE submission_id IN (SELECT id FROM oj_submission WHERE $sub_filter);
       DELETE FROM oj_judge_task WHERE submission_id IN (SELECT id FROM oj_submission WHERE $sub_filter);
       DELETE FROM oj_submission WHERE $sub_filter;" >/dev/null 2>&1 || true
@@ -335,7 +334,7 @@ BU_ENC="$(enc "$BU_PASS")"
 BUCREATE="$(curl -sS -X POST "${AUTH[@]}" "$SYS/biz/user/create" -d "{\"username\":\"$BU_NAME\",\"password\":\"$BU_ENC\",\"nickname\":\"OJ联调\",\"status\":\"1\"}")"
 assert_ok "biz_user_create" "$BUCREATE"
 BUID="$(printf '%s' "$BUCREATE" | json_get "['data']['id']")"
-mysql_cli -e "USE acoj_gozero; UPDATE biz_user SET must_change_password=0, fail_count=0, locked_until=NULL WHERE id=$BUID"
+pg_cli -c " UPDATE biz_user SET must_change_password=0, fail_count=0, locked_until=NULL WHERE id=$BUID"
 
 login_portal "$BU_NAME" "$BU_PASS"
 
@@ -346,19 +345,64 @@ assert_code "portal_submit_unauth" 401 "$(curl -sS -X POST -H 'Content-Type: app
 SRC='#include <bits/stdc++.h>
 using namespace std;
 int main(){long long a,b; if(!(cin>>a>>b)) return 0; cout<<a+b<<endl; return 0;}'
+if [[ "${TEST_WORKER_FAILOVER:-0}" == 1 ]]; then
+  SRC='#include <bits/stdc++.h>
+using namespace std;
+int main(){this_thread::sleep_for(chrono::milliseconds(2200)); long long a,b; cin>>a>>b; cout<<a+b<<endl;}'
+fi
 SRC_JSON="$(printf '%s' "$SRC" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')"
-SUB_RAW="$(http_post "$POR/oj/submission/create" "{\"problem_id\":\"$PID\",\"language\":\"cpp\",\"source_code\":$SRC_JSON,\"submit_kind\":\"formal\"}" "${PAUTH[@]}")"
+SUB_PAYLOAD="{\"problem_id\":\"$PID\",\"language\":\"cpp\",\"source_code\":$SRC_JSON,\"submit_kind\":\"formal\",\"request_id\":\"business-$TS\"}"
+SUB_RAW="$(http_post "$POR/oj/submission/create" "$SUB_PAYLOAD" "${PAUTH[@]}")"
 assert_write "portal_submit" "$(printf '%s' "$SUB_RAW" | head -n1)" "$(printf '%s' "$SUB_RAW" | tail -n +2)"
 SID="$(printf '%s' "$SUB_RAW" | tail -n +2 | json_get "['data']['id']")"
+if [[ "${TEST_WORKER_FAILOVER:-0}" == 1 ]]; then
+  [[ "$SID" =~ ^[0-9]+$ ]]
+  worker_a=acoj-sandbox
+  worker_b=acoj-sandbox-worker-2
+  started=""
+  task=""
+  for _ in $(seq 1 80); do
+    task="$(pg_cli -c "SELECT sandbox_job_id FROM oj_submission WHERE id=$SID")"
+    if [[ "$task" =~ ^[a-f0-9-]{36}$ ]]; then
+      for worker in "$worker_a" "$worker_b"; do
+        if docker logs --since 45s "$worker" 2>&1 | grep -F "sandbox task started id=$task" >/dev/null; then
+          started="$worker"
+          break 2
+        fi
+      done
+    fi
+    sleep 0.15
+  done
+  [[ -n "$started" ]] || { echo "FAIL did not observe start of business submission"; exit 1; }
+  survivor="$worker_a"
+  [[ "$started" == "$worker_a" ]] && survivor="$worker_b"
+  fault_ns="$(date +%s%N)"
+  trap 'docker unpause "$started" >/dev/null 2>&1 || true' EXIT
+  docker pause "$started" >/dev/null
+  observed=0
+  for _ in $(seq 1 90); do
+    now="$(date +%s%N)"
+    (( now - fault_ns <= 10000000000 )) || break
+    if docker logs --since 45s "$survivor" 2>&1 | grep -F "sandbox task started id=$task" >/dev/null; then
+      observed="$(date +%s%N)"
+      break
+    fi
+    sleep 0.12
+  done
+  (( observed > 0 && observed - fault_ns <= 10000000000 )) || { echo "FAIL no replacement before 10s"; exit 1; }
+  echo "OK   business Sandbox takeover in $(( (observed - fault_ns) / 1000000 )) ms"
+fi
+REPLAY="$(curl -fsS -X POST "${PAUTH[@]}" "$POR/oj/submission/create" -d "$SUB_PAYLOAD")"
+[[ "$(printf '%s' "$REPLAY" | json_get "['data']['id']")" == "$SID" ]]
 
-# 轮询提交状态（sandbox 可选；只要进入可识别状态）
+# 从门户 API 等待实际评测完成
 SUB_STATUS=""
 for _ in $(seq 1 30); do
   SDET="$(curl -sS "${PAUTH[@]}" "$POR/oj/submission/detail?id=$SID")"
   assert_ok "portal_submission_detail_poll" "$SDET"
   SUB_STATUS="$(printf '%s' "$SDET" | python3 -c "import sys,json; d=json.load(sys.stdin)['data']; s=d.get('submission') or d; print(s.get('status') or s.get('verdict') or '')")"
   case "$SUB_STATUS" in
-    queued|pending|judging|running) sleep 0.5 ;;
+    0|1|queued|pending|judging|running) sleep 0.5 ;;
     *) break ;;
   esac
 done
@@ -370,8 +414,14 @@ for k in ('id','problem_id','language','status','verdict'):
   assert k in sub and isinstance(sub[k], str), (k, sub)
 assert sub['id']=='$SID'
 assert sub['problem_id']=='$PID'
+assert sub['verdict']=='AC', sub
 print('OK   portal_submission_detail.values status=', sub.get('status'), 'verdict=', sub.get('verdict'))
 "
+
+if [[ "${TEST_WORKER_FAILOVER:-0}" == 1 ]]; then
+  docker unpause "$started" >/dev/null
+  trap - EXIT
+fi
 
 SPAGE="$(curl -sS "${PAUTH[@]}" "$POR/oj/submission/page?page=1&page_size=10&mine=1")"
 assert_page "portal_submission_page" "$SPAGE"

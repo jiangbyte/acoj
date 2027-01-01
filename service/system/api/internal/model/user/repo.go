@@ -80,12 +80,15 @@ func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]SysUser, error) {
 		return nil, nil
 	}
 	var out []SysUser
-	for _, part := range paging.Chunk(ids, paging.InSize) {
+	if err := paging.SafeIn(ids, func(part []uint64) error {
 		var rows []SysUser
 		if err := r.withCtx(ctx).Where("id IN ?", part).Find(&rows).Error; err != nil {
-			return nil, err
+			return err
 		}
 		out = append(out, rows...)
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 	return out, nil
 }
@@ -96,12 +99,15 @@ func (r *Repo) CountByOrgIds(ctx context.Context, orgIds []uint64) (int64, error
 		return 0, nil
 	}
 	var total int64
-	for _, part := range paging.Chunk(orgIds, paging.InSize) {
+	if err := paging.SafeIn(orgIds, func(part []uint64) error {
 		var n int64
 		if err := r.withCtx(ctx).Model(&SysUser{}).Where("org_id IN ?", part).Count(&n).Error; err != nil {
-			return 0, err
+			return err
 		}
 		total += n
+		return nil
+	}); err != nil {
+		return 0, err
 	}
 	return total, nil
 }
@@ -113,12 +119,15 @@ func (r *Repo) ListUserIdsByOrgIds(ctx context.Context, orgIds []uint64) ([]uint
 		return nil, nil
 	}
 	var ids []uint64
-	for _, part := range paging.Chunk(orgIds, paging.InSize) {
+	if err := paging.SafeIn(orgIds, func(part []uint64) error {
 		var chunk []uint64
 		if err := r.withCtx(ctx).Model(&SysUser{}).Where("org_id IN ?", part).Pluck("id", &chunk).Error; err != nil {
-			return nil, err
+			return err
 		}
 		ids = append(ids, chunk...)
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 	return paging.UniqueUint64s(ids), nil
 }
@@ -158,7 +167,7 @@ func applyUserOrgInFilter(q *gorm.DB, ids []uint64) *gorm.DB {
 	if len(ids) == 0 {
 		return q.Where("1 = 0")
 	}
-	parts := paging.Chunk(ids, paging.InSize)
+	parts := paging.SafeInParts(ids)
 	if len(parts) == 1 {
 		return q.Where("org_id IN ?", parts[0])
 	}
@@ -206,7 +215,7 @@ func (r *Repo) BumpAuthVersion(ctx context.Context, userId uint64) error {
 		return nil
 	}
 	return r.withCtx(ctx).Model(&SysUser{}).Where("id = ?", userId).
-		UpdateColumn("auth_version", gorm.Expr("auth_version + 1")).Error
+		Updates(map[string]any{"auth_version": gorm.Expr("auth_version + 1")}).Error
 }
 
 // UpdateEmail 仅更新邮箱。
@@ -251,12 +260,12 @@ func (r *Repo) IncrFailCount(ctx context.Context, userId, updatedBy uint64, maxF
 	if userId == 0 || maxFail <= 0 {
 		return false, nil
 	}
-	// MySQL 左到右赋值：先 +1，再用新 fail_count 与阈值比较，避免提前一次锁定
+	// PostgreSQL 同一 UPDATE 中的表达式读取旧值。
 	res := r.withCtx(ctx).Exec(`
 UPDATE sys_user SET
   fail_count = fail_count + 1,
-  locked_until = IF(fail_count >= ?, ?, locked_until),
-  auth_version = auth_version + IF(fail_count >= ?, 1, 0),
+  locked_until = CASE WHEN fail_count + 1 >= ? THEN ? ELSE locked_until END,
+  auth_version = auth_version + CASE WHEN fail_count + 1 >= ? THEN 1 ELSE 0 END,
   updated_by = ?,
   updated_at = ?
 WHERE id = ?`, maxFail, lockUntil, maxFail, updatedBy, time.Now(), userId)
@@ -275,10 +284,13 @@ func (r *Repo) Delete(ctx context.Context, ids []uint64) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	for _, part := range paging.Chunk(ids, paging.InSize) {
+	if err := paging.SafeIn(ids, func(part []uint64) error {
 		if err := r.withCtx(ctx).Where("id IN ?", part).Delete(&SysUser{}).Error; err != nil {
 			return err
 		}
+		return nil
+	}); err != nil {
+		return err
 	}
 	return nil
 }
@@ -289,13 +301,16 @@ func (r *Repo) ListUserIdsByRoles(ctx context.Context, roleIds []uint64) ([]uint
 		return nil, nil
 	}
 	var ids []uint64
-	for _, part := range paging.Chunk(roleIds, paging.InSize) {
+	if err := paging.SafeIn(roleIds, func(part []uint64) error {
 		var chunk []uint64
 		err := r.withCtx(ctx).Model(&RelUserRole{}).Where("role_id IN ?", part).Distinct("user_id").Pluck("user_id", &chunk).Error
 		if err != nil {
-			return nil, err
+			return err
 		}
 		ids = append(ids, chunk...)
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 	return paging.UniqueUint64s(ids), nil
 }
@@ -307,7 +322,7 @@ func (r *Repo) ListUserIdsByResources(ctx context.Context, resourceIds []uint64)
 		return nil, nil
 	}
 	var ids []uint64
-	for _, part := range paging.Chunk(resourceIds, paging.InSize) {
+	if err := paging.SafeIn(resourceIds, func(part []uint64) error {
 		var chunk []uint64
 		// 跨表 JOIN：按资源反查用户，ORM 单表 API 表达不清
 		err := r.withCtx(ctx).Raw(`
@@ -316,9 +331,12 @@ from rel_user_role ur
 inner join rel_role_resources rr on rr.role_id = ur.role_id
 where rr.resource_id in ?`, part).Scan(&chunk).Error
 		if err != nil {
-			return nil, err
+			return err
 		}
 		ids = append(ids, chunk...)
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 	return paging.UniqueUint64s(ids), nil
 }
@@ -345,10 +363,13 @@ func (r *Repo) UnbindRoles(ctx context.Context, userId uint64, roleIds []uint64)
 	if userId == 0 || len(roleIds) == 0 {
 		return nil
 	}
-	for _, part := range paging.Chunk(roleIds, paging.InSize) {
+	if err := paging.SafeIn(roleIds, func(part []uint64) error {
 		if err := r.withCtx(ctx).Where("user_id = ? AND role_id IN ?", userId, part).Delete(&RelUserRole{}).Error; err != nil {
 			return err
 		}
+		return nil
+	}); err != nil {
+		return err
 	}
 	return nil
 }
@@ -359,10 +380,13 @@ func (r *Repo) DeleteRelationsByUserIds(ctx context.Context, userIds []uint64) e
 	if len(userIds) == 0 {
 		return nil
 	}
-	for _, part := range paging.Chunk(userIds, paging.InSize) {
+	if err := paging.SafeIn(userIds, func(part []uint64) error {
 		if err := r.withCtx(ctx).Where("user_id IN ?", part).Delete(&RelUserRole{}).Error; err != nil {
 			return err
 		}
+		return nil
+	}); err != nil {
+		return err
 	}
 	return nil
 }
@@ -373,10 +397,13 @@ func (r *Repo) DeleteRelationsByRoleIds(ctx context.Context, roleIds []uint64) e
 	if len(roleIds) == 0 {
 		return nil
 	}
-	for _, part := range paging.Chunk(roleIds, paging.InSize) {
+	if err := paging.SafeIn(roleIds, func(part []uint64) error {
 		if err := r.withCtx(ctx).Where("role_id IN ?", part).Delete(&RelUserRole{}).Error; err != nil {
 			return err
 		}
+		return nil
+	}); err != nil {
+		return err
 	}
 	return nil
 }
@@ -430,10 +457,13 @@ func (r *Repo) TrimPasswordHistory(ctx context.Context, userId uint64, keep int)
 			delIds = append(delIds, id)
 		}
 	}
-	for _, part := range paging.Chunk(delIds, paging.InSize) {
+	if err := paging.SafeIn(delIds, func(part []uint64) error {
 		if err := r.withCtx(ctx).Where("id IN ?", part).Delete(&PasswordHistory{}).Error; err != nil {
 			return err
 		}
+		return nil
+	}); err != nil {
+		return err
 	}
 	return nil
 }
@@ -444,10 +474,13 @@ func (r *Repo) DeletePasswordHistoryByUserIds(ctx context.Context, userIds []uin
 	if len(userIds) == 0 {
 		return nil
 	}
-	for _, part := range paging.Chunk(userIds, paging.InSize) {
+	if err := paging.SafeIn(userIds, func(part []uint64) error {
 		if err := r.withCtx(ctx).Where("user_id IN ?", part).Delete(&PasswordHistory{}).Error; err != nil {
 			return err
 		}
+		return nil
+	}); err != nil {
+		return err
 	}
 	return nil
 }

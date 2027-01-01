@@ -1,0 +1,9 @@
+services:
+  silo:
+    image: pgsty/silo:RELEASE.2026-12-26T00-00-00Z
+    command: server /data
+    ports:
+      - "127.0.0.1::9000"
+    environment:
+      MINIO_ROOT_USER: acojtest
+      MINIO_ROOT_PASSWORD: ${SILO_TEST_PASSWORD:?}

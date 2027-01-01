@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"gorm.io/driver/mysql"
+	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
@@ -23,11 +23,11 @@ import (
 
 func main() {
 	// 1. 连接库并定位本地存储根（与 portal 默认 ./data/storage 一致）
-	dsn := env("SEED_DSN", "root:infra123!@tcp(127.0.0.1:3306)/acoj_gozero?charset=utf8mb4&parseTime=true&loc=Local")
+	dsn := env("SEED_DSN", "postgres://acoj:acoj_dev@127.0.0.1:15432/acoj?sslmode=disable")
 	root := env("SEED_STORAGE_ROOT", "./data/storage")
 	absRoot, err := filepath.Abs(root)
 	must(err)
-	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{Logger: logger.Default.LogMode(logger.Warn)})
+	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{Logger: logger.Default.LogMode(logger.Warn)})
 	must(err)
 	store, err := storage.New(storage.Config{
 		Provider:            storage.ProviderLocal,

@@ -1,0 +1,7 @@
+services:
+  web-admin:
+    volumes:
+      - ./web/admin/dist:/usr/share/nginx/html:ro
+  web-portal:
+    volumes:
+      - ./web/portal/dist:/usr/share/nginx/html:ro

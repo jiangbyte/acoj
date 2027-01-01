@@ -587,6 +587,7 @@ type OjSubmissionPageResp struct {
 }
 
 type OjSubmitReq struct {
+	RequestId    string `json:"request_id,optional"`
 	ProblemId    string `json:"problem_id"`
 	Language     string `json:"language"`
 	SourceCode   string `json:"source_code"`

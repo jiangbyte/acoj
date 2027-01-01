@@ -15,6 +15,7 @@ import (
 	"github.com/jiangbyte/acoj/common/reauth"
 	"github.com/jiangbyte/acoj/common/session"
 	"github.com/jiangbyte/acoj/common/storage"
+	schema "github.com/jiangbyte/acoj/deploy/sql"
 	"github.com/jiangbyte/acoj/service/system/api/internal/config"
 	"github.com/jiangbyte/acoj/service/system/api/internal/middleware"
 	"github.com/jiangbyte/acoj/service/system/api/internal/model"
@@ -23,7 +24,7 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"github.com/zeromicro/go-zero/rest"
-	"gorm.io/driver/mysql"
+	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
@@ -58,12 +59,20 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	}
 
 	// 2. GORM + Redis
-	db, err := gorm.Open(mysql.Open(c.Mysql.DataSource), &gorm.Config{
-		Logger: logger.Default.LogMode(logger.Warn),
+	db, err := gorm.Open(postgres.Open(c.Postgres.DataSource), &gorm.Config{
+		Logger:                                   logger.Default.LogMode(logger.Warn),
+		DisableForeignKeyConstraintWhenMigrating: true,
 	})
 	if err != nil {
 		panic(err)
 	}
+	schema.Configure(db)
+	migrationCtx, cancelMigration := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancelMigration()
+	if err := schema.Migrate(migrationCtx, db); err != nil {
+		panic(err)
+	}
+
 	rdb := redis.MustNewRedis(c.Redis)
 	repo := model.NewRepo(db)
 	auditQueue := auditkit.New(db)

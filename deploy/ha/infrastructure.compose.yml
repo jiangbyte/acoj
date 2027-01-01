@@ -1,0 +1,66 @@
+# Run once per failure domain using a different node name and private address.
+services:
+  etcd:
+    image: quay.io/coreos/etcd:v3.7.5
+    restart: unless-stopped
+    ports:
+      - "${ACOJ_NODE_ADDRESS:?}:2379:2379"
+      - "${ACOJ_NODE_ADDRESS:?}:2380:2380"
+    command:
+      - etcd
+      - --name=${ACOJ_NODE_NAME:?}
+      - --data-dir=/data
+      - --listen-client-urls=https://0.0.0.0:2379
+      - --advertise-client-urls=https://${ACOJ_NODE_ADDRESS:?}:2379
+      - --listen-peer-urls=https://0.0.0.0:2380
+      - --initial-advertise-peer-urls=https://${ACOJ_NODE_ADDRESS:?}:2380
+      - --initial-cluster=${ACOJ_ETCD_INITIAL_CLUSTER:?}
+      - --initial-cluster-token=${ACOJ_ETCD_CLUSTER_TOKEN:?}
+      - --initial-cluster-state=${ACOJ_ETCD_CLUSTER_STATE:-new}
+      - --client-cert-auth
+      - --trusted-ca-file=/certs/ca.crt
+      - --cert-file=/certs/tls.crt
+      - --key-file=/certs/tls.key
+      - --peer-client-cert-auth
+      - --peer-trusted-ca-file=/certs/ca.crt
+      - --peer-cert-file=/certs/tls.crt
+      - --peer-key-file=/certs/tls.key
+    volumes:
+      - "${ACOJ_ETCD_TLS_DIR:?}:/certs:ro"
+      - "${ACOJ_ETCD_VOLUME:?}:/data"
+  nats:
+    image: nats:2.14.11
+    restart: unless-stopped
+    ports:
+      - "${ACOJ_NODE_ADDRESS:?}:4222:4222"
+      - "${ACOJ_NODE_ADDRESS:?}:6222:6222"
+    command: ["-c", "/etc/nats/nats.conf"]
+    volumes:
+      - "${ACOJ_CONFIG_DIR:?}/nats.conf:/etc/nats/nats.conf:ro"
+      - "${ACOJ_NATS_TLS_DIR:?}:/certs:ro"
+      - "${ACOJ_NATS_VOLUME:?}:/data"
+  silo:
+    image: pgsty/silo:RELEASE.2026-12-26T00-00-00Z
+    restart: unless-stopped
+    network_mode: host
+    command:
+      - server
+      - --address
+      - "${ACOJ_NODE_ADDRESS:?}:9000"
+      - --console-address
+      - "127.0.0.1:9001"
+      - "${ACOJ_SILO_DISK_A1:?}"
+      - "${ACOJ_SILO_DISK_A2:?}"
+      - "${ACOJ_SILO_DISK_B1:?}"
+      - "${ACOJ_SILO_DISK_B2:?}"
+      - "${ACOJ_SILO_DISK_C1:?}"
+      - "${ACOJ_SILO_DISK_C2:?}"
+    environment:
+      MINIO_ROOT_USER: ${ACOJ_SILO_USER:?}
+      MINIO_ROOT_PASSWORD: ${ACOJ_SILO_PASSWORD:?}
+      MINIO_STORAGE_CLASS_STANDARD: EC:2
+      MINIO_CERTS_DIR: /certs
+    volumes:
+      - "${ACOJ_SILO_LOCAL_DISK_1:?}:/disk1"
+      - "${ACOJ_SILO_LOCAL_DISK_2:?}:/disk2"
+      - "${ACOJ_SILO_TLS_DIR:?}:/certs:ro"

@@ -157,6 +157,38 @@ func (s *s3Store) PutPart(ctx context.Context, key, uploadID string, partNumber 
 	return PartResult{}, ErrDirectUploadOnly
 }
 
+// putServerPart uploads an internal part without enabling the public API's
+// proxied uploads. A seekable buffer lets the SDK replay this part on retry.
+func (s *s3Store) putServerPart(ctx context.Context, key, uploadID string, partNumber int, body io.ReadSeeker, size int64, checksum string) (PartResult, error) {
+	key, err := NormalizeKey(key)
+	if err != nil {
+		return PartResult{}, err
+	}
+	if err := ValidatePartNumber(partNumber, s.maxParts); err != nil {
+		return PartResult{}, err
+	}
+	if err := ValidatePartSize(size, s.chunkSize, s.maxObject); err != nil {
+		return PartResult{}, err
+	}
+	digest, err := DecodeSHA256Hex(checksum)
+	if err != nil {
+		return PartResult{}, err
+	}
+	out, err := s.client.UploadPart(ctx, &s3.UploadPartInput{
+		Bucket: aws.String(s.bucket), Key: aws.String(key), UploadId: aws.String(uploadID),
+		PartNumber: aws.Int32(int32(partNumber)), Body: body, ContentLength: aws.Int64(size),
+		ChecksumSHA256: aws.String(base64.StdEncoding.EncodeToString(digest)),
+	})
+	if err != nil {
+		return PartResult{}, fmt.Errorf("s3 upload part %d: %w", partNumber, err)
+	}
+	etag := strings.Trim(aws.ToString(out.ETag), `"`)
+	if etag == "" {
+		return PartResult{}, ErrInvalidPart
+	}
+	return PartResult{PartNumber: partNumber, Size: size, ETag: etag, SHA256: checksum}, nil
+}
+
 func (s *s3Store) ListParts(ctx context.Context, key, uploadID string) ([]PartResult, error) {
 	key, err := NormalizeKey(key)
 	if err != nil {

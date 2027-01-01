@@ -77,9 +77,20 @@ func (l *ContestSimilarityStatusLogic) ContestSimilarityStatus(req *types.OjCont
 		brief = mapBatchBrief(b)
 	} else if len(recent) > 0 {
 		brief = mapBatchBrief(&recent[0])
+		batchID = recent[0].Id
 	}
 
-	return &types.OjContestSimilarityStatusResp{
+	letters := make([]types.OjContestSimilarityDeadLetter, 0)
+	if brief.RunFailed != "" && brief.RunFailed != "0" {
+		rows, err := l.svcCtx.OjRepo.SimilarityDeadLetters(l.ctx, batchID)
+		if err != nil {
+			return nil, err
+		}
+		for _, v := range rows {
+			letters = append(letters, types.OjContestSimilarityDeadLetter{JobId: v.JobId, ProblemId: convert.FormatID(v.ProblemId), Language: v.Language, Attempts: v.Attempts})
+		}
+	}
+	return &types.OjContestSimilarityStatusResp{DeadLetters: letters,
 		Batch:   brief,
 		Batches: briefs,
 	}, nil

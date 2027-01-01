@@ -36,12 +36,20 @@ func (l *ProblemDeleteLogic) ProblemDelete(req *types.IdsReq) error {
 	if len(ids) == 0 {
 		return errorx.New(400, "请选择题目")
 	}
+	idInts := make([]uint64, 0, len(ids))
 	for _, sid := range ids {
-		id, err := convert.ParseID(sid)
-		if err != nil || id == 0 {
+		id, e := convert.ParseID(sid)
+		if e != nil || id == 0 {
 			continue
 		}
-		_ = l.svcCtx.OjRepo.DeleteProblem(l.ctx, id)
+		idInts = append(idInts, id)
+	}
+	idInts = paging.UniqueUint64s(idInts)
+	if len(idInts) == 0 {
+		return errorx.New(400, "题目 ID 无效")
+	}
+	if err := l.svcCtx.OjRepo.DeleteProblems(l.ctx, idInts); err != nil {
+		return err
 	}
 	audit.SetSummary(l.ctx, "删除题目")
 	return nil

@@ -81,24 +81,20 @@ func (l *ContestSimilarityPairDetailLogic) ContestSimilarityPairDetail(req *type
 	}
 
 	// 2. 读本地 pairs / manifest
-	pairs, err := ojmodel.ReadSimilarityPairs(run.ResultDir)
+	dir, cleanup, err := reportDirectory(l.ctx, *run)
 	if err != nil {
 		return nil, err
 	}
-	aStr := convert.FormatID(subA)
-	bStr := convert.FormatID(subB)
-	var hit *ojmodel.SimilarityPair
-	for i := range pairs {
-		p := &pairs[i]
-		if (p.A == aStr && p.B == bStr) || (p.A == bStr && p.B == aStr) {
-			hit = p
-			break
-		}
+	defer cleanup()
+	aStr, bStr := convert.FormatID(subA), convert.FormatID(subB)
+	hit, err := ojmodel.FindSimilarityPair(dir, aStr, bStr)
+	if err != nil {
+		return nil, err
 	}
 	if hit == nil {
 		return nil, errorx.New(404, "可疑对不存在")
 	}
-	manifest, err := ojmodel.ReadSimilarityManifest(run.ResultDir)
+	manifest, err := ojmodel.ReadSimilarityManifest(dir, aStr, bStr)
 	if err != nil {
 		return nil, err
 	}

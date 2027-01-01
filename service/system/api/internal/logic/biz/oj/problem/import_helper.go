@@ -47,6 +47,7 @@ func ImportParsed(ctx context.Context, svcCtx *svc.ServiceContext, format string
 			samples = append(samples, ojmodel.OjSample{InputText: s.Input, OutputText: s.Output, Sort: int64(i)})
 		}
 		_ = svcCtx.OjRepo.ReplaceSamples(ctx, row.Id, samples)
+		testcases := make([]ojmodel.OjTestcase, 0, len(p.Tests))
 		for i, t := range p.Tests {
 			caseKey := fmt.Sprintf("%d", i+1)
 			inKey := fmt.Sprintf("oj/testdata/%d/%s.in", row.Id, caseKey)
@@ -63,13 +64,17 @@ func ImportParsed(ctx context.Context, svcCtx *svc.ServiceContext, format string
 				details = append(details, map[string]any{"title": p.Title, "error": err.Error()})
 				continue
 			}
-			tc := &ojmodel.OjTestcase{
+			testcases = append(testcases, ojmodel.OjTestcase{
 				ProblemId: row.Id, CaseKey: caseKey, Sort: int64(i), Enabled: 1,
 				InputObjectKey: inKey, OutputObjectKey: outKey,
 				InputSize: uint64(len(inData)), OutputSize: uint64(len(outData)),
 				InputSha256: storageutil.SHA256Hex(inData), OutputSha256: storageutil.SHA256Hex(outData),
-			}
-			_ = svcCtx.OjRepo.CreateTestcase(ctx, tc)
+			})
+		}
+		if err := svcCtx.OjRepo.CreateTestcases(ctx, testcases); err != nil {
+			failCount++
+			details = append(details, map[string]any{"title": p.Title, "error": err.Error()})
+			continue
 		}
 		_ = svcCtx.OjRepo.BumpSyncVersion(ctx, row.Id)
 		_ = svcCtx.CaseSyncer.SyncProblem(ctx, row.Id)

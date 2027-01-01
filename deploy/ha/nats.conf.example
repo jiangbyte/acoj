@@ -1,0 +1,36 @@
+# Replace every <...> field and use per-node certificate SANs.
+server_name: "<node-name>"
+listen: 0.0.0.0:4222
+client_advertise: "<private-address>:4222"
+max_payload: 64MB
+jetstream {
+  store_dir: "/data/jetstream"
+}
+authorization {
+  user: "<client-user>"
+  password: "<client-password>"
+}
+tls {
+  cert_file: "/certs/tls.crt"
+  key_file: "/certs/tls.key"
+  ca_file: "/certs/ca.crt"
+}
+cluster {
+  name: "acoj"
+  listen: "0.0.0.0:6222"
+  advertise: "<private-address>:6222"
+  authorization {
+    user: "<route-user>"
+    password: "<route-password>"
+  }
+  routes: [
+    nats-route://<route-user>:<route-password>@<peer1>:6222,
+    nats-route://<route-user>:<route-password>@<peer2>:6222
+  ]
+  tls {
+    cert_file: "/certs/tls.crt"
+    key_file: "/certs/tls.key"
+    ca_file: "/certs/ca.crt"
+    verify: true
+  }
+}

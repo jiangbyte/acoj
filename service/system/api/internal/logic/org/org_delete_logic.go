@@ -2,11 +2,9 @@ package org
 
 import (
 	"context"
-	"errors"
 	"sort"
 
 	"github.com/zeromicro/go-zero/core/logx"
-	"gorm.io/gorm"
 
 	"github.com/jiangbyte/acoj/common/audit"
 	"github.com/jiangbyte/acoj/common/convert"
@@ -65,13 +63,12 @@ func (l *OrgDeleteLogic) OrgDelete(req *types.IdsReq) error {
 		}
 	}
 	if err := l.svcCtx.Repo.Transaction(l.ctx, func(tx *model.Repo) error {
-		for _, id := range idInts {
-			if _, err := tx.Org.FindByIdForUpdate(l.ctx, id); err != nil {
-				if errors.Is(err, gorm.ErrRecordNotFound) {
-					return errorx.New(404, "组织不存在")
-				}
-				return err
-			}
+		locked, err := tx.Org.ListByIdsForUpdate(l.ctx, idInts)
+		if err != nil {
+			return err
+		}
+		if len(locked) != len(idInts) {
+			return errorx.New(404, "组织不存在")
 		}
 		n, err := tx.Org.CountChildren(l.ctx, idInts)
 		if err != nil {
@@ -86,6 +83,9 @@ func (l *OrgDeleteLogic) OrgDelete(req *types.IdsReq) error {
 		}
 		if u > 0 {
 			return errorx.New(400, "组织下仍有用户，无法删除")
+		}
+		if err := tx.Role.DeleteOrgsByOrgIds(l.ctx, idInts); err != nil {
+			return err
 		}
 		return tx.Org.Delete(l.ctx, idInts)
 	}); err != nil {

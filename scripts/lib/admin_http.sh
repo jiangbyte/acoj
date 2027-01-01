@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
 # 管理端 HTTP E2E 公共函数（由 e2e_admin_full.sh source）
-# 依赖：curl、python3、go、docker(可选 mysql/redis)
+# 依赖：curl、python3、go、docker(可选 postgres/redis)
 
 : "${ROOT:?ROOT required}"
 : "${BASE:?BASE required}"
 PRIV="${PWD_PRIV:-c351ebb6ad36d77acffaa929e770d040033d67d454b3aacc543fc957524e5925}"
 REDIS_PASS="${REDIS_PASS:-infra123!}"
-MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD:-infra123!}"
-REDIS_CONTAINER="${REDIS_CONTAINER:-acoj-redis}"
-MYSQL_CONTAINER="${MYSQL_CONTAINER:-acoj-mysql}"
+REDIS_CONTAINER="${REDIS_CONTAINER:-acoj-go-redis}"
+POSTGRES_CONTAINER="${POSTGRES_CONTAINER:-acoj-go-postgres}"
 
 redis_cli() {
   if [[ -n "${REDIS_HOST:-}" ]]; then
@@ -18,13 +17,7 @@ redis_cli() {
   fi
 }
 
-mysql_cli() {
-  if [[ -n "${MYSQL_HOST:-}" ]]; then
-    mysql -h"$MYSQL_HOST" -P"${MYSQL_PORT:-3306}" -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 "$@"
-  else
-    docker exec "$MYSQL_CONTAINER" mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 "$@"
-  fi
-}
+source "$(dirname "${BASH_SOURCE[0]}")/postgres.sh"
 
 enc() { go run "$ROOT/scripts/pwdenc/main.go" "$PRIV" "$1"; }
 

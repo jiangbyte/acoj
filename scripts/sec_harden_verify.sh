@@ -8,7 +8,7 @@ PRIV="${PWD_PRIV:-c351ebb6ad36d77acffaa929e770d040033d67d454b3aacc543fc957524e59
 USER="${SMOKE_USER:-superadmin}"
 PASS="${SMOKE_PASS:-Admin@123456}"
 REDIS_PASS="${REDIS_PASS:-infra123!}"
-REDIS_CONTAINER="${REDIS_CONTAINER:-acoj-redis}"
+REDIS_CONTAINER="${REDIS_CONTAINER:-acoj-go-redis}"
 
 redis_cli() {
   if [[ -n "${REDIS_HOST:-}" ]]; then

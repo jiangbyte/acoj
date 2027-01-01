@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 全量 E2E 编排：admin 全 API + portal 全 API + 安全专项 + 等保 L2。
-# 前置：system :8888、portal :8890、MySQL、Redis。
+# 前置：system :8888、portal :8890、PostgreSQL、Redis。
 # 用法：bash scripts/e2e_all.sh
 #       E2E_SKIP_MLPS=1 bash scripts/e2e_all.sh   # 跳过等保（会改安全配置）
 set -euo pipefail

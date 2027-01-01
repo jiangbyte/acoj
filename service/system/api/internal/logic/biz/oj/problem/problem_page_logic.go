@@ -80,10 +80,13 @@ func (l *ProblemPageLogic) ProblemPage(req *types.OjProblemPageReq) (resp *types
 	}
 	cntMap, _ := l.svcCtx.OjRepo.CountTestcases(l.ctx, ids)
 	catNames, _ := l.svcCtx.OjRepo.MapCategoryNamesByIds(l.ctx, catIds)
+	tagMap, err := l.svcCtx.OjRepo.MapTagNamesByProblemIds(l.ctx, ids)
+	if err != nil {
+		return nil, err
+	}
 	items := make([]types.OjProblemInfo, 0, len(rows))
 	for i := range rows {
-		tags, _ := l.svcCtx.OjRepo.ListTagNames(l.ctx, rows[i].Id)
-		items = append(items, toProblemInfo(&rows[i], tags, nil, cntMap[rows[i].Id], catNames[rows[i].CategoryId]))
+		items = append(items, toProblemInfo(&rows[i], tagMap[rows[i].Id], nil, cntMap[rows[i].Id], catNames[rows[i].CategoryId]))
 	}
 	return &types.OjProblemPageResp{
 		Items: items, Page: strconv.Itoa(page), PageSize: strconv.Itoa(pageSize), Total: strconv.FormatInt(total, 10),

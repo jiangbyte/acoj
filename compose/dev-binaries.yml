@@ -1,0 +1,44 @@
+x-work-s3: &work-s3
+  ACOJ_WORK_S3_ENDPOINT: http://silo:9000
+  ACOJ_WORK_S3_BUCKET: acoj-work
+  ACOJ_WORK_S3_KEY: acojdev
+  ACOJ_WORK_S3_SECRET: ${ACOJ_WORK_S3_SECRET:-acoj-silo-local-development}
+services:
+  system:
+    environment: *work-s3
+    volumes:
+      - ./data/acoj/dev-binaries/system:/app/api:ro
+  portal:
+    environment: *work-s3
+    volumes:
+      - ./data/acoj/dev-binaries/portal:/app/api:ro
+  acoj-sandbox:
+    environment: *work-s3
+    volumes:
+      - ./data/acoj/dev-binaries/sandbox:/usr/local/bin/acoj-sandbox:ro
+  acoj-similarity:
+    environment: *work-s3
+    volumes:
+      - ./data/acoj/dev-binaries/similarity:/usr/local/bin/acoj-similarity:ro
+  acoj-sandbox-worker-2:
+    environment: *work-s3
+    volumes:
+      - ./data/acoj/dev-binaries/sandbox:/usr/local/bin/acoj-sandbox:ro
+  acoj-similarity-worker-2:
+    environment: *work-s3
+    volumes:
+      - ./data/acoj/dev-binaries/similarity:/usr/local/bin/acoj-similarity:ro
+  silo:
+    image: pgsty/silo:RELEASE.2026-12-26T00-00-00Z
+    pull_policy: never
+    restart: unless-stopped
+    command: server /data
+    ports: ["127.0.0.1:19000:9000"]
+    environment:
+      MINIO_ROOT_USER: acojdev
+      MINIO_ROOT_PASSWORD: ${ACOJ_WORK_S3_SECRET:-acoj-silo-local-development}
+    volumes:
+      - silo-work:/data
+
+volumes:
+  silo-work:

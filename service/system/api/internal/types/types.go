@@ -644,9 +644,11 @@ type OjContestSimilarityReportPageResp struct {
 }
 
 type OjContestSimilarityRunReq struct {
-	ContestId string `json:"contest_id"`
-	ProblemId string `json:"problem_id,optional"` // 空=全赛
-	Threshold string `json:"threshold,optional"`  // 引擎阈值，空则用默认 0.3
+	RequestId  string `json:"request_id,optional"`
+	RetryJobId string `json:"retry_job_id,optional"`
+	ContestId  string `json:"contest_id"`
+	ProblemId  string `json:"problem_id,optional"` // 空=全赛
+	Threshold  string `json:"threshold,optional"`  // 引擎阈值，空则用默认 0.3
 }
 
 type OjContestSimilarityRunResp struct {
@@ -673,9 +675,17 @@ type OjContestSimilarityStatusReq struct {
 	BatchId   string `form:"batch_id,optional"` // 空=最新批次
 }
 
+type OjContestSimilarityDeadLetter struct {
+	JobId     string `json:"job_id"`
+	ProblemId string `json:"problem_id"`
+	Language  string `json:"language"`
+	Attempts  int    `json:"attempts"`
+}
+
 type OjContestSimilarityStatusResp struct {
-	Batch   OjContestSimilarityBatchBrief   `json:"batch"`
-	Batches []OjContestSimilarityBatchBrief `json:"batches"` // 近期批次，供历史切换
+	DeadLetters []OjContestSimilarityDeadLetter `json:"dead_letters"`
+	Batch       OjContestSimilarityBatchBrief   `json:"batch"`
+	Batches     []OjContestSimilarityBatchBrief `json:"batches"` // 近期批次，供历史切换
 }
 
 type OjContestUpdateReq struct {

@@ -9,12 +9,11 @@ USER="${SMOKE_USER:-superadmin}"
 PASS="${SMOKE_PASS:-Admin@123456}"
 EMAIL="${SMOKE_EMAIL:-superadmin@example.com}"
 REDIS_PASS="${REDIS_PASS:-infra123!}"
-MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD:-infra123!}"
-REDIS_CONTAINER="${REDIS_CONTAINER:-acoj-redis}"
-MYSQL_CONTAINER="${MYSQL_CONTAINER:-acoj-mysql}"
+REDIS_CONTAINER="${REDIS_CONTAINER:-acoj-go-redis}"
+POSTGRES_CONTAINER="${POSTGRES_CONTAINER:-acoj-go-postgres}"
 
 redis_cli() { docker exec "$REDIS_CONTAINER" redis-cli -a "$REDIS_PASS" --no-auth-warning "$@"; }
-mysql_cli() { docker exec "$MYSQL_CONTAINER" mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 "$@"; }
+source "$(dirname "${BASH_SOURCE[0]}")/lib/postgres.sh"
 enc() { go run "$ROOT/scripts/pwdenc/main.go" "$PRIV" "$1"; }
 code_of() { python3 -c "import sys,json; print(json.load(sys.stdin).get('code',-999))"; }
 json_get() { python3 -c "import sys,json; d=json.load(sys.stdin); print(d$1)"; }
@@ -47,7 +46,7 @@ redis_cli --scan --pattern 'admin:rl:*' | while read -r k; do [[ -n "$k" ]] && r
 redis_cli --scan --pattern 'admin:otp:*' | while read -r k; do [[ -n "$k" ]] && redis_cli DEL "$k" >/dev/null; done || true
 
 echo "== 0. ensure email + patches =="
-mysql_cli acoj_gozero -e "UPDATE sys_user SET email='$EMAIL' WHERE username='$USER';" >/dev/null
+pg_cli -c "UPDATE sys_user SET email='$EMAIL' WHERE username='$USER';" >/dev/null
 
 echo "== 1. password login =="
 BOOT="$(login_sys "$USER" "$PASS")"

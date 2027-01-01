@@ -37,14 +37,17 @@ func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]SysNotice, error)
 		return nil, nil
 	}
 	var list []SysNotice
-	for _, part := range paging.Chunk(ids, paging.InSize) {
+	if err := paging.SafeIn(ids, func(part []uint64) error {
 		var chunk []SysNotice
 		if err := r.withCtx(ctx).
 			Select(noticeSelect).
 			Where("id IN ?", part).Find(&chunk).Error; err != nil {
-			return nil, err
+			return err
 		}
 		list = append(list, chunk...)
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 	return list, nil
 }
@@ -105,10 +108,13 @@ func (r *Repo) Delete(ctx context.Context, ids []uint64) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	for _, part := range paging.Chunk(ids, paging.InSize) {
+	if err := paging.SafeIn(ids, func(part []uint64) error {
 		if err := r.withCtx(ctx).Where("id IN ?", part).Delete(&SysNotice{}).Error; err != nil {
 			return err
 		}
+		return nil
+	}); err != nil {
+		return err
 	}
 	return nil
 }

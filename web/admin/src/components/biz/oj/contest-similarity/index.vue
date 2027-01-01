@@ -66,6 +66,8 @@ const simOrderOptions = [
 const running = ref(false)
 const statusLoading = ref(false)
 const reportLoading = ref(false)
+const deadLetters = ref<Array<{ job_id: string; problem_id: string; language: string; attempts: number }>>([])
+const retrying = ref('')
 const batch = ref<any>(null)
 const batches = ref<any[]>([])
 const selectedBatchId = ref('')
@@ -286,6 +288,7 @@ async function loadStatus(fromPoll = false) {
     const params: any = { contest_id: props.contestId }
     if (selectedBatchId.value) params.batch_id = selectedBatchId.value
     const res = await getContestSimilarityStatus(params)
+    deadLetters.value = res?.dead_letters || []
     batch.value = res?.batch || null
     batches.value = res?.batches || []
     if (batch.value?.id && !selectedBatchId.value) {
@@ -438,8 +441,23 @@ async function openCharts() {
   }
 }
 
+async function retryJob(jobId: string) {
+  if (!props.contestId || retrying.value) return
+  retrying.value = jobId
+  try {
+    await runContestSimilarity({ contest_id: String(props.contestId), retry_job_id: jobId })
+    message.success('已重新排队')
+  } catch (e: unknown) {
+    message.error((e as Error).message || '重试失败')
+  } finally {
+    retrying.value = ''
+    await loadStatus()
+  }
+}
+
+let pendingRequest: { payload: string; id: string } | undefined
 async function onStart() {
-  if (!props.contestId) return
+  if (running.value || !props.contestId) return
   running.value = true
   try {
     const data: any = {
@@ -447,7 +465,13 @@ async function onStart() {
       threshold: threshold.value || '0.3',
     }
     if (runProblemId.value) data.problem_id = runProblemId.value
-    const res = await runContestSimilarity(data)
+    const payload = JSON.stringify(data)
+    if (pendingRequest?.payload !== payload) {
+      const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('')
+      pendingRequest = { payload, id }
+    }
+    const res = await runContestSimilarity({ ...data, request_id: pendingRequest.id })
+    pendingRequest = undefined
     selectedBatchId.value = String(res?.batch_id || '')
     message.success('已开始查重')
     await loadStatus()
@@ -590,6 +614,11 @@ defineExpose({ reload })
         <AButton type="primary" :loading="running" @click="onStart">开始查重</AButton>
         <span v-if="progressText" class="progress">{{ progressText }}</span>
       </ASpace>
+    </div>
+
+    <div v-for="job in deadLetters" :key="job.job_id" class="toolbar">
+      题目 {{ job.problem_id }} · {{ job.language }} 已失败 {{ job.attempts }} 次
+      <AButton :loading="retrying === job.job_id" :disabled="!!retrying" @click="retryJob(job.job_id)">重试该任务</AButton>
     </div>
 
     <div class="toolbar secondary">

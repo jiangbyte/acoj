@@ -3,7 +3,7 @@ package paging
 import "github.com/jiangbyte/acoj/common/errorx"
 
 // IN 查询单批上限。
-const InSize = 500
+const InSize = 999
 
 // 批量写入单批上限。
 const WriteSize = 1000
@@ -18,6 +18,28 @@ func CapRequestIDs(ids []string) ([]string, error) {
 		return nil, errorx.New(400, "单次最多处理 100 条")
 	}
 	return ids, nil
+}
+
+// SafeIn 对 IN 列表按 InSize（999）分批执行回调；空输入不执行回调。
+// 查询回调必须合并每一批结果，禁止只保留最后一批。
+func SafeIn[T any](items []T, fn func(batch []T) error) error {
+	if len(items) == 0 || fn == nil {
+		return nil
+	}
+	for _, batch := range Chunk(items, InSize) {
+		if len(batch) == 0 {
+			continue
+		}
+		if err := fn(batch); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// SafeInParts 将 IN 列表按 InSize 切成多批，供同一查询里用 OR 连接。
+func SafeInParts[T any](items []T) [][]T {
+	return Chunk(items, InSize)
 }
 
 // Chunk 按 size 切分切片；空输入返回 nil。

@@ -33,7 +33,7 @@ type Config struct {
 	Timeout time.Duration
 }
 
-// Client light-sandbox 客户端：NATS 发布 TaskSubmit、订阅 TaskResult，按 task_id 关联。
+// Client acoj-sandbox 客户端：NATS 发布 TaskSubmit、订阅 TaskResult，按 task_id 关联。
 type Client struct {
 	cfg Config
 	nc  *nats.Conn
@@ -56,11 +56,11 @@ func NewClient(cfg Config) (*Client, error) {
 		cfg.ResultSubject = "sandbox.tasks.result"
 	}
 	if cfg.EtcdPrefix == "" {
-		cfg.EtcdPrefix = "/light-sandbox/nodes"
+		cfg.EtcdPrefix = "/acoj-sandbox/nodes"
 	}
 
 	// 1. 连接 NATS（用户名密码 / creds 二选一，均空则无鉴权）
-	var opts []nats.Option
+	opts := []nats.Option{nats.RetryOnFailedConnect(true), nats.MaxReconnects(-1)}
 	if cfg.CredentialsFile != "" {
 		opts = append(opts, nats.UserCredentials(cfg.CredentialsFile))
 	} else if cfg.Username != "" {
@@ -92,7 +92,7 @@ func (c *Client) Run(ctx context.Context, req *pb.RunRequest) (*pb.RunResponse, 
 	taskID := newTaskID()
 
 	// 2. etcd 门控：健康节点 + 能力检查
-	if err := c.gate(ctx, req.GetLanguage()); err != nil {
+	if err := c.CheckAvailable(ctx, req.GetLanguage()); err != nil {
 		return nil, err
 	}
 
@@ -137,6 +137,20 @@ func (c *Client) Run(ctx context.Context, req *pb.RunRequest) (*pb.RunResponse, 
 		}
 		return res.Result, nil
 	}
+}
+
+// CheckAvailable verifies the submission stream and worker capability before admission.
+func (c *Client) CheckAvailable(ctx context.Context, language string) error {
+	if c == nil || !c.nc.IsConnected() {
+		return nats.ErrDisconnected
+	}
+	if _, err := c.js.StreamNameBySubject(c.cfg.SubmitSubject, nats.Context(ctx)); err != nil {
+		return fmt.Errorf("检查任务流: %w", err)
+	}
+	if _, err := c.js.StreamNameBySubject(c.cfg.ResultSubject, nats.Context(ctx)); err != nil {
+		return fmt.Errorf("检查结果流: %w", err)
+	}
+	return c.gate(ctx, language)
 }
 
 // gate etcd 发现：要求有健康节点；语言有对应工具链时再做能力检查。
@@ -228,4 +242,57 @@ func LangSteps(lang string) (steps []*pb.Step, artifacts []string, sourcePath st
 	default:
 		return nil, nil, "", false
 	}
+}
+
+// PublishJob publishes a persisted task without installing a process-local waiter.
+func (c *Client) PublishJob(ctx context.Context, id string, req *pb.RunRequest) error {
+	data, err := proto.Marshal(&pb.TaskSubmit{TaskId: id, Request: req})
+	if err != nil {
+		return err
+	}
+	_, err = c.js.Publish(c.cfg.SubmitSubject, data, nats.MsgId(id), nats.Context(ctx))
+	return err
+}
+
+// ReplayResults binds all Portal replicas to one durable pull consumer.
+// Explicit creation keeps the cursor alive when the last replica exits.
+func (c *Client) ReplayResults(ctx context.Context, durable string, apply func(context.Context, *pb.TaskResult) error) error {
+	stream, err := c.js.StreamNameBySubject(c.cfg.ResultSubject, nats.Context(ctx))
+	if err != nil {
+		return err
+	}
+	_, err = c.js.AddConsumer(stream, &nats.ConsumerConfig{Durable: durable, FilterSubject: c.cfg.ResultSubject, AckPolicy: nats.AckExplicitPolicy, AckWait: 30 * time.Second}, nats.Context(ctx))
+	if err != nil {
+		return err
+	}
+	sub, err := c.js.PullSubscribe(c.cfg.ResultSubject, durable, nats.Bind(stream, durable))
+	if err != nil {
+		return err
+	}
+	defer sub.Unsubscribe()
+	for ctx.Err() == nil {
+		msgs, err := sub.Fetch(1, nats.MaxWait(time.Second))
+		if errors.Is(err, nats.ErrTimeout) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		msg := msgs[0]
+		var result pb.TaskResult
+		if err := proto.Unmarshal(msg.Data, &result); err != nil || result.TaskId == "" {
+			logx.Errorf("invalid sandbox result: %v", err)
+			_ = msg.Term()
+			continue
+		}
+		if err := apply(ctx, &result); err != nil {
+			logx.Errorf("sandbox replay %s: %v", result.TaskId, err)
+			_ = msg.NakWithDelay(time.Second)
+			continue
+		}
+		if err := msg.AckSync(nats.Context(ctx)); err != nil {
+			return err
+		}
+	}
+	return ctx.Err()
 }

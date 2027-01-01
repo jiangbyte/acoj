@@ -9,9 +9,8 @@ PRIV="${PWD_PRIV:-c351ebb6ad36d77acffaa929e770d040033d67d454b3aacc543fc957524e59
 ADMIN_USER="${SMOKE_USER:-superadmin}"
 ADMIN_PASS="${SMOKE_PASS:-Admin@123456}"
 REDIS_PASS="${REDIS_PASS:-infra123!}"
-MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD:-infra123!}"
-REDIS_CONTAINER="${REDIS_CONTAINER:-acoj-redis}"
-MYSQL_CONTAINER="${MYSQL_CONTAINER:-acoj-mysql}"
+REDIS_CONTAINER="${REDIS_CONTAINER:-acoj-go-redis}"
+POSTGRES_CONTAINER="${POSTGRES_CONTAINER:-acoj-go-postgres}"
 TS="$(date +%s)"
 CID=""
 P1=""
@@ -19,7 +18,7 @@ P2=""
 BUID=""
 
 redis_cli() { docker exec "$REDIS_CONTAINER" redis-cli -a "$REDIS_PASS" --no-auth-warning "$@"; }
-mysql_cli() { docker exec "$MYSQL_CONTAINER" mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 "$@"; }
+source "$(dirname "${BASH_SOURCE[0]}")/lib/postgres.sh"
 enc() { go run "$ROOT/scripts/pwdenc/main.go" "$PRIV" "$1"; }
 
 json_get() { python3 -c "import sys,json; d=json.load(sys.stdin); print(d$1)"; }
@@ -346,7 +345,7 @@ BUCREATE="$(curl -sS -X POST "${AUTH[@]}" "$SYS/biz/user/create" -d "{\"username
 assert_ok "biz_user_create" "$BUCREATE"
 BUID="$(printf '%s' "$BUCREATE" | json_get "['data']['id']")"
 # 新建用户默认 must_change_password=1，会拦截业务接口
-mysql_cli -e "USE acoj_gozero; UPDATE biz_user SET must_change_password=0, fail_count=0, locked_until=NULL WHERE id=$BUID"
+pg_cli -c " UPDATE biz_user SET must_change_password=0, fail_count=0, locked_until=NULL WHERE id=$BUID"
 
 # 探测 portal captcha redis key
 echo "== 9. portal contest anonymous page/detail/rank =="
@@ -540,6 +539,49 @@ assert d['status']=='2'
 assert d['phase']=='ended'
 print('OK   contest_end.values')
 "
+
+if [[ "${TEST_SIMILARITY_WORK:-0}" == 1 ]]; then
+  # Seed the inputs for the separate management API test. The Portal suite
+  # exercises generation of AC submissions through the actual judge.
+  [[ "$CID" =~ ^[0-9]+$ && "$P1" =~ ^[0-9]+$ && "$BUID" =~ ^[0-9]+$ ]]
+  FIXTURE_IDS="$(pg_cli -c "
+    INSERT INTO oj_submission (contest_id, problem_id, user_id, language, status, verdict, source_code)
+    SELECT $CID, $P1, uid, 'go', 2, 'AC',
+           'package main; func main(){ x:=1; y:=2; z:=x+y; println(z) }'
+    FROM (VALUES ($BUID), (0)) AS users(uid) RETURNING id
+  " | paste -sd,)"
+  [[ "$FIXTURE_IDS" =~ ^[0-9]+,[0-9]+$ ]]
+  trap 'pg_cli -c "DELETE FROM oj_submission WHERE id IN ($FIXTURE_IDS)" >/dev/null' EXIT
+  SIM_PAYLOAD="{\"contest_id\":\"$CID\",\"request_id\":\"contest-$TS\"}"
+  SIM="$(curl -fsS -X POST "${AUTH[@]}" "$SYS/oj/contest/similarity/run" -d "$SIM_PAYLOAD")"
+  assert_ok "similarity_run" "$SIM"
+  BID="$(printf '%s' "$SIM" | json_get "['data']['batch_id']")"
+  RES="$(curl -fsS -X POST "${AUTH[@]}" "$SYS/oj/contest/similarity/run" -d "$SIM_PAYLOAD")"
+  [[ "$(printf '%s' "$RES" | json_get "['data']['batch_id']")" == "$BID" ]]
+  for _ in $(seq 1 60); do
+    RES="$(curl -fsS "${AUTH[@]}" "$SYS/oj/contest/similarity/status?contest_id=$CID&batch_id=$BID")"
+    STATUS="$(printf '%s' "$RES" | json_get "['data']['batch']['status']")"
+    case "$STATUS" in done|failed) break ;; esac
+    sleep 1
+  done
+  [[ "$STATUS" == done ]]
+  [[ "$(printf '%s' "$RES" | json_get "['data']['batch']['run_failed']")" == 0 ]]
+  [[ "$BID" =~ ^[0-9]+$ ]]
+  [[ "$(pg_cli -c "SELECT count(*) FROM oj_contest_similarity_run WHERE batch_id=$BID AND source_dir LIKE 's3/input/%' AND summary_json LIKE '%s3/output/%' AND pair_count > 0")" == 1 ]]
+  pg_cli -c "DELETE FROM oj_submission WHERE id IN ($FIXTURE_IDS)" >/dev/null
+  trap - EXIT
+  old_dir="$(pg_cli -c "SELECT result_dir FROM oj_contest_similarity_run WHERE batch_id=$BID")"
+  [[ "$old_dir" =~ ^[a-zA-Z0-9._/-]+$ ]]
+  restore_report_dir() { pg_cli -c "UPDATE oj_contest_similarity_run SET result_dir='$old_dir' WHERE batch_id=$BID" >/dev/null; }
+  trap restore_report_dir EXIT
+  pg_cli -c "UPDATE oj_contest_similarity_run SET result_dir='/missing-test-replica-cache/$BID' WHERE batch_id=$BID" >/dev/null
+  REPORT="$(curl -fsS "${AUTH[@]}" "$SYS/oj/contest/similarity/report/page?contest_id=$CID&batch_id=$BID&page=1&page_size=10")"
+  assert_ok "similarity_report_without_local_cache" "$REPORT"
+  [[ "$(printf '%s' "$REPORT" | json_get "['data']['total']")" -ge 1 ]]
+  pg_cli -c "UPDATE oj_contest_similarity_run SET result_dir='$old_dir' WHERE batch_id=$BID" >/dev/null
+  trap - EXIT
+  echo "OK   similarity business API accepted one batch and read its results from Silo"
+fi
 
 echo "== 13. system contest delete =="
 DEL_RAW="$(http_post "$SYS/oj/contest/delete" "{\"ids\":[\"$CID\"]}" "${AUTH[@]}")"

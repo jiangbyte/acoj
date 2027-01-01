@@ -1,5 +1,5 @@
 // Package registry 提供基于 etcd 的服务发现与节点自注册，
-// 与 light-sandbox / light-similarity 的节点 value schema 对齐。
+// 与 acoj-sandbox / acoj-similarity 的节点 value schema 对齐。
 package registry
 
 import (
@@ -49,7 +49,7 @@ func Discover(ctx context.Context, endpoints []string, prefix, username, passwor
 		cfg.Username = username
 		cfg.Password = password
 	}
-	cli, err := clientv3.New(cfg)
+	cli, err := newEtcdClient(cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -153,7 +153,7 @@ func (r *Registrar) Run(ctx context.Context) {
 		cfg.Username = r.opts.Username
 		cfg.Password = r.opts.Password
 	}
-	cli, err := clientv3.New(cfg)
+	cli, err := newEtcdClient(cfg)
 	if err != nil {
 		logx.Errorf("etcd connect: %v", err)
 		return

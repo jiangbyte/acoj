@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 全接口功能冒烟：依赖已启动的 system API、MySQL、Redis。
+# 全接口功能冒烟：依赖已启动的 system API、PostgreSQL、Redis。
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -9,9 +9,8 @@ USER="${SMOKE_USER:-superadmin}"
 PASS="${SMOKE_PASS:-Admin@123456}"
 ORG_ID="${SMOKE_ORG_ID:-1}"
 REDIS_PASS="${REDIS_PASS:-infra123!}"
-MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD:-infra123!}"
-REDIS_CONTAINER="${REDIS_CONTAINER:-acoj-redis}"
-MYSQL_CONTAINER="${MYSQL_CONTAINER:-acoj-mysql}"
+REDIS_CONTAINER="${REDIS_CONTAINER:-acoj-go-redis}"
+POSTGRES_CONTAINER="${POSTGRES_CONTAINER:-acoj-go-postgres}"
 
 redis_cli() {
   if [[ -n "${REDIS_HOST:-}" ]]; then
@@ -21,13 +20,7 @@ redis_cli() {
   fi
 }
 
-mysql_cli() {
-  if [[ -n "${MYSQL_HOST:-}" ]]; then
-    mysql -h"$MYSQL_HOST" -P"${MYSQL_PORT:-3306}" -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 "$@"
-  else
-    docker exec "$MYSQL_CONTAINER" mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 "$@"
-  fi
-}
+source "$(dirname "${BASH_SOURCE[0]}")/lib/postgres.sh"
 
 enc() { go run "$ROOT/scripts/pwdenc/main.go" "$PRIV" "$1"; }
 json_get() { python3 -c "import sys,json; d=json.load(sys.stdin); print(d$1)"; }
@@ -282,8 +275,8 @@ echo "== change_password + logout =="
 OLD_ENC="$(enc "$PASS")"
 NEW_ENC="$(enc 'Admin@123456x')"
 assert_ok change_password "$(curl -sS -X POST "${AUTH[@]}" "$BASE/auth/password/change" -d "{\"old_password\":\"$OLD_ENC\",\"new_password\":\"$NEW_ENC\"}")"
-mysql_cli -e \
-  "USE acoj_gozero; UPDATE sys_user SET must_change_password=0, password_hash='\$2a\$10\$h82iSyCZiOwJV9EbIq5awOd3zdB6WGMR8MHfgtzQoBTIpxymvz6zK' WHERE username='${USER}'; DELETE FROM sys_password_history WHERE user_id IN (SELECT id FROM (SELECT id FROM sys_user WHERE username='${USER}') t);" \
+pg_cli -c \
+  " UPDATE sys_user SET must_change_password=0, password_hash='\$2a\$10\$h82iSyCZiOwJV9EbIq5awOd3zdB6WGMR8MHfgtzQoBTIpxymvz6zK' WHERE username='${USER}'; DELETE FROM sys_password_history WHERE user_id IN (SELECT id FROM (SELECT id FROM sys_user WHERE username='${USER}') t);" \
   >/dev/null 2>&1 || true
 # 重新登录后 logout
 CAP2="$(curl -sS "$BASE/auth/captcha")"

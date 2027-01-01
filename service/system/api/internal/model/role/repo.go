@@ -33,12 +33,15 @@ func (r *Repo) ListByIds(ctx context.Context, ids []uint64) ([]SysRole, error) {
 		return nil, nil
 	}
 	var list []SysRole
-	for _, part := range paging.Chunk(ids, paging.InSize) {
+	if err := paging.SafeIn(ids, func(part []uint64) error {
 		var chunk []SysRole
 		if err := r.withCtx(ctx).Where("id IN ?", part).Find(&chunk).Error; err != nil {
-			return nil, err
+			return err
 		}
 		list = append(list, chunk...)
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 	return list, nil
 }
@@ -76,10 +79,13 @@ func (r *Repo) Delete(ctx context.Context, ids []uint64) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	for _, part := range paging.Chunk(ids, paging.InSize) {
+	if err := paging.SafeIn(ids, func(part []uint64) error {
 		if err := r.withCtx(ctx).Where("id IN ?", part).Delete(&SysRole{}).Error; err != nil {
 			return err
 		}
+		return nil
+	}); err != nil {
+		return err
 	}
 	return nil
 }
@@ -96,10 +102,13 @@ func (r *Repo) UnbindResources(ctx context.Context, roleId uint64, resourceIds [
 	if roleId == 0 || len(resourceIds) == 0 {
 		return nil
 	}
-	for _, part := range paging.Chunk(resourceIds, paging.InSize) {
+	if err := paging.SafeIn(resourceIds, func(part []uint64) error {
 		if err := r.withCtx(ctx).Where("role_id = ? AND resource_id IN ?", roleId, part).Delete(&RelRoleResource{}).Error; err != nil {
 			return err
 		}
+		return nil
+	}); err != nil {
+		return err
 	}
 	return nil
 }
@@ -110,10 +119,13 @@ func (r *Repo) DeleteRelationsByRoleIds(ctx context.Context, roleIds []uint64) e
 	if len(roleIds) == 0 {
 		return nil
 	}
-	for _, part := range paging.Chunk(roleIds, paging.InSize) {
+	if err := paging.SafeIn(roleIds, func(part []uint64) error {
 		if err := r.withCtx(ctx).Where("role_id IN ?", part).Delete(&RelRoleResource{}).Error; err != nil {
 			return err
 		}
+		return nil
+	}); err != nil {
+		return err
 	}
 	return nil
 }
@@ -124,10 +136,13 @@ func (r *Repo) DeleteRelationsByResourceIds(ctx context.Context, resourceIds []u
 	if len(resourceIds) == 0 {
 		return nil
 	}
-	for _, part := range paging.Chunk(resourceIds, paging.InSize) {
+	if err := paging.SafeIn(resourceIds, func(part []uint64) error {
 		if err := r.withCtx(ctx).Where("resource_id IN ?", part).Delete(&RelRoleResource{}).Error; err != nil {
 			return err
 		}
+		return nil
+	}); err != nil {
+		return err
 	}
 	return nil
 }
@@ -146,16 +161,36 @@ func (r *Repo) ReplaceOrgs(ctx context.Context, roleId uint64, rows []RelRoleOrg
 	return r.withCtx(ctx).CreateInBatches(rows, paging.WriteSize).Error
 }
 
+// DeleteOrgsByOrgIds 删除指向这些组织的角色部门关联。
+func (r *Repo) DeleteOrgsByOrgIds(ctx context.Context, orgIds []uint64) error {
+	orgIds = paging.UniqueUint64s(orgIds)
+	if len(orgIds) == 0 {
+		return nil
+	}
+	if err := paging.SafeIn(orgIds, func(part []uint64) error {
+		if err := r.withCtx(ctx).Where("org_id IN ?", part).Delete(&RelRoleOrg{}).Error; err != nil {
+			return err
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	return nil
+}
+
 // DeleteOrgsByRoleIds 删除角色的指定部门关联。
 func (r *Repo) DeleteOrgsByRoleIds(ctx context.Context, roleIds []uint64) error {
 	roleIds = paging.UniqueUint64s(roleIds)
 	if len(roleIds) == 0 {
 		return nil
 	}
-	for _, part := range paging.Chunk(roleIds, paging.InSize) {
+	if err := paging.SafeIn(roleIds, func(part []uint64) error {
 		if err := r.withCtx(ctx).Where("role_id IN ?", part).Delete(&RelRoleOrg{}).Error; err != nil {
 			return err
 		}
+		return nil
+	}); err != nil {
+		return err
 	}
 	return nil
 }
@@ -187,14 +222,17 @@ func (r *Repo) ListOrgIdsByRoleIds(ctx context.Context, roleIds []uint64) (map[u
 	if len(roleIds) == 0 {
 		return out, nil
 	}
-	for _, part := range paging.Chunk(roleIds, paging.InSize) {
+	if err := paging.SafeIn(roleIds, func(part []uint64) error {
 		var rows []RelRoleOrg
 		if err := r.withCtx(ctx).Select("role_id", "org_id").Where("role_id IN ?", part).Find(&rows).Error; err != nil {
-			return nil, err
+			return err
 		}
 		for _, row := range rows {
 			out[row.RoleId] = append(out[row.RoleId], row.OrgId)
 		}
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 	return out, nil
 }
@@ -225,7 +263,7 @@ func (r *Repo) ListEnabledByUserIds(ctx context.Context, userIds []uint64) (map[
 		return out, nil
 	}
 	// 1. 分批 IN + JOIN，一次取出多用户角色
-	for _, part := range paging.Chunk(userIds, paging.InSize) {
+	if err := paging.SafeIn(userIds, func(part []uint64) error {
 		var rows []userRoleRow
 		// 手写 JOIN：避免先查关联再按行查角色
 		if err := r.withCtx(ctx).Raw(`
@@ -235,12 +273,15 @@ from sys_role r
 inner join rel_user_role ur on ur.role_id = r.id
 where ur.user_id in ? and r.status = 1
 `, part).Scan(&rows).Error; err != nil {
-			return nil, err
+			return err
 		}
 		for i := range rows {
 			uid := rows[i].UserId
 			out[uid] = append(out[uid], rows[i].SysRole)
 		}
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 	// 2. 无角色的用户保留空切片，调用方可不区分缺省
 	for _, id := range userIds {

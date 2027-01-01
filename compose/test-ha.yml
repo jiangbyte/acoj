@@ -1,0 +1,49 @@
+# Ephemeral, loopback-only infrastructure for make test-ha. No dev volumes.
+x-postgres: &postgres
+  image: postgres:19.0
+  environment: &pg-env
+    POSTGRES_USER: acoj
+    POSTGRES_PASSWORD: ${HA_PASSWORD:?}
+    POSTGRES_DB: acoj
+    PGDATA: /var/lib/postgresql/test
+  ports: ["127.0.0.1::5432"]
+
+x-broker: &broker
+  image: nats:2.14.11
+  ports: ["127.0.0.1::4222"]
+
+services:
+  primary:
+    <<: *postgres
+    volumes:
+      - ./test-replication.sh:/docker-entrypoint-initdb.d/007.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "acoj"]
+      interval: 1s
+      retries: 40
+  standby:
+    <<: *postgres
+    depends_on:
+      primary: {condition: service_healthy}
+    user: postgres
+    environment:
+      <<: *pg-env
+      PGPASSWORD: ${HA_PASSWORD:?}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        pg_basebackup -d 'host=primary user=acoj application_name=standby' -D "$$PGDATA" -R -X stream -c fast
+        exec postgres -D "$$PGDATA"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "acoj"]
+      interval: 1s
+      retries: 40
+  n1:
+    <<: *broker
+    command: ["-js", "-sd", "/tmp/js", "-n", "n1", "--cluster_name", "test", "--cluster", "nats://0.0.0.0:6222", "--routes", "nats://n1:6222,nats://n2:6222,nats://n3:6222"]
+  n2:
+    <<: *broker
+    command: ["-js", "-sd", "/tmp/js", "-n", "n2", "--cluster_name", "test", "--cluster", "nats://0.0.0.0:6222", "--routes", "nats://n1:6222,nats://n2:6222,nats://n3:6222"]
+  n3:
+    <<: *broker
+    command: ["-js", "-sd", "/tmp/js", "-n", "n3", "--cluster_name", "test", "--cluster", "nats://0.0.0.0:6222", "--routes", "nats://n1:6222,nats://n2:6222,nats://n3:6222"]

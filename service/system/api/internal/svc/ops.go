@@ -53,7 +53,7 @@ type opsCluster struct {
 	durable      string
 }
 
-// opsMonitor 运营监控采集器：周期采样应用节点 / NATS 队列 / 应用健康并写入 Redis（不落 MySQL）。
+// opsMonitor 运营监控采集器：周期采样应用节点 / NATS 队列 / 应用健康并写入 Redis（不落 PostgreSQL）。
 type opsMonitor struct {
 	cfg config.Config
 	rdb *redis.Redis
@@ -70,12 +70,12 @@ func newOpsMonitor(c config.Config, rdb *redis.Redis) *opsMonitor {
 		cfg: c,
 		rdb: rdb,
 		clusters: []opsCluster{
-			{name: "sandbox", etcdPrefix: firstNonEmpty(c.Ops.SandboxNodesPrefix, "/light-sandbox/nodes"),
+			{name: "sandbox", etcdPrefix: firstNonEmpty(c.Ops.SandboxNodesPrefix, "/acoj-sandbox/nodes"),
 				submitStream: firstNonEmpty(c.Ops.SandboxSubmitStream, "SANDBOX_TASKS_SUBMIT"),
-				durable:      firstNonEmpty(c.Ops.SandboxDurable, "light-sandbox-workers")},
-			{name: "similarity", etcdPrefix: firstNonEmpty(c.Ops.SimilarityNodesPrefix, "/light-similarity/nodes"),
+				durable:      firstNonEmpty(c.Ops.SandboxDurable, "acoj-sandbox-workers-pull")},
+			{name: "similarity", etcdPrefix: firstNonEmpty(c.Ops.SimilarityNodesPrefix, "/acoj-similarity/nodes"),
 				submitStream: firstNonEmpty(c.Ops.SimilaritySubmitStream, "SIMILARITY_TASKS_SUBMIT"),
-				durable:      firstNonEmpty(c.Ops.SimilarityDurable, "light-similarity-workers")},
+				durable:      firstNonEmpty(c.Ops.SimilarityDurable, "acoj-similarity-workers-pull")},
 			{name: "system", etcdPrefix: systemNodesPrefix},
 			{name: "portal", etcdPrefix: portalNodesPrefix},
 		},
@@ -400,7 +400,7 @@ func (m *opsMonitor) writeHash(key string, kv map[string]string, ttl int) error 
 // writeHealth 把服务健康快照写入 Redis。
 func (m *opsMonitor) writeHealth(health map[string]types.OpsHealthItem) error {
 	// 清理旧版本遗留的依赖健康字段，快照只保留应用服务。
-	_, _ = m.rdb.Hdel(opsHealthKey, "mysql", "redis", "etcd", "nats")
+	_, _ = m.rdb.Hdel(opsHealthKey, "postgres", "redis", "etcd", "nats")
 	kv := make(map[string]string, len(health))
 	for k, v := range health {
 		raw, _ := json.Marshal(v)

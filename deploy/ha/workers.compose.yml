@@ -1,0 +1,26 @@
+x-object-env: &objects
+  ACOJ_ETCD_CA: /certs/ca.crt
+  ACOJ_ETCD_CERT: /certs/tls.crt
+  ACOJ_ETCD_KEY: /certs/tls.key
+  SSL_CERT_FILE: /certs/ca-bundle.crt
+  ACOJ_WORK_S3_ENDPOINT: ${ACOJ_WORK_S3_ENDPOINT:?}
+  ACOJ_WORK_S3_BUCKET: ${ACOJ_WORK_S3_BUCKET:?}
+  ACOJ_WORK_S3_KEY: ${ACOJ_WORK_S3_KEY:?}
+  ACOJ_WORK_S3_SECRET: ${ACOJ_WORK_S3_SECRET:?}
+services:
+  sandbox:
+    image: ${DOCKER_REG:-registry.cn-beijing.aliyuncs.com/jiangbytecr}/acojn-sandbox:${IMAGE_TAG:-0.1.0}
+    restart: unless-stopped
+    privileged: true
+    cgroup: host
+    environment: *objects
+    volumes:
+      - "${ACOJ_CLIENT_TLS_DIR:?}:/certs:ro"
+      - "${ACOJ_CONFIG_DIR:?}/sandbox.yaml:/etc/acoj-sandbox/sandbox.yaml:ro"
+  similarity:
+    image: ${DOCKER_REG:-registry.cn-beijing.aliyuncs.com/jiangbytecr}/acojn-similarity:${IMAGE_TAG:-0.1.0}
+    restart: unless-stopped
+    environment: *objects
+    volumes:
+      - "${ACOJ_CLIENT_TLS_DIR:?}:/certs:ro"
+      - "${ACOJ_CONFIG_DIR:?}/similarity.yaml:/etc/acoj-similarity/similarity.yaml:ro"

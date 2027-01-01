@@ -362,10 +362,13 @@ watch(leftTab, (tab) => {
   if (tab === 'history') void loadHistory()
 })
 
+let pendingSubmission: { payload: string, requestId: string } | undefined
+
 /**
  * 提交代码：sample 仅测样例；formal 跑正式测例。
  */
 async function onSubmit(kind: 'formal' | 'sample' = 'formal') {
+  if (submitting.value) return
   // 1. 未登录跳转登录，带回本页；代码为空直接提示
   if (!userStore.isLogin) {
     const redirect = props.loginRedirect || `/problems/${id.value}`
@@ -380,19 +383,27 @@ async function onSubmit(kind: 'formal' | 'sample' = 'formal') {
   submitting.value = true
   submittingKind.value = kind
   try {
-    const resp = await createSubmission({
+    const request = {
       problem_id: id.value,
       language: language.value,
       source_code: sourceCode.value,
       submit_kind: kind,
       contest_id: contestId.value || undefined,
-      source_public: kind === 'formal' && !contestId.value ? (sourcePublic.value ? '1' : '0') : '0',
-    })
+      source_public: (kind === 'formal' && !contestId.value && sourcePublic.value ? '1' : '0') as '0' | '1',
+    }
+    const payload = JSON.stringify(request)
+    if (pendingSubmission?.payload !== payload) {
+      const random = crypto.getRandomValues(new Uint8Array(16))
+      const requestId = Array.from(random, byte => byte.toString(16).padStart(2, '0')).join('')
+      pendingSubmission = { payload, requestId }
+    }
+    const resp = await createSubmission({ ...request, request_id: pendingSubmission.requestId })
     const sid = String(resp?.id || '')
     if (!sid) {
       message.error('提交成功但未返回编号')
       return
     }
+    pendingSubmission = undefined
     message.success(kind === 'sample' ? '已开始样例测试' : '提交成功')
     submission.value = {
       id: sid,
