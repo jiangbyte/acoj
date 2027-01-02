@@ -24,10 +24,10 @@ type CommonLogic struct {
  * 创建相似度消费者；并发上限来自 Nacos Consumer 配置。
  */
 func NewCommonLogic(ctx context.Context, svcCtx *svc.ServiceContext) *CommonLogic {
-	// 1. 校验 MaxConcurrency，非法回落 1，避免两个大任务同时占满内存
+	// 1. 校验 MaxConcurrency，非法回落 2
 	maxConcurrency := svcCtx.Config.Consumer.MaxConcurrency
 	if maxConcurrency <= 0 {
-		maxConcurrency = 1
+		maxConcurrency = 2
 	}
 	return &CommonLogic{
 		ctx:       ctx,
@@ -62,7 +62,7 @@ func (l *CommonLogic) StartConsumer() {
 	if prefetch <= 0 {
 		prefetch = maxConcurrency
 		if prefetch <= 0 {
-			prefetch = 1
+			prefetch = 2
 		}
 	}
 	if maxConcurrency > 0 && prefetch > maxConcurrency {

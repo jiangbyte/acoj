@@ -41,10 +41,10 @@ type RabbitMQConfig struct {
 	} `json:",optional"`
 }
 
-// ConsumerConfig MQ 消费并发与预取。查重任务内存占用高，默认一次只跑一个任务。
+// ConsumerConfig MQ 消费并发与预取。默认同时跑两个查重任务。
 type ConsumerConfig struct {
-	MaxConcurrency int `json:",default=1"`
-	Prefetch       int `json:",default=1"`
+	MaxConcurrency int `json:",default=2"`
+	Prefetch       int `json:",default=2"`
 }
 
 // 配置队列
