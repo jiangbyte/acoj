@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"encoding/json"
+	"runtime"
 	"sort"
 	"sync"
 	"time"
@@ -10,11 +11,14 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"service-similarity/internal/config"
 	"service-similarity/internal/database/model"
+	"service-similarity/internal/database/repository"
 	"service-similarity/internal/mq"
 	"service-similarity/internal/similarity"
 	"service-similarity/internal/svc"
 	"service-similarity/internal/utils"
 )
+
+const persistBatchSize = 999
 
 type Workspace struct {
 	ctx               context.Context
@@ -95,6 +99,7 @@ func (w *Workspace) precomputeTokens(sampleLibraries []model.DataLibrary) (map[s
 // 外层循环 i 从 0 到 len(validSamples)-1
 // 内层循环 j 从 i+1 到 len(validSamples)-1
 // 这样确保每个组合 (i,j) 只比较一次，且 i < j
+// 计算阶段只保留分数、匹配块和样本标识，源码与 token 原文留到落库时再回填。
 func (w *Workspace) computeSimilarities(validSamples []model.DataLibrary, tokenCache map[string][]int) ([]*model.TaskSimilarity, error) {
 	var (
 		taskSimilarities []*model.TaskSimilarity
@@ -102,14 +107,12 @@ func (w *Workspace) computeSimilarities(validSamples []model.DataLibrary, tokenC
 		wg               sync.WaitGroup
 	)
 
-	// 使用工作池控制并发数
 	concurrency := w.getOptimalConcurrency(len(validSamples))
 	semaphore := make(chan struct{}, concurrency)
 
-	totalPairs := len(validSamples) * (len(validSamples) - 1) / 2 // 组合数公式：C(n,2) = n*(n-1)/2
+	totalPairs := len(validSamples) * (len(validSamples) - 1) / 2
 	taskSimilarities = make([]*model.TaskSimilarity, 0, totalPairs)
 
-	// 修改循环逻辑，确保每个组合只比较一次
 	for i := 0; i < len(validSamples); i++ {
 		if err := w.ctx.Err(); err != nil {
 			wg.Wait()
@@ -135,7 +138,9 @@ func (w *Workspace) computeSimilarities(validSamples []model.DataLibrary, tokenC
 
 			go func(s1, s2 model.DataLibrary) {
 				defer wg.Done()
-				defer func() { <-semaphore }() // 释放信号量
+				defer func() { <-semaphore }()
+				w.acquireGSTSlot()
+				defer w.releaseGSTSlot()
 
 				tokens1 := tokenCache[s1.ID]
 				tokens2 := tokenCache[s2.ID]
@@ -148,7 +153,7 @@ func (w *Workspace) computeSimilarities(validSamples []model.DataLibrary, tokenC
 				similarityScore := calculateSimilarityScorePrecise(matches, tokens1, tokens2)
 				tileJSON, _ := json.Marshal(tiles)
 
-				taskSimilarity := w.createTaskSimilarity(&s1, &s2, similarityScore, string(tileJSON))
+				taskSimilarity := w.createSlimTaskSimilarity(&s1, &s2, similarityScore, string(tileJSON))
 
 				mu.Lock()
 				taskSimilarities = append(taskSimilarities, taskSimilarity)
@@ -164,18 +169,42 @@ func (w *Workspace) computeSimilarities(validSamples []model.DataLibrary, tokenC
 	return taskSimilarities, nil
 }
 
-// getOptimalConcurrency 获取最优并发数
-func (w *Workspace) getOptimalConcurrency(sampleCount int) int {
-	// 根据样本数量动态调整并发数
-	if sampleCount <= 10 {
-		return 2
-	} else if sampleCount <= 50 {
-		return 4
-	} else if sampleCount <= 100 {
-		return 8
-	} else {
-		return 16
+func (w *Workspace) acquireGSTSlot() {
+	if w.svcCtx == nil || w.svcCtx.GSTSlots == nil {
+		return
 	}
+	w.svcCtx.GSTSlots <- struct{}{}
+}
+
+func (w *Workspace) releaseGSTSlot() {
+	if w.svcCtx == nil || w.svcCtx.GSTSlots == nil {
+		return
+	}
+	<-w.svcCtx.GSTSlots
+}
+
+// getOptimalConcurrency 按样本规模给 pair worker 上限，同时不超过 GOMAXPROCS。
+func (w *Workspace) getOptimalConcurrency(sampleCount int) int {
+	want := 2
+	switch {
+	case sampleCount <= 10:
+		want = 2
+	case sampleCount <= 50:
+		want = 4
+	case sampleCount <= 100:
+		want = 8
+	default:
+		want = 16
+	}
+
+	procs := runtime.GOMAXPROCS(0)
+	if procs < 1 {
+		procs = 1
+	}
+	if want > procs {
+		return procs
+	}
+	return want
 }
 
 // Execute 优化后的执行方法
@@ -237,7 +266,6 @@ func (w *Workspace) Execute() *mq.SimilarityResultMessage {
 
 	logx.Infof("成功计算 %d 个样本的相似度", len(taskSimilarities))
 
-	// 单事务内分批幂等写入；任一批失败都会回滚并返回失败。
 	if len(taskSimilarities) > 0 {
 		sort.Slice(taskSimilarities, func(i, j int) bool {
 			if taskSimilarities[i].SubmitLibraryID != taskSimilarities[j].SubmitLibraryID {
@@ -248,7 +276,8 @@ func (w *Workspace) Execute() *mq.SimilarityResultMessage {
 			}
 			return taskSimilarities[i].ID < taskSimilarities[j].ID
 		})
-		if err := taskRepo.UpsertTaskResults(w.ctx, taskSimilarities, 500); err != nil {
+		librariesByID := indexLibrariesByID(validSamples)
+		if err := w.persistTaskSimilarities(taskRepo, taskSimilarities, librariesByID); err != nil {
 			logx.Errorf("%s: %v", ErrBatchCreateFailed, err)
 			return w.buildResponse(false)
 		}
@@ -269,8 +298,60 @@ func sortSamplesByID(samples []model.DataLibrary) {
 	})
 }
 
-// createTaskSimilarity 优化创建方法，减少重复的 JSON 序列化
-func (w *Workspace) createTaskSimilarity(sample1, sample2 *model.DataLibrary, similarityScore float64, matchTiles string) *model.TaskSimilarity {
+func indexLibrariesByID(samples []model.DataLibrary) map[string]model.DataLibrary {
+	indexed := make(map[string]model.DataLibrary, len(samples))
+	for _, sample := range samples {
+		indexed[sample.ID] = sample
+	}
+	return indexed
+}
+
+func (w *Workspace) persistTaskSimilarities(taskRepo repository.TaskSimilarityRepository, pairs []*model.TaskSimilarity, librariesByID map[string]model.DataLibrary) error {
+	return taskRepo.UpsertTaskResultBatches(w.ctx, persistBatchSize, func(emit func([]*model.TaskSimilarity) error) error {
+		batch := make([]*model.TaskSimilarity, 0, persistBatchSize)
+		flush := func() error {
+			if len(batch) == 0 {
+				return nil
+			}
+			if err := emit(batch); err != nil {
+				return err
+			}
+			batch = make([]*model.TaskSimilarity, 0, persistBatchSize)
+			return nil
+		}
+		for _, pair := range pairs {
+			row := *pair
+			hydrateTaskSimilarity(&row, librariesByID)
+			batch = append(batch, &row)
+			if len(batch) >= persistBatchSize {
+				if err := flush(); err != nil {
+					return err
+				}
+			}
+		}
+		return flush()
+	})
+}
+
+func hydrateTaskSimilarity(row *model.TaskSimilarity, librariesByID map[string]model.DataLibrary) {
+	if submit, ok := librariesByID[row.SubmitLibraryID]; ok {
+		row.SubmitCode = submit.Code
+		row.SubmitCodeLength = submit.CodeLength
+		row.SubmitCodeToken = submit.CodeToken
+		row.SubmitTokenName = submit.CodeTokenName
+		row.SubmitTokenTexts = submit.CodeTokenTexts
+	}
+	if origin, ok := librariesByID[row.OriginLibraryID]; ok {
+		row.OriginCode = origin.Code
+		row.OriginCodeLength = origin.CodeLength
+		row.OriginCodeToken = origin.CodeToken
+		row.OriginTokenName = origin.CodeTokenName
+		row.OriginTokenTexts = origin.CodeTokenTexts
+	}
+}
+
+// createSlimTaskSimilarity 只写入比对结果和样本标识，避免在内存里复制 19900 份源码。
+func (w *Workspace) createSlimTaskSimilarity(sample1, sample2 *model.DataLibrary, similarityScore float64, matchTiles string) *model.TaskSimilarity {
 	now := time.Now()
 	return &model.TaskSimilarity{
 		ID:              utils.GenerateID(),
@@ -286,22 +367,14 @@ func (w *Workspace) createTaskSimilarity(sample1, sample2 *model.DataLibrary, si
 		MatchTiles:      matchTiles,
 
 		SubmitUser:       sample1.UserID,
-		SubmitCode:       sample1.Code,
 		SubmitCodeLength: sample1.CodeLength,
 		SubmitID:         sample1.SubmitID,
 		SubmitTime:       sample1.SubmitTime,
-		SubmitCodeToken:  sample1.CodeToken,
-		SubmitTokenName:  sample1.CodeTokenName,
-		SubmitTokenTexts: sample1.CodeTokenTexts,
 
 		OriginUser:       sample2.UserID,
-		OriginCode:       sample2.Code,
 		OriginCodeLength: sample2.CodeLength,
 		OriginID:         sample2.SubmitID,
 		OriginTime:       sample2.SubmitTime,
-		OriginCodeToken:  sample2.CodeToken,
-		OriginTokenName:  sample2.CodeTokenName,
-		OriginTokenTexts: sample2.CodeTokenTexts,
 
 		CreateTime: &now,
 		CreateUser: "0",

@@ -2,6 +2,8 @@ package svc
 
 import (
 	"fmt"
+	"runtime"
+
 	"github.com/streadway/amqp"
 	"gorm.io/gorm"
 	"service-similarity/internal/config"
@@ -12,6 +14,7 @@ import (
 type ServiceContext struct {
 	Config      config.Config
 	Initializer *initializer.InitializerManager
+	GSTSlots    chan struct{}
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -21,9 +24,15 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		panic(err)
 	}
 
+	gstWorkers := runtime.GOMAXPROCS(0)
+	if gstWorkers < 1 {
+		gstWorkers = 1
+	}
+
 	return &ServiceContext{
 		Config:      c,
 		Initializer: initializer,
+		GSTSlots:    make(chan struct{}, gstWorkers),
 	}
 }
 

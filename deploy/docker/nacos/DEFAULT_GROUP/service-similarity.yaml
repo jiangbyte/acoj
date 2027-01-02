@@ -3,8 +3,8 @@ Host: 0.0.0.0
 Port: 8882
 
 Consumer:
-  MaxConcurrency: 2
-  Prefetch: 2
+  MaxConcurrency: 1
+  Prefetch: 1
 
 MySQL:
   Host: mysql:3306

@@ -18,6 +18,8 @@ type TaskSimilarityRepository interface {
 
 	// UpsertTaskResults 在单事务内分批幂等写入同一任务的结果
 	UpsertTaskResults(ctx context.Context, tasks []*model.TaskSimilarity, batchSize int) error
+	// UpsertTaskResultBatches 在单事务内按批生成并写入，避免一次性持有全部宽行
+	UpsertTaskResultBatches(ctx context.Context, batchSize int, produce func(emit func([]*model.TaskSimilarity) error) error) error
 }
 
 type taskSimilarityRepository struct {
@@ -30,18 +32,8 @@ func NewTaskSimilarityRepository(db *gorm.DB) TaskSimilarityRepository {
 	}
 }
 
-func (r *taskSimilarityRepository) UpsertTaskResults(ctx context.Context, tasks []*model.TaskSimilarity, batchSize int) error {
-	if len(tasks) == 0 {
-		return nil
-	}
-	if r.db == nil {
-		return fmt.Errorf("数据库未准备好")
-	}
-	if batchSize <= 0 {
-		batchSize = 500
-	}
-
-	updateColumns := []string{
+func similarityUpsertColumns() []string {
+	return []string{
 		"task_type",
 		"problem_id",
 		"module_type",
@@ -69,16 +61,56 @@ func (r *taskSimilarityRepository) UpsertTaskResults(ctx context.Context, tasks 
 		"update_time",
 		"update_user",
 	}
+}
+
+func upsertTaskSimilarityBatch(tx *gorm.DB, tasks []*model.TaskSimilarity, batchSize int) error {
+	if len(tasks) == 0 {
+		return nil
+	}
+	if batchSize <= 0 {
+		batchSize = 999
+	}
+	return tx.Clauses(clause.OnConflict{
+		Columns: []clause.Column{
+			{Name: "task_id"},
+			{Name: "submit_library_id"},
+			{Name: "origin_library_id"},
+		},
+		DoUpdates: clause.AssignmentColumns(similarityUpsertColumns()),
+	}).CreateInBatches(tasks, batchSize).Error
+}
+
+func (r *taskSimilarityRepository) UpsertTaskResults(ctx context.Context, tasks []*model.TaskSimilarity, batchSize int) error {
+	if len(tasks) == 0 {
+		return nil
+	}
+	if r.db == nil {
+		return fmt.Errorf("数据库未准备好")
+	}
+	if batchSize <= 0 {
+		batchSize = 999
+	}
 
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		return tx.Clauses(clause.OnConflict{
-			Columns: []clause.Column{
-				{Name: "task_id"},
-				{Name: "submit_library_id"},
-				{Name: "origin_library_id"},
-			},
-			DoUpdates: clause.AssignmentColumns(updateColumns),
-		}).CreateInBatches(tasks, batchSize).Error
+		return upsertTaskSimilarityBatch(tx, tasks, batchSize)
+	})
+}
+
+func (r *taskSimilarityRepository) UpsertTaskResultBatches(ctx context.Context, batchSize int, produce func(emit func([]*model.TaskSimilarity) error) error) error {
+	if produce == nil {
+		return nil
+	}
+	if r.db == nil {
+		return fmt.Errorf("数据库未准备好")
+	}
+	if batchSize <= 0 {
+		batchSize = 999
+	}
+
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		return produce(func(tasks []*model.TaskSimilarity) error {
+			return upsertTaskSimilarityBatch(tx, tasks, batchSize)
+		})
 	})
 }
 

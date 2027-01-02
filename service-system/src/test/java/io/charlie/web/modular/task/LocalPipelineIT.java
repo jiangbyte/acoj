@@ -179,7 +179,7 @@ class LocalPipelineIT {
 
     @AfterAll
     void restoreSimilarityWorker() throws Exception {
-        restartSimilarity(null);
+        restartSimilarity();
     }
 
     @Test
@@ -469,54 +469,49 @@ class LocalPipelineIT {
 
     @Test
     @Order(13)
-    @DisplayName("similarity deadline requeues without FAILED then completes")
-    void similarityDeadlineRequeuesThenCompletes() throws Exception {
+    @DisplayName("large similarity task stays PROCESSING until COMPLETED without timeout abort")
+    void largeSimilarityTaskRunsUntilCompleted() throws Exception {
         loginSim();
-        restartSimilarity(800L);
-        try {
-            BatchLibraryQueryParam param = new BatchLibraryQueryParam();
-            param.setModuleType("PROBLEM");
-            param.setModuleId("junit_big_sim");
-            param.setProblemId("junit_big_sim");
-            param.setLanguage("java");
-            param.setCompareMode("MULTI_BY_MULTI");
-            param.setMinMatchLength(8);
-            Result<?> batchResult = taskSimilarityController.batch(param);
-            assertTrue(Boolean.TRUE.equals(batchResult.getSuccess()), String.valueOf(batchResult.getMessage()));
-            String reportId = (String) batchResult.getData();
-            TaskReports report = taskReportsMapper.selectById(reportId);
-            String taskId = report.getTaskId();
+        BatchLibraryQueryParam param = new BatchLibraryQueryParam();
+        param.setModuleType("PROBLEM");
+        param.setModuleId("junit_big_sim");
+        param.setProblemId("junit_big_sim");
+        param.setLanguage("java");
+        param.setCompareMode("MULTI_BY_MULTI");
+        param.setMinMatchLength(8);
+        Result<?> batchResult = taskSimilarityController.batch(param);
+        assertTrue(Boolean.TRUE.equals(batchResult.getSuccess()), String.valueOf(batchResult.getMessage()));
+        String reportId = (String) batchResult.getData();
+        TaskReports report = taskReportsMapper.selectById(reportId);
+        String taskId = report.getTaskId();
 
-            long logOffset = Files.exists(SIMILARITY_LOG) ? Files.size(SIMILARITY_LOG) : 0L;
-            boolean sawTimeout = false;
-            for (int i = 0; i < 20; i++) {
-                TaskReports current = taskReportsMapper.selectById(reportId);
-                assertFalse(SimilarityExecStatus.FAILED.getValue().equals(current.getExecStatus()),
-                        "deadline must not mark FAILED: " + current.getExecMessage());
-                String appended = similarityLogSince(logOffset);
-                if (appended.contains("查重任务超时") && appended.contains(taskId)) {
-                    sawTimeout = true;
-                    break;
-                }
-                Thread.sleep(1000L);
+        long logOffset = Files.exists(SIMILARITY_LOG) ? Files.size(SIMILARITY_LOG) : 0L;
+        boolean sawProcessing = false;
+        for (int i = 0; i < 300; i++) {
+            TaskReports current = taskReportsMapper.selectById(reportId);
+            assertNotNull(current);
+            assertFalse(SimilarityExecStatus.FAILED.getValue().equals(current.getExecStatus()),
+                    "slow task must keep running, status=" + current.getExecStatus()
+                            + " msg=" + current.getExecMessage());
+            String appended = similarityLogSince(logOffset);
+            assertFalse(appended.contains("查重任务超时"),
+                    "worker must not abort a slow task with timeout");
+            if (SimilarityExecStatus.PROCESSING.getValue().equals(current.getExecStatus())
+                    || SimilarityExecStatus.PENDING.getValue().equals(current.getExecStatus())) {
+                sawProcessing = true;
             }
-            assertTrue(sawTimeout, "expected similarity deadline log for task " + taskId);
-            TaskReports during = taskReportsMapper.selectById(reportId);
-            assertFalse(SimilarityExecStatus.FAILED.getValue().equals(during.getExecStatus()));
-            assertFalse(SimilarityExecStatus.COMPLETED.getValue().equals(during.getExecStatus()),
-                    "short timeout should not finish 200-lib pairwise");
-
-            restartSimilarity(null);
-            ReportWait wait = new ReportWait(reportId, taskId);
-            waitReportTerminal(wait, 600);
-            TaskReports done = taskReportsMapper.selectById(reportId);
-            assertEquals(SimilarityExecStatus.COMPLETED.getValue(), done.getExecStatus(),
-                    "redelivered large task should complete, status=" + done.getExecStatus()
-                            + " msg=" + done.getExecMessage());
-            assertEquals(200 * 199 / 2, pairCount(taskId));
-        } finally {
-            restartSimilarity(null);
+            if (SimilarityExecStatus.COMPLETED.getValue().equals(current.getExecStatus())) {
+                break;
+            }
+            Thread.sleep(2000L);
         }
+        TaskReports done = taskReportsMapper.selectById(reportId);
+        assertEquals(SimilarityExecStatus.COMPLETED.getValue(), done.getExecStatus(),
+                "large task should complete without timeout abort, status=" + done.getExecStatus()
+                        + " msg=" + done.getExecMessage());
+        assertTrue(sawProcessing || SimilarityExecStatus.COMPLETED.getValue().equals(done.getExecStatus()));
+        assertEquals(200 * 199 / 2, pairCount(taskId));
+        assertFalse(similarityLogSince(logOffset).contains("查重任务超时"));
     }
 
     private void loginSim() {
@@ -882,7 +877,7 @@ class LocalPipelineIT {
         }
     }
 
-    private void restartSimilarity(Long timeoutMs) throws Exception {
+    private void restartSimilarity() throws Exception {
         new ProcessBuilder("bash", "-lc", "pkill -f 'similar-local.yaml' || true")
                 .start().waitFor(10, TimeUnit.SECONDS);
         for (int i = 0; i < 20; i++) {
@@ -900,11 +895,9 @@ class LocalPipelineIT {
         } else {
             simDir = simDir.resolve("service-similarity");
         }
-        String timeoutPrefix = timeoutMs == null ? "" : "ACOJ_SIMILARITY_TIMEOUT_MS=" + timeoutMs + " ";
         ProcessBuilder start = new ProcessBuilder(
                 "bash", "-c",
                 "export PATH=/home/jiang/workspace/sdks/go127/bin:$PATH; "
-                        + timeoutPrefix
                         + "nohup go run main.go -f /tmp/acoj-local/similar-local.yaml -nacos >> /tmp/acoj-local/similarity.log 2>&1 &");
         start.directory(simDir.toFile());
         start.start().waitFor(10, TimeUnit.SECONDS);
